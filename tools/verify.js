@@ -52615,6 +52615,160 @@ const hillSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  hills mended             ${pad(hillSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the hillwalker workshop, every line read back off its button and worked from scratch; ${hillSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true slope checked by a step along û)`);
+/* Find the slip in the endless area workshop. Rounds are dealt from many
+   seeds, and each of the four lines is read back off its button and worked
+   from scratch here: the antiderivative from the curve shown, F(1) from line
+   1, the area from line 2, and what the area does from line 3. Exactly one
+   line goes wrong, it is the round's slip, and its area misses the true one,
+   a/(p − 1), which is checked again by the slope of the area out to b. Lines
+   that hold are tapped, shut and told why; the slip is found, named and put
+   right. */
+const tailSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺'};" +
+    "const sup = n => String(n).split('').map(c=>SUP[c]||c).join(''); const supP = n => n===1 ? '' : sup(n);" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Tail = {render(){ env.renders++; }};" +
+    cut('TailPick') + cut('TailSlip') + '\nreturn TailSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('tailslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="tslRead"')[1].replace(/^[^>]*>/, ''));
+  const N = s => +s.replace('−', '-');
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const SU = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sp = n => String(n).split('').map(c => (c === '-' ? '⁻' : SU[+c])).join('');
+  const unsup = s => +s.split('').map(c => (c === '⁻' ? '-' : String(SU.indexOf(c)))).join('');
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fw(f)})` : fw(f));
+  const cx = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const fread = s => { const m = s.replace(/^\((.*)\)$/, '$1').match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [N(m[1]), m[2] ? +m[2] : 1] : null; };
+  const FR = '−?\\d+(?:\\/\\d+)?', PF = `\\(${FR}\\)|\\d+`, SUPS = '⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+';
+  const l1 = new RegExp(`^(−?\\d+)/x(${SUPS}) = (−?\\d*)x(${SUPS}), so F\\(x\\) = (−?\\d*)x(${SUPS}) ÷ \\((−\\d+)\\)$`);
+  const l2 = new RegExp(`^F\\(1\\) = (−?\\d+) ÷ \\((−\\d+)\\) = (${FR}), and F\\(b\\) falls to 0 as b runs to ∞$`);
+  const l3a = new RegExp(`^The area is F\\(∞\\) − F\\(1\\) = 0 − (${PF}) = (${FR})$`);
+  const l3b = new RegExp(`^The area is F\\(1\\) − F\\(∞\\) = (${PF}) − 0 = (${FR})$`);
+  const l4a = new RegExp(`^So the area closes in on (${FR}): a stretch that never ends can hold a finite area$`);
+  const l4b = /^So the area runs off forever: a stretch that never ends must hold an area that never ends$/;
+  const KIND = ['up', 'sign', 'order', 'runoff'], AT = { up: 0, sign: 1, order: 2, runoff: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { a, p } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want(Number.isInteger(a) && a !== 0 && Math.abs(a) <= 12 && Number.isInteger(p) && p >= 2 && p <= 7, key, `the curve is not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(prev.a !== a || prev.p !== p, key, 'the same curve comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      const fm = shown.slice(S.RULE.length).match(new RegExp(`^ ∫₁\\^∞ (−?\\d+)/x(${SUPS}) dx\\. What does the area do\\? 1 `));
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('tailslip', key, 'the rule and the curve are not shown first'); continue; }
+      want(N(fm[1]) === a && unsup(fm[2]) === p, key, `the curve shown is ${fm[1]}/x${fm[2]}, not the one dealt`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="TailSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('tailslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3a) || L[2].match(l3b), m4 = L[3].match(l4a) || L[3].match(l4b);
+      if (!m1 || !m2 || !m3 || !m4) { fail('tailslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the curve as a power, raised and divided
+      const c1 = m1[3] === '' ? 1 : m1[3] === '−' ? -1 : N(m1[3]), c2 = m1[5] === '' ? 1 : m1[5] === '−' ? -1 : N(m1[5]);
+      want(N(m1[1]) === a && unsup(m1[2]) === p && c1 === a && c2 === a && m1[3] === cx(a) && m1[5] === cx(a) && unsup(m1[4]) === -p, key, `line 1 does not write the curve as a·x⁻ᵖ: ${L[0]}`);
+      const E = unsup(m1[6]);
+      want(N(m1[7]) === E, key, `line 1 divides by something other than its own new power: ${L[0]}`);
+      if (E === 1 - p) { ok[0] = true; kd[0] = null; } else { want(E === -p - 1, key, `line 1's power is neither 1 − p nor −p − 1: ${L[0]}`); ok[0] = false; kd[0] = 'up'; }
+      // line 2: F at 1, from line 1
+      want(N(m2[1]) === a && N(m2[2]) === E, key, `line 2 does not carry line 1: ${L[1]}`);
+      const F1 = fread(m2[3]);
+      if (!F1) { fail('tailslip', key, `line 2's F(1) does not read: ${L[1]}`); continue; }
+      if (fw(F1) === fw(fr(a, E))) { ok[1] = true; kd[1] = null; }
+      else { want(fw(F1) === fw(fr(a, Math.abs(E))), key, `line 2 divides neither right nor with the sign dropped: ${L[1]}`); ok[1] = false; kd[1] = 'sign'; }
+      want(m2[3] === fw(F1), key, `line 2 is not written plainly: ${L[1]}`);
+      // line 3: the area from line 2's F(1)
+      const A = fread(m3[2]);
+      want(m3[1] === pf(F1) && A && m3[2] === fw(A), key, `line 3 does not carry line 2's F(1): ${L[2]}`);
+      if (!A) continue;
+      if (m3[0].startsWith('The area is F(∞)')) { want(fw(A) === fw([-F1[0], F1[1]]), key, `line 3 takes away wrong: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else { want(fw(A) === fw(F1), key, `line 3 takes 0 away wrong: ${L[2]}`); ok[2] = false; kd[2] = 'order'; }
+      // line 4: what the area does, from line 3
+      if (m4[1] !== undefined) { want(m4[1] === m3[2], key, `line 4 does not carry line 3's area: ${L[3]}`); ok[3] = true; kd[3] = null; }
+      else { ok[3] = false; kd[3] = 'runoff'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('tailslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true area from scratch, checked by the slope of the area out to b
+      const T = fr(a, p - 1);
+      want(T[0] * (p - 1) === a * T[1] && T[1] <= p - 1, key, `the true area ${fw(T)} does not give the curve back`);
+      want(Q0.slip === 'runoff' ? fw(A) === fw(T) : fw(A) !== fw(T), key, `the slip's area is the true one, or the true one is lost: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: dividing by x${sp(p)} is multiplying by x${sp(-p)}; raising the power by one gives x${sp(1 - p)}, and you divide by that new power, ${ng(1 - p)}.`,
+          `Line 2 holds: 1 to any power is 1, so F(1) = ${ng(a)} ÷ ${pn(E)} = ${fw(F1)}, and x${sp(E)} has a power below 0, so it falls to 0 as x runs out.`,
+          `Line 3 holds: an area is F at the far end take F at the near end, F(∞) − F(1) = 0 − ${pf(F1)} = ${fw(A)}.`,
+          `Line 4 holds: F(b) − F(1) gets ever closer to ${fw(A)} as b runs out, so the endless area is that one number.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TailSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'INFINITY MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        up: `Line 1 is the slip: x${sp(-p)} goes up by one to x${sp(1 - p)}, not down to x${sp(-p - 1)}, so F(x) = ${cx(a)}x${sp(1 - p)} ÷ ${pn(1 - p)}.`,
+        sign: `Line 2 is the slip: dividing by a number below 0 turns the sign round, so F(1) = ${ng(a)} ÷ ${pn(1 - p)} = ${fw(fr(a, 1 - p))}.`,
+        order: `Line 3 is the slip: an area is the far end take the near end, F(∞) − F(1) = 0 − ${pf(fr(a, 1 - p))} = ${fw(T)}.`,
+        runoff: `Line 4 is the slip: a stretch that never ends can hold a finite area. Here the curve falls like 1/x${sp(p)}, with ${p} above 1, fast enough that the area closes in on ${fw(T)}.` }[Q0.slip];
+      const after = ` Done right, the area closes in on ${fw(T)}. Check it: the area out to b is ${pf(T)} × (1 − 1/b${p - 1 === 1 ? '' : sp(p - 1)}), and its slope in b is ${pf(T)} × ${p - 1}/b${sp(p)} = ${ng(a)}/b${sp(p)}, the curve itself. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a curve dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { a: 6, p: 4, slip: 'up' }, B = { a: -5, p: 3, slip: 'order' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'sign' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve can come twice in a row');
+    for (const f of ['a', 'p']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same curve', `two deals that differ only in ${f} count as the same`); }
+  // the guards: no 0 in front, p above 1, and every slip but the last moves the area
+  want(KIND.every(s => S.ok({ a: 6, p: 4, slip: s })), 'guard', 'the fallback curve does not hold every slip');
+  want(!S.ok({ a: 0, p: 4, slip: 'runoff' }) && !S.ok({ a: 3, p: 1, slip: 'runoff' }) && S.ok({ a: -12, p: 7, slip: 'sign' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See an endless area worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the endless area workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? TailPick.html() : this.tab==='sort' ? TailSort.html() : TailSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Push b out by hand, pick where it closes in, call which close in, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('which close in and which run off. Or find the slip: see an endless area worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  endless areas mended     ${pad(tailSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the endless area workshop, every line read back off its button and worked from scratch; ${tailSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true area checked by the slope of the area out to b)`);
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

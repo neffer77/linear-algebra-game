@@ -1718,7 +1718,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ ENDLESS AREA WORKSHOP ============ -->
   <div class="screen" id="s-tail">
     <div class="panel"><h2>♾️ Endless Area Workshop</h2><div class="sub">Can a region that goes on forever have a finite area? Push the right end b out, doubling it each time, and watch what each doubling adds. If every doubling adds a fixed fraction of the one before, the area closes in on a number; if not, it runs away.</div></div>
-    <div id="tlTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Push b out by hand, pick where it closes in, or call which close in"></div>
+    <div id="tlTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Push b out by hand, pick where it closes in, call which close in, or find the slip"></div>
     <div class="panel">
       <div id="taBox"></div>
       <div id="tlSets" class="wsModes" role="group" aria-label="Which curve"></div>
@@ -26180,7 +26180,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">♾️ Endless Area Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Push the end of ∫₁^b dx/xᵖ out forever and see which areas stay finite. The borderline is p = 1: 1/x falls to 0 yet its area never stops growing. Then turn it round: see an endless area, and pick which of four numbers it closes in on. Or call them: four endless areas, and which close in and which run off.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Push the end of ∫₁^b dx/xᵖ out forever and see which areas stay finite. The borderline is p = 1: 1/x falls to 0 yet its area never stops growing. Then turn it round: see an endless area, and pick which of four numbers it closes in on. Or call them: four endless areas, and which close in and which run off. Or find the slip: see an endless area worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTail" style="width:auto;margin-top:8px" onclick="Tail.open()">Open the endless area workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -40240,6 +40240,116 @@ const Avg = {
    closes in on 1/(p − 1); at p = 1 each adds the same ln 2 and the area runs
    away though the curve falls to 0; below that it runs away faster. Nothing
    is saved. */
+/* ---------- Find the slip. The endless area workshop's fourth mode ----------
+   ∫₁^∞ a/xᵖ dx worked in four lines: the antiderivative, F at 1 and out at
+   ∞, the area as F(∞) − F(1), and what the area does. One line holds a slip a
+   learner really makes, and every line after it follows from that slip
+   correctly. Finding it names it, puts it right, and checks the true area,
+   a/(p − 1), by the slope of the area out to b, which must be the curve.
+   Nothing is saved. */
+const TailSlip = {
+  SLIPS:['up','sign','order','runoff'],
+  RULE:'An endless area worked in four lines: antidifferentiate, find F at 1 and out at ∞, take the area as F(∞) − F(1), and say what the area does. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {up:0, sign:1, order:2, runoff:3}[s]; },
+  // what the lines hold: the new power, F(1), and the area
+  carry(S){
+    const {a,p}=S, s=S.slip, E=s==='up' ? -p-1 : 1-p;
+    const F1=TailPick.frac(a, s==='sign' ? Math.abs(E) : E);
+    const A=s==='order' ? F1 : TailPick.frac(-F1[0], F1[1]);
+    return {E, F1, A};
+  },
+  star(S){ return TailPick.frac(S.a, S.p-1); },
+  // every slip but the last moves the area, and the area is never 0
+  ok(S){
+    const T=this.star(S), C=this.carry(S);
+    if(!S.a || S.p<2) return false;
+    return S.slip==='runoff' ? true : TailPick.fs(C.A)!==TailPick.fs(T);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), p:R.i(2,7), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:6, p:4, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.p===B.p; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  pn:n=>n<0 ? \`(\${neg(n)})\` : String(n),
+  shown(S){ return \`∫₁^∞ \${TailPick.curve(S)} dx. What does the area do?\`; },
+  lines(S){
+    const k=this.carry(S), {a,p}=S, fs=TailPick.fs, cx=TailPick.cx(a);
+    return [
+      \`\${TailPick.curve(S)} = \${cx}x\${sup(-p)}, so F(x) = \${cx}x\${sup(k.E)} ÷ \${this.pn(k.E)}\`,
+      \`F(1) = \${neg(a)} ÷ \${this.pn(k.E)} = \${fs(k.F1)}, and F(b) falls to 0 as b runs to ∞\`,
+      S.slip==='order' ? \`The area is F(1) − F(∞) = \${TailPick.pf(k.F1)} − 0 = \${fs(k.A)}\` : \`The area is F(∞) − F(1) = 0 − \${TailPick.pf(k.F1)} = \${fs(k.A)}\`,
+      S.slip==='runoff' ? \`So the area runs off forever: a stretch that never ends must hold an area that never ends\`
+        : \`So the area closes in on \${fs(k.A)}: a stretch that never ends can hold a finite area\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,p}=S, fs=TailPick.fs;
+    if(i===0) return \`Line 1 holds: dividing by x\${sup(p)} is multiplying by x\${sup(-p)}; raising the power by one gives x\${sup(1-p)}, and you divide by that new power, \${neg(1-p)}.\`;
+    if(i===1) return \`Line 2 holds: 1 to any power is 1, so F(1) = \${neg(a)} ÷ \${this.pn(k.E)} = \${fs(k.F1)}, and x\${sup(k.E)} has a power below 0, so it falls to 0 as x runs out.\`;
+    if(i===2) return \`Line 3 holds: an area is F at the far end take F at the near end, F(∞) − F(1) = 0 − \${TailPick.pf(k.F1)} = \${fs(k.A)}.\`;
+    return \`Line 4 holds: F(b) − F(1) gets ever closer to \${fs(k.A)} as b runs out, so the endless area is that one number.\`;
+  },
+  named(S){
+    const {a,p}=S, T=TailPick.fs(this.star(S)), F1=TailPick.frac(a,1-p);
+    if(S.slip==='up') return \`Line 1 is the slip: x\${sup(-p)} goes up by one to x\${sup(1-p)}, not down to x\${sup(-p-1)}, so F(x) = \${TailPick.cx(a)}x\${sup(1-p)} ÷ \${this.pn(1-p)}.\`;
+    if(S.slip==='sign') return \`Line 2 is the slip: dividing by a number below 0 turns the sign round, so F(1) = \${neg(a)} ÷ \${this.pn(1-p)} = \${TailPick.fs(F1)}.\`;
+    if(S.slip==='order') return \`Line 3 is the slip: an area is the far end take the near end, F(∞) − F(1) = 0 − \${TailPick.pf(F1)} = \${T}.\`;
+    return \`Line 4 is the slip: a stretch that never ends can hold a finite area. Here the curve falls like 1/x\${sup(p)}, with \${p} above 1, fast enough that the area closes in on \${T}.\`;
+  },
+  worked(S){
+    const {a,p}=S, T=this.star(S);
+    return \`\${this.named(S)} Done right, the area closes in on \${TailPick.fs(T)}. Check it: the area out to b is \${TailPick.pf(T)} × (1 − 1/b\${supP(p-1)}), and its slope in b is \${TailPick.pf(T)} × \${p-1}/b\${sup(p)} = \${neg(a)}/b\${sup(p)}, the curve itself. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('INFINITY MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Tail.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="tslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="tslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="TailSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="tslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Where does it close in? The endless area workshop turned round ----------
    A curve a/xᵖ with whole numbers, its integral from 1 out to ∞, and four
    numbers, one of them a/(p − 1). The rule is stated first; the wrong numbers
@@ -40431,11 +40541,11 @@ const Tail = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tlTab').innerHTML=[['hand','♾️ Push it out by hand','Push b out by hand and watch the area grow'],['pick','🎯 Where does it close in?','See an endless area, and pick which of four numbers it closes in on'],['sort','🚦 Close in or run off?','See four endless areas, and call which close in and which run off']]
+    document.getElementById('tlTab').innerHTML=[['hand','♾️ Push it out by hand','Push b out by hand and watch the area grow'],['pick','🎯 Where does it close in?','See an endless area, and pick which of four numbers it closes in on'],['sort','🚦 Close in or run off?','See four endless areas, and call which close in and which run off'],['slip','🔎 Find the slip','See an endless area worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Tail.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tlSets','tlFig','tlStep','tlRead','tlGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('taBox').innerHTML=!pick ? '' : this.tab==='pick' ? TailPick.html() : TailSort.html();
+    document.getElementById('taBox').innerHTML=!pick ? '' : this.tab==='pick' ? TailPick.html() : this.tab==='sort' ? TailSort.html() : TailSlip.html();
     if(pick) return;
     document.getElementById('tlSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Tail.pick(\${i})" aria-label="f(x) = \${s.fs}, p = \${s.p}">\${s.btn}</button>\`).join('');
