@@ -26,6 +26,7 @@
  * Its way back in names the wave to beat.
  * Lore's button names the topic it would open on, and Tuition's how many topics it would pay on.
  * The end card says what Leech, Lore and Tuition came to over the run.
+ * Momentum's button names the streak it would carry.
  */
 'use strict';
 
@@ -173,6 +174,14 @@ module.exports = {
       return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok('each boon that moves a number says where it goes, from the run as it stands, on a phone', after.lines.join('|') === 'blade ×1.50 → ×1.75|defence +0 → +7' && after.fits && after.wide, JSON.stringify(after));
+    // Momentum names the streak it would carry
+    const mo = await t.ev(() => {
+      Arena.start(); Arena.wave = 3; Arena.carry = 5; Arena.pending = ['Momentum', 'Whetstone', 'Supplies'].map(n => BOONS.find(b => b.nm === n));
+      document.getElementById('resultBody').innerHTML = Arena.draftHtml(Arena.pending); UI.go('s-result');
+      const ls = [...document.querySelectorAll('#arenaDraft .arenaFor')];
+      return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1) };
+    });
+    t.ok("Momentum's button names the streak it would carry into the next wave, on a phone", mo.lines.join('|') === '🌊 your streak of 5 would carry into wave 4' && mo.fits, JSON.stringify(mo));
     // Lore and Tuition say what they would do for this knight in this Arena
     const forYou = await t.ev(() => {
       Arena.start(); Arena.pending = ['Lore', 'Tuition', 'Whetstone'].map(n => BOONS.find(b => b.nm === n));

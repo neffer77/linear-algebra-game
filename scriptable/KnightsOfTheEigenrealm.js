@@ -21369,14 +21369,15 @@ const ArenaBoon = {
      taken, into the run's winnings, and says so on the scene. The topic is
      weighed as the answer lands. Nothing new is saved. */
   TUITION:8, TUITION_UNDER:.5,
-  /* What Lore and Tuition would do for you. Each said what it does in
-     general, and the knight drafting had to work out whether it was worth it
-     here. Lore's button now names the topic it would open each wave on, and
+  /* What Lore, Tuition and Momentum would do for you. Each said what it does
+     in general, and the knight drafting had to work out whether it was worth
+     it here. Lore's button now names the topic it would open each wave on,
      Tuition's how many of this Arena's topics you hold under half, which is
-     what it would pay on. */
+     what it would pay on, and Momentum's the streak it would carry on. */
   forText(b){
     if(!b || typeof Arena==='undefined' || !Game.s) return '';
     if(b.nm==='Lore'){ const k=Arena.roadTopic(); return k && TOPIC_LABEL[k] ? \`📖 it would open each wave on \${TOPIC_LABEL[k]}\` : ''; }
+    if(b.nm==='Momentum'){ const c=Arena.carry||0; return c>=2 ? \`🌊 your streak of \${c} would carry into wave \${(Arena.wave||0)+1}\` : ''; }
     if(b.nm==='Tuition'){
       const pool=((Arena.realm && Arena.realm.pool) || []).filter(k=>TOPIC_LABEL[k]);
       if(!pool.length) return '';

@@ -10035,6 +10035,9 @@ const arenaBoonNotes = (() => {
       eff.a = .9; eff.c = .6; want(ArenaBoon.forText(tu) === "🎓 none of this Arena's topics is under half for you", 'for tuition none', ArenaBoon.forText(tu));
       Ar.roadTopic = () => null; want(ArenaBoon.forText(lo) === '', 'for lore unknown', 'Lore names a topic before two are met');
       Ar.realm = null; want(ArenaBoon.forText(tu) === '', 'for tuition no realm', ArenaBoon.forText(tu));
+      { const c0 = Ar.carry, w0 = Ar.wave; Ar.carry = 6; Ar.wave = 4; want(ArenaBoon.forText(Bn('Momentum')) === '🌊 your streak of 6 would carry into wave 5', 'for momentum', ArenaBoon.forText(Bn('Momentum')));
+        Ar.carry = 1; want(ArenaBoon.forText(Bn('Momentum')) === '', 'for momentum short', 'a streak of one said to carry');
+        Ar.carry = 2; Ar.wave = undefined; want(ArenaBoon.forText(Bn('Momentum')) === '🌊 your streak of 2 would carry into wave 1', 'for momentum edge', ArenaBoon.forText(Bn('Momentum'))); Ar.carry = c0; Ar.wave = w0; }
       want(ArenaBoon.forText(Bn('Whetstone')) === '' && ArenaBoon.forHtml(Bn('Fury')) === '' && ArenaBoon.forText(null) === '', 'for others', 'a boon with nothing of its own says something');
       Ar.roadTopic = () => 'a'; want(ArenaBoon.forHtml(lo) === '<span class="small arenaFor" style="font-weight:400;color:#9ecbff"><br>📖 it would open each wave on Alpha</span>', 'for drawn', ArenaBoon.forHtml(lo));
       want(html.includes('${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>'), 'for on button', 'the draft does not say what Lore and Tuition would do');
