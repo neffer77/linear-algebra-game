@@ -261,7 +261,9 @@ than presenting a fresh start as if nothing happened.
 standalone web app and is not subject to that sweep — which is the real reason to install,
 ahead of the full-screen chrome and offline play that come with it. The game offers the
 hint once you have won a fight, drops it after three refusals, and never shows it if you
-have already installed.
+have already installed. It sits at the foot of the screen, which in a fight is where the
+answers are, so a fight that starts puts it away for now without counting it as a refusal;
+the bar offering a new version is left where it is.
 
 Saves live in this browser's local storage and nothing is sent anywhere; the game has no
 server and no accounts. That also means one person's progress does not follow them between
@@ -5791,6 +5793,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `lesson` | a topic climbs meet → true-or-false → choose → build one rung an answer, the rung is derived and never stored, a first meeting draws no blood, and a fight ends by saying what it taught, under a heading that calls it a fight; a rite's trail draws each rung's matrices as the matrices that were asked |
 | `keep` | every craft has a room that says what can be done in it, the forge is struck three times, the quarters sell nothing, and a potion is a mix that can always be made in exactly one way and teaches the mastery model nothing |
 | `ios` | the iPhone app's bridge carries the game's haptics and knight code to native code, and leaves the web version untouched |
+| `installhint` | the install hint shows on the map after a win; a fight started from the map puts it away and leaves the foot of the screen clear, without counting it as a refusal; it comes again on a later visit; the bar offering a new version stays through a fight |
 | `pwa` | served over HTTP like the live site, a player who tapped Later, left the game open, or met a stale HTTP cache still lands on the newest build, and only it stays cached |
 | `map` | the places you can go are above the campaign, one card at the top says what to do next (the cellar only for a knight who has beaten nothing), the campaign is a road with one realm open, the rules of play show only for a knight who has beaten nothing, and the hall has a door for each knight; below half health the card gives the cost of a miss and offers a priced rest first, and after a fall resting and trying again comes first when affordable; the next unlock beats what is owned and, once affordable, goes to the Smithy; a topic bounty names only a topic met or one from a realm reached, and an untouched one beyond that is rolled again; the board as rolled is saved, so a reload leaves it as it was; the daily's bar is the mark to beat (a par, then your best ever, then today's best), drains by each answer's points and not by a miss, says when it is passed and how many are left without ending the run, fits a 320px phone, a short run is told by how much, and nothing of it is saved; a daily run's misses are named on its result screen, each once, with a drill on exactly those topics ahead of running it again, a new run starts with none, a clean run says so and leads with running it again, and nothing about the misses is saved; the daily's counter names the riddle on screen from the first to the last, a miss moves it on too, and it carries the points so far; the mastery recap after a run is headed as a run, not a fight |
 | `cheat` | the testing door opens for nobody who has not typed it |

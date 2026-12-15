@@ -48950,6 +48950,52 @@ const areaSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  sums mended              ${pad(areaSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the area workshop, every line read back off its button and worked again from the curve, its interval, its rectangles and its rule alone, exactly one going wrong at its slip's own line; ${areaSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* The install hint keeps out of a fight. Keep is run against a stand-in page:
+   the hint shows only once there is a win and the game is served, marks the
+   bar as the hint's, and is put away by hideHint without counting as a
+   dismissal; the update bar is never taken for the hint; and a fight that
+   starts calls hideHint. */
+const installHintNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const mk = () => {
+    const cls = new Set(), el = { dataset: {}, innerHTML: '', classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } };
+    const no = { onclick: null }, go = { onclick: null };
+    const doc = { getElementById: id => (id === 'updateBar' ? el : id === 'hintNo' ? no : go) };
+    const store = {};
+    const win = { matchMedia: () => ({ matches: false }), navigator: { standalone: false } };
+    const loc = { protocol: 'file:' };
+    const G = { s: { stats: { wins: 0 } } };
+    const K = new Function('document', 'window', 'location', 'navigator', 'localStorage', 'Game', 'UI',
+      cut('const Keep = {', '/* ------------------------------ knight roster') + 'return Keep;')(
+      doc, win, loc, { userAgent: 'x', platform: 'x', maxTouchPoints: 0 },
+      { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, G, { toast() {} });
+    K.d = { hintSeen: 0, lastBackup: 0, dismissed: 0 };
+    return { K, el, loc, G, no };
+  };
+  let n = 0;
+  { const { K, el, G } = mk(); G.s.stats.wins = 3; K.maybeHint(); n++;
+    if (el.classList.contains('on') || K.d.hintSeen) fail('installhint', 'disk', 'a game opened from disk is told to install'); }
+  { const { K, el, loc } = mk(); loc.protocol = 'https:'; K.maybeHint(); n++;
+    if (el.classList.contains('on')) fail('installhint', 'nowin', 'the hint shows before a win'); }
+  { const { K, el, loc, G, no } = mk(); loc.protocol = 'https:'; G.s.stats.wins = 1; K.maybeHint(); n++;
+    if (!el.classList.contains('on') || el.dataset.hint !== '1' || !/Keep your knights safe/.test(el.innerHTML)) fail('installhint', 'show', 'the hint does not show, marked as the hint');
+    K.hideHint();
+    if (el.classList.contains('on') || el.dataset.hint) fail('installhint', 'hide', 'hideHint leaves the hint up');
+    if (K.d.hintSeen !== 1 || K.d.dismissed) fail('installhint', 'hide', 'putting the hint away counts as a dismissal');
+    K.maybeHint(); K.maybeHint();
+    if (K.d.hintSeen !== 3 || !el.classList.contains('on')) fail('installhint', 'again', 'the hint does not come again');
+    no.onclick(); if (!K.d.dismissed || el.classList.contains('on')) fail('installhint', 'third', 'Not now a third time does not let it go');
+    K.offerUpdate({ postMessage() {} }); K.hideHint(); n++;
+    if (!el.classList.contains('on') || el.dataset.hint) fail('installhint', 'update', 'a fight puts away the offer of a new version');
+  }
+  { const { K, el, loc, G } = mk(); loc.protocol = 'https:'; G.s.stats.wins = 1; K.maybeHint(); K.offerUpdate({ postMessage() {} }); K.hideHint(); n++;
+    if (!el.classList.contains('on') || !/A new version is ready/.test(el.innerHTML)) fail('installhint', 'update', 'the update bar, shown over the hint, is taken for the hint'); }
+  if (!script.includes("    if(id!=='s-battle') Anim.stop();\n    else Keep.hideHint();")) fail('installhint', 'go', 'a fight that starts does not put the hint away');
+  return { n };
+})();
+console.log(`  install hints kept clear      ${pad(installHintNotes.n, 6)}  (stand-in pages where the hint to install shows only once served and won, is put away by a fight without counting as a dismissal, and never takes the update bar with it)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width

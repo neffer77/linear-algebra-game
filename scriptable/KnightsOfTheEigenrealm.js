@@ -25259,6 +25259,7 @@ const UI = {
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
     window.scrollTo(0,0);
     if(id!=='s-battle') Anim.stop();
+    else Keep.hideHint();   // the install hint would sit over the answers
     /* The title was drawn when the game opened and when a knight was picked,
        and not when it was come back to, so its level, gold, next foe and
        fading drill could be an hour old. It is drawn each time it is shown. */
@@ -62334,6 +62335,8 @@ const Keep = {
     return window.matchMedia('(display-mode: standalone)').matches
         || window.navigator.standalone === true;
   },
+  // a game opened from disk can't be installed, so it is never told to be
+  served(){ return location.protocol==='http:' || location.protocol==='https:'; },
   isIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent)
         || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); },
 
@@ -62374,6 +62377,7 @@ const Keep = {
   },
   offerUpdate(worker){
     const el=document.getElementById('updateBar');
+    delete el.dataset.hint;
     el.innerHTML=\`<span>A new version is ready.</span>
       <button class="btn sm gold" style="width:auto;margin:0;padding:8px 14px" id="updGo">Reload</button>
       <span class="kbd" id="updNo">Later</span>\`;
@@ -62387,7 +62391,7 @@ const Keep = {
      an app they have not decided they like. */
   maybeHint(){
     if(this.installed() || this.d.dismissed) return;
-    if(location.protocol!=='http:' && location.protocol!=='https:') return;
+    if(!this.served()) return;
     const g=Game.s;
     if(!g || g.stats.wins<1) return;
     this.d.hintSeen++; this.save();
@@ -62396,6 +62400,7 @@ const Keep = {
       ? 'Tap <b>Share</b> below, then <b>Add to Home Screen</b>.'
       : 'Use your browser menu, then <b>Install</b> or <b>Add to Home screen</b>.';
     const el=document.getElementById('updateBar');
+    el.dataset.hint='1';
     el.innerHTML=\`<span style="flex:1">🛡️ <b>Keep your knights safe.</b> \${how}
       <br><span class="small">Browsers clear the storage of sites they think are unused. An installed game is exempt.</span></span>
       <span class="kbd" id="hintNo">Not now</span>\`;
@@ -62407,6 +62412,16 @@ const Keep = {
   },
 
   /** After a boss falls — the natural pause, and the moment progress is worth keeping. */
+  /* Out of the way of a fight. The hint sits fixed at the foot of the screen,
+     and in a fight that is where the answers are: it covered two of the four
+     on a phone. A fight that starts puts it away for now, as Not now would,
+     without counting as a dismissal; the update bar, which asks for a
+     reload, is left where it is. */
+  hideHint(){
+    const el=document.getElementById('updateBar');
+    if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }
+  },
+
   maybeBackup(){
     if(!Game.s || Game.s.stats.wins<4) return;
     const days=(Date.now()-(this.d.lastBackup||0))/86400000;

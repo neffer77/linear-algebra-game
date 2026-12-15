@@ -1,5 +1,5 @@
 {
- "change": "Find the slip in the area workshop",
+ "change": "Find the slip in the area workshop; the install hint keeps out of a fight",
  "mutations": [
   {
    "name": "width right not flipped",
@@ -125,6 +125,48 @@
    "name": "tome line missing",
    "find": "Or find the slip: see a Riemann sum worked in four lines, and find the wrong line.",
    "replace": "Or find the slip.",
+   "run": "verify"
+  },
+  {
+   "name": "hint not marked",
+   "find": "    el.dataset.hint='1';\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "update keeps hint mark",
+   "find": "    delete el.dataset.hint;\n    el.innerHTML=`<span>A new version is ready.</span>",
+   "replace": "    el.innerHTML=`<span>A new version is ready.</span>",
+   "run": "verify"
+  },
+  {
+   "name": "hide unguarded",
+   "find": "    if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }",
+   "replace": "    if(el){ el.classList.remove('on'); delete el.dataset.hint; }",
+   "run": "verify"
+  },
+  {
+   "name": "hide leaves it on",
+   "find": "    if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }",
+   "replace": "    if(el && el.dataset.hint){ delete el.dataset.hint; }",
+   "run": "verify"
+  },
+  {
+   "name": "go never hides",
+   "find": "    else Keep.hideHint();   // the install hint would sit over the answers\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "served from disk",
+   "find": "  served(){ return location.protocol==='http:' || location.protocol==='https:'; },",
+   "replace": "  served(){ return true; },",
+   "run": "verify"
+  },
+  {
+   "name": "hide dismisses",
+   "find": "if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }",
+   "replace": "if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; this.d.dismissed=1; }",
    "run": "verify"
   }
  ]
