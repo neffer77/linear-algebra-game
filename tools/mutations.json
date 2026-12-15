@@ -1,88 +1,88 @@
 {
- "change": "Growth integral workshop: find the slip",
+ "change": "Transpose workshop: find the slip",
  "mutations": [
   {
-   "name": "gsl noK kept",
-   "find": "    const {a,k}=S, s=S.slip, m=s==='noK' ? 1 : k;\n    const c=s==='mult'",
-   "replace": "    const {a,k}=S, s=S.slip, m=k;\n    const c=s==='mult'",
+   "name": "txl order kept",
+   "find": "const {A,B,p,q}=S, s=S.slip, X=s==='order' ? A : B, Y=s==='order' ? B : A;",
+   "replace": "const {A,B,p,q}=S, s=S.slip, X=B, Y=A;",
    "run": "verify"
   },
   {
-   "name": "gsl mult kept",
-   "find": "    const c=s==='mult' ? GrowPick.frac(a*m,1) : GrowPick.frac(a,m);",
-   "replace": "    const c=GrowPick.frac(a,m);",
+   "name": "txl row kept",
+   "find": "const u=s==='row' ? X[p].slice() : this.col(X,p), v=",
+   "replace": "const u=this.col(X,p), v=",
    "run": "verify"
   },
   {
-   "name": "gsl up kept",
-   "find": "    const n=s==='up' ? k+1 : k, C=s==='sign'",
-   "replace": "    const n=k, C=s==='sign'",
+   "name": "txl col kept",
+   "find": "v=s==='col' ? this.col(Y,q) : Y[q].slice();",
+   "replace": "v=Y[q].slice();",
    "run": "verify"
   },
   {
-   "name": "gsl sign kept",
-   "find": "C=s==='sign' ? c : GrowPick.frac(-c[0],c[1]);\n    return {m, c, n, C};",
-   "replace": "C=GrowPick.frac(-c[0],c[1]);\n    return {m, c, n, C};",
+   "name": "txl cross kept",
+   "find": "const e=s==='cross' ? u[0]*v[1]+u[1]*v[0] : u[0]*v[0]+u[1]*v[1];",
+   "replace": "const e=u[0]*v[0]+u[1]*v[1];",
    "run": "verify"
   },
   {
-   "name": "gsl star wrong",
-   "find": "  star(S){ return GrowPick.frac(S.a, S.k); },\n  ok(S){ return !!S.a",
-   "replace": "  star(S){ return GrowPick.frac(S.a*S.k, 1); },\n  ok(S){ return !!S.a",
+   "name": "txl star wrong",
+   "find": "  star(S){ const {A,B,p,q}=S; return A[q][0]*B[0][p]+A[q][1]*B[1][p]; },",
+   "replace": "  star(S){ const {A,B,p,q}=S; return A[p][0]*B[0][q]+A[p][1]*B[1][q]; },",
    "run": "verify"
   },
   {
-   "name": "gsl k minus one",
-   "find": "  ok(S){ return !!S.a && Math.abs(S.k)>=2 && S.k+1!==0; },",
-   "replace": "  ok(S){ return !!S.a && S.k+1!==0; },",
+   "name": "txl zero let in",
+   "find": "    if(flat.some(x=>!x)) return false;\n    // the slip must land",
+   "replace": "    // the slip must land",
    "run": "verify"
   },
   {
-   "name": "gsl wrong line",
-   "find": "  at(s){ return {noK:0, mult:1, up:2, sign:3}[s]; },",
-   "replace": "  at(s){ return {noK:0, mult:2, up:1, sign:3}[s]; },",
+   "name": "txl true entry let in",
+   "find": "    return this.carry(S).e!==this.star(S);\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter",
+   "replace": "    return true;\n  },\n  build(skip){\n    const kinds=this.SLIPS.filter",
    "run": "verify"
   },
   {
-   "name": "gsl up shown right",
-   "find": "S.slip==='up' ? `So F(x) = ${this.cf(K.c)}${GrowPick.ex(K.n)} + C: the exponent goes up by one",
-   "replace": "false ? `So F(x) = ${this.cf(K.c)}${GrowPick.ex(K.n)} + C: the exponent goes up by one",
+   "name": "txl wrong line",
+   "find": "  at(s){ return {order:0, row:1, col:2, cross:3}[s]; },",
+   "replace": "  at(s){ return {order:0, row:2, col:1, cross:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "gsl divide shown as times",
-   "find": "${S.slip==='mult' ? '\u00d7' : '\u00f7'} ${pn(K.m)} = ${fs(K.c)}`,",
-   "replace": "${S.slip==='mult' ? '\u00f7' : '\u00d7'} ${pn(K.m)} = ${fs(K.c)}`,",
+   "name": "txl order shown right",
+   "find": "S.slip==='order' ? '(AB)\u1d40 = A\u1d40B\u1d40: a transpose keeps the order of a product' :",
+   "replace": "false ? '(AB)\u1d40 = A\u1d40B\u1d40: a transpose keeps the order of a product' :",
    "run": "verify"
   },
   {
-   "name": "gsl holds line 4",
-   "find": "and for that to be 0, C must be ${fs(K.C)}.`;",
-   "replace": "and for that to be 0, C must be ${fs(K.c)}.`;",
+   "name": "txl holds row",
+   "find": "so row ${p+1} of ${K.X}\u1d40 is column ${p+1} of ${K.X}: ${this.vec(K.u)}.`;",
+   "replace": "so row ${p+1} of ${K.X}\u1d40 is column ${p+1} of ${K.X}: ${this.vec(K.v)}.`;",
    "run": "verify"
   },
   {
-   "name": "gsl check slope",
-   "find": "Check it: its slope is ${GrowPick.pf(T)} \u00d7 ${GrowPick.pn(k)} \u00b7 ${e}",
-   "replace": "Check it: its slope is ${GrowPick.pf(T)} \u00d7 ${GrowPick.pn(k+1)} \u00b7 ${e}",
+   "name": "txl check AB",
+   "find": "const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]));",
+   "replace": "const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[j][1]));",
    "run": "verify"
   },
   {
-   "name": "gsl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('EXPONENT MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('EXPONENT MENDER'",
+   "name": "txl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PRODUCT MIRROR'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('PRODUCT MIRROR'",
    "run": "verify"
   },
   {
-   "name": "gsl tab gone",
-   "find": ",['slip','\ud83d\udd0e Find the slip','See an exponential\\'s antiderivative worked in four lines, and find the line where it goes wrong']",
+   "name": "txl tab gone",
+   "find": ",['slip','\ud83d\udd0e Find the slip','See an entry of (AB)\u1d40 worked in four lines, and find the line where it goes wrong']",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "gsl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)",
+   "name": "txl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const m=()=>",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    const m=()=>",
    "run": "verify"
   }
  ]
