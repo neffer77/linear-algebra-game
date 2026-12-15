@@ -75,6 +75,7 @@ const SUITES = [
   require('./play/greedy'),      // a beaten foe comes back with triple gold and flees after six questions
   require('./play/riddle'),      // a chest's riddle on the fight's topic raises its find a rarity
   require('./play/heroic'),      // a beaten foe fought again with the hardest riddles, for double gold
+  require('./play/newcomer'),    // a new knight's victory card holds the rematches back until three foes are beaten
   require('./play/scout'),       // study the next foe's weak point first, and strikes on it land twice as hard
   require('./play/wayfarer'),    // now and then someone on the road asks a question for a small prize
   require('./play/familiar'),    // twenty right answers in a sitting hatch an egg, and the familiar mends health

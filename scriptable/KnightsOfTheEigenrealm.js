@@ -16341,6 +16341,25 @@ const Greedy = {
   line(B){ return this.on(B) ? \`<div id="greedyWon" style="color:#ffd36b;font-weight:800;margin-top:6px">💰 You caught the greedy \${B.foe.nm} before it fled: its fat purse is yours.</div>\` : ''; }
 };
 
+/* ---------- A new knight's victory card stays short. After the very first
+   win the card offered a heroic rematch and a scholar's challenge beside the
+   way on, before the knight knew the plain fights. Now both are held back
+   until the knight has beaten AT different campaign foes: until then one
+   small line says how many more foes open them, and the win that opens them
+   says so in gold, so each arrives as a reward. Nothing is saved: the count
+   is read from the foes already cleared. */
+const Newcomer = {
+  AT: 3,
+  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).filter(k => /^\\d+:\\d+$/.test(k)).length : 0; },
+  ready(g){ return this.beaten(g) >= this.AT; },
+  line(B, g, first){
+    if(!B || B.mode!=='campaign') return '';
+    const n=this.beaten(g);
+    if(n < this.AT){ const m=this.AT-n; return \`<div class="small" id="newcomerSoon">⚔️ \${m} more foe\${m>1?'s':''} beaten opens heroic rematches and scholar's challenges</div>\`; }
+    return first && n===this.AT ? \`<div class="small" id="newcomerOpen" style="color:var(--gold);font-weight:800">🆕 Now open: a heroic rematch of any beaten foe for double gold, and a scholar's challenge on your weakest topic</div>\` : '';
+  }
+};
+
 /* A heroic rematch. Any campaign foe already beaten can be fought again as
    a heroic rematch, from its victory card: its riddles are asked at the
    hardest the knight is ready for, its blows land a quarter harder, and it
@@ -18454,8 +18473,9 @@ const Battle = {
         \${NextFight.html(nx)}
         \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
-        \${Heroic.button(this)}
-        \${Scholar.button(this)}
+        \${Newcomer.line(this, g, first)}
+        \${Newcomer.ready(g) ? Heroic.button(this) : ''}
+        \${Newcomer.ready(g) ? Scholar.button(this) : ''}
         \${WinRow.html(this, nx)}\`;
       if(this.foe.boss&&first) Saga.paint(document.getElementById('resultBody'));
       Folio.paint(folio);   // and the new page's likeness

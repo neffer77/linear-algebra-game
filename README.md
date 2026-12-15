@@ -4927,6 +4927,12 @@ combo and the streak sit in the pill, and each thing after them sits in a
 small chip of its own that wraps, so a bounty or a boon reads at a glance. The
 words are unchanged and still read aloud with their dots.
 
+A new knight's victory card stays short. The heroic rematch and the scholar's
+challenge used to appear from the very first win, before the knight knew the
+plain fights. Now they wait until three different campaign foes are beaten:
+until then one small line says how many more foes open them, and the win that
+opens them says so in gold.
+
 ---
 
 ## Project layout
@@ -5339,6 +5345,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `greedy` | a never-beaten foe is never greedy; a beaten one is said greedy as it arrives, named so, its purse tripled, and each question counted above it on a phone; after the sixth it flees to the map taking nothing; felled in time, the card says its purse is yours; a plain foe is not counted and never flees; nothing is saved |
 | `riddle` | a campaign chest offers a riddle beside Collect, on a phone; the riddle names what it wagers and hides the find until answered; right, the find rises a rarity on the chest and the card's loot line, counted toward the topic, and is collected; a miss keeps the find, shows the answer and counts too; a legendary find offers none; collecting without it takes the find as it was; nothing is saved |
 | `heroic` | a foe never beaten cannot be fought heroic; a campaign victory card offers a heroic rematch, on a phone; the plain rematch stays plain; the heroic one says so as it arrives, is named so, has its purse doubled and its blows a quarter harder; its victory says so on the card and pays about twice a plain rematch; nothing is saved |
+| `newcomer` | A fresh knight wins real fights on a phone: the first card holds the heroic rematch back and says two more foes open it, the second says one more foe, the third says the rematches are now open and offers one, and a rematch after that offers it with no news line; nothing new is saved |
 | `scout` | the victory card offers to scout the next foe by name, on a phone; scouting names its weak point and shows the rule before one question; a miss shows the answer and offers another; a right answer says the knight is prepared; both count toward the topic; the next fight against it says so and lands its weak point ×2; the fight after is plain; nothing is saved |
 | `wayfarer` | a victory can meet a wayfarer, told on the card with its prize, on a phone; the question is on a topic of the realm already met; a right answer is said and gives just that prize; the answer counts; the meeting pays once; a miss shows the answer and gives nothing but counts; with no meeting the card shows none; nothing is saved |
 | `familiar` | the streak line counts the egg toward twenty; the twentieth right answer hatches it with a banner and mends nothing; the streak line shows the familiar and fits a phone; a right answer after it mends 3%; never past full; a miss mends nothing and is not counted; nothing is saved |

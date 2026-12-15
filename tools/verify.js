@@ -5473,7 +5473,7 @@ const winRowNotes = (() => {
   // the map shows once either way: in the row, or as the gold Onward
   const Bt = html.slice(html.indexOf('const Battle = {'), html.indexOf('\n};', html.indexOf('const Battle = {')));
   const win = Bt.slice(Bt.indexOf('\n  win(){'), Bt.indexOf('\n  lose(){'));
-  want(win.split("UI.go('s-map')").length === 2 && win.indexOf('${WinRow.html(this, nx)}') > win.indexOf('${Heroic.button(this)}'), 'once', 'the map shows twice, or the row is not last');
+  want(win.split("UI.go('s-map')").length === 2 && win.indexOf('${WinRow.html(this, nx)}') > win.indexOf('Heroic.button(this)'), 'once', 'the map shows twice, or the row is not last');
   want(/\.btnRow\.three>\.btn\{[^}]*white-space:nowrap;[^}]*text-align:center\}/.test(html), 'css', 'a button in the row of three can wrap');
   return checks;
 })();
@@ -13390,7 +13390,7 @@ const scholarGoNotes = (() => {
   want(S.topic(null) === null && S.topic({}) === null, 'none', 'no fight offers a scholar');
   S.go(3, 4);
   want(began.length === 1 && began[0].join() === '3,4,scholarly', 'go', 'the challenge does not start a scholarly elite on that foe: ' + JSON.stringify(began));
-  want(html.includes('        ${Heroic.button(this)}\n        ${Scholar.button(this)}\n'), 'card', 'the victory card does not offer the scholar');
+  want(html.includes("        ${Newcomer.ready(g) ? Heroic.button(this) : ''}\n        ${Newcomer.ready(g) ? Scholar.button(this) : ''}\n"), 'card', 'the victory card does not offer the scholar');
   want(html.includes("label(m){ return m>=0.85?'solid' : m>=0.6?'steady' : m>=0.35?'shaky' : 'weak'; },"), 'label', 'the mastery model\'s words moved; this check copies them');
   return { checks };
 })();
@@ -15544,7 +15544,7 @@ const heroicNotes = (() => {
   want(H.intro({ nm: 'Imp' }).includes('heroic rematch with Imp') && H.intro({ nm: 'Imp' }).includes('double the gold'), 'intro', H.intro({ nm: 'Imp' }));
   want(html.includes("this._start(heroic && beaten ? Heroic.make(this.realm.foes[fi])\n      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));"), 'begin', 'a heroic foe is not made only when asked for and beaten, or is made elite or greedy too');
   want(html.includes("const base = (this.mode==='arena' || Heroic.on(this) ? 3"), 'hard', 'a heroic fight\'s riddles are not asked at the hardest');
-  want(html.includes("else if(Heroic.on(this)) UI.toast(Heroic.intro(f));") && html.includes("(this.foe.heroic?'⚔️ Heroic ':'')") && html.includes('${Heroic.line(this)}') && html.includes('${Heroic.button(this)}'), 'said', 'a heroic rematch is not offered or told');
+  want(html.includes("else if(Heroic.on(this)) UI.toast(Heroic.intro(f));") && html.includes("(this.foe.heroic?'⚔️ Heroic ':'')") && html.includes('${Heroic.line(this)}') && html.includes("${Newcomer.ready(g) ? Heroic.button(this) : ''}"), 'said', 'a heroic rematch is not offered or told');
   return checks;
 })();
 
@@ -52143,6 +52143,43 @@ const sliceSlipNotes = (() => {
 })();
 console.log(`  volumes mended           ${pad(sliceSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the slice workshop, every line read back off its button and checked from scratch; ${sliceSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true volume checked as base times middle height)`);
 
+/* A new knight's victory card stays short. Newcomer counts the different
+   campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
+   the card offers the heroic rematch and the scholar's challenge only from
+   AT of them. Below that, a campaign card says how many more foes open them,
+   in the singular for one; the first clear that reaches AT says they are now
+   open; any other card says nothing. Arena, daily and dungeon cards never. */
+const newcomerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0, cards = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('newcomer', key, msg); };
+  const a = script.indexOf('const Newcomer = {'), b = script.indexOf('\n};\n', a) + 4;
+  const N = new Function(script.slice(a, b) + 'return Newcomer;')();
+  W(N.AT === 3, 'at', `the rematches open at ${N.AT} foes, not 3`);
+  const grades = [true, 'S', 'A', 'B'];
+  for (let n = 0; n <= 7; n++) for (const extra of [{}, { arenaBest: 4 }, { 'x': true, '0:': true }]) for (const mode of ['campaign', 'arena', 'daily', 'dungeon']) for (const first of [true, false]) {
+    const cleared = Object.assign({}, extra); for (let i = 0; i < n; i++) cleared[Math.floor(i / 4) + ':' + (i % 4)] = grades[i % 4];
+    const g = { cleared }, B = { mode }, line = N.line(B, g, first); cards++;
+    const key = [n, Object.keys(extra).join('+'), mode, first].join(' ');
+    W(N.beaten(g) === n, 'beaten ' + key, `${N.beaten(g)} foes counted, not ${n}`);
+    W(N.ready(g) === (n >= 3), 'ready ' + key, `ready at ${n}: ${N.ready(g)}`);
+    if (mode !== 'campaign') { W(line === '', 'mode ' + key, `a ${mode} card says ${line}`); continue; }
+    if (n < 3) {
+      const m = 3 - n;
+      W(line === `<div class="small" id="newcomerSoon">⚔️ ${m} more foe${m > 1 ? 's' : ''} beaten opens heroic rematches and scholar's challenges</div>`, 'soon ' + key, line);
+    } else if (n === 3 && first) {
+      W(line.includes('id="newcomerOpen"') && line.includes('Now open: a heroic rematch') && line.includes("scholar's challenge"), 'open ' + key, line);
+    } else W(line === '', 'quiet ' + key, `a card past the opening says ${line}`);
+  }
+  W(N.beaten(null) === 0 && N.beaten({}) === 0 && !N.ready(null) && N.line(null, null, true) === '', 'none', 'no knight counts foes');
+  const card = "        ${Newcomer.line(this, g, first)}\n        ${Newcomer.ready(g) ? Heroic.button(this) : ''}\n        ${Newcomer.ready(g) ? Scholar.button(this) : ''}\n        ${WinRow.html(this, nx)}`;";
+  W(script.includes(card), 'card', 'the victory card does not hold the rematches back behind the count');
+  const v0 = script.indexOf('const had=g.cleared[key], first=!had;'), v1 = script.indexOf('g.cleared[key]=true; g.stats.wins++;', v0), v2 = script.indexOf(card, v1);
+  W(v0 > 0 && v1 > v0 && v2 > v1, 'after', 'the count is not read after this win marks its clear');
+  return { checks, cards };
+})();
+console.log(`  a new knight's card      ${pad(newcomerNotes.cards.toLocaleString(), 10)}  (victory cards for knights with 0 to 7 foes beaten, in every mode: the rematches held back until 3, a line saying how many more, the opening said once; ${newcomerNotes.checks.toLocaleString()} checks)`);
 /* The combo line in chips. The fight's line under the arena joined the combo,
    the crit odds, the streak and every bounty, satchel, egg and boon after it
    into one run of text. ComboLine now draws the combo and the streak in the
