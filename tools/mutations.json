@@ -1,46 +1,46 @@
 {
-  "change": "The riddle Lore doubles says so",
+  "change": "Lore and Foresight make Deep Lore",
   "mutations": [
     {
-      "name": "chip any topic",
-      "find": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },",
-      "replace": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur); },",
+      "name": "deep lore nothing",
+      "find": "nm:'Deep Lore',   ds:'Lore strikes triple', go(){ Arena.mods.loreX += 1; }}",
+      "replace": "nm:'Deep Lore',   ds:'Lore strikes triple', go(){ }}",
       "run": "verify"
     },
     {
-      "name": "chip after spend",
-      "find": "loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur",
-      "replace": "loreOn(B){ return !!(B && B.lore && B.cur",
+      "name": "deep lore ignored",
+      "find": "  loreMul(){ return this.LORE + ((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0); },",
+      "replace": "  loreMul(){ return this.LORE; },",
       "run": "verify"
     },
     {
-      "name": "chip never",
-      "find": "loreChip(B){ return this.loreOn(B) ?",
-      "replace": "loreChip(B){ return false ?",
+      "name": "deep lore no guard",
+      "find": "((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0)",
+      "replace": "((typeof Arena!=='undefined' && Arena.mods.loreX) || 0)",
       "run": "verify"
     },
     {
-      "name": "chip wrong times",
-      "find": "📖 Lore ×${this.LORE}</span>",
-      "replace": "📖 Lore ×${this.LORE+1}</span>",
+      "name": "deep lore bonus plain",
+      "find": "    B.lore.live=false;\n    return this.loreMul();",
+      "replace": "    B.lore.live=false;\n    return this.LORE;",
       "run": "verify"
     },
     {
-      "name": "chip unwired",
-      "find": "      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so\n",
-      "replace": "",
+      "name": "deep lore chip plain",
+      "find": "📖 Lore ×${this.loreMul()}</span>",
+      "replace": "📖 Lore ×${this.LORE}</span>",
       "run": "verify"
     },
     {
-      "name": "chip unstyled",
-      "find": "\n.rev.lore{background:#14263d;border:1px solid #9ecbff;color:#9ecbff}",
-      "replace": "",
+      "name": "deep lore wrong partner",
+      "find": "{a:'Lore',      b:'Foresight',",
+      "replace": "{a:'Lore',      b:'Supplies',",
       "run": "verify"
     },
     {
-      "name": "bonus not spent",
-      "find": "    if(!this.loreOn(B)) return 1;\n    B.lore.live=false;",
-      "replace": "    if(!this.loreOn(B)) return 1;",
+      "name": "deep lore run start",
+      "find": "lore:false, loreX:0};",
+      "replace": "lore:false, loreX:1};",
       "run": "verify"
     }
   ]
