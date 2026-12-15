@@ -53231,6 +53231,9 @@ const cisternSlipNotes = (() => {
   want(!S.ok({ c: 0, a: 4, b: 5, T: 2, slip: 'noDiv' }) && !S.ok({ c: -3, a: 1, b: 1, T: 2, slip: 'noDiv' }) && !S.ok({ c: 3, a: 4, b: 5, T: 2, slip: 'abs' })
     && !S.ok({ c: -3, a: 1, b: 1, T: 1, slip: 'rate' }) && S.ok({ c: 3, a: -1, b: 2, T: 1, slip: 'start' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
   for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // one barrel reads as one: f(t) = 3t² − 3t + 1 for an hour, taking T into the flow, holds 3 − 3 + 1 = 1 barrel
+  S.round = { S: { c: 3, a: -3, b: 1, T: 1, slip: 'rate' }, out: new Set() }; S.misses = 0; S.picked = null;
+  want(/<b>4<\/b> So the cistern holds 3 − 3 \+ 1 = 1 barrel<\/button>/.test(S.html()), 'one', 'one barrel does not read as one barrel');
   // wired into the workshop as its fourth mode
   want(script.includes("['slip','🔎 Find the slip','See a cistern’s total worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the cistern workshop has no find-the-slip tab');
   want(script.includes("this.tab==='pick' ? CisternPick.html() : this.tab==='sketch' ? CisternSketch.html() : CisternSlip.html();"), 'drawn', 'the slip mode is not drawn');

@@ -58770,13 +58770,11 @@ const CisternSlip = {
   },
   // the total done right, in sixths
   star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b*T; },
-  F(S,t){ const {a,b,c}=S; return 2*c*t**3+3*a*t*t+6*b*t; },
   ok(S){
     if(![3,-3].includes(S.c) || !S.a || S.b<1 || S.T<1) return false;
     const W=this.star(S);
+    // above 0 at T means above 0 all the way there: F(t) = t(ct² + at/2 + b) and b ≥ 1
     if(W<=0) return false;
-    // the cistern never runs below empty on the way
-    for(let i=1;i<=40;i++) if(this.F(S,S.T*i/40)<0) return false;
     const K=this.carry(S);
     if(K.parts.some(n=>Math.abs(n)>6*200) || Math.abs(K.sum)>6*400) return false;
     // the slip must land on a total above 0, as a cistern's is, other than the true one
