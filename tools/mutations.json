@@ -1,82 +1,64 @@
 {
- "change": "Slice workshop: find the slip",
+ "change": "The combo line comes in chips",
  "mutations": [
   {
-   "name": "scs noHalfY no-op",
-   "find": "    const N2=(s==='noHalfY' ? 2*b*q*q : b*q*q)+2*c*q;",
-   "replace": "    const N2=b*q*q+2*c*q;",
+   "name": "cl core stops early",
+   "find": "    const at = parts.findIndex(p => /^streak \\d+/.test(p));",
+   "replace": "    const at = parts.findIndex(p => /^Combo/.test(p));",
    "run": "verify"
   },
   {
-   "name": "scs dbl squares",
-   "find": "    const P2=s==='dbl' ? 2*p : p*p;",
-   "replace": "    const P2=s==='dbl' ? p+2 : p*p;",
+   "name": "cl no chips",
+   "find": "    return at<0 ? { core: parts, rest: [] } : { core: parts.slice(0, at+1), rest: parts.slice(at+1) };",
+   "replace": "    return { core: parts, rest: [] };",
    "run": "verify"
   },
   {
-   "name": "scs steady times",
-   "find": "X2=s==='steady' ? N2 : N2*p;",
-   "replace": "X2=N2*p;",
+   "name": "cl streak dropped",
+   "find": "{ core: parts.slice(0, at+1), rest: parts.slice(at+1) }",
+   "replace": "{ core: parts.slice(0, at), rest: parts.slice(at+1) }",
    "run": "verify"
   },
   {
-   "name": "scs sign keeps",
-   "find": "    const X1s=s==='sign' ? Math.abs(X1) : X1;",
-   "replace": "    const X1s=X1;",
+   "name": "cl no escape",
+   "find": "  esc(s){ return String(s).replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); },\n  html(text){\n    const { core, rest } = this.split(text);",
+   "replace": "  esc(s){ return String(s); },\n  html(text){\n    const { core, rest } = this.split(text);",
    "run": "verify"
   },
   {
-   "name": "scs at wrong",
-   "find": "  at(s){ return {noHalfY:0, noHalfX:1, steady:1, dbl:2, sign:3}[s]; },",
-   "replace": "  at(s){ return {noHalfY:0, noHalfX:1, steady:2, dbl:2, sign:3}[s]; },",
+   "name": "cl no dots",
+   "find": "'<span class=\"cmSep\">'+this.SEP+'</span><span class=\"cmBit\">'",
+   "replace": "'<span class=\"cmBit\">'",
    "run": "verify"
   },
   {
-   "name": "scs no corner check",
-   "find": "      if([[0,0],[S.p,0],[0,S.q],[S.p,S.q]].some(([x,y])=>S.a*x+S.b*y+S.c<1)) continue;\n      if(this.ok(S)) return S;",
-   "replace": "      if(this.ok(S)) return S;",
+   "name": "cl core joined tight",
+   "find": "'<span class=\"cmCore\">'+this.esc(core.join(this.SEP))+'</span>'",
+   "replace": "'<span class=\"cmCore\">'+this.esc(core.join(' \u00b7 '))+'</span>'",
    "run": "verify"
   },
   {
-   "name": "scs ok no T",
-   "find": "    return c.N2!==0 && b*q*q+2*k*q!==0 && c.T!==this.V(S);",
-   "replace": "    return c.N2!==0 && b*q*q+2*k*q!==0;",
+   "name": "cl not dressed",
+   "find": "    ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "scs repeat slip",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};",
+   "name": "cl dots show",
+   "find": "#comboTxt .cmSep{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:pre}",
+   "replace": "#comboTxt .cmSep{white-space:pre}",
    "run": "verify"
   },
   {
-   "name": "scs same ignores c",
-   "find": "  same(A,B){ return ['a','b','c','p','q'].every(k=>A[k]===B[k]); },",
-   "replace": "  same(A,B){ return ['a','b','p','q'].every(k=>A[k]===B[k]); },",
+   "name": "cl no wrap",
+   "find": "#comboTxt{display:flex; flex-wrap:wrap; align-items:center;",
+   "replace": "#comboTxt{display:flex; flex-wrap:nowrap; align-items:center;",
    "run": "verify"
   },
   {
-   "name": "scs line2 half",
-   "find": "`${neg(k.M)} \u00d7 ${p}\u00b2${s==='noHalfX'?'':'/2'}`, second",
-   "replace": "`${neg(k.M)} \u00d7 ${p}\u00b2/2`, second",
-   "run": "verify"
-  },
-  {
-   "name": "scs worked mid",
-   "find": "    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+2*c;",
-   "replace": "    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+c;",
-   "run": "verify"
-  },
-  {
-   "name": "scs first try",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLICE MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLICE MENDER'",
-   "run": "verify"
-  },
-  {
-   "name": "scs tab missing",
-   "find": "this.tab==='turn' ? SliceTurn.html() : SliceSlip.html();",
-   "replace": "this.tab==='turn' ? SliceTurn.html() : SliceTurn.html();",
+   "name": "cl hot unlit",
+   "find": "#comboTxt.hot .cmCore{border-color:var(--gold); background:#2c2249}",
+   "replace": "",
    "run": "verify"
   }
  ]

@@ -52167,7 +52167,7 @@ const comboLineNotes = (() => {
   const crits = [[], ['🎯 12% crit']];
   const extras = ['📜 2 more pays 🪙 40', '📜 1 more crit pays 🪙 25', '📜 a clean win pays 🪙 30', '🛡️ parry ready', '🔥 3 in a row',
     '🎒 2/3', '🎒 full', '💪 comeback +25%', '🏅 an S here makes 2 in a row · fills the run hunt', '🥚 egg 3/5', 'boon <b>&</b> tag', '🤝 Corvin at your side'];
-  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
   for (let i = 0; i < 600; i++) {
     const head = heads[i % heads.length], combo = combos[rnd(combos.length)], crit = crits[rnd(2)], streak = 'streak ' + rnd(20);
     const k = i % 7, ex = []; for (let j = 0; j < k; j++) ex.push(extras[rnd(extras.length)]);
@@ -52180,6 +52180,11 @@ const comboLineNotes = (() => {
     W(seps.length === ex.length && seps.every(x => x === SEP), 'dots ' + i, 'a chip has no dot before it');
     W(!/<b>/.test(h), 'escaped ' + i, 'markup in a part is drawn as markup');
     W((h.match(/<span class="cmSep">[^<]*<\/span><span class="cmBit">/g) || []).length === ex.length, 'order ' + i, 'a chip does not come right after its dot');
+  }
+  // markup in any part is drawn as words, in the pill or in a chip
+  for (const t of ['Combo ×1.00  ·  streak 1  ·  boon <b>&</b> tag', 'Combo <i>×1</i> & more  ·  streak 2', 'Combo ×1.00  ·  streak 3  ·  a<img src=x onerror=1>b']) {
+    const h = CL.html(t);
+    W(read(h) === t && !/<(b|i|img)[ >]/.test(h), 'escaped ' + JSON.stringify(t), 'markup in a part is drawn as markup');
   }
   // a line with no streak, or nothing at all, is drawn as one pill
   for (const t of ['', 'Combo ×1.0', '🎯 Wave 2  ·  Combo ×1.0']) {
