@@ -50,7 +50,7 @@ module.exports = {
     await t.tap('tomeCistern');
     t.eq('the cistern workshop opens', await t.screen(), 's-cistern');
     await t.tapText(/Sketch the total/);
-    t.eq('sketch the total is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('sketch the total is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('stepping by hand steps aside', away);
 

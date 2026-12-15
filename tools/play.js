@@ -557,6 +557,7 @@ const SUITES = [
   require('./play/tanslip'), // find the line where a tangent plane goes wrong
   require('./play/cisternpick'), // see a spring's flow, pick which of four numbers is the total after so many hours
   require('./play/cisternsketch'), // see a spring's flow, set the total at the end of each hour and draw F
+  require('./play/cisternslip'),   // see a cistern's total worked in four lines, and find the line where it goes wrong
   require('./play/invpick'), // see a rising curve and a point, pick which of four numbers is the slope of its inverse there
   require('./play/invturn'), // see four curves and a point on each inverse, call it steeper than 1, exactly 1 or gentler
   require('./play/invslip'), // see the slope of an inverse worked out, and find the line where it goes wrong

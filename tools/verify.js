@@ -53074,6 +53074,172 @@ const transSlipNotes = (() => {
 })();
 console.log(`  products mirrored        ${pad(transSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the transpose workshop, every line read back off its button and worked from scratch; ${transSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true entry checked against AB itself)`);
 
+/* Find the slip in the cistern workshop. Rounds are dealt from many seeds,
+   and each of the four lines is read back off its button and worked from
+   scratch here: F from the flow shown, the start from line 1's F, the parts
+   at T from line 2's F, and their sum from line 3's parts. Exactly one line
+   goes wrong, it is the round's slip, and its total misses the true one,
+   F(T) = (c/3)T³ + (a/2)T² + bT, which is checked again by F′ = f. Lines
+   that hold are tapped, shut and told why; the slip is found, named and put
+   right. */
+const cisternSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Cistern = {render(){ env.renders++; }};" +
+    cut('CisternPick') + cut('CisternSlip') + '\nreturn CisternSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('cisternslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="cnlRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // a number in sixths, written plainly; and a written number read back into sixths
+  const six = n => { const g = gcd(n, 6) || 1, p = n / g, q = 6 / g; return q === 1 ? ng(p) : `${ng(p)}/${q}`; };
+  const unsix = s => { const m = s.match(/^(−?)(\d+)(?:\/(\d+))?$/); if (!m) return NaN; const v = +m[2] * 6 / (m[3] ? +m[3] : 1); return Number.isInteger(v) ? (m[1] ? -v : v) : NaN; };
+  // numbers added as written: a minus sign joins a part below 0
+  const list = ns => ns.map(six).join(' + ').replace(/\+ −/g, '− ');
+  const unlist = s => { const out = []; for (const m of s.matchAll(/(^|\s[+−]\s)(−?\d+(?:\/\d+)?)/g)) { const v = unsix(m[2]); out.push(m[1].includes('−') ? -v : v); }
+    return list(out) === s ? out : null; };
+  // a polynomial in t, read back into sixths as [t³, t², t, 1]
+  const unpoly = s => { const P = [0, 0, 0, 0]; let rest = s.replace(/^−/, ' − ').replace(/^(?! )/, ' + ');
+    const re = /^ ([+−]) (\d*)(t³|t²|t)?(?:\/(\d+))?/;
+    while (rest.length) { const m = rest.match(re); if (!m || (!m[2] && !m[3])) return null;
+      const i = m[3] === 't³' ? 0 : m[3] === 't²' ? 1 : m[3] === 't' ? 2 : 3, v = (m[2] ? +m[2] : 1) * 6 / (m[4] ? +m[4] : 1);
+      if (!Number.isInteger(v) || P[i]) return null; P[i] = m[1] === '−' ? -v : v; rest = rest.slice(m[0].length); }
+    return P; };
+  const poly = P => { const pw = ['t³', 't²', 't', ''], out = [];
+    P.forEach((n, i) => { if (!n) return; const g = gcd(n, 6), p = Math.abs(n / g), q = 6 / g;
+      const body = i === 3 ? `${p}${q > 1 ? '/' + q : ''}` : `${p === 1 ? '' : p}${pw[i]}${q > 1 ? '/' + q : ''}`;
+      out.push((out.length ? (n < 0 ? ' − ' : ' + ') : (n < 0 ? '−' : '')) + body); });
+    return out.join(''); };
+  const FR = '−?\\d+(?:\\/\\d+)?';
+  const l1 = /^Raise each power of t by one( and divide by the new power)?: F\(t\) = (.+)$/;
+  const l2a = 'The cistern starts empty, and F(0) = 0 already, so nothing is added to F(t)';
+  const l2b = /^The cistern starts with the flow at t = 0 in it, f\(0\) = (\d+), so F\(t\) = (.+) \+ (\d+)$/;
+  const l3 = /^The total after (\d) hours? is (?:the flow then: f\((\d)\)|F\((\d)\)) = (.+)$/;
+  const l4 = new RegExp(`^(Taking each part as water in, the cistern holds|So the cistern holds) (.+) = (${FR}) barrels?$`);
+  const KIND = ['noDiv', 'start', 'rate', 'abs'], AT = { noDiv: 0, start: 1, rate: 2, abs: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { a, b, c, T } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want((c === 3 || c === -3) && Number.isInteger(a) && a !== 0 && Math.abs(a) <= 4 && Number.isInteger(b) && b >= 1 && b <= 9 && Number.isInteger(T) && T >= 1 && T <= 4, key, `the spring is not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(['a', 'b', 'c', 'T'].some(f => prev[f] !== Q0[f]), key, 'the same spring comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      const fm = shown.slice(S.RULE.length).match(/^ An empty cistern fills at f\(t\) = (.+?) barrels an hour\. How much does it hold after (\d) hours?\? 1 /);
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('cisternslip', key, 'the rule and the spring are not shown first'); continue; }
+      const fl = unpoly(fm[1]);
+      if (!fl || fl[0] || poly(fl) !== fm[1]) { fail('cisternslip', key, `the flow does not read: ${fm[1]}`); continue; }
+      want(fl[1] === 6 * c && fl[2] === 6 * a && fl[3] === 6 * b && +fm[2] === T && fm[0].includes(T === 1 ? 'after 1 hour?' : `after ${T} hours?`), key, `the spring shown is ${fm[0]}, not the one dealt`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CisternSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('cisternslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1] === l2a ? [] : L[1].match(l2b), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('cisternslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: F from the flow, term by term
+      const P = unpoly(m1[2]);
+      if (!P || P[3] || poly(P) !== m1[2]) { fail('cisternslip', key, `line 1's F does not read: ${L[0]}`); continue; }
+      if (m1[1]) { want(P.join() === [fl[1] / 3, fl[2] / 2, fl[3], 0].join(), key, `line 1 divides wrong: ${L[0]}`); ok[0] = true; kd[0] = null; }
+      else { want(P.join() === [fl[1], fl[2], fl[3], 0].join(), key, `line 1 raises the powers wrong: ${L[0]}`); ok[0] = false; kd[0] = 'noDiv'; }
+      // line 2: the start, from line 1's F
+      let K = 0;
+      if (!m2.length) { ok[1] = true; kd[1] = null; }
+      else { want(m2[2] === m1[2] && +m2[1] === fl[3] / 6 && +m2[3] === fl[3] / 6, key, `line 2 does not lift line 1's F by f(0): ${L[1]}`); K = 6 * +m2[3]; ok[1] = false; kd[1] = 'start'; }
+      // line 3: the parts at T, from line 2's F
+      want(+m3[1] === T && +(m3[2] || m3[3]) === T && m3[0].includes(T === 1 ? 'after 1 hour is' : `after ${T} hours is`), key, `line 3 is not at T: ${L[2]}`);
+      const parts = unlist(m3[4]);
+      if (!parts) { fail('cisternslip', key, `line 3's parts do not read: ${L[2]}`); continue; }
+      if (m3[3]) { want(parts.join() === [P[0] * T ** 3, P[1] * T * T, P[2] * T, ...(K ? [K] : [])].join(), key, `line 3 puts T into F wrong: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else { want(parts.join() === [fl[1] * T * T, fl[2] * T, fl[3]].join(), key, `line 3 puts T into f wrong: ${L[2]}`); ok[2] = false; kd[2] = 'rate'; }
+      // line 4: the sum, from line 3's parts
+      const added = unlist(m4[2]), sum = unsix(m4[3]);
+      if (!added || Number.isNaN(sum)) { fail('cisternslip', key, `line 4 does not read: ${L[3]}`); continue; }
+      want(added.reduce((x, y) => x + y, 0) === sum && m4[3] === six(sum) && L[3].endsWith(sum === 6 ? ' barrel' : ' barrels'), key, `line 4 adds up wrong: ${L[3]}`);
+      if (m4[1] === 'So the cistern holds') { want(added.join() === parts.join(), key, `line 4 does not add line 3's parts: ${L[3]}`); ok[3] = true; kd[3] = null; }
+      else { want(added.join() === parts.map(Math.abs).join() && parts.some(n => n < 0), key, `line 4 does not take every part as water in: ${L[3]}`); ok[3] = false; kd[3] = 'abs'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('cisternslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true total from scratch: F′ = f, F(0) = 0, and the cistern never runs below empty
+      const TF = [2 * c, 3 * a, 6 * b, 0], W = TF[0] * T ** 3 + TF[1] * T * T + TF[2] * T;
+      want(3 * TF[0] === fl[1] && 2 * TF[1] === fl[2] && TF[2] === fl[3] && TF[3] === 0, key, 'the true F does not give the flow back');
+      let dry = false; for (let i = 1; i <= 40; i++) { const t = T * i / 40; if (TF[0] * t ** 3 + TF[1] * t * t + TF[2] * t < 0) dry = true; }
+      want(W > 0 && !dry, key, 'the cistern runs below empty');
+      want(sum > 0 && sum !== W, key, `the slip's total is the true one, or not above 0: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4, hr = T === 1 ? 'hour' : 'hours';
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = ['Line 1 holds: each power of t goes up by one and is divided by its new power, so b becomes bt, at becomes at²/2 and ct² becomes ct³/3.',
+          'Line 2 holds: the cistern starts empty, so F(0) = 0, and every part of F(t) is 0 at t = 0 already, so no constant is added.',
+          `Line 3 holds: the total after ${T} ${hr} is F at ${T}, so ${T} goes into each part of F(t): ${list(parts)}.`,
+          `Line 4 holds: a part below 0 takes water away, so it keeps its minus sign: ${list(added)} = ${six(sum)}.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CisternSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh spring after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'CISTERN MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const WP = [TF[0] * T ** 3, TF[1] * T * T, TF[2] * T];
+      const lead = {
+        noDiv: `Line 1 is the slip: raising each power is only half of it; each part is divided by its new power too, so F(t) = ${poly(TF)}.`,
+        start: `Line 2 is the slip: the cistern starts empty, so F(0) = 0. The flow f(0) = ${b} is a rate, barrels an hour, not water already in it.`,
+        rate: `Line 3 is the slip: f(${T}) is how fast the water flows at ${T} ${hr}, not how much has come in. The total is F(${T}), the area under f from 0 to ${T}.`,
+        abs: `Line 4 is the slip: a part below 0 takes water away, so its minus sign stays: ${list(WP)} = ${six(W)}.` }[Q0.slip];
+      const after = ` Done right, F(${T}) = ${list(WP)} = ${six(W)} barrel${W === 6 ? '' : 's'}. Check it: the slope of F(t) = ${poly(TF)} is ${fm[1]}, the flow itself, and F(0) = 0. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a spring dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { c: -3, a: 4, b: 5, T: 2, slip: 'noDiv' }, B = { c: 3, a: 1, b: 7, T: 2, slip: 'start' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'rate' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same spring', 'the same spring can come twice in a row');
+    for (const f of ['a', 'b', 'c', 'T']) want(!S.same(A, Object.assign({}, A, { [f]: f === 'c' ? 3 : A[f] + 1 })), 'same spring', `two deals that differ only in ${f} count as the same`); }
+  // the guards: c is ±3, the cistern never runs dry, and every slip lands above 0 on another total
+  want(KIND.every(s => S.ok({ c: -3, a: 4, b: 5, T: 2, slip: s })), 'guard', 'the fallback spring does not hold every slip');
+  want(!S.ok({ c: 0, a: 4, b: 5, T: 2, slip: 'noDiv' }) && !S.ok({ c: -3, a: 1, b: 1, T: 2, slip: 'noDiv' }) && !S.ok({ c: 3, a: 4, b: 5, T: 2, slip: 'abs' })
+    && !S.ok({ c: -3, a: 1, b: 1, T: 1, slip: 'rate' }) && S.ok({ c: 3, a: -1, b: 2, T: 1, slip: 'start' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See a cistern’s total worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the cistern workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? CisternPick.html() : this.tab==='sketch' ? CisternSketch.html() : CisternSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Step a spring by hand, pick its total, sketch it, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('one hour at a time. Or find the slip: see a cistern’s total worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  cisterns mended          ${pad(cisternSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cistern workshop, every line read back off its button and worked from scratch; ${cisternSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true total checked by F′ = f)`);
+
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

@@ -2410,7 +2410,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ CISTERN WORKSHOP ============ -->
   <div class="screen" id="s-cistern">
     <div class="panel"><h2>💧 Cistern Workshop</h2><div class="sub">A spring fills the castle cistern at a rate f that you cannot change, and the total so far is the area under f. Step the hours and watch the total climb as fast as the water flows, turn where the flow turns, and fall when the water runs out.</div></div>
-    <div id="ciTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a spring by hand, pick its total, or sketch it"></div>
+    <div id="ciTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Step a spring by hand, pick its total, sketch it, or find the slip"></div>
     <div class="panel">
       <div id="cwBox"></div>
       <div id="ciSets" class="wsModes" role="group" aria-label="Which spring"></div>
@@ -26015,7 +26015,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">💧 Cistern Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">A spring fills a cistern: watch the total, the area under the flow, climb exactly as fast as the water comes in, and see area below the axis take water away. Then turn it round: see a spring’s flow, and pick which of four numbers is the total after so many hours, or sketch the total yourself, one hour at a time.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">A spring fills a cistern: watch the total, the area under the flow, climb exactly as fast as the water comes in, and see area below the axis take water away. Then turn it round: see a spring’s flow, and pick which of four numbers is the total after so many hours, or sketch the total yourself, one hour at a time. Or find the slip: see a cistern’s total worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCistern" style="width:auto;margin-top:8px" onclick="Cistern.open()">Open the cistern workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -58749,6 +58749,125 @@ const GrowTurn = {
   }
 };
 
+/* ---------- Find the slip: the cistern workshop's fourth mode ----------
+   A spring fills an empty cistern at f(t) = ct² + at + b barrels an hour,
+   with c = ±3, and the total after T hours worked in four lines: F found by
+   integrating term by term, the start of an empty cistern, F put in at T, and
+   the parts added. One line holds a slip people make, and every line after
+   it follows from it correctly. A line that holds is shut and told why; the
+   slip, found, is named, put right and checked by F′ = f and F(0) = 0.
+   Nothing is saved. */
+const CisternSlip = {
+  SLIPS:['noDiv','start','rate','abs'],
+  RULE:'The total in a cistern that starts empty is F(T) = ∫₀ᵀ f(t) dt, worked in four lines: integrate the flow term by term, raising each power of t by one and dividing by the new power; start from empty, so F(0) = 0; put in T; and add the parts, a part below 0 taking water away. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noDiv:0, start:1, rate:2, abs:3}[s]; },
+  // what the lines hold, in sixths: F without its constant, the constant, the parts at T, and the parts as added
+  carry(S){
+    const {a,b,c,T}=S, s=S.slip, P=s==='noDiv' ? [6*c,6*a,6*b,0] : [2*c,3*a,6*b,0], K=s==='start' ? 6*b : 0;
+    const parts=s==='rate' ? [6*c*T*T,6*a*T,6*b] : [P[0]*T**3,P[1]*T*T,P[2]*T,...(K ? [K] : [])];
+    const added=s==='abs' ? parts.map(Math.abs) : parts;
+    return {P, K, parts, added, sum:added.reduce((x,y)=>x+y,0)};
+  },
+  // the total done right, in sixths
+  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b*T; },
+  F(S,t){ const {a,b,c}=S; return 2*c*t**3+3*a*t*t+6*b*t; },
+  ok(S){
+    if(![3,-3].includes(S.c) || !S.a || S.b<1 || S.T<1) return false;
+    const W=this.star(S);
+    if(W<=0) return false;
+    // the cistern never runs below empty on the way
+    for(let i=1;i<=40;i++) if(this.F(S,S.T*i/40)<0) return false;
+    const K=this.carry(S);
+    if(K.parts.some(n=>Math.abs(n)>6*200) || Math.abs(K.sum)>6*400) return false;
+    // the slip must land on a total above 0, as a cistern's is, other than the true one
+    return K.sum>0 && K.sum!==W;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={c:3*(R.i(0,1)?1:-1), a:R.i(1,4)*(R.i(0,1)?1:-1), b:R.i(1,9), T:R.i(1,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:-3, a:4, b:5, T:2, slip:s};
+  },
+  same(A,B){ return A.c===B.c && A.a===B.a && A.b===B.b && A.T===B.T; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  six(n){ return CisternPick.fs(CisternPick.frac(n,6)); },
+  // numbers in sixths added up as written: a minus sign joins a part below 0
+  list(ns){ return ns.map(n=>this.six(n)).join(' + ').replace(/\\+ −/g,'− '); },
+  shown(S){ return \`An empty cistern fills at f(t) = \${CisternPick.flow(S)} barrels an hour. How much does it hold after \${S.T} hour\${S.T===1?'':'s'}?\`; },
+  lines(S){
+    const K=this.carry(S), {b,T}=S, poly=CisternPick.poly(K.P,'t');
+    return [
+      S.slip==='noDiv' ? \`Raise each power of t by one: F(t) = \${poly}\` : \`Raise each power of t by one and divide by the new power: F(t) = \${poly}\`,
+      S.slip==='start' ? \`The cistern starts with the flow at t = 0 in it, f(0) = \${b}, so F(t) = \${poly} + \${b}\` : \`The cistern starts empty, and F(0) = 0 already, so nothing is added to F(t)\`,
+      S.slip==='rate' ? \`The total after \${T} hour\${T===1?'':'s'} is the flow then: f(\${T}) = \${this.list(K.parts)}\` : \`The total after \${T} hour\${T===1?'':'s'} is F(\${T}) = \${this.list(K.parts)}\`,
+      S.slip==='abs' ? \`Taking each part as water in, the cistern holds \${this.list(K.added)} = \${this.six(K.sum)} barrel\${K.sum===6?'':'s'}\` : \`So the cistern holds \${this.list(K.added)} = \${this.six(K.sum)} barrel\${K.sum===6?'':'s'}\`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {T}=S;
+    if(i===0) return 'Line 1 holds: each power of t goes up by one and is divided by its new power, so b becomes bt, at becomes at²/2 and ct² becomes ct³/3.';
+    if(i===1) return 'Line 2 holds: the cistern starts empty, so F(0) = 0, and every part of F(t) is 0 at t = 0 already, so no constant is added.';
+    if(i===2) return \`Line 3 holds: the total after \${T} hour\${T===1?'':'s'} is F at \${T}, so \${T} goes into each part of F(t): \${this.list(K.parts)}.\`;
+    return \`Line 4 holds: a part below 0 takes water away, so it keeps its minus sign: \${this.list(K.added)} = \${this.six(K.sum)}.\`;
+  },
+  named(S){
+    const {a,b,c,T}=S, W=[2*c*T**3,3*a*T*T,6*b*T];
+    if(S.slip==='noDiv') return \`Line 1 is the slip: raising each power is only half of it; each part is divided by its new power too, so F(t) = \${CisternPick.poly([2*c,3*a,6*b,0],'t')}.\`;
+    if(S.slip==='start') return \`Line 2 is the slip: the cistern starts empty, so F(0) = 0. The flow f(0) = \${b} is a rate, barrels an hour, not water already in it.\`;
+    if(S.slip==='rate') return \`Line 3 is the slip: f(\${T}) is how fast the water flows at \${T} hour\${T===1?'':'s'}, not how much has come in. The total is F(\${T}), the area under f from 0 to \${T}.\`;
+    return \`Line 4 is the slip: a part below 0 takes water away, so its minus sign stays: \${this.list(W)} = \${this.six(this.star(S))}.\`;
+  },
+  worked(S){
+    const {a,b,c,T}=S, W=[2*c*T**3,3*a*T*T,6*b*T];
+    return \`\${this.named(S)} Done right, F(\${T}) = \${this.list(W)} = \${this.six(this.star(S))} barrel\${this.star(S)===6?'':'s'}. Check it: the slope of F(t) = \${CisternPick.poly([2*c,3*a,6*b,0],'t')} is \${CisternPick.flow(S)}, the flow itself, and F(0) = 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('CISTERN MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cistern.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cnlQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cnlLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CisternSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cnlRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Which total? The cistern workshop turned round ----------
    A spring fills an empty cistern at f(t) = ct² + at + b barrels an hour,
    with c 0 or ±3 and whole a and b, and four numbers, one of them the total
@@ -58958,11 +59077,11 @@ const Cistern = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('ciTab').innerHTML=[['hand','💧 Step it by hand','Step a spring through the hours by hand'],['pick','🎯 Which total?','See a spring’s flow, and pick which of four numbers is the total after so many hours'],['sketch','✏️ Sketch the total','See a spring’s flow and set the total at the end of each hour to draw F yourself']]
+    document.getElementById('ciTab').innerHTML=[['hand','💧 Step it by hand','Step a spring through the hours by hand'],['pick','🎯 Which total?','See a spring’s flow, and pick which of four numbers is the total after so many hours'],['sketch','✏️ Sketch the total','See a spring’s flow and set the total at the end of each hour to draw F yourself'],['slip','🔎 Find the slip','See a cistern’s total worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Cistern.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['ciSets','ciFig','ciStep','ciRead','ciGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('cwBox').innerHTML=!pick ? '' : this.tab==='pick' ? CisternPick.html() : CisternSketch.html();
+    document.getElementById('cwBox').innerHTML=!pick ? '' : this.tab==='pick' ? CisternPick.html() : this.tab==='sketch' ? CisternSketch.html() : CisternSlip.html();
     if(pick) return;
     const S=this.set(), t=this.t(), f=this.f();
     document.getElementById('ciSets').innerHTML=this.SETS.map((s,i)=>
