@@ -1,58 +1,58 @@
 {
- "change": "A knight is named in the page",
+ "change": "The keypad answers to a keyboard",
  "mutations": [
   {
-   "name": "kn no trim",
-   "find": "const nm=(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX);",
-   "replace": "const nm=(el ? el.value : n.nm).slice(0, this.NAME_MAX);",
+   "name": "pk minus only hyphen",
+   "find": "    if(key==='-' || key==='\u2212' || key==='\u00b1') return '\u2212';",
+   "replace": "    if(key==='\u2212' || key==='\u00b1') return '\u2212';",
    "run": "verify"
   },
   {
-   "name": "kn no cap",
-   "find": "(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX)",
-   "replace": "(el ? el.value : n.nm).trim()",
+   "name": "pk no backspace",
+   "find": "    if(key==='Backspace') return '\u232b';\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "kn blank rename",
-   "find": "      if(nm) Profiles.rename(n.id, nm);",
-   "replace": "      Profiles.rename(n.id, nm||'Knight');",
+   "name": "pk enter not strike",
+   "find": "    if(key==='Enter') return 'ok';",
+   "replace": "    if(key==='Enter') return null;",
    "run": "verify"
   },
   {
-   "name": "kn blank new",
-   "find": "const k=Profiles.create(nm||'Knight');",
-   "replace": "const k=Profiles.create(nm);",
+   "name": "pk any key digit",
+   "find": "    if(/^[0-9]$/.test(key)) return key;",
+   "replace": "    if(/^[0-9.]/.test(key)) return key;",
    "run": "verify"
   },
   {
-   "name": "kn no escape quote",
-   "find": "'&':'&amp;','\"':'&quot;'}[c]",
-   "replace": "'&':'&amp;','\"':'\"'}[c]",
+   "name": "pk hidden pad",
+   "find": "    if(!pad || pad.offsetParent===null) return false;",
+   "replace": "    if(!pad) return false;",
    "run": "verify"
   },
   {
-   "name": "kn stays open",
-   "find": "    this.naming=null;\n    if(n.mode==='new'){",
-   "replace": "    if(n.mode==='new'){",
+   "name": "pk after answer",
+   "find": "    if(!k || typeof Battle==='undefined' || Battle.answered) return false;",
+   "replace": "    if(!k || typeof Battle==='undefined') return false;",
    "run": "verify"
   },
   {
-   "name": "kn stale hall",
-   "find": "  open(){ this.naming=null; UI.go('s-knights');",
-   "replace": "  open(){ UI.go('s-knights');",
+   "name": "pk no prevent",
+   "find": "    e.preventDefault();\n    Battle.pad(k);",
+   "replace": "    Battle.pad(k);",
    "run": "verify"
   },
   {
-   "name": "kn cancel",
-   "find": "  nameClose(){ this.naming=null; this.render(); },",
-   "replace": "  nameClose(){ this.render(); },",
+   "name": "pk not first",
+   "find": "    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "kn submit reload",
-   "find": "onsubmit=\"event.preventDefault();Knights.nameDone()\"",
-   "replace": "onsubmit=\"Knights.nameDone()\"",
+   "name": "pk div display",
+   "find": "<output id=\"padVal\" aria-live=\"polite\" aria-label=\"Your answer so far\">\u2014</output>",
+   "replace": "<div id=\"padVal\">\u2014</div>",
    "run": "verify"
   }
  ]
