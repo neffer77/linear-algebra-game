@@ -1,124 +1,70 @@
 {
- "change": "A forger at the roadside: find the slip in his scroll for gold",
+ "change": "Slip Hunt: a first-try run, and EAGLE EYE at five",
  "mutations": [
   {
-   "name": "fg at the dicer",
-   "find": "  AT: 2, EVERY: 5, PAY: 0.5, MIN: 10,",
-   "replace": "  AT: 4, EVERY: 5, PAY: 0.5, MIN: 10,",
+   "name": "run no count",
+   "find": "this.run=this.firstTry ? this.run+1 : 0;",
+   "replace": "this.run=this.firstTry ? this.run : 0;",
    "run": "verify"
   },
   {
-   "name": "fg no floor",
-   "find": "Math.max(this.MIN, Math.round((purse||0)*this.PAY))",
-   "replace": "Math.round((purse||0)*this.PAY)",
+   "name": "run counts misses",
+   "find": "this.run=this.firstTry ? this.run+1 : 0;",
+   "replace": "this.run=this.run+1;",
    "run": "verify"
   },
   {
-   "name": "fg met twice",
-   "find": "    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;\n    const f=this.find(B);",
-   "replace": "    if(!(wins>0 && wins%this.EVERY===this.AT)) return null;\n    const f=this.find(B);",
+   "name": "miss keeps run",
+   "find": "} else if(P.misses>m0) this.run=0;",
+   "replace": "}",
    "run": "verify"
   },
   {
-   "name": "fg own topic not first",
-   "find": "for(const key of ks.includes(k) ? [k, ...ks.filter(x=>x!==k)] : ks){",
-   "replace": "for(const key of ks){",
+   "name": "best not kept",
+   "find": "this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);",
+   "replace": "this.run=this.firstTry ? this.run+1 : 0; this.best=this.run;",
    "run": "verify"
   },
   {
-   "name": "fg wrong workshop",
-   "find": "MixSlip.LIST.find(r=>r[1]===w.mod);",
-   "replace": "MixSlip.LIST.find(r=>r[1]!==w.mod);",
+   "name": "skip keeps run",
+   "find": "skip(){ this.run=0; this.next(); },",
+   "replace": "skip(){ this.next(); },",
    "run": "verify"
   },
   {
-   "name": "fg played not set",
-   "find": "    this.open=true; this.played=d.at;",
-   "replace": "    this.open=true;",
+   "name": "skip button old",
+   "find": "onclick=\"MixSlip.skip()\"",
+   "replace": "onclick=\"MixSlip.next()\"",
    "run": "verify"
   },
   {
-   "name": "fg read twice",
-   "find": "    const d=this.cur; if(!d || this.open) return;",
-   "replace": "    const d=this.cur; if(!d) return;",
+   "name": "no eye at five",
+   "find": "else if(this.run===5||",
+   "replace": "else if(",
    "run": "verify"
   },
   {
-   "name": "fg stale readout",
-   "find": "();\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.found;",
-   "replace": "();\n    const P=this.mod(); P.newRound();\n    this.base=P.found;",
+   "name": "eye before slip hunter",
+   "find": "if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('SLIP HUNTER'",
+   "replace": "if(this.run===5)\n        Celebrate.banner('SLIP HUNTER'",
    "run": "verify"
   },
   {
-   "name": "fg paid twice",
-   "find": "    const d=this.cur; if(!d || !this.open || this.done) return;",
-   "replace": "    const d=this.cur; if(!d || !this.open) return;",
+   "name": "run line always",
+   "find": "return this.best ? `",
+   "replace": "return true ? `",
    "run": "verify"
   },
   {
-   "name": "fg picked before read",
-   "find": "    const d=this.cur; if(!d || !this.open || this.done) return;",
-   "replace": "    const d=this.cur; if(!d || this.done) return;",
+   "name": "no best shown",
+   "find": "${this.best>this.run ?",
+   "replace": "${false ?",
    "run": "verify"
   },
   {
-   "name": "fg late find paid",
-   "find": "this.first=m0===0;\n      if(this.first){",
-   "replace": "this.first=m0===0;\n      if(true){",
-   "run": "verify"
-  },
-  {
-   "name": "fg tally kept",
-   "find": "Game.s.gold+=d.pay; Sitting.gold+=d.pay;",
-   "replace": "Game.s.gold+=d.pay;",
-   "run": "verify"
-  },
-  {
-   "name": "fg not saved",
-   "find": " Haptic.hit(); Game.save(); }",
-   "replace": " Haptic.hit(); }",
-   "run": "verify"
-  },
-  {
-   "name": "fg workshop redrawn",
-   "find": "MixSlip.quiet(MixSlip.refs()[d.row[1]], ()=>P.choose(i));",
-   "replace": "P.choose(i);",
-   "run": "verify"
-  },
-  {
-   "name": "fg here-is kept",
-   "find": "    const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');\n    const said=this.first",
-   "replace": "    const read=B.read;\n    const said=this.first",
-   "run": "verify"
-  },
-  {
-   "name": "fg ids clash",
-   "find": "MixSlip.view(d.row[0], 'fg-', 'Forger.pick')",
-   "replace": "MixSlip.view(d.row[0], '', 'Forger.pick')",
-   "run": "verify"
-  },
-  {
-   "name": "fg off the card",
-   "find": ", Dicer.html(dc), Forger.html(fg)])",
-   "replace": ", Dicer.html(dc)])",
-   "run": "verify"
-  },
-  {
-   "name": "fg soon off by one",
-   "find": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';",
-   "replace": "if(!counted || Sitting.wins%this.EVERY!==this.AT || !this.find(B)) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "fg soon with no scroll",
-   "find": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';",
-   "replace": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "fg soon off the card",
-   "find": "          ${Forger.soon(this, counted)}\n",
-   "replace": "",
+   "name": "skip no warning",
+   "find": "const end=this.run ? ",
+   "replace": "const end=false ? ",
    "run": "verify"
   }
  ]
