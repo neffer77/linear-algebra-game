@@ -9728,7 +9728,7 @@ const arenaBoonNotes = (() => {
   const bs = html.indexOf('\nconst BOONS = ['), be = html.indexOf('\n];\n', bs);
   const ks = html.indexOf('\nconst ArenaBoon = {'), ke = html.indexOf('\n};\n', ks);
   want(bs > 0 && be > bs && ks > be && ke > ks, 'found', 'the boons or ArenaBoon are missing');
-  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0 };
+  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0, roadTopic: () => null };
   const Rk = { gold: false, at: 0, chance(p) { Rk.p = p; return Rk.gold; }, pick: a => a[Rk.at % a.length] };
   const K = new Function('Game', 'Arena', 'R', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar, Rk);
   const { BOONS, ArenaBoon } = K;
@@ -10013,6 +10013,20 @@ const arenaBoonNotes = (() => {
       Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
       want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
       want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // what Lore and Tuition would do for you, said on their buttons
+    { const hadM = globalThis.Mastery, hadT = globalThis.TOPIC_LABEL, rt = Ar.roadTopic, rl = Ar.realm;
+      globalThis.TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' }; const eff = { a: .2, b: .5, c: .49 }; globalThis.Mastery = { eff: k => eff[k] };
+      const Bn = n => BOONS.find(b => b.nm === n), lo = Bn('Lore'), tu = Bn('Tuition');
+      Ar.roadTopic = () => 'b'; Ar.realm = { pool: ['a', 'b', 'c', 'zz'] };
+      want(ArenaBoon.forText(lo) === '📖 it would open each wave on Beta', 'for lore', ArenaBoon.forText(lo));
+      want(ArenaBoon.forText(tu) === "🎓 2 of this Arena's 3 topics are under half for you", 'for tuition', ArenaBoon.forText(tu));
+      eff.a = .9; eff.c = .6; want(ArenaBoon.forText(tu) === "🎓 none of this Arena's topics is under half for you", 'for tuition none', ArenaBoon.forText(tu));
+      Ar.roadTopic = () => null; want(ArenaBoon.forText(lo) === '', 'for lore unknown', 'Lore names a topic before two are met');
+      Ar.realm = null; want(ArenaBoon.forText(tu) === '', 'for tuition no realm', ArenaBoon.forText(tu));
+      want(ArenaBoon.forText(Bn('Whetstone')) === '' && ArenaBoon.forHtml(Bn('Fury')) === '' && ArenaBoon.forText(null) === '', 'for others', 'a boon with nothing of its own says something');
+      Ar.roadTopic = () => 'a'; want(ArenaBoon.forHtml(lo) === '<span class="small arenaFor" style="font-weight:400;color:#9ecbff"><br>📖 it would open each wave on Alpha</span>', 'for drawn', ArenaBoon.forHtml(lo));
+      want(html.includes('${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>'), 'for on button', 'the draft does not say what Lore and Tuition would do');
+      globalThis.Mastery = hadM; globalThis.TOPIC_LABEL = hadT; Ar.roadTopic = rt; Ar.realm = rl; }
     // what the run taught: each wave folded into the run, the four topics that moved most on the end card
     { const As = html.slice(as, ae), Bt = { learned: null };
       const Q = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });

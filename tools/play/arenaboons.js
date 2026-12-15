@@ -24,6 +24,7 @@
  * It says how close the wave that ended the run came to falling.
  * A drill on what the whole run lost sits beside the last wave's, and opens the Training Grounds on it.
  * Its way back in names the wave to beat.
+ * Lore's button names the topic it would open on, and Tuition's how many topics it would pay on.
  */
 'use strict';
 
@@ -171,6 +172,15 @@ module.exports = {
       return { lines: ls.map(e => e.innerText.trim()), fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok('each boon that moves a number says where it goes, from the run as it stands, on a phone', after.lines.join('|') === 'blade ×1.50 → ×1.75|defence +0 → +7' && after.fits && after.wide, JSON.stringify(after));
+    // Lore and Tuition say what they would do for this knight in this Arena
+    const forYou = await t.ev(() => {
+      Arena.start(); Arena.pending = ['Lore', 'Tuition', 'Whetstone'].map(n => BOONS.find(b => b.nm === n));
+      document.getElementById('resultBody').innerHTML = Arena.draftHtml(Arena.pending); UI.go('s-result');
+      const ls = [...document.querySelectorAll('#arenaDraft .arenaFor')];
+      const want = Arena.pending.map(b => ArenaBoon.forText(b)).filter(Boolean);
+      return { lines: ls.map(e => e.innerText.trim()), want, road: Arena.roadTopic(), label: TOPIC_LABEL[Arena.roadTopic()], fits: ls.every(e => e.getBoundingClientRect().right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok("Lore names the topic it would open on and Tuition how many of this Arena's topics it would pay on, on a phone", forYou.lines.join('|') === forYou.want.join('|') && forYou.lines.some(l => /^🎓 (\d+ of this Arena's \d+ topics are|none of this Arena's topics is) under half for you$/.test(l)) && (!forYou.road || forYou.lines[0] === `📖 it would open each wave on ${forYou.label}`) && forYou.fits && forYou.wide, JSON.stringify(forYou));
     t.ok('taking a golden boon counts it twice and starts the next wave', gold.taken.join() === [gold.nm, gold.nm].join() && gold.wave === 4, JSON.stringify(gold));
 
     // the hard road: the next wave down the weakest topic, two riddles in three, for half again the gold

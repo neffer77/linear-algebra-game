@@ -21350,6 +21350,23 @@ const ArenaBoon = {
      taken, into the run's winnings, and says so on the scene. The topic is
      weighed as the answer lands. Nothing new is saved. */
   TUITION:8, TUITION_UNDER:.5,
+  /* What Lore and Tuition would do for you. Each said what it does in
+     general, and the knight drafting had to work out whether it was worth it
+     here. Lore's button now names the topic it would open each wave on, and
+     Tuition's how many of this Arena's topics you hold under half, which is
+     what it would pay on. */
+  forText(b){
+    if(!b || typeof Arena==='undefined' || !Game.s) return '';
+    if(b.nm==='Lore'){ const k=Arena.roadTopic(); return k && TOPIC_LABEL[k] ? `📖 it would open each wave on ${TOPIC_LABEL[k]}` : ''; }
+    if(b.nm==='Tuition'){
+      const pool=((Arena.realm && Arena.realm.pool) || []).filter(k=>TOPIC_LABEL[k]);
+      if(!pool.length) return '';
+      const n=pool.filter(k=>Mastery.eff(k)<this.TUITION_UNDER).length;
+      return n ? `🎓 ${n} of this Arena's ${pool.length} topics are under half for you` : `🎓 none of this Arena's topics is under half for you`;
+    }
+    return '';
+  },
+  forHtml(b){ const t=this.forText(b); return t ? `<span class="small arenaFor" style="font-weight:400;color:#9ecbff"><br>${t}</span>` : ''; },
   tuition(B){
     if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0) || !Game.s) return 0;
     if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;
@@ -21851,7 +21868,7 @@ const Arena = {
         <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
         ${d.map((b,i)=>`<button class="btn"${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(${i})">
           <span style="font-size:18px">${b.ic}</span> <b>${b.golden?'✨ Golden ':''}${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>`).join('')}
+          <span class="small" style="font-weight:400"><br>${b.golden?'Twice over: ':''}${b.ds}</span>${ArenaBoon.afterHtml(b, this.mods)}${ArenaBoon.forHtml(b)}${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>`).join('')}
         ${this.rerolled?'':`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>`}
         ${ArenaBoon.bookHtml(this.taken, this.pairs)}
       </div>`;
