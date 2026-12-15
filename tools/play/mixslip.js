@@ -98,12 +98,15 @@ module.exports = {
       Celebrate.banner = (title, sub) => out.banners.push(title + ' / ' + sub);
       MixSlip.seen.clear();
       for (let g = 0; g < MixSlip.LIST.length; g++) {
-        if (g) document.getElementById('shNext').click(); else MixSlip.next();
+        // a slip not found last time leaves no next button: it is reported, and the sweep goes on
+        const nx = document.getElementById('shNext');
+        if (g && nx) nx.click(); else MixSlip.next();
         const [name, hostName] = MixSlip.LIST[MixSlip.cur], P = MixSlip.mod(), H = MixSlip.refs()[hostName], hr = H.render;
         H.render = () => { out.redraws++; };
         const bs = document.querySelectorAll('#shBox button[onclick^="MixSlip.pick"]');
         const i = P.at(P.round.S.slip);
-        if (bs.length !== 4) out.bad.push(name + ': ' + bs.length + ' lines');
+        // most slips are worked in four lines; the trig integral and Taylor slips in three
+        if (bs.length < 3 || bs.length > 4) out.bad.push(name + ': ' + bs.length + ' lines');
         else bs[i].click();
         H.render = hr;
         const txt = document.getElementById('shBox').innerText;
@@ -128,7 +131,7 @@ module.exports = {
     await t.tap('tomeSlipMix');
     t.eq('coming back keeps the same slip', await from(t), f);
     // --- found after a miss: its own workshop to practise that kind in, and back to a new one ---
-    const prac = await t.ev(() => { const P=MixSlip.mod(), i=P.at(P.round.S.slip); MixSlip.pick((i+1)%4); MixSlip.pick(i); const b=document.getElementById('shPractise'); return { t:MixSlip.LIST[MixSlip.cur][2], label:b ? b.innerText : '' }; });
+    const prac = await t.ev(() => { const P=MixSlip.mod(), i=P.at(P.round.S.slip), n=document.querySelectorAll('#shBox button[onclick^="MixSlip.pick"]').length; MixSlip.pick((i+1)%n); MixSlip.pick(i); const b=document.getElementById('shPractise'); return { t:MixSlip.LIST[MixSlip.cur][2], label:b ? b.innerText : '' }; });
     t.eq('after a miss, its own workshop is offered to practise in', prac.label, 'Practise this kind in the ' + prac.t);
     f = await from(t);
     await t.tap('shPractise');

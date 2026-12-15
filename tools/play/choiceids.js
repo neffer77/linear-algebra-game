@@ -23,7 +23,7 @@ module.exports = {
       if (Battle.rite) { Battle.rite = null; Battle.renderStep(); }
       const bs = [...document.querySelectorAll('#choices .choice')];
       return { n: bs.length, ids: bs.map(b => b.id), text: bs.map(b => b.innerHTML),
-        found: bs.every((b, i) => document.getElementById('choice' + (i + 1)) === b), unique: document.querySelectorAll('[id^="choice"]').length === bs.length };
+        found: bs.every((b, i) => document.getElementById('choice' + (i + 1)) === b), unique: [...document.querySelectorAll('[id^="choice"]')].filter(e => /^choice\d+$/.test(e.id)).length === bs.length };
     });
     for (let q = 0; q < 6; q++) {
       await t.ev(() => { Battle.over = null; Battle.nextQuestion(); });
