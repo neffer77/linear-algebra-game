@@ -95,7 +95,16 @@ module.exports = {
     t.ok('the fork says what the room just cleared added, beside what is carried, on a phone', clean.fork.gain === 'gold:+10 this room,xp:+2 this room' && clean.fork.gfits, JSON.stringify(clean));
     t.ok('the fork says what health the room took, beside the health left, on a phone', clean.fork.cost === 'hp:−15 this room' && clean.fork.cfits, JSON.stringify(clean));
     t.ok('a fall in the Deep names the cleanest stretch of the descent, on a phone', clean.card === '✨ Cleanest stretch this descent: 3 fights running with every answer right' && clean.cfits, JSON.stringify(clean));
-    t.eq('a new descent starts with no stretch', await t.ev(() => { Dungeon.descend('deep'); return Dungeon.clean + ',' + Dungeon.cleanBest; }), '0,0');
+    // the richest room: marked on the fork when it out-pays every room before it, and not on the first to pay
+    const rich = await t.ev(() => {
+      const tag = () => { const e = document.querySelector('[data-rich]'); return e ? e.textContent.trim() + (e.getBoundingClientRect().right <= innerWidth + 1 ? '' : ' (overflows)') : ''; };
+      const seen = [];
+      Dungeon.descend('deep');
+      for (const g of [10, 25, 5, 25]) { Game.s.hp = Game.s.maxHp; Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: g, xp: 1 } }); seen.push(tag()); Dungeon.nextRoom(); }
+      return { seen, rich: JSON.stringify(Dungeon.rich) };
+    });
+    t.ok('the fork marks a room that out-pays every room before it, and only that room, on a phone', rich.seen.join('|') === '|🏆 richest room yet||' && rich.rich === '{"gold":25,"depth":2}', JSON.stringify(rich));
+    t.eq('a new descent starts with no stretch and no richest room', await t.ev(() => { Dungeon.descend('deep'); return Dungeon.clean + ',' + Dungeon.cleanBest + ',' + Dungeon.rich; }), '0,0,null');
 
     // walking out says it too, in the toast
     const out = await t.ev(() => {
@@ -107,7 +116,7 @@ module.exports = {
       return { screen: document.querySelector('.screen.on').id, text: last ? last.textContent.trim() : null, active: Dungeon.active };
     });
     t.ok('walking out of the Deep names the topic the descent moved most', out.screen === 's-map' && !out.active && !!out.text && out.text.startsWith('🚪 ') && out.text.endsWith(`📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
-    t.ok('and the cleanest stretch of fights, before the topic', !!out.text && out.text.endsWith(` ✨ Cleanest stretch: 2 fights with every answer right. 📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
+    t.ok('and the cleanest stretch of fights and the richest room, before the topic', !!out.text && out.text.endsWith(` ✨ Cleanest stretch: 2 fights with every answer right. 🏆 Richest room: +10 gold at depth 1. 📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

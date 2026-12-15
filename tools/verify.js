@@ -9392,7 +9392,7 @@ const deepSlipNotes = (() => {
     T.taught = undefined; want(T.taughtLine() === '', 'line no descent', 'no record named');
     const lv0 = html.indexOf('\n  leave(midFight){', ds), lv1 = html.indexOf('\n  noteTaught(L){', lv0), lv = html.slice(lv0, lv1);
     want(lv0 > 0 && lv.includes("    const u=this.run.unbanked;\n    if(midFight) this.noteTaught(Battle.learned);") && lv.split('noteTaught(').length === 2, 'fled noted', 'a fight fled is not folded into what the descent taught');
-    want(lv.includes("+${ground} gold for new ground.`:''}${this.cleanToast()}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
+    want(lv.includes("+${ground} gold for new ground.`:''}${this.cleanToast()}${this.richToast()}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
     const fr0 = html.indexOf('\n  finishRun(outcome){', ds), fr = html.slice(fr0, html.indexOf('\n  fork(outcome){', fr0));
     want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught');
     // a clean stretch: fights in a row with every answer right, named on the fork from two and at the end as the longest
@@ -9412,10 +9412,22 @@ const deepSlipNotes = (() => {
     T.gain = undefined; want(T.gainTag('gold') === '' && T.gainTag('xp') === '', 'gain none', 'a fork with no room behind it names a take');
     T.gain = { gold: 34, xp: 0 }; want(T.gainTag('gold') === ' <span class="small" data-gain="gold" style="color:var(--green)">+34 this room</span>' && T.gainTag('xp') === '', 'gain gold', T.gainTag('gold') + ' / ' + T.gainTag('xp'));
     T.gain = { gold: 0, xp: 7 }; want(T.gainTag('gold') === '' && T.gainTag('xp') === ' <span class="small" data-gain="xp" style="color:var(--green)">+7 this room</span>', 'gain xp', T.gainTag('gold') + ' / ' + T.gainTag('xp'));
-    want(fk.includes('🎒 ${u.gold} gold carried${this.gainTag(\'gold\')}</div>') && fk.includes('✦ ${u.xp} experience carried${this.gainTag(\'xp\')}</div>'), 'gain on fork', 'the fork does not say what the room added');
+    want(fk.includes('🎒 ${u.gold} gold carried${this.gainTag(\'gold\')}${this.richTag()}</div>') && fk.includes('✦ ${u.xp} experience carried${this.gainTag(\'xp\')}</div>'), 'gain on fork', 'the fork does not say what the room added');
     const rs0 = html.indexOf('\n  resolve(outcome){', ds), rs = html.slice(rs0, html.indexOf('\n  finishRun(outcome){', rs0));
     want(rs.includes("      this.run.unbanked.xp   += y.xp||0;\n      this.gain = { gold:y.gold||0, xp:y.xp||0 };") && rs.indexOf('this.gain =') < rs.indexOf('this.fork(outcome)'), 'gain noted', 'a cleared room does not note what it added');
-    want(html.includes('// nor any fight answered clean\n    this.gain = null;') && html.includes('not across a reload\n    this.gain = null;'), 'gain fresh', 'a descent starts with the last room\'s take');
+    want(html.includes('// nor any fight answered clean\n    this.gain = null;') && html.includes('not across a reload\n    this.gain = null; this.rich = null;'), 'gain fresh', 'a descent starts with the last room\'s take');
+    // the richest room of a descent: marked on the fork when it out-pays every room before it, named on the way out
+    { const run = T.run, words = T.words; T.run = { depth: 1 }; T.rich = null; T.words = () => ({ unit: 'League' });
+      const seen = []; for (const [d, g] of [[1, 0], [2, 10], [3, 25], [4, 25], [5, 7], [6, 40]]) { T.run.depth = d; seen.push(T.noteRich(g)); }
+      want(seen.join() === 'false,false,true,false,false,true' && T.rich.gold === 40 && T.rich.depth === 6, 'rich noted', seen.join() + ' ' + JSON.stringify(T.rich));
+      T.gain = { best: true }; want(T.richTag() === ' <span class="small" data-rich="1" style="color:var(--gold)">🏆 richest room yet</span>', 'rich tag', T.richTag());
+      T.gain = { best: false }; want(T.richTag() === '', 'rich tag none', T.richTag()); T.gain = undefined; want(T.richTag() === '', 'rich tag no room', T.richTag());
+      want(T.richToast() === ' 🏆 Richest room: +40 gold at league 6.', 'rich toast', T.richToast());
+      T.rich = null; want(T.richToast() === '', 'rich toast none', T.richToast());
+      T.rich = { gold: 0, depth: 2 }; want(T.richToast() === '', 'rich toast nothing', T.richToast());
+      T.run = run; T.words = words; T.rich = undefined; }
+    want(rs.includes("// and the health it took\n      this.gain.best = this.noteRich(y.gold||0);"), 'rich from room', 'a cleared room is not weighed against the richest');
+    want(html.includes('// nor any room\'s take\n    this.rich = null;'), 'rich fresh', 'a descent starts with the last richest room');
     // and the health the room took, beside the health left
     T.gain = undefined; want(T.costTag() === '', 'cost none', 'a fork with no room behind it names a cost');
     T.gain = { gold: 5, xp: 1, hp: 0 }; want(T.costTag() === '', 'cost nothing', 'a room that took no health names a cost');
