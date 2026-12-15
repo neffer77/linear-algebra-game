@@ -10025,6 +10025,16 @@ const arenaBoonNotes = (() => {
       want((Q.taughtHtml().match(/data-k="/g) || []).length === 4 && Q.taughtHtml().indexOf('data-k="b"') < Q.taughtHtml().indexOf('data-k="c"') && Q.taughtHtml().indexOf('data-k="c"') < Q.taughtHtml().indexOf('data-k="e"') && !Q.taughtHtml().includes('data-k="d"'), 'taught four most', Q.taughtHtml());
       Q.taught = { a: { from: .401, to: .404 } }; want(Q.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
       Q.taught = undefined; want(Q.taughtHtml() === '', 'taught no run', 'a run with no record named');
+      // what the run lost: the topics left lower than the run found them, the furthest fallen first, as a drill beside the last wave's
+      Q.taught = { a: { from: .6, to: .55 }, b: { from: .7, to: .4 }, c: { from: .3, to: .5 }, zz: { from: .9, to: .1 }, d: { from: .401, to: .399 } };
+      want(Q.runLost().join() === 'b,a', 'lost order', Q.runLost().join());
+      want(Q.runDrillHtml([]) === `<button class="btn" id="arenaRunDrill" onclick="UI.go('s-train');Train.startPool('arenaRun')">📉 Drill what the run lost · 2 topics</button>`, 'lost drill', Q.runDrillHtml([]));
+      want(Q.runDrillHtml(['b', 'a', 'c']) === '' && Q.runDrillHtml(['b']) !== '', 'lost beyond last wave', 'the run drill repeats the last wave\'s');
+      Q.taught = { b: { from: .7, to: .4 } }; want(Q.runDrillHtml(['a']).includes('· Beta</button>'), 'lost one', Q.runDrillHtml(['a']));
+      Q.taught = { c: { from: .3, to: .5 } }; want(Q.runLost().length === 0 && Q.runDrillHtml([]) === '', 'lost none', 'a run that lost nothing offers a drill');
+      Q.taught = undefined; want(Q.runLost().length === 0, 'lost no run', 'a run with no record lost something');
+      want(As.includes('      ${this.drillHtml(fell)}\n      ${this.runDrillHtml(fell)}\n') && As.split('runDrillHtml(').length === 3, 'lost on end card', 'the end card does not offer what the run lost');
+      want(html.includes("    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }\n"), 'lost pool', 'the Training Grounds do not drill what the run lost');
       { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }
       want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
       want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }

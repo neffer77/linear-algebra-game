@@ -21938,12 +21938,28 @@ const Arena = {
       </div>
       <button class="btn gold" onclick="Arena.start()">↻ Enter again</button>
       \${this.drillHtml(fell)}
+      \${this.runDrillHtml(fell)}
       <button class="btn" onclick="UI.go('s-shop')">🏪 Spend it at the Smithy</button>
       <button class="btn ghost" onclick="UI.go('s-map')">🗺️ Back to the map</button>
       <div style="height:20px"></div>\`;
   },
 
   // a drill of what the last wave knocked down, named when it is one topic; a descent's fall shares it under its own id
+  /* The run's losses, to drill. The end card's drill was the last wave's slips
+     alone, and a run of twelve waves can have let slip far more than its last.
+     The topics this run left lower than it found them, the furthest fallen
+     first, are offered as one drill of their own, beside the last wave's, when
+     they are more than what the last wave knocked down. Read off the run's own
+     record, so nothing is saved. */
+  runLost(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    return Object.keys(t).filter(k=>TOPIC_LABEL[k] && pc(t[k].to)<pc(t[k].from)).sort((a,b)=>(t[a].to-t[a].from)-(t[b].to-t[b].from));
+  },
+  runDrillHtml(fell){
+    const ks=this.runLost(), f=new Set((fell||[]).filter(k=>TOPIC_LABEL[k]));
+    if(!ks.length || ks.every(k=>f.has(k))) return '';
+    return \`<button class="btn" id="arenaRunDrill" onclick="UI.go('s-train');Train.startPool('arenaRun')">📉 Drill what the run lost · \${ks.length===1?TOPIC_LABEL[ks[0]]:\`\${ks.length} topics\`}</button>\`;
+  },
   drillHtml(fell, id='arenaDrill'){
     const f=(fell||[]).filter(k=>TOPIC_LABEL[k]);
     return f.length ? \`<button class="btn" id="\${id}" onclick="UI.go('s-train');Train.startPool('fell')">🎯 Drill what slipped · \${f.length===1?TOPIC_LABEL[f[0]]:\`\${f.length} topics\`}</button>\` : '';
@@ -59319,6 +59335,7 @@ const Train = {
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
+    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }
     else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }

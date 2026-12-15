@@ -22,6 +22,7 @@
  * The breather after each champion folds the rule for the weakest topic met.
  * The end card names what the run moved, each topic from its first wave to its last.
  * It says how close the wave that ended the run came to falling.
+ * A drill on what the whole run lost sits beside the last wave's, and opens the Training Grounds on it.
  */
 'use strict';
 
@@ -313,12 +314,15 @@ module.exports = {
       Battle.runBest = 3; Battle.combo = 0; Arena.ended(Battle.foe);
       Battle.ehp = hp0; Battle.emax = max0;
       const c = document.getElementById('fellClose'), close = c ? { text: c.innerText.trim(), fits: c.getBoundingClientRect().right <= innerWidth + 1 } : null;
+      const rd = document.getElementById('arenaRunDrill'), drill = rd ? { text: rd.innerText.trim(), fits: rd.getBoundingClientRect().right <= innerWidth + 1, last: !!document.getElementById('arenaDrill') } : null;
       const e = document.getElementById('arenaTaught');
       const out = e ? { text: e.innerText.trim(), keys: [...e.querySelectorAll('[data-k]')].map(x => x.dataset.k).join(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null;
       Battle.learned = kept; R.chance = odds; Bounty.bump = bump;
-      return { out, close, nm: Battle.foe && Battle.foe.nm, dot: TOPIC_LABEL.dot, mag: TOPIC_LABEL.mag, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+      if (rd) { rd.click(); drill.pool = (Train.pool || []).join(); drill.title = Train.title; drill.screen = (document.querySelector('.screen.on') || {}).id; }
+      return { out, close, drill, nm: Battle.foe && Battle.foe.nm, dot: TOPIC_LABEL.dot, mag: TOPIC_LABEL.mag, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok("a run's end card names what the run moved, first wave to last, on a phone", taught.out && taught.out.keys === 'dot,mag' && taught.out.text === `📚 This run moved: ${taught.dot} 40% → 65%, ${taught.mag} 70% → 60%` && taught.out.fits && taught.wide, JSON.stringify(taught));
+    t.ok('and offers a drill on what the whole run lost, beyond the last wave, which opens the Training Grounds on it', taught.drill && taught.drill.text === `📉 Drill what the run lost · ${taught.mag}` && !taught.drill.last && taught.drill.fits && taught.drill.pool === 'mag' && taught.drill.title === 'What the run lost' && taught.drill.screen === 's-train', JSON.stringify(taught));
     t.ok('and says how close the wave that ended it came to falling, on a phone', taught.close && taught.close.text.startsWith(`So close: ${taught.nm} had only ❤️ 20 of 400 left.`) && taught.close.fits, JSON.stringify(taught));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
