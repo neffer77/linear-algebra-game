@@ -51983,6 +51983,56 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Curve figures carry a scale. The derivative chest's graph had no numbers,
+   so a slope of 58 looked almost flat. Here the round steps are 1, 2, 2.5 or 5
+   times a power of ten and land three to six ticks across any span; every
+   tick is a multiple of its step, inside the window; numbers read with a true
+   minus sign and no float dust; and drawn on a stub canvas, every curve, region
+   and Riemann figure a riddle draws marks numbers on both axes, all inside the
+   figure, with x and y named. */
+const figScaleNotes = (() => {
+  let checks = 0, figs = 0, labels = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('figure scale', key, msg); };
+  for (let e = -3; e <= 4; e++) for (const m of [1, 1.3, 1.7, 2.2, 3, 4.4, 6, 7.9, 9.5]) {
+    const span = m * Math.pow(10, e);
+    for (const n of [4, 5]) {
+      const st = Figure.step(span, n), p = st / Math.pow(10, Math.floor(Math.log10(st) + 1e-9));
+      W([1, 2, 2.5, 5].some(x => Math.abs(p - x) < 1e-6), 'nice', `a span of ${span} steps by ${st}, not a round step`);
+      for (const lo of [-span / 2, 0, -span, span * 3]) {
+        const t = Figure.ticks(lo, lo + span, n);
+        W(t.length >= 2 && t.length <= 2 * n + 1, 'count', `${t.length} ticks across ${lo}..${lo + span} asked for ${n}`);
+        W(t.every(v => v >= lo - 1e-9 && v <= lo + span + 1e-9), 'inside', `a tick outside ${lo}..${lo + span}: ${t}`);
+        const s2 = Figure.step((lo + span) - lo, n);
+        W(t.every(v => Math.abs(v / s2 - Math.round(v / s2)) < 1e-6), 'multiple', `a tick off the step ${s2}: ${t}`);
+        W(t.every((v, i) => !i || v > t[i - 1]), 'rising', `ticks out of order: ${t}`);
+      }
+    }
+  }
+  W(Figure.ticks(3, 3, 4).length === 0 && Figure.ticks(5, 1, 4).length === 0 && Figure.ticks(0, Infinity, 4).length === 0, 'empty', 'a window with no width still has ticks');
+  W(Figure.num(-60) === '−60' && Figure.num(2.5) === '2.5' && Figure.num(0.30000000000000004) === '0.3' && Figure.num(0) === '0' && Figure.num(-0.25) === '−0.25', 'num', 'tick numbers are not read cleanly');
+  const stub = () => {
+    const t = []; const g = new Proxy({}, { get: (o, k) => k === 'fillText' ? (s, x, y) => t.push([s, x, y]) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+    return { g, t };
+  };
+  for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i < 3; i++) {
+    let q; try { q = buildQuestion(key, d); } catch (e) { continue; }
+    for (const f of [q.fig, q.figAnswer]) {
+      if (!f || !['curve', 'region', 'bars'].includes(f.kind)) continue;
+      const { g, t } = stub(); figs++;
+      try { Figure[f.kind](g, f); } catch (e) { W(false, 'draw ' + key, `${key}'s ${f.kind} throws: ${e.message}`); continue; }
+      const nums = t.filter(([s]) => /^−?[\d.]+$/.test(s)); labels += nums.length;
+      const xs = nums.filter(([, , y]) => y > 140), ys = nums.filter(([, x]) => x === 20);
+      W(xs.length >= 2, 'x ' + key, `${key}'s ${f.kind} marks ${xs.length} numbers along x`);
+      W(ys.length >= 1, 'y ' + key, `${key}'s ${f.kind} marks ${ys.length} numbers up y`);
+      W(nums.every(([, x, y]) => x >= 0 && x <= 320 && y >= 0 && y <= 152), 'in ' + key, `${key}'s ${f.kind} draws a number off the figure`);
+      W(t.some(([s]) => s === 'x') && t.some(([s]) => s === 'y'), 'named ' + key, `${key}'s ${f.kind} does not name its axes`);
+    }
+  }
+  W(figs > 30, 'reached', `only ${figs} curve figures were drawn, too few to trust`);
+  return { checks, figs, labels };
+})();
+console.log(`  figure scales            ${pad(figScaleNotes.figs.toLocaleString(), 10)}  (curve, region and Riemann figures drawn, ${figScaleNotes.labels.toLocaleString()} round numbers marked on their axes, ${figScaleNotes.checks.toLocaleString()} checks)`);
+
 /* Celebration banners stay off the riddle. A streak or Perfect Strike banner
    sat a third of the way down the screen, over the riddle and its graph, and a
    callout near the top of the arena rose until it was cut off. Here a banner

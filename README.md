@@ -4887,6 +4887,10 @@ Strike banner sits on the middle of the arena, not a third of the way down
 the screen over the question and its graph, and a callout near the top of the
 arena stops at its edge rather than rising out of sight.
 
+Every curve, shaded region and Riemann graph carries a scale: round numbers
+along the foot for x and down the left edge for y, and the axes named, so a
+slope of 58 no longer looks almost flat on a graph with no numbers.
+
 ---
 
 ## Project layout

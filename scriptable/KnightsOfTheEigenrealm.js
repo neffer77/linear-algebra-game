@@ -11905,6 +11905,7 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.5;
     if(ymin<0 && ymax>0){ g.beginPath(); g.moveTo(10,Y(0)); g.lineTo(FIG_W-6,Y(0)); g.stroke(); }
     if(x0<0 && x1>0){ g.beginPath(); g.moveTo(X(0),4); g.lineTo(X(0),FIG_H-8); g.stroke(); }
+    this.scale(g, x0, x1, ymin, ymax, X, Y);
 
     // the signed area between a curve and the axis from a to b: gold where the
     // curve is above the axis, red where it is below
@@ -11992,6 +11993,41 @@ const Figure = {
       g.beginPath(); g.arc(X(x),Y(y),4.5,0,7); g.fill();
       g.strokeStyle='#171129'; g.lineWidth=1.5; g.stroke();
     });
+  },
+  /* A curve's numbers. A graph with no scale hid how steep it was: a slope of
+     58 looked almost flat, because nothing said the y axis ran to hundreds.
+     Round values are marked along the foot of the figure for x and down its
+     left edge for y, each a little way in and on a dark edge so the curve can
+     cross it and it still reads. */
+  STEPS:[1,2,2.5,5],
+  step(span, n){
+    const raw=span/(n||4), p=Math.pow(10, Math.floor(Math.log10(raw)));
+    for(const m of this.STEPS) if(m*p>=raw) return m*p;
+    return 10*p;
+  },
+  ticks(lo, hi, n){
+    if(!(hi>lo) || !isFinite(lo) || !isFinite(hi)) return [];
+    const st=this.step(hi-lo, n), out=[];
+    for(let v=Math.ceil(lo/st)*st; v<=hi+1e-9; v+=st) out.push(Math.abs(v)<st*1e-6 ? 0 : +v.toPrecision(10));
+    return out;
+  },
+  num(v){ const t=Number.isInteger(v) ? String(Math.abs(v)) : String(+Math.abs(v).toFixed(2)); return (v<0?'−':'')+t; },
+  scale(g, x0, x1, ymin, ymax, X, Y){
+    g.font='10px system-ui,sans-serif'; g.lineWidth=3; g.strokeStyle='#171129'; g.fillStyle=FIG_COL.dim;
+    g.textAlign='center'; g.textBaseline='bottom';
+    for(const v of this.ticks(x0, x1, 5)){
+      const px=X(v); if(px<14 || px>FIG_W-10) continue;
+      g.strokeText(this.num(v), px, FIG_H-2); g.fillText(this.num(v), px, FIG_H-2);
+    }
+    g.textAlign='left'; g.textBaseline='middle';
+    for(const v of this.ticks(ymin, ymax, 4)){
+      const py=Y(v); if(py<8 || py>FIG_H-22) continue;
+      g.strokeText(this.num(v), 20, py); g.fillText(this.num(v), 20, py);
+    }
+    g.textAlign='right'; g.textBaseline='top';
+    g.strokeText('y', FIG_W-4, 4); g.fillText('y', FIG_W-4, 4);
+    g.textBaseline='bottom';
+    g.strokeText('x', FIG_W-4, FIG_H-14); g.fillText('x', FIG_W-4, FIG_H-14);
   },
   curve(g,s){ this.plot(g,s,'curve'); },
   region(g,s){ this.plot(g,s,'region'); },
