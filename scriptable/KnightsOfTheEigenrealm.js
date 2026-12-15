@@ -1863,7 +1863,7 @@ details.strand[open]>summary .schev{transform:rotate(90deg)}
   <!-- ============ COVER-UP WORKSHOP ============ -->
   <div class="screen" id="s-cover">
     <div class="panel"><h2>🙈 Cover-up Workshop</h2><div class="sub">Split a fraction into simpler pieces. Clear the fractions and the equation left holds for every x, so choose x to suit you: where one factor is 0, every term but one vanishes and its unknown drops straight out. Keep the equations you want to use.</div></div>
-    <div id="cvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cover up by hand, pick A, or call whether A is bigger than B"></div>
+    <div id="cvTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Cover up by hand, pick A, call whether A is bigger than B, or find the slip"></div>
     <div class="panel">
       <div id="cqBox"></div>
       <div id="cvSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which fraction"></div>
@@ -25775,7 +25775,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🙈 Cover-up Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Split a fraction into partial fractions by choosing the x that makes each factor vanish. Find every unknown, see that any x works if you solve the equations together, and get past a repeated factor. Then turn it round: see a fraction split in two, and pick which of four numbers is A. Or call four splits: is A bigger than B, the same, or smaller?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Split a fraction into partial fractions by choosing the x that makes each factor vanish. Find every unknown, see that any x works if you solve the equations together, and get past a repeated factor. Then turn it round: see a fraction split in two, and pick which of four numbers is A. Or call four splits: is A bigger than B, the same, or smaller? Or find the slip: see A found and its piece integrated in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeCover" style="width:auto;margin-top:8px" onclick="Cover.open()">Open the cover-up workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -43399,6 +43399,127 @@ const CofSlip = {
    suit: at the x where one factor is 0, every term but one vanishes and its
    unknown drops straight out. Any other x works too, it just needs solving
    together. A repeated factor can only be covered up once. Nothing is saved. */
+/* -------------------- find the slip (cover-up workshop) -------------------- */
+/* Find the slip. A fraction (px + q)/((x − r)(x − s)) split as
+   A/(x − r) + B/(x − s), and A found and its piece integrated in four
+   lines: the top at the x that covers up A's factor, what is left of the
+   bottom there, A, and ∫ A/(x − r) dx. One line holds a slip people make
+   (the top taken at x = −r, the sign of the factor misread, or at B's root;
+   the leftover factor taken the wrong way round; A found by multiplying
+   instead of dividing, or by dividing the wrong way round; the log written
+   with the sign inside misread, or with A dropped from in front) and every
+   line after it follows from that slip correctly, so the piece comes out
+   wrong. Tap the line that goes wrong. A line that holds is shut and says
+   why; the slip, found, is named and put right, and A is checked against
+   the cleared equation at x = r. Nothing is saved. */
+const CoverSlip = {
+  SLIPS:['sign','root','sub','mult','flip','lnsign','drop'],
+  RULE:'To find A and integrate its piece, cover up A\\'s factor, take the top there, divide by what is left of the bottom, and undo A over its factor to a log: four lines. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {sign:0, root:0, sub:1, mult:2, flip:2, lnsign:3, drop:3}[s]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const s=S.slip, P=CovPick;
+    const x=s==='sign' ? -S.r : s==='root' ? S.s : S.r, T=P.top(S,x);                    // the x put into the top, and the top there
+    const d=s==='sub' ? S.s-S.r : S.r-S.s;                                                 // what is left of the bottom at x = r
+    const A=s==='mult' ? P.frac(T*d,1) : s==='flip' ? P.frac(d,T) : P.frac(T,d);           // divided, multiplied, or turned over
+    return {x, T, d, A, f:s==='lnsign' ? -S.r : S.r, keep:s!=='drop'};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // the number in front of the log, as written: none for 1, a minus for −1, a fraction in brackets
+  coef(f){ return f[1]!==1 ? \`(\${CovPick.fs(f)})·\` : f[0]===1 ? '' : f[0]===-1 ? '−' : neg(f[0])+'·'; },
+  piece(v){ return \`\${v.keep ? this.coef(v.A) : ''}ln|\${CovPick.fac(v.f)}| + C\`; },
+  // a slip that moves the integral
+  ok(S){
+    if(S.r===0 || S.r===S.s || CovPick.top(S,S.r)===0) return false;
+    if((S.slip==='sign' || S.slip==='root') && S.s===-S.r) return false;   // B's root is −r: the two slips would read the same
+    const v=this.carry(S), r=this.carry(this.right(S));
+    return v.A[1]!==0 && v.T!==0 && this.piece(v)!==this.piece(r) && Math.abs(v.A[0])<=60 && Math.abs(r.A[0])<=30;
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={p:R.i(1,5)*(R.i(0,1)?1:-1), q:R.i(-6,6), r:R.i(-4,4), s:R.i(-4,4), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {p:3, q:1, r:1, s:-2, slip:s==='drop' ? 'sub' : s};
+  },
+  same(A,B){ return ['p','q','r','s'].every(f=>A[f]===B[f]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ const P=CovPick; return \`∫ (\${P.poly(S)})/(\${P.br(S.r)}\${P.br(S.s)}) dx, split as A/\${P.br(S.r)} + B/\${P.br(S.s)}: the A piece\`; },
+  lines(S){
+    const v=this.carry(S), s=S.slip, P=CovPick;
+    return [
+      \`Cover up \${P.fac(S.r)}: put x = \${neg(v.x)} into the top: \${P.pn(S.p)} × \${P.pn(v.x)} + \${P.pn(S.q)} = \${neg(v.T)}\`,
+      \`What is left of the bottom, \${P.fac(S.s)}, is \${s==='sub' ? \`\${neg(S.s)} − \${P.pn(S.r)}\` : \`\${neg(S.r)} − \${P.pn(S.s)}\`} = \${neg(v.d)} there\`,
+      \`So A = \${s==='mult' ? \`\${neg(v.T)} × \${P.pn(v.d)}\` : s==='flip' ? \`\${neg(v.d)} ÷ \${P.pn(v.T)}\` : \`\${neg(v.T)} ÷ \${P.pn(v.d)}\`} = \${P.fs(v.A)}\`,
+      \`So ∫ A/\${P.br(S.r)} dx = \${this.piece(v)}\`
+    ];
+  },
+  holds(S,i){
+    const v=this.carry(S), P=CovPick;
+    if(i===0) return \`Line 1 holds: \${P.fac(S.r)} is 0 at x = \${neg(S.r)}, so that x covers it up, and the top there is \${P.pn(S.p)} × \${P.pn(S.r)} + \${P.pn(S.q)} = \${neg(v.T)}.\`;
+    if(i===1) return \`Line 2 holds: covering up \${P.fac(S.r)} leaves \${P.fac(S.s)}, and at x = \${neg(S.r)} that is \${neg(S.r)} − \${P.pn(S.s)} = \${neg(S.r-S.s)}.\`;
+    if(i===2) return \`Line 3 holds: cleared of fractions, the equation at x = \${neg(S.r)} reads top = A × what is left, so A = \${neg(v.T)} ÷ \${P.pn(v.d)} = \${P.fs(v.A)}, from lines 1 and 2.\`;
+    return \`Line 4 holds: the slope of ln|\${P.fac(S.r)}| is 1/\${P.br(S.r)}, so A/\${P.br(S.r)} undoes to A·ln|\${P.fac(S.r)}|, with A from line 3 in front: \${this.piece(v)}.\`;
+  },
+  named(S){
+    const r=this.carry(this.right(S)), P=CovPick;
+    if(S.slip==='sign') return \`Line 1 is the slip: it puts x = \${neg(-S.r)} into the top, the sign of \${P.fac(S.r)} misread. That factor is 0 at x = \${neg(S.r)}, so the top there is \${neg(r.T)}.\`;
+    if(S.slip==='root') return \`Line 1 is the slip: it puts x = \${neg(S.s)} into the top, the root of B's factor. A's own factor is \${P.fac(S.r)}, so the top is taken at x = \${neg(S.r)}: \${neg(r.T)}.\`;
+    if(S.slip==='sub') return \`Line 2 is the slip: it takes the leftover factor the wrong way round. What is left is \${P.fac(S.s)}, and at x = \${neg(S.r)} that is \${neg(S.r)} − \${P.pn(S.s)} = \${neg(r.d)}, not \${neg(-r.d)}.\`;
+    if(S.slip==='mult') return \`Line 3 is the slip: it multiplies by what is left instead of dividing. The top is A times what is left, so A = \${neg(r.T)} ÷ \${P.pn(r.d)}.\`;
+    if(S.slip==='flip') return \`Line 3 is the slip: it divides the wrong way round. The top is A times what is left, so A = \${neg(r.T)} ÷ \${P.pn(r.d)}, not \${neg(r.d)} ÷ \${P.pn(r.T)}.\`;
+    if(S.slip==='lnsign') return \`Line 4 is the slip: it writes ln|\${P.fac(-S.r)}|, the sign inside misread. The slope of ln|\${P.fac(S.r)}| is 1/\${P.br(S.r)}, so the log keeps \${P.fac(S.r)}.\`;
+    return \`Line 4 is the slip: it drops A from in front. ∫ A/\${P.br(S.r)} dx = A·ln|\${P.fac(S.r)}| + C, with the A kept.\`;
+  },
+  worked(S){
+    const r=this.carry(this.right(S)), P=CovPick;
+    return \`\${this.named(S)} Done right, A = \${neg(r.T)} ÷ \${P.pn(r.d)} = \${P.fs(r.A)}, and ∫ A/\${P.br(S.r)} dx = \${this.piece(r)}. Check: at x = \${neg(S.r)} the cleared equation reads \${neg(r.T)} = A × \${P.pn(r.d)}, and \${P.pf(r.A)} × \${P.pn(r.d)} = \${neg(r.T)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('COVER MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Cover.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="cvsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="cvsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="CoverSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="cvsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
 /* ---------- A or B? The cover-up workshop's third mode ----------
    Four fractions (px + q)/((x − r)(x − s)), each to be split as
    A/(x − r) + B/(x − s), and the player calls whether A is bigger than B,
@@ -43806,11 +43927,11 @@ const Cover = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('cvTab').innerHTML=[['hand','🙈 Cover it by hand','Try x values and keep the equations by hand'],['pick','🎯 Which A?','See a fraction split in two, and pick which of four numbers is A'],['turn','⚖️ A or B?','See four fractions split in two, and call whether A is bigger than B, the same, or smaller']]
+    document.getElementById('cvTab').innerHTML=[['hand','🙈 Cover it by hand','Try x values and keep the equations by hand'],['pick','🎯 Which A?','See a fraction split in two, and pick which of four numbers is A'],['turn','⚖️ A or B?','See four fractions split in two, and call whether A is bigger than B, the same, or smaller'],['slip','🔎 Find the slip','See A found and its piece integrated in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Cover.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['cvSets','cvFig','cvStep','cvKeep','cvRead','cvGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('cqBox').innerHTML=!pick ? '' : this.tab==='pick' ? CovPick.html() : CoverTurn.html();
+    document.getElementById('cqBox').innerHTML=!pick ? '' : this.tab==='pick' ? CovPick.html() : this.tab==='turn' ? CoverTurn.html() : CoverSlip.html();
     if(pick) return;
     const S=this.set();
     document.getElementById('cvSets').innerHTML=this.SETS.map((s,i)=>

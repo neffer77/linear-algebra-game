@@ -520,6 +520,7 @@ const SUITES = [
   require('./play/impslip'), // see y′ worked in four lines at a point on a curve, and find the line where it goes wrong
   require('./play/covpick'), // see a fraction split in two, pick which of four numbers is A
   require('./play/coverturn'), // see four fractions split in two, call whether A is bigger than B, the same or smaller
+  require('./play/coverslip'), // find the slip: the line where covering up goes wrong
   require('./play/trigpick'), // see a wave to undo, pick which of four numbers is c
   require('./play/trigturn'), // see four waves with a guess F each, call whether F is right, flipped, or the wrong size
   require('./play/trigslip'), // find the slip: the line where undoing a wave goes wrong

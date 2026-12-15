@@ -51585,6 +51585,169 @@ const trigSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  waves mended             ${pad(trigSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trig integral workshop, every line read back off its button and checked from scratch; ${trigSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the cover-up workshop. Each round deals a fraction
+   (px + q)/((x − r)(x − s)) and works A and the integral of its piece in
+   four lines: the top at the x that covers up A's factor, what is left of
+   the bottom there, A, and ∫ A/(x − r) dx. Every line is read back off its
+   button and checked from scratch here: that it carries the lines before
+   it, that its own sum is right as written, and whether it holds or makes
+   one of the seven named slips. Exactly one line goes wrong, it is the
+   round's slip, and the piece at the end is wrong. Lines that hold are
+   tapped, shut and told why; the slip is found, named and put right, and A
+   is checked against the cleared equation at x = r, and the right piece's
+   slope against A/(x − r). */
+const coverSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Cover = {render(){ env.renders++; }};" +
+    cut('const CovPick = {', 'const Cover = {') +
+    cut('const CoverSlip = {', '/* ---------- A or B? The cover-up workshop') + 'return CoverSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('coverslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="cvsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fs2(f)})` : fs2(f));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const fac = r => (r === 0 ? 'x' : r > 0 ? `x − ${r}` : `x + ${-r}`);
+  const br = r => (r === 0 ? 'x' : `(${fac(r)})`);
+  const poly = (p, q) => `${p === 1 ? '' : p === -1 ? '−' : ng(p)}x` + (q === 0 ? '' : ` ${q < 0 ? '−' : '+'} ${Math.abs(q)}`);
+  const coef = f => (f[1] !== 1 ? `(${fs2(f)})·` : f[0] === 1 ? '' : f[0] === -1 ? '−' : ng(f[0]) + '·');
+  const I = s => +s.replace(/[()]/g, '').replace('−', '-');
+  const F = s => { const m = s.match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [I(m[1]), m[2] ? +m[2] : 1] : null; };
+  const FAC = s => { if (s === 'x') return 0; const m = s.match(/^x ([−+]) (\d+)$/); return m ? (m[1] === '−' ? +m[2] : -m[2]) : null; };
+  const N = '(\\(−\\d+\\)|\\d+)', V = '(−?\\d+)';
+  const l1 = new RegExp(`^Cover up (x(?: [−+] \\d+)?): put x = ${V} into the top: ${N} × ${N} \\+ ${N} = ${V}$`);
+  const l2 = new RegExp(`^What is left of the bottom, (x(?: [−+] \\d+)?), is ${V} − ${N} = ${V} there$`);
+  const l3 = new RegExp(`^So A = (?:${V} ÷ ${N}|${V} × ${N}) = (−?\\d+(?:/\\d+)?)$`);
+  const l4 = /^So ∫ A\/(x|\(x [−+] \d+\)) dx = (?:\((−?\d+\/\d+)\)·|(−?\d+)·|(−))?ln\|(x(?: [−+] \d+)?)\| \+ C$/;
+  const KIND = ['sign', 'root', 'sub', 'mult', 'flip', 'lnsign', 'drop'];
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7121; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const rd = S.round, Q = rd.S, { p, q, r, s } = Q, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      want([p, q, r, s].every(Number.isInteger) && p !== 0 && Math.abs(p) <= 5 && Math.abs(q) <= 6 && r !== 0 && r !== s && Math.abs(r) <= 4 && Math.abs(s) <= 4, key, `the fraction is not as dealt: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the seven`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['p', 'q', 'r', 's'].some(f => prev[f] !== Q[f]), key, 'the same fraction comes twice in a row'); }
+      prev = Q;
+      // the right working, from scratch: A from the cleared equation, and the piece's slope
+      const T0 = p * r + q, d0 = r - s, A0 = fr(T0, d0), B0 = fr(p * s + q, s - r);
+      want(T0 !== 0, key, 'the top is 0 at x = r, so A is 0 and there is no piece');
+      for (const x of [-4.3, 0.7, 5.9]) { if (Math.abs(x - r) < 1e-9 || Math.abs(x - s) < 1e-9) continue;
+        const f = (p * x + q) / ((x - r) * (x - s)), sum = A0[0] / A0[1] / (x - r) + B0[0] / B0[1] / (x - s);
+        want(Math.abs(f - sum) < 1e-9, key, `A and B do not add back to f at x = ${x}`);
+        const h = 1e-6, G = t => A0[0] / A0[1] * Math.log(Math.abs(t - r)), dG = (G(x + h) - G(x - h)) / (2 * h);
+        want(Math.abs(dG - A0[0] / A0[1] / (x - r)) < 1e-4, key, `the right piece's slope at x = ${x} is not A/(x − r)`); }
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` ∫ (${poly(p, q)})/(${br(r)}${br(s)}) dx, split as A/${br(r)} + B/${br(s)}: the A piece 1 `), key, 'the rule and the fraction are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="CoverSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('coverslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('coverslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: A's own factor, the x put into the top, and the top there worked as written
+      const x1 = I(a1[2]), T1 = I(a1[6]);
+      want(a1[1] === fac(r) && I(a1[3]) === p && a1[3] === pn(p) && I(a1[4]) === x1 && a1[4] === pn(x1) && I(a1[5]) === q && a1[5] === pn(q) && T1 === p * x1 + q, key, `line 1 does not take the top as written: ${L[0]}`);
+      if (x1 === r) { ok[0] = true; kd[0] = null; } else if (x1 === -r) { ok[0] = false; kd[0] = 'sign'; }
+      else { want(x1 === s, key, `line 1 is neither the cover-up nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'root'; }
+      // line 2: what is left of the bottom at x = r, or taken the wrong way round
+      const d2 = I(a2[4]);
+      want(a2[1] === fac(s) && d2 === I(a2[2]) - I(a2[3]), key, `line 2 gets its own subtraction wrong: ${L[1]}`);
+      if (I(a2[2]) === r && I(a2[3]) === s && a2[3] === pn(s)) { ok[1] = true; kd[1] = null; }
+      else { want(I(a2[2]) === s && I(a2[3]) === r && a2[3] === pn(r), key, `line 2 is neither what is left nor a named slip: ${L[1]}`); ok[1] = false; kd[1] = 'sub'; }
+      // line 3: A from lines 1 and 2: divided, multiplied, or turned over
+      const A3 = F(a3[5]);
+      if (a3[1] !== undefined) {
+        const u = I(a3[1]), v = I(a3[2]);
+        if (u === T1 && v === d2 && a3[2] === pn(d2)) { ok[2] = true; kd[2] = null; want(A3 && fs2(fr(T1, d2)) === a3[5], key, `line 3 gets its own sum wrong: ${L[2]}`); }
+        else { want(u === d2 && v === T1 && a3[2] === pn(T1) && A3 && fs2(fr(d2, T1)) === a3[5], key, `line 3 is neither A nor a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'flip'; }
+      } else {
+        want(I(a3[3]) === T1 && I(a3[4]) === d2 && a3[4] === pn(d2) && A3 && fs2(fr(T1 * d2, 1)) === a3[5], key, `line 3's product is off: ${L[2]}`); ok[2] = false; kd[2] = 'mult';
+      }
+      // line 4: the piece, carrying line 3's A in front of the log of A's own factor, or not
+      want(a4[1] === br(r), key, `line 4 does not integrate A's piece: ${L[3]}`);
+      const front = a4[2] ? F(a4[2]) : a4[3] ? F(a4[3]) : a4[4] ? [-1, 1] : [1, 1], lf = FAC(a4[5]);
+      want(!a4[2] || A3[1] !== 1, key, `line 4 brackets a whole A: ${L[3]}`);
+      if (A3 && fs2(front) === fs2(A3) && L[3].includes(`= ${coef(A3)}ln|`)) {
+        if (lf === r) { ok[3] = true; kd[3] = null; } else { want(lf === -r, key, `line 4 is neither the piece nor a named slip: ${L[3]}`); ok[3] = false; kd[3] = 'lnsign'; }
+      } else { want(fs2(front) === '1' && lf === r && fs2(A3) !== '1', key, `line 4 does not carry line 3's A: ${L[3]}`); ok[3] = false; kd[3] = 'drop'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('coverslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      want(!(fs2(front) === fs2(A0) && lf === r), key, 'the piece at the end is right after all');
+      if (k === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const said = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: ${fac(r)} is 0 at x = ${ng(r)}, so that x covers it up, and the top there is ${pn(p)} × ${pn(r)} + ${pn(q)} = ${ng(T0)}.`,
+          `Line 2 holds: covering up ${fac(r)} leaves ${fac(s)}, and at x = ${ng(r)} that is ${ng(r)} − ${pn(s)} = ${ng(d0)}.`,
+          `Line 3 holds: cleared of fractions, the equation at x = ${ng(r)} reads top = A × what is left, so A = ${ng(T1)} ÷ ${pn(d2)} = ${fs2(fr(T1, d2))}, from lines 1 and 2.`,
+          `Line 4 holds: the slope of ln|${fac(r)}| is 1/${br(r)}, so A/${br(r)} undoes to A·ln|${fac(r)}|, with A from line 3 in front: ${coef(A3)}ln|${fac(r)}| + C.`][i];
+        want(said === wantH + tl, key, `line ${i + 1} is checked as: ${said} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="CoverSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh fraction after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'COVER MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const said = read();
+      const lead = {
+        sign: `Line 1 is the slip: it puts x = ${ng(-r)} into the top, the sign of ${fac(r)} misread. That factor is 0 at x = ${ng(r)}, so the top there is ${ng(T0)}.`,
+        root: `Line 1 is the slip: it puts x = ${ng(s)} into the top, the root of B's factor. A's own factor is ${fac(r)}, so the top is taken at x = ${ng(r)}: ${ng(T0)}.`,
+        sub: `Line 2 is the slip: it takes the leftover factor the wrong way round. What is left is ${fac(s)}, and at x = ${ng(r)} that is ${ng(r)} − ${pn(s)} = ${ng(d0)}, not ${ng(-d0)}.`,
+        mult: `Line 3 is the slip: it multiplies by what is left instead of dividing. The top is A times what is left, so A = ${ng(T0)} ÷ ${pn(d0)}.`,
+        flip: `Line 3 is the slip: it divides the wrong way round. The top is A times what is left, so A = ${ng(T0)} ÷ ${pn(d0)}, not ${ng(d0)} ÷ ${pn(T0)}.`,
+        lnsign: `Line 4 is the slip: it writes ln|${fac(-r)}|, the sign inside misread. The slope of ln|${fac(r)}| is 1/${br(r)}, so the log keeps ${fac(r)}.`,
+        drop: `Line 4 is the slip: it drops A from in front. ∫ A/${br(r)} dx = A·ln|${fac(r)}| + C, with the A kept.` }[Q.slip];
+      const after = ` Done right, A = ${ng(T0)} ÷ ${pn(d0)} = ${fs2(A0)}, and ∫ A/${br(r)} dx = ${coef(A0)}ln|${fac(r)}| + C. Check: at x = ${ng(r)} the cleared equation reads ${ng(T0)} = A × ${pn(d0)}, and ${pf(A0)} × ${pn(d0)} = ${ng(T0)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(said === lead + after, key, `after the find: ${said} | want ${lead + after}`);
+    }
+  }
+  for (const k of KIND) want((kinds[k] || 0) >= rounds * 0.1, 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a fraction dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { p: 3, q: 1, r: 1, s: -2, slip: 'sign' }, B = { p: -2, q: 5, r: 2, s: 3, slip: 'drop' };
+    let c = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (c++ ? B : Object.assign({}, A, { slip: 'mult' })); S.newRound(); S.build = real;
+    want(S.round.S === B && c === 2, 'same fraction', 'the same fraction can come twice in a row'); }
+  // the guards: a slip that cannot be told from the right working is never dealt
+  want(!S.ok({ p: 2, q: 1, r: 1, s: 0, slip: 'mult' }) && !S.ok({ p: 1, q: 1, r: 1, s: -1, slip: 'drop' }) && !S.ok({ p: 1, q: 2, r: 0, s: 1, slip: 'sign' })
+    && !S.ok({ p: 1, q: -1, r: 1, s: 2, slip: 'sub' }) && !S.ok({ p: 3, q: 1, r: 2, s: -2, slip: 'root' }) && !S.ok({ p: 3, q: 1, r: 2, s: -2, slip: 'sign' }) && S.ok({ p: 3, q: 1, r: 1, s: -2, slip: 'mult' }) && S.ok({ p: 3, q: 1, r: 1, s: -2, slip: 'lnsign' }), 'guard', 'a slip that is the right working is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See A found and its piece integrated in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? CovPick.html() : this.tab==='turn' ? CoverTurn.html() : CoverSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Cover up by hand, pick A, call whether A is bigger than B, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see A found and its piece integrated in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  pieces mended            ${pad(coverSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cover-up workshop, every line read back off its button and checked from scratch; ${coverSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
 /* Find the slip in the Taylor workshop. Each round deals a·e^(kx) and works
    the number c in front of xⁿ in three lines: (kx)ⁿ, n!, and c. Every line is
    read back off its button and checked from scratch here: that it carries
