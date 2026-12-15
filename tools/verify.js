@@ -4465,6 +4465,14 @@ const forgerNotes = (() => {
     if (on) { G.played = w; want(G.meet(w, purse, B([a], a)) === null, 'met ' + w, 'the forger is met twice at one victory'); }
   }
   G.played = 0; want(G.meet(7, 50, B([n0], n0)) === null, 'no scroll', 'a forger with no slip to show');
+  // the line the victory before says, only where he will have a scroll and is met on the next
+  for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
+    Sitting.wins = w; G.played = 0;
+    const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 2;
+    want(on ? line === '<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    if (on) want(!!G.meet(w + 1, 10, B(ks, ks[0])), 'kept ' + w, 'the line says a forger waits, but none is met');
+  }
+  Sitting.wins = 0;
   // the card
   want(G.html(null) === '' && G.cur === null, 'none', 'a card with no forger');
   const card = G.html({ at: 7, pay: 25, key: 'defPoly', row: M.LIST.find(r => r[0] === 'CisternSlip') });
@@ -4505,6 +4513,7 @@ const forgerNotes = (() => {
   // the wiring, and nothing saved but the gold
   want(script.includes("    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll\n"), 'meet', 'the forger is not met on a counted victory, with the purse the card counts');
   want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
+  want(script.includes('          ${Sitting.road(counted)}\n          ${Forger.soon(this, counted)}\n') && script.split('Forger.soon(').length === 2, 'soon', 'the victory before does not say the forger waits');
   want([...fgSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].every(m => m[1] === 'gold') && !/localStorage/.test(fgSrc), 'save', 'the forger keeps something besides gold');
   return { checks, topics: found, read };
 })();

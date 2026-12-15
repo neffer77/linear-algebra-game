@@ -44,7 +44,7 @@ const win = async (t) => {
 };
 const card = (t) => t.ev(() => {
   const $ = id => document.getElementById(id), go = $('forgerGo'), done = $('forgerDone');
-  return { says: $('forgerSays') ? $('forgerSays').innerText : null, go: go ? go.innerText : null,
+  return { soon: $('forgerSoon') ? $('forgerSoon').innerText : null, says: $('forgerSays') ? $('forgerSays').innerText : null, go: go ? go.innerText : null,
     lines: [...document.querySelectorAll('#forgerAsk button')].filter(b => /^Forger\.pick\(\d\)$/.test(b.getAttribute('onclick') || '')).length,
     from: $('fgFrom') ? $('fgFrom').innerText : null, done: done ? done.innerText : null, first: done ? done.dataset.first : null,
     pay: Forger.cur ? Forger.cur.pay : null, purse: +($('rGold') || {}).textContent || 0, wins: Sitting.wins, tally: Sitting.gold, gold: Game.s.gold,
@@ -75,9 +75,10 @@ module.exports = {
 
     let c = await win(t);
     t.ok('the first victory meets no forger', c.wins === 1 && c.says === null && c.go === null, JSON.stringify(c));
+    t.eq('and says one waits after the next', c.soon, '🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.');
     c = await win(t);
     t.ok('the second meets a forger, paying half the purse the card counts for a first-try find',
-      c.wins === 2 && /unrolls a scroll of working on .+\. “One line of it is false/.test(c.says || '') && c.pay === Math.max(10, Math.round(c.purse / 2))
+      c.wins === 2 && c.soon === null && /unrolls a scroll of working on .+\. “One line of it is false/.test(c.says || '') && c.pay === Math.max(10, Math.round(c.purse / 2))
       && (c.says || '').includes(`I pay 🪙 ${c.pay} for the scroll.`) && c.go === '🖋️ Read the scroll', JSON.stringify(c));
     t.ok('on a phone', c.wide);
     const before = c;

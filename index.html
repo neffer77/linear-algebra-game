@@ -15629,6 +15629,11 @@ const Forger = {
     return { at: wins, pay: Math.max(this.MIN, Math.round((purse||0)*this.PAY)), key: f.key, row: f.row };
   },
   mod(){ return MixSlip.refs()[this.cur.row[0]]; },
+  // on the victory card before the one that meets him, said only where he will have a scroll to show
+  soon(B, counted){
+    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';
+    return `<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>`;
+  },
   html(d){
     this.cur=d||null; this.open=false; this.done=false;
     if(!d) return '';
@@ -18517,6 +18522,7 @@ const Battle = {
           ${Letters.soon(g)}
           ${Sitting.soon(counted)}
           ${Sitting.road(counted)}
+          ${Forger.soon(this, counted)}
           ${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           ${this.learnedHtml()}
           ${SkillBook.wonHtml(this.learned)}
