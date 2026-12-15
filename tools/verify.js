@@ -11468,11 +11468,11 @@ const growTurnNotes = (() => {
     return { a, k, s, c, cv, ck, tr, why, f: `${co([a, 1])}${ex(k)}`, F: `${co(c)}${ex(k)}`, dF: `${co(ck)}${ex(k)}` };
   });
   if (S.ROUNDS.length !== 6) fail('growturn', 'setup', `there are ${S.ROUNDS.length} rounds, not six`);
-  if (!html.includes('<div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>')) fail('growturn', 'host', 'the tabs do not name the third');
+  if (!html.includes('<div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, call whether F′ is more than f, exactly it, or less, or find the slip"></div>')) fail('growturn', 'host', 'the tabs do not name the third');
   const host = cut('const ExpInt = {', '\n};\n');
-  if (!host.includes(",['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]")) fail('growturn', 'host', 'the third tab is not drawn');
-  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();")) fail('growturn', 'host', 'the calls are not drawn in the pick box');
-  if (!html.includes('pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>')) fail('growturn', 'tome', 'the Tome does not tell of the calls');
+  if (!host.includes(",['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less'],['slip','🔎 Find the slip'")) fail('growturn', 'host', 'the third tab is not drawn');
+  if (!host.includes("const pick=this.tab!=='hand';") || !host.includes("document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : this.tab==='turn' ? GrowTurn.html() : GrowSlip.html();")) fail('growturn', 'host', 'the calls are not drawn in the pick box');
+  if (!html.includes('pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less. Or find the slip')) fail('growturn', 'tome', 'the Tome does not tell of the calls');
   const seen = new Set(), slipsSeen = new Set();
   let checks = 0, wrongs = 0, panes = 0, overshot = 0;
   const pts = (pg, k) => (pg.match(new RegExp(`data-k="${k}" points="([^"]*)"`)) || [, ''])[1].split(' ').filter(Boolean).map(p => p.split(',').map(Number));
@@ -52769,6 +52769,162 @@ const tailSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  endless areas mended     ${pad(tailSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the endless area workshop, every line read back off its button and worked from scratch; ${tailSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true area checked by the slope of the area out to b)`);
+/* Find the slip in the growth integral workshop. Rounds are dealt from many
+   seeds, and each of the four lines is read back off its button and worked
+   from scratch here: the chain rule's factor from the exponential shown, c
+   from line 1, F from line 2, and the lift from line 3. Exactly one line goes
+   wrong, it is the round's slip, and its F misses the true one, a/k·e^(kx)
+   − a/k, which is checked again by its slope and its value at 0. Lines that
+   hold are tapped, shut and told why; the slip is found, named and put
+   right. */
+const growSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺'};" +
+    "const sup = n => String(n).split('').map(c=>SUP[c]||c).join(''); const supP = n => n===1 ? '' : sup(n);" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const ExpInt = {render(){ env.renders++; }};" +
+    cut('GrowPick') + cut('GrowSlip') + '\nreturn GrowSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('growslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="xslRead"')[1].replace(/^[^>]*>/, ''));
+  const N = s => +s.replace('−', '-');
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const SU = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sp = n => String(n).split('').map(c => (c === '-' ? '⁻' : SU[+c])).join('');
+  const unsup = s => +s.split('').map(c => (c === '⁻' ? '-' : String(SU.indexOf(c)))).join('');
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const fr = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const fw = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pf = f => (f[0] < 0 || f[1] !== 1 ? `(${fw(f)})` : fw(f));
+  const cx = n => (n === 1 ? '' : n === -1 ? '−' : ng(n));
+  const fread = s => { const m = s.replace(/^\((.*)\)$/, '$1').match(/^(−?\d+)(?:\/(\d+))?$/); return m ? [N(m[1]), m[2] ? +m[2] : 1] : null; };
+  const I = '−?\\d+', FR = '−?\\d+(?:\\/\\d+)?', PN = '\\(−\\d+\\)|\\d+', CF = `\\(${FR}\\)|−?\\d*`;
+  const pnread = s => N(s.replace(/^\((−\d+)\)$/, '$1'));
+  const cfread = s => (s === '' ? [1, 1] : s === '−' ? [-1, 1] : fread(s));
+  const ex = k => `e^(${ng(k)}x)`, wave = (a, k) => `${cx(a)}${ex(k)}`, cf = c => (c[1] === 1 ? cx(c[0]) : `(${fw(c)})`);
+  const l1a = new RegExp(`^The slope of e\\^\\((${I})x\\) is (${I})·e\\^\\((${I})x\\): the chain rule brings the (${I}) out in front$`);
+  const l1b = new RegExp(`^The slope of e\\^\\((${I})x\\) is e\\^\\((${I})x\\) itself, as the slope of eˣ is eˣ$`);
+  const l2 = new RegExp(`^So c × (${PN}) must be (${I}), and c = (${I}) (×|÷) (${PN}) = (${FR})$`);
+  const l3a = new RegExp(`^So F\\(x\\) = (${CF})e\\^\\((${I})x\\) \\+ C: the exponent stays (${I})x$`);
+  const l3b = new RegExp(`^So F\\(x\\) = (${CF})e\\^\\((${I})x\\) \\+ C: the exponent goes up by one, as a power's would$`);
+  const l4 = new RegExp(`^F\\(0\\) = (${CF})e⁰ \\+ C = (${FR}) \\+ C = 0, so C = (${FR})$`);
+  const KIND = ['noK', 'mult', 'up', 'sign'], AT = { noK: 0, mult: 1, up: 2, sign: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { a, k } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want(Number.isInteger(a) && a !== 0 && Math.abs(a) <= 12 && Number.isInteger(k) && Math.abs(k) >= 2 && Math.abs(k) <= 6, key, `the exponential is not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(prev.a !== a || prev.k !== k, key, 'the same exponential comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      const fm = shown.slice(S.RULE.length).match(new RegExp(`^ Find F with F′\\(x\\) = (−?\\d*)e\\^\\((${I})x\\) and F\\(0\\) = 0\\. 1 `));
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('growslip', key, 'the rule and the exponential are not shown first'); continue; }
+      want(fm[1] === cx(a) && N(fm[2]) === k, key, `the exponential shown is ${fm[0]}, not the one dealt`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="GrowSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('growslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1a) || L[0].match(l1b), m2 = L[1].match(l2), m3 = L[2].match(l3a) || L[2].match(l3b), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('growslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: the slope of e^(kx)
+      let m;
+      if (m1[4] !== undefined) { want([m1[1], m1[2], m1[3], m1[4]].every(s => N(s) === k), key, `line 1 brings out something other than k: ${L[0]}`); m = k; ok[0] = true; kd[0] = null; }
+      else { want(N(m1[1]) === k && N(m1[2]) === k, key, `line 1 is not about e^(kx): ${L[0]}`); m = 1; ok[0] = false; kd[0] = 'noK'; }
+      // line 2: c from line 1's factor
+      want(pnread(m2[1]) === m && pnread(m2[5]) === m && N(m2[2]) === a && N(m2[3]) === a && m2[1] === pn(m) && m2[5] === pn(m), key, `line 2 does not carry line 1's factor: ${L[1]}`);
+      const c = fread(m2[6]);
+      if (!c) { fail('growslip', key, `line 2's c does not read: ${L[1]}`); continue; }
+      want(m2[6] === fw(c), key, `line 2 is not written plainly: ${L[1]}`);
+      if (m2[4] === '÷') { want(fw(c) === fw(fr(a, m)), key, `line 2 divides wrong: ${L[1]}`); ok[1] = true; kd[1] = null; }
+      else { want(fw(c) === fw(fr(a * m, 1)), key, `line 2 multiplies wrong: ${L[1]}`); ok[1] = false; kd[1] = 'mult'; }
+      // line 3: F from line 2's c
+      want(m3[1] === cf(c), key, `line 3 does not carry line 2's c: ${L[2]}`);
+      const n = N(m3[2]);
+      if (m3[3] !== undefined) { want(n === k && N(m3[3]) === k, key, `line 3 says the exponent stays but changes it: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else { want(n === k + 1, key, `line 3 raises the exponent by something other than one: ${L[2]}`); ok[2] = false; kd[2] = 'up'; }
+      // line 4: the lift from line 3's F
+      want(m4[1] === m3[1] && m4[2] === fw(c), key, `line 4 does not carry line 3's F: ${L[3]}`);
+      const C = fread(m4[3]);
+      if (!C) { fail('growslip', key, `line 4's C does not read: ${L[3]}`); continue; }
+      if (fw(C) === fw([-c[0], c[1]])) { ok[3] = true; kd[3] = null; } else { want(fw(C) === fw(c), key, `line 4 lifts by neither −c nor c: ${L[3]}`); ok[3] = false; kd[3] = 'sign'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('growslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true F from scratch: its slope gives the exponential back, and F(0) = 0
+      const T = fr(a, k), TC = fr(-a, k);
+      want(T[0] * k === a * T[1] && T[0] * TC[1] + TC[0] * T[1] === 0, key, `the true F does not give the exponential back, or misses 0 at 0`);
+      want(Q0.slip === 'sign' ? fw(c) === fw(T) && n === k && fw(C) !== fw(TC) : fw(c) !== fw(T) || n !== k, key, `the slip's F is the true one, or the true one is lost: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = [`Line 1 holds: the slope of e to anything is e to that thing times the slope of the thing, and the slope of ${ng(k)}x is ${ng(k)}.`,
+          `Line 2 holds: the slope of c·${ex(k)} is c × ${pn(m)} · ${ex(k)}, and to undo the × ${pn(m)} you divide: c = ${ng(a)} ÷ ${pn(m)} = ${fw(c)}.`,
+          `Line 3 holds: the exponent ${ng(k)}x is not a power of x, so nothing is raised; F is the number in front times ${ex(k)}, plus a lift C.`,
+          `Line 4 holds: e⁰ is 1, so F(0) = ${fw(c)} + C, and for that to be 0, C must be ${fw(C)}.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="GrowSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh exponential after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'EXPONENT MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        noK: `Line 1 is the slip: only eˣ is its own slope. The chain rule brings the ${ng(k)} out, so the slope of ${ex(k)} is ${ng(k)}·${ex(k)}, and c = ${ng(a)} ÷ ${pn(k)} = ${fw(T)}.`,
+        mult: `Line 2 is the slip: c × ${pn(k)} = ${ng(a)} is undone by dividing, so c = ${ng(a)} ÷ ${pn(k)} = ${fw(T)}.`,
+        up: `Line 3 is the slip: ${ng(k)}x is not a power of x, so the exponent stays as it is: F(x) = ${cf(T)}${ex(k)} + C.`,
+        sign: `Line 4 is the slip: moving ${fw(T)} across the equals sign changes its sign, so C = ${fw(TC)}.` }[Q0.slip];
+      const after = ` Done right, F(x) = ${cf(T)}${ex(k)} + C with C = ${fw(TC)}. Check it: its slope is ${pf(T)} × ${pn(k)} · ${ex(k)} = ${wave(a, k)}, and F(0) = ${fw(T)} + ${pf(TC)} = 0. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // an exponential dealt again straight after itself is dealt afresh
+  { const real = S.build, A = { a: 6, k: 4, slip: 'noK' }, B = { a: -5, k: -3, slip: 'up' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'mult' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same exponential', 'the same exponential can come twice in a row');
+    for (const f of ['a', 'k']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same exponential', `two deals that differ only in ${f} count as the same`); }
+  // the guards: no 0 in front, and k never 0, 1 or −1, nor −1 once raised
+  want(KIND.every(s => S.ok({ a: 6, k: 4, slip: s })), 'guard', 'the fallback exponential does not hold every slip');
+  want(!S.ok({ a: 0, k: 4, slip: 'up' }) && !S.ok({ a: 3, k: 1, slip: 'up' }) && !S.ok({ a: 3, k: -1, slip: 'noK' }) && S.ok({ a: -12, k: -6, slip: 'sign' }), 'guard', 'a deal the guards should refuse is dealt, or a good one refused');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See an exponential\\'s antiderivative worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the growth integral workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? GrowPick.html() : this.tab==='turn' ? GrowTurn.html() : GrowSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Fit F by hand, pick the number in front, call whether F′ is more than f, exactly it, or less, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes("exactly it, or less. Or find the slip: see an exponential's antiderivative worked in four lines, and find the wrong line.</div>"), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  exponentials mended      ${pad(growSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the growth integral workshop, every line read back off its button and worked from scratch; ${growSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true F checked by its slope and its value at 0)`);
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

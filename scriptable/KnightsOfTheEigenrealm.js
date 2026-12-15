@@ -2385,7 +2385,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ GROWTH INTEGRAL WORKSHOP ============ -->
   <div class="screen" id="s-expint">
     <div class="panel"><h2>🪴 Growth Integral Workshop</h2><div class="sub">The short dashes show the slope of f(x) = e^(kx) wherever you stand. An antiderivative F has to run along every one. Pick the number in front of F and a lift + C, and see whether F fits the field. Then multiply by k or raise the exponent, as the power rule would, and catch each slip.</div></div>
-    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, or call whether F′ is more than f, exactly it, or less"></div>
+    <div id="xiTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Fit F by hand, pick the number in front, call whether F′ is more than f, exactly it, or less, or find the slip"></div>
     <div class="panel">
       <div id="gwBox"></div>
       <div id="xiSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which exponential"></div>
@@ -26120,7 +26120,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪴 Growth Integral Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fit an antiderivative of e^(kx) to its slope field: pick the number in front and a lift + C, and watch F run along every dash. Then multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fit F = c·e^(kx) + C to the slope field of an exponential. Multiply by k or raise the exponent and catch each slip. Then turn it round: see an exponential, and pick which of four numbers goes in front of its antiderivative. Or call it: see four exponentials, each with an antiderivative tried for it, and say whether its slope is more than the exponential, exactly it, or less. Or find the slip: see an exponential's antiderivative worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeExpInt" style="width:auto;margin-top:8px" onclick="ExpInt.open()">Open the growth integral workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -58099,6 +58099,112 @@ const EulerWalk = {
    antiderivative F has to run along every one of them. Pick the number in
    front of F and a lift + C, keep the exponent or raise it as the power rule
    would, and see whether F fits the field. Nothing is saved. */
+/* ---------- Find the slip. The growth integral workshop's fourth mode ----------
+   The antiderivative of a·e^(kx) through (0, 0), worked in four lines: the
+   chain rule's k, the number in front, the exponent kept, and the lift C that
+   makes F(0) = 0. One line holds a slip a learner really makes, and every line
+   after it follows from that slip correctly. Finding it names it, puts it
+   right, and checks the true F by its slope and its value at 0. Nothing is
+   saved. */
+const GrowSlip = {
+  SLIPS:['noK','mult','up','sign'],
+  RULE:'An antiderivative of an exponential, worked in four lines: find the slope of e^(kx), find the number in front, write F, and lift it so that F(0) = 0. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noK:0, mult:1, up:2, sign:3}[s]; },
+  // what the lines hold: the factor the chain rule brings out, c, the exponent's number, and C
+  carry(S){
+    const {a,k}=S, s=S.slip, m=s==='noK' ? 1 : k;
+    const c=s==='mult' ? GrowPick.frac(a*m,1) : GrowPick.frac(a,m);
+    const n=s==='up' ? k+1 : k, C=s==='sign' ? c : GrowPick.frac(-c[0],c[1]);
+    return {m, c, n, C};
+  },
+  star(S){ return GrowPick.frac(S.a, S.k); },
+  ok(S){ return !!S.a && Math.abs(S.k)>=2 && S.k+1!==0; },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,12)*(R.i(0,1)?1:-1), k:R.i(2,6)*(R.i(0,1)?1:-1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {a:6, k:4, slip:s};
+  },
+  same(A,B){ return A.a===B.a && A.k===B.k; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  // a number written in front of e: 1 and −1 as a bare sign, a fraction in brackets
+  cf(c){ return c[1]===1 ? GrowPick.cx(c[0]) : \`(\${GrowPick.fs(c)})\`; },
+  shown(S){ return \`Find F with F′(x) = \${GrowPick.wave(S)} and F(0) = 0.\`; },
+  lines(S){
+    const K=this.carry(S), {a,k}=S, e=GrowPick.ex(k), fs=GrowPick.fs, pn=GrowPick.pn;
+    return [
+      S.slip==='noK' ? \`The slope of \${e} is \${e} itself, as the slope of eˣ is eˣ\` : \`The slope of \${e} is \${neg(k)}·\${e}: the chain rule brings the \${neg(k)} out in front\`,
+      \`So c × \${pn(K.m)} must be \${neg(a)}, and c = \${neg(a)} \${S.slip==='mult' ? '×' : '÷'} \${pn(K.m)} = \${fs(K.c)}\`,
+      S.slip==='up' ? \`So F(x) = \${this.cf(K.c)}\${GrowPick.ex(K.n)} + C: the exponent goes up by one, as a power's would\`
+        : \`So F(x) = \${this.cf(K.c)}\${GrowPick.ex(K.n)} + C: the exponent stays \${neg(k)}x\`,
+      \`F(0) = \${this.cf(K.c)}e⁰ + C = \${fs(K.c)} + C = 0, so C = \${fs(K.C)}\`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {a,k}=S, fs=GrowPick.fs, pn=GrowPick.pn, e=GrowPick.ex(k);
+    if(i===0) return \`Line 1 holds: the slope of e to anything is e to that thing times the slope of the thing, and the slope of \${neg(k)}x is \${neg(k)}.\`;
+    if(i===1) return \`Line 2 holds: the slope of c·\${e} is c × \${pn(K.m)} · \${e}, and to undo the × \${pn(K.m)} you divide: c = \${neg(a)} ÷ \${pn(K.m)} = \${fs(K.c)}.\`;
+    if(i===2) return \`Line 3 holds: the exponent \${neg(k)}x is not a power of x, so nothing is raised; F is the number in front times \${e}, plus a lift C.\`;
+    return \`Line 4 holds: e⁰ is 1, so F(0) = \${fs(K.c)} + C, and for that to be 0, C must be \${fs(K.C)}.\`;
+  },
+  named(S){
+    const {a,k}=S, T=this.star(S), e=GrowPick.ex(k), fs=GrowPick.fs, pn=GrowPick.pn;
+    if(S.slip==='noK') return \`Line 1 is the slip: only eˣ is its own slope. The chain rule brings the \${neg(k)} out, so the slope of \${e} is \${neg(k)}·\${e}, and c = \${neg(a)} ÷ \${pn(k)} = \${fs(T)}.\`;
+    if(S.slip==='mult') return \`Line 2 is the slip: c × \${pn(k)} = \${neg(a)} is undone by dividing, so c = \${neg(a)} ÷ \${pn(k)} = \${fs(T)}.\`;
+    if(S.slip==='up') return \`Line 3 is the slip: \${neg(k)}x is not a power of x, so the exponent stays as it is: F(x) = \${this.cf(T)}\${e} + C.\`;
+    return \`Line 4 is the slip: moving \${fs(T)} across the equals sign changes its sign, so C = \${fs(GrowPick.frac(-T[0],T[1]))}.\`;
+  },
+  worked(S){
+    const {a,k}=S, T=this.star(S), e=GrowPick.ex(k), fs=GrowPick.fs;
+    return \`\${this.named(S)} Done right, F(x) = \${this.cf(T)}\${e} + C with C = \${fs(GrowPick.frac(-T[0],T[1]))}. Check it: its slope is \${GrowPick.pf(T)} × \${GrowPick.pn(k)} · \${e} = \${GrowPick.wave(S)}, and F(0) = \${fs(T)} + \${GrowPick.pf(GrowPick.frac(-T[0],T[1]))} = 0. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('EXPONENT MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    ExpInt.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="xslQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="xslLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="GrowSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="xslRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- Which number in front? The growth integral workshop turned round ----------
    An exponential a·e^(kx) with whole numbers, and four numbers, one of them the
    c in ∫ a·e^(kx) dx = c·e^(kx) + C, which is a/k. The rule is stated first; the
@@ -58318,11 +58424,11 @@ const ExpInt = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less']]
+    document.getElementById('xiTab').innerHTML=[['hand','🪴 Fit it by hand','Fit F to the slope field by hand'],['pick','🎯 Which number in front?','See an exponential, and pick which of four numbers goes in front of its antiderivative'],['turn','⚖️ More or less?','See four exponentials, each with an antiderivative tried for it, and call whether its slope is more than the exponential, exactly it, or less'],['slip','🔎 Find the slip','See an exponential\\'s antiderivative worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="ExpInt.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['xiSets','xiFig','xiStep','xiForms','xiRead','xiGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : GrowTurn.html();
+    document.getElementById('gwBox').innerHTML=!pick ? '' : this.tab==='pick' ? GrowPick.html() : this.tab==='turn' ? GrowTurn.html() : GrowSlip.html();
     if(pick) return;
     document.getElementById('xiSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="ExpInt.pick(\${i})" aria-label="\${s.name}">\${s.btn}</button>\`).join('');

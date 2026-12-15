@@ -4435,6 +4435,17 @@ The game is built so that losing teaches you as much as winning.
   from the slip it is named as, weighs F′ against f at many x on both sides
   of 0, calls every try wrong both ways, and reads every pane back, with a
   scale before the call that never hints at F′.
+
+  **🔎 Find the slip** shows the antiderivative of a·e^(kx) with F(0) = 0
+  worked in four lines: the slope of e^(kx), the number c in front, F itself,
+  and the constant that sets F(0) = 0. One line holds a slip people make: the
+  chain rule's k forgotten so e^(kx) is taken as its own slope, a multiplied by
+  k instead of divided, the exponent raised by one as a power's would be, or
+  the constant's sign kept. Every line after it follows from it correctly. A
+  line that holds is shut and says why; the slip, found, is named, put right
+  and checked by its slope and by F(0). The fifth find brings EXPONENT MENDER.
+  Nothing is saved, and there is no clock. `npm test` reads every line back
+  off its button and checks it from a and k alone, over many rounds.
 - **👣 Euler Step Workshop** — walk a differential equation by hand. Pick
   y′ = y, y′ = −2y, y′ = x or y′ = y² and a step h of 1, 1/2, 1/4 or 1/8, then take
   Euler's steps one tap at a time: the readout reads the slope where you
@@ -5374,6 +5385,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `rivalfell` | A knight on a phone duels Sir Corvin and falls: he gloats under the fall with the one duel he has won, the plain retry duels him again, a second fall counts two, the retry after a rest duels him again too, his challenge on the victory card greets the knight as the one who lost, and nothing new is saved; beaten at last, his yield settles the duels he won and his next challenge no longer counts them |
 | `waytopic` | A knight on a phone meets each kind of wayfarer on a topic already met and reads, between the meeting and the button, the topic's name and the knight's mastery of it; the question the button asks is on that topic, the line fits a phone, and nothing new is saved |
 | `gtturn` | the Tome says each slope can be weighed; the mode is pressed and the slope field, the steppers, the readout and the goals step aside; the rule comes first; four panes draw f alone and write the F tried, with no F′; the check stays shut until all four are called; a slip rings just that pane and works c·k through; fixed and checked again, each F′ is drawn in green with its number written in, and the one that fits runs along f; three first checks in a row find every goal and bring FRONT WEIGHER; every button is named, it fits a phone, fitting by hand comes back, and the save is unchanged |
+| `growslip` | the Tome says the slip can be found; the mode is pressed and fitting by hand steps aside; the rule comes first; the exponential and four lines, each named by its number and what it says; a line that holds is shut and checked; the slip is named, put right and checked by its slope and by F(0), counted and toasted, with a new exponential; a first find counts apart; the fifth find brings a banner; every button is named, it fits a phone, fitting by hand comes back, and nothing is saved |
 | `critrun` | Real right answers with the crit roll fixed: a crit says so in the verdict with its odds, a second in a row counts the run, a plain blow or a miss starts it again; fits a phone and nothing new is saved |
 | `parry` | four in a row earn nothing; five earn a parry shown beside the streak; the next miss costs no health and says it was parried; the streak starts again; the miss after lands; ten in a row hold one parry, not two; a new fight starts with none; nothing is saved |
 | `sweep` | three wins with no miss each say so on the card and drop a chest drawn with a sweep's luck, none of them a plain one; the card fits a phone; a win with a miss says nothing and draws as ever; the next fight starts with no miss; nothing is saved |

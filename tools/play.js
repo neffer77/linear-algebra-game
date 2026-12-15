@@ -358,6 +358,7 @@ const SUITES = [
   require('./play/rivalfell'),     // felled by Sir Corvin: he gloats, and the retries duel him again
   require('./play/waytopic'),      // a wayfarer names the question's topic and your mastery before you answer
   require('./play/gtturn'),        // the growth integral workshop's More or less? mode, played through its buttons
+  require('./play/growslip'),      // see an exponential's antiderivative worked in four lines, and find the line where it goes wrong
   require('./play/lnturn'),        // the log slope workshop's Up, flat or down? mode, played through its buttons
   require('./play/lnslip'),        // find the line where y′ worked out by taking ln first goes wrong
   require('./play/pathturn'),      // the path chain workshop's Climbing or descending? mode, played through its buttons
