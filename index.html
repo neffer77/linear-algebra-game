@@ -27964,8 +27964,7 @@ const SecSlip = {
   // a slip that moves the slope, on numbers that stay small
   ok(S){
     const {a,h}=S;
-    if(!h) return false;
-    if(S.slip==='dbl' && (a===0 || a===2)) return false;          // there a square and a double agree
+    if(!h) return false;                                          // (at 0 and 2 a square and a double agree, so the values below throw those out)
     if(S.slip==='sign' && this.f(S,a)>=0) return false;           // only a minus sign's minus can be lost
     const v=this.carry(S), w=this.carry(this.right(S));
     if(!v.V || !w.V) return false;

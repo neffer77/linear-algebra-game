@@ -52087,7 +52087,8 @@ const secSlipNotes = (() => {
   { const real = S.build, A = { c: 1, p: -2, q: -3, a: 1, h: 2, slip: 'dbl' }, B = { c: 2, p: 1, q: 0, a: -1, h: 1, slip: 'rev' };
     let n = 0; S.round = { S: A, out: new Set() };
     S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'flip' })); S.newRound(); S.build = real;
-    want(S.round.S === B && n === 2, 'same curve', 'the same curve and step can come twice in a row'); }
+    want(S.round.S === B && n === 2, 'same curve', 'the same curve and step can come twice in a row');
+    for (const f of ['c', 'p', 'q', 'a', 'h']) want(S.same(A, Object.assign({}, A)) && !S.same(A, Object.assign({}, A, { [f]: A[f] + 3 })), 'same curve', `two rounds that differ only in ${f} are taken as the same`); }
   // the guards: a slip that cannot be told from the right working is never dealt
   want(!S.ok({ c: 1, p: 1, q: 1, a: 2, h: 1, slip: 'dbl' }) && !S.ok({ c: 1, p: 1, q: 1, a: 0, h: 1, slip: 'dbl' }) && !S.ok({ c: 1, p: 1, q: 1, a: 1, h: 1, slip: 'sign' })
     && !S.ok({ c: 1, p: 0, q: 0, a: 0, h: 2, slip: 'runB' }) && !S.ok({ c: 1, p: 0, q: 0, a: 1, h: 0, slip: 'rev' })
