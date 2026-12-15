@@ -1,40 +1,40 @@
 {
- "change": "A bracketed fraction never wraps",
+ "change": "Celebration banners sit on the arena",
  "mutations": [
   {
-   "name": "glue unused",
-   "find": "q:Glue.brackets(p.q), a:p.a,",
-   "replace": "q:p.q, a:p.a,",
+   "name": "bnr unused",
+   "find": "    el.style.top=Celebrate.over();",
+   "replace": "    el.style.top='';",
    "run": "verify"
   },
   {
-   "name": "glue no css",
-   "find": ".glue{white-space:nowrap}",
-   "replace": ".glue{}",
+   "name": "bnr everywhere",
+   "find": "if(!scr || !scr.classList.contains('on') || !sc) return '';",
+   "replace": "if(!sc) return '';",
    "run": "verify"
   },
   {
-   "name": "glue open only",
-   "find": "(o||'')+f+(c||'')+'</span>'",
-   "replace": "(o||'')+f+'</span>'+(c||'')",
+   "name": "bnr no clamp",
+   "find": "return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';",
+   "replace": "return Math.round(mid)+'px';",
    "run": "verify"
   },
   {
-   "name": "glue close only",
-   "find": "'<span class=\"glue\">'+(o||'')+f",
-   "replace": "(o||'')+'<span class=\"glue\">'+f",
+   "name": "bnr off view",
+   "find": "if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';",
+   "replace": "if(!r.height) return '';",
    "run": "verify"
   },
   {
-   "name": "glue all fracs",
-   "find": "o||c ? '<span class=\"glue\">'",
-   "replace": "true ? '<span class=\"glue\">'",
+   "name": "bnr top",
+   "find": "const mid=r.top+r.height/2-28;",
+   "replace": "const mid=r.top-28;",
    "run": "verify"
   },
   {
-   "name": "glue no angle",
-   "find": "RE: /([(\u27e8\\[])?",
-   "replace": "RE: /([(\\[])?",
+   "name": "float raw",
+   "find": "const y=Math.max(f.y, f.big?38:29);",
+   "replace": "const y=f.y;",
    "run": "verify"
   }
  ]
