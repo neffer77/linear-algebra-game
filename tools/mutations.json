@@ -1,64 +1,76 @@
 {
- "change": "A new knight's victory card stays short",
+ "change": "Two castles workshop: find the slip",
  "mutations": [
   {
-   "name": "nc opens at 2",
-   "find": "const Newcomer = {\n  AT: 3,",
-   "replace": "const Newcomer = {\n  AT: 2,",
+   "name": "csl swap kept",
+   "find": "    const a1=s==='swap' ? Q : P, b1=s==='swap' ? P : Q;\n    const D=s==='move'",
+   "replace": "    const a1=P, b1=Q;\n    const D=s==='move'",
    "run": "verify"
   },
   {
-   "name": "nc counts everything",
-   "find": "  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).filter(k => /^\\d+:\\d+$/.test(k)).length : 0; },",
-   "replace": "  beaten(g){ return g && g.cleared ? Object.keys(g.cleared).length : 0; },",
+   "name": "csl move sign",
+   "find": "    const D=s==='move' ? a1-b1 : a1+b1, rhs=b1*N/10",
+   "replace": "    const D=s==='move' ? a1+b1 : a1+b1, rhs=b1*N/10",
    "run": "verify"
   },
   {
-   "name": "nc ready off by one",
-   "find": "  ready(g){ return this.beaten(g) >= this.AT; },",
-   "replace": "  ready(g){ return this.beaten(g) > this.AT; },",
+   "name": "csl share top",
+   "find": "top=s==='share' ? a1*N/10 : rhs;",
+   "replace": "top=rhs;",
    "run": "verify"
   },
   {
-   "name": "nc any mode",
-   "find": "    if(!B || B.mode!=='campaign') return '';\n    const n=this.beaten(g);",
-   "replace": "    if(!B) return '';\n    const n=this.beaten(g);",
+   "name": "csl lam sign",
+   "find": "lam:s==='lam' ? 10-P+Q : 10-P-Q};",
+   "replace": "lam:10-P-Q};",
    "run": "verify"
   },
   {
-   "name": "nc plural always",
-   "find": "${m} more foe${m>1?'s':''} beaten",
-   "replace": "${m} more foes beaten",
+   "name": "csl star wrong",
+   "find": "  star(S){ return S.Q*S.N/(S.P+S.Q); },",
+   "replace": "  star(S){ return S.P*S.N/(S.P+S.Q); },",
    "run": "verify"
   },
   {
-   "name": "nc count wrong",
-   "find": "const m=this.AT-n; return",
-   "replace": "const m=this.AT-n+1; return",
+   "name": "csl lam ok",
+   "find": "    return S.slip==='lam' ? Q<P : c.A!==A0;",
+   "replace": "    return S.slip==='lam' ? true : c.A!==A0;",
    "run": "verify"
   },
   {
-   "name": "nc open every time",
-   "find": "    return first && n===this.AT ? `<div class=\"small\" id=\"newcomerOpen\"",
-   "replace": "    return n===this.AT ? `<div class=\"small\" id=\"newcomerOpen\"",
+   "name": "csl wrong line",
+   "find": "  at(s){ return {swap:0, move:1, share:2, lam:3}[s]; },",
+   "replace": "  at(s){ return {swap:0, move:2, share:1, lam:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "nc heroic ungated",
-   "find": "        ${Newcomer.ready(g) ? Heroic.button(this) : ''}",
-   "replace": "        ${Heroic.button(this)}",
+   "name": "csl worked B0",
+   "find": "A0=this.star(S), B0=N-A0;",
+   "replace": "A0=this.star(S), B0=A0;",
    "run": "verify"
   },
   {
-   "name": "nc scholar ungated",
-   "find": "        ${Newcomer.ready(g) ? Scholar.button(this) : ''}",
-   "replace": "        ${Scholar.button(this)}",
+   "name": "csl first try always",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CASTLE MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CASTLE MENDER'",
    "run": "verify"
   },
   {
-   "name": "nc no line",
-   "find": "        ${Newcomer.line(this, g, first)}\n",
-   "replace": "",
+   "name": "csl holds line 4 trace",
+   "find": "so the other is ${d(10-P-Q)}.`;",
+   "replace": "so the other is ${d(10-P+Q)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "csl tab gone",
+   "find": "holds or loses in one night'],['slip','\ud83d\udd0e Find the slip','See a steady split worked in four lines, and find the line where it goes wrong']]",
+   "replace": "holds or loses in one night']]",
+   "run": "verify"
+  },
+  {
+   "name": "csl same slip twice",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={P:R.i(1,8), Q:R.i(1,8), N:this.NS",
    "run": "verify"
   }
  ]
