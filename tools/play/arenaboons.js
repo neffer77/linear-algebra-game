@@ -20,6 +20,7 @@
  * Under every draft a folded book lists every boon, the held ones counted, and every pair.
  * 🎓 Tuition pays 8 gold for a right answer on a topic held under half.
  * The breather after each champion folds the rule for the weakest topic met.
+ * The end card names what the run moved, each topic from its first wave to its last.
  */
 'use strict';
 
@@ -301,6 +302,19 @@ module.exports = {
     });
     t.ok('a wave cleared with a slip folds the rule for the topic that fell, closed, on a phone', slip.fell && slip.fell.k === 'dot' && !slip.fell.open && slip.fell.sum === `📜 The rule for ${slip.label}, while the slip is fresh` && slip.fell.fits, JSON.stringify(slip));
     t.ok('a wave where nothing fell folds no rule', slip.none === null, JSON.stringify(slip));
+
+    // what the run taught: two waves, then the end card names each topic that moved, from its first wave to its last
+    const taught = await t.ev(() => {
+      const odds = R.chance; R.chance = () => false; const bump = Bounty.bump; Bounty.bump = () => {}; const kept = Battle.learned;
+      Arena.start(); Arena.pending = null; Battle.missed = 0; Battle.learned = { dot: { from: .4, to: .5 }, mag: { from: .7, to: .6 } }; Arena.cleared(Battle.foe);
+      Arena.pending = null; Arena.nextWave(); Battle.learned = { dot: { from: .5, to: .65 } };
+      Battle.runBest = 3; Battle.combo = 0; Arena.ended(Battle.foe);
+      const e = document.getElementById('arenaTaught');
+      const out = e ? { text: e.innerText.trim(), keys: [...e.querySelectorAll('[data-k]')].map(x => x.dataset.k).join(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null;
+      Battle.learned = kept; R.chance = odds; Bounty.bump = bump;
+      return { out, dot: TOPIC_LABEL.dot, mag: TOPIC_LABEL.mag, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
+    });
+    t.ok("a run's end card names what the run moved, first wave to last, on a phone", taught.out && taught.out.keys === 'dot,mag' && taught.out.text === `📚 This run moved: ${taught.dot} 40% → 65%, ${taught.mag} 70% → 60%` && taught.out.fits && taught.wide, JSON.stringify(taught));
 
     await t.ev(() => { Mastery.pick = window.__pick; OldRiddle.roll = window.__old; Arena.active = false; Arena.ahead = null; Game.s.arenaBest = 0; Game.s.gold = 0; Game.s.maxHp = Game.maxHp(); Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

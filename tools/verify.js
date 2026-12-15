@@ -9968,7 +9968,7 @@ const arenaBoonNotes = (() => {
       const cs = As.indexOf('cleared(foe){');
       want(As.includes('    const roadX=this.roadPay(this.wave);') && As.includes('const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);') && As.indexOf('const roadX=this.roadPay(this.wave);', cs) < As.indexOf('Game.s.gold += gold', cs), 'road gold', 'the road does not pay on the wave');
       want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
-      want(As.includes('this.stake=null; this.road=null;'), 'road fresh run', 'a road outlives its run');
+      want(As.includes('this.stake=null; this.road=null; this.taught={};'), 'road fresh run', 'a road outlives its run');
       want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
     // the rule after a slip in a wave: the same folded rule a won fight gives, off the wave's own record
     { const As = html.slice(as, ae); let got = null;
@@ -10004,6 +10004,20 @@ const arenaBoonNotes = (() => {
       Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
       want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
       want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // what the run taught: each wave folded into the run, the four topics that moved most on the end card
+    { const As = html.slice(as, ae), Bt = { learned: null };
+      const Q = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });
+      Q.taught = {}; Q.noteTaught(); want(JSON.stringify(Q.taught) === '{}' && Q.taughtHtml() === '', 'taught none', JSON.stringify(Q.taught));
+      Bt.learned = { a: { from: .4, to: .5 }, b: { from: .6, to: .5 }, zz: { from: .1, to: .9 } }; Q.noteTaught();
+      Bt.learned = { a: { from: .5, to: .62 }, c: { from: .3, to: .3 } }; Q.noteTaught();
+      want(JSON.stringify(Q.taught) === JSON.stringify({ a: { from: .4, to: .62 }, b: { from: .6, to: .5 }, c: { from: .3, to: .3 } }), 'taught folded', JSON.stringify(Q.taught));
+      want(Q.taughtHtml() === '<div id="arenaTaught" class="small" style="margin-top:6px">📚 This run moved: <span data-k="a" style="color:var(--green)">Alpha 40% → 62%</span>, <span data-k="b" style="color:var(--red)">Beta 60% → 50%</span></div>', 'taught said', Q.taughtHtml());
+      Q.taught = { a: { from: .1, to: .2 }, b: { from: .5, to: .9 }, c: { from: .8, to: .5 }, d: { from: .2, to: .25 }, e: { from: .3, to: .6 } };
+      want((Q.taughtHtml().match(/data-k="/g) || []).length === 4 && Q.taughtHtml().indexOf('data-k="b"') < Q.taughtHtml().indexOf('data-k="c"') && Q.taughtHtml().indexOf('data-k="c"') < Q.taughtHtml().indexOf('data-k="e"') && !Q.taughtHtml().includes('data-k="d"'), 'taught four most', Q.taughtHtml());
+      Q.taught = { a: { from: .401, to: .404 } }; want(Q.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
+      Q.taught = undefined; want(Q.taughtHtml() === '', 'taught no run', 'a run with no record named');
+      want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
+      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
     // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
     { const As = html.slice(as, ae); let top = 'b';
       const FR = { of: k => (k === 'b' ? { rule: 'Rule B', eg: 'Eg B' } : k === 'c' ? { rule: 'Rule C' } : null) };
@@ -10093,7 +10107,7 @@ const arenaBoonNotes = (() => {
       want(As.includes('        ${this.eliteNextHtml(ahead)}\n        ${this.stakeHtml(ahead)}\n'), 'stake card', 'the card does not offer the stake');
       const es = As.indexOf('  ended(foe){');
       const el = As.indexOf('const lost=this.settle(this.wave, false);', es);
-      want(es > 0 && el > es && el - es < 80 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
+      want(es > 0 && el > es && el - es < 120 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
       const fr = html.indexOf('  fresh(){'); want(fr > 0 && !/stake/i.test(html.slice(fr, html.indexOf('\n  },', fr))), 'stake not saved', 'the stake is saved'); }
     const AA = html.slice(as, ae);
     want(AA.includes('this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll, or keeps its pairs');

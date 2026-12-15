@@ -21528,7 +21528,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
-    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null;
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21738,6 +21738,22 @@ const Arena = {
     const L=Battle.learned||{};
     return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));
   },
+  /* What the run taught. Each fight's card says what that fight moved, but
+     a run is many waves and its end card said nothing of the topics. Each
+     wave's record is folded into the run's, a topic keeping where it stood
+     when the run first met it and where it stands now, and the end card names
+     the four that moved most, up in green and down in red. Kept on the run
+     only; nothing is saved. */
+  noteTaught(){
+    const L=Battle.learned||{}, t=this.taught=this.taught||{};
+    for(const k of Object.keys(L)){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }
+  },
+  taughtHtml(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);
+    if(!rows.length) return '';
+    return `<div id="arenaTaught" class="small" style="margin-top:6px">📚 This run moved: ${rows.map(k=>`<span data-k="${k}" style="color:var(--${t[k].to>t[k].from?'green':'red'})">${TOPIC_LABEL[k]} ${pc(t[k].from)}% → ${pc(t[k].to)}%</span>`).join(', ')}</div>`;
+  },
   /* A breather's study. The breather after each champion healed and said
      nothing of what the next five waves would ask. Its card now folds the
      rule for the weakest topic met in the realm, the one the hard road and
@@ -21754,6 +21770,7 @@ const Arena = {
 
   // Called by Battle.win() when a wave falls.
   cleared(foe){
+    this.noteTaught();                        // fold this wave's record into the run's
     this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
     this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
     this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row
@@ -21870,6 +21887,7 @@ const Arena = {
      record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
+    this.noteTaught();   // and the last wave's too
     const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost
     this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
@@ -21891,6 +21909,7 @@ const Arena = {
           <div id="arenaVerdict"${v.record?' style="color:var(--green)"':' class="small"'}>${v.record?`🏅 A new record!${v.bar?` ${v.got} waves, past your ${v.bar}.`:''}`:`Best: wave ${Game.s.arenaBest}${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}`}</div>
         </div>
         ${ArenaBoon.endHtml(this.taken, this.streak)}
+        ${this.taughtHtml()}
         ${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:''}
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
