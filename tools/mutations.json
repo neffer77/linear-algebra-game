@@ -1,58 +1,34 @@
 {
-  "change": "Drill the nearly seasoned",
+  "change": "The Arena end card says how close the last wave came",
   "mutations": [
     {
-      "name": "one strike short only",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>2 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "close off card",
+      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "three short too",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>0 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "close no blows",
+      "find": "blows=close ? Blows.left(Battle) : 0;",
+      "replace": "blows=0;",
       "run": "verify"
     },
     {
-      "name": "held kept",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && !seen.has(r.k) && seen.add(r.k))",
+      "name": "close blows always",
+      "find": "blows=close ? Blows.left(Battle) : 0;",
+      "replace": "blows=Blows.left(Battle);",
       "run": "verify"
     },
     {
-      "name": "unlearned kept",
-      "find": "    return R.filter(r=>r.learned && !r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
-      "replace": "    return R.filter(r=>!r.seasoned && r.c>1 && r.names.some(n=>!held.has(n)) && !seen.has(r.k) && seen.add(r.k))",
+      "name": "close wrong name",
+      "find": "${Battle.closeHtml(close, foe.nm, blows)}",
+      "replace": "${Battle.closeHtml(close, 'The Arena', blows)}",
       "run": "verify"
     },
     {
-      "name": "farthest first",
-      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
-      "replace": "      .sort((a,b)=>a.c-b.c).slice(0,6).map(r=>r.k);",
-      "run": "verify"
-    },
-    {
-      "name": "eight",
-      "find": "      .sort((a,b)=>b.c-a.c).slice(0,6).map(r=>r.k);",
-      "replace": "      .sort((a,b)=>b.c-a.c).slice(0,8).map(r=>r.k);",
-      "run": "verify"
-    },
-    {
-      "name": "one alone offered",
-      "find": "    const ks=this.nearKeys(S); if(ks.length<2) return '';",
-      "replace": "    const ks=this.nearKeys(S); if(ks.length<1) return '';",
-      "run": "verify"
-    },
-    {
-      "name": "not offered",
-      "find": "${this.nearHtml(S)}</div>`;",
-      "replace": "</div>`;",
-      "run": "verify"
-    },
-    {
-      "name": "drill of one",
-      "find": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys();",
-      "replace": "    else if(what==='seasoning'){ this.pool=SkillBook.nearKeys().slice(0,1);",
+      "name": "close below survived",
+      "find": "        ${Battle.closeHtml(close, foe.nm, blows)}\n        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          <div>Waves survived",
+      "replace": "        <hr>\n        <div style=\"font-size:16px;font-weight:800;line-height:1.9\">\n          ${Battle.closeHtml(close, foe.nm, blows)}\n          <div>Waves survived",
       "run": "verify"
     }
   ]

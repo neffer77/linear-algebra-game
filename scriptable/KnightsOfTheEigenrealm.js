@@ -190,6 +190,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .rev{display:inline-block;padding:1px 7px;border-radius:999px;background:#3a2f5e;
   border:1px solid var(--purple);color:#d9b8ff;font-size:10px;letter-spacing:.5px;margin-left:4px}
 .rev.weak{background:#173a2a;border:1px solid #7ff0a8;color:#7ff0a8}
+.rev.lore{background:#14263d;border:1px solid #9ecbff;color:#9ecbff}
 .miss{background:rgba(229,72,77,.13);border:1px solid rgba(229,72,77,.4);border-radius:9px;
   padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.5}
 .miss b{color:#ffb3b6}
@@ -16850,7 +16851,7 @@ const Battle = {
     // Whatever walks with you is fresh at the start of every fight — it is a
     // companion, not a consumable.
     this.beastLeft=Passage.guard();
-    this.combo=0; this.over=null; this.rage=false; this.usedFeather=false;
+    this.combo=ArenaBoon.carry(this.mode); this.over=null; this.rage=false; this.usedFeather=false;
     this.itemUsed=false;   // nor has any item been spent in it
     this.charge=0; this.slamNext=false; this.lastSlam=0; this.missed=0; this.runBest=0;
     this.recover=0; this.recovered=0;   // half a missed blow, owed to the question like it
@@ -16902,6 +16903,7 @@ const Battle = {
     this.wyCount=0; this.wyOn=false; this.wySeen=0; this.wyHits=0;   // and a weary elite has counted no riddle yet
     this.gnOn=false; this.gnSeen=0; this.gnHits=0;   // and a green elite has met no seasoned skill yet
     this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet
+    this.lore=null;   // and Lore has not yet opened this wave
     this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher
     this.sworn=false; this.oathBroken=false;   // nor any oath
     this.asked=0;   // questions asked this fight, which a greedy foe counts
@@ -16975,6 +16977,7 @@ const Battle = {
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
+    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
     const moved=Grade.shift(this, g.hp, g.maxHp); if(moved) UI.toast(moved);   // and a mark, as it moves
     const ct=document.getElementById('comboTxt');
@@ -17179,6 +17182,8 @@ const Battle = {
       // now and then, a riddle from a realm already passed
       this.old=OldRiddle.roll(this);
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
+      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three
+      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic
       key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
@@ -17355,6 +17360,7 @@ const Battle = {
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
+      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
 
@@ -17651,6 +17657,10 @@ const Battle = {
       Satchel.add(this);
       Gild.pay(this);
       Familiar.add(this);   // the egg's count, or the familiar's mending
+      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share
+      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');
+      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half
+      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');
       if(owed && this.cur.redo){
         this.recovered=Recover.heal(owed);
         if(this.recovered) Anim.float(220, H-250, '+'+this.recovered+' WON BACK', '#7ee08a', true);
@@ -17662,13 +17672,14 @@ const Battle = {
       // A staked strike lands for triple, and the stake is spent either way.
       const staked = this.diceUp; this.diceUp=false;
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
-                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
+                  * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
       const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
                                 0.9 + Math.random()*0.2);
       this.rage=false;
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
+      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
       Flourish.spend(this);   // a flourish lands once
       if(this.perfect) Celebrate.banner('PERFECT STRIKE','built, not chosen','var(--gold)',()=>Sfx.mastered());
       else if(this.finisher>1) Celebrate.banner('RITE COMPLETE','×'+this.finisher.toFixed(1)+' finisher','#ff9c3d',()=>Sfx.milestone());
@@ -18441,7 +18452,10 @@ const TITLES = [
     t:()=>{ const w=TitleWay.strand(); return !!w && w.of>0 && w.n>=w.of; }},
   // a Skill Trial of five skills with every move called first try; the trial keeps no record, the title does
   {id:'trial',    ic:'🏆', nm:'Flawless Trial',  ds:'Call every move of a five-skill Skill Trial first try',
-    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless}
+    t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless},
+  // five Arena waves in a row in one run, each without a miss; the run keeps the count, the title keeps the deed
+  {id:'unbroken', ic:'🎯', nm:'Unbroken',        ds:'Clear five Arena waves in a row without a miss',
+    t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21327,8 +21341,193 @@ const BOONS = [
   {ic:'❤️‍🩹', nm:'Second Wind', ds:'restore health to full right now',
    go(){ Game.s.hp = Game.s.maxHp; }},
   {ic:'🪶', nm:'Plumage',    ds:'+1 Phoenix Feather',
-   go(){ Game.s.items.feather += 1; }}
+   go(){ Game.s.items.feather += 1; }},
+  {ic:'🌊', nm:'Momentum',   ds:'your streak carries from wave to wave instead of starting over', once:true,
+   go(){ Arena.mods.keep = true; }},
+  {ic:'🦇', nm:'Leech',      ds:'each right answer heals 3% of your maximum health',
+   go(){ Arena.mods.leech += ArenaBoon.LEECH; }},
+  {ic:'💎', nm:'Glass Edge', ds:'+50% weapon damage, but −20% maximum health',
+   go(){ Arena.mods.dmg += .5; Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }},
+  {ic:'🎓', nm:'Tuition',    ds:'each right answer on a topic you hold under half pays 8 gold',
+   go(){ Arena.mods.tuition += ArenaBoon.TUITION; }},
+  {ic:'📖', nm:'Lore',       ds:'each wave opens on your weakest topic, and the first right answer on it strikes double', once:true,
+   go(){ Arena.mods.lore = true; }}
 ];
+
+/* Boons that change how a run plays. The ten boons each moved a number, and
+   none changed what a right answer did. Momentum carries the streak a wave
+   ended on into the next, so a clean run builds on itself; it is taken once,
+   so it is not offered again once held. Leech heals a share of the knight's
+   maximum health on every right answer, never past full, so a run is kept
+   alive by answering well rather than by draughts. The boons taken are named
+   on every cleared wave's card, a boon taken twice counted. All of it lasts
+   the run only; nothing new is saved. */
+const ArenaBoon = {
+  LEECH:.03,
+  /* Tuition. Gold for the topics that need it: with Tuition held, a right
+     answer in the Arena on a topic held under half pays 8 gold a Tuition
+     taken, into the run's winnings, and says so on the scene. The topic is
+     weighed as the answer lands. Nothing new is saved. */
+  TUITION:8, TUITION_UNDER:.5,
+  tuition(B){
+    if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0) || !Game.s) return 0;
+    if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;
+    const n=Arena.mods.tuition;
+    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;
+    return n;
+  },
+  /* Lore. A boon that sends the run to the topic it needs: with Lore held,
+     each wave's opening riddle comes from the weakest topic met in the
+     realm, the one the hard road would take, and the first right answer on
+     that topic in the wave strikes double. Kept on the fight for the wave
+     only; nothing is saved. */
+  LORE:2,
+  loreKey(B, key){
+    if(!B || B.mode!=='arena' || B.old || B.lore || typeof Arena==='undefined' || !Arena.mods || !Arena.mods.lore) return key;
+    const k=Arena.roadTopic();
+    if(!k) return key;
+    B.lore={key:k, live:true};
+    return k;
+  },
+  // is the riddle being asked now the one Lore doubles: on its topic, not yet spent?
+  loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },
+  /* The boon book. A draft showed only the three boons drawn, so planning a
+     pair meant remembering the rest. Under every draft a folded list names
+     every boon, the ones held marked and counted, and every pair with its two
+     boons, the ones made ticked. Read off the run; nothing is saved. */
+  bookHtml(taken, made){
+    const t=taken||[], m=made||[], B=n=>BOONS.find(b=>b.nm===n);
+    const boon=b=>{ const k=t.filter(x=>x===b.nm).length;
+      return \`<div data-boon="\${b.nm}">\${b.ic} <span style="font-weight:800">\${b.nm}</span>\${k?\` <span style="color:var(--gold)">held\${k>1?' ×'+k:''}</span>\`:''}: \${b.ds}</div>\`; };
+    const pair=p=>\`<div data-pair="\${p.nm}">\${m.includes(p.nm)?'✅':'🔗'} \${p.ic} <span style="font-weight:800">\${p.nm}</span> = \${B(p.a).ic} \${p.a} + \${B(p.b).ic} \${p.b}: \${p.ds}</div>\`;
+    return \`<details id="arenaBook" class="small" style="text-align:left;margin-top:8px"><summary>📜 Every boon, and the \${this.PAIRS.length} pairs</summary>\`
+      + \`<div style="line-height:1.7;margin-top:4px">\${BOONS.map(boon).join('')}<div style="margin-top:6px;font-weight:800;color:var(--gold)">Pairs</div>\${this.PAIRS.map(pair).join('')}</div></details>\`;
+  },
+  // what Lore multiplies by: double, or triple with Deep Lore made
+  loreMul(){ return this.LORE + ((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0); },
+  loreBonus(B){
+    if(!this.loreOn(B)) return 1;
+    B.lore.live=false;
+    return this.loreMul();
+  },
+  // said on the riddle as it is asked, as a weak point is
+  loreChip(B){ return this.loreOn(B) ? \` <span class="rev lore">📖 Lore ×\${this.loreMul()}</span>\` : ''; },
+  // what a right answer heals with Leech held: a share of maximum health, at least 1, never past full
+  heal(B){
+    if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
+    const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech)), room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);
+    if(got>0) Game.s.hp+=got;
+    return got;
+  },
+  // the streak a fight starts on: the last wave's, with Momentum held in the Arena, else none
+  carry(mode){ return mode==='arena' && typeof Arena!=='undefined' && Arena.mods && Arena.mods.keep ? Math.max(0, Arena.carry||0) : 0; },
+  // the boons a draft may offer: all but a once-only boon already held
+  offer(taken){ const t=taken||[]; return BOONS.filter(b=>!(b.once && t.includes(b.nm))); },
+  // the boons held this run, in the order first taken, a repeat counted
+  parts(taken){
+    const t=(taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
+    return t.filter((n,i)=>t.indexOf(n)===i).map(n=>{ const b=BOONS.find(x=>x.nm===n), k=t.filter(x=>x===n).length; return \`\${b.ic} \${b.nm}\${k>1?' ×'+k:''}\`; });
+  },
+  // said on a cleared wave's card, with the streak Momentum carries on
+  held(taken, carry){
+    const parts=this.parts(taken);
+    if(!parts.length) return '';
+    const go=(taken||[]).includes('Momentum') && carry>0 ? \` · 🌊 a streak of \${carry} carries into the next wave\` : '';
+    const pairs=typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';
+    return \`<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: \${parts.join(', ')}\${pairs}\${go}</div>\`;
+  },
+  /* Pairs. Five pairs of boons work together: the boon that completes one
+     says so on its button, and taking it adds the pair's own bonus once a
+     run, said as it lands and named on every cleared card after. A pair is
+     made once however many of either are taken. Nothing is saved. */
+  PAIRS:[
+    {a:'Whetstone', b:'Fury',     ic:'🗡️', nm:'Keen Edge', ds:'+8% critical chance', go(){ Arena.mods.crit += .08; }},
+    {a:'Bulwark',   b:'Vigour',   ic:'🏰', nm:'Bastion',   ds:'+5 defence',          go(){ Arena.mods.def += 5; }},
+    {a:'Leech',     b:'Momentum', ic:'🌙', nm:'Bloodtide', ds:'Leech heals 2% more', go(){ Arena.mods.leech += .02; }},
+    {a:'Avarice',   b:'Tempo',    ic:'🪙', nm:'Patient Purse', ds:'+30% gold',       go(){ Arena.mods.gold += .3; }},
+    {a:'Lore',      b:'Foresight', ic:'🦉', nm:'Deep Lore',   ds:'Lore strikes triple', go(){ Arena.mods.loreX += 1; }}
+  ],
+  // the pair a boon would complete: its partner already held, the pair not yet made
+  pairWith(b, taken, made){
+    if(!b) return null;
+    const t=taken||[], m=made||[];
+    return this.PAIRS.find(p=>!m.includes(p.nm) && ((p.a===b.nm && t.includes(p.b)) || (p.b===b.nm && t.includes(p.a)))) || null;
+  },
+  pairHtml(b, taken, made){
+    const p=this.pairWith(b, taken, made);
+    if(!p) return '';
+    const o=p.a===b.nm ? p.b : p.a, ob=BOONS.find(x=>x.nm===o);
+    return \`<span class="small arenaPair" style="font-weight:400;color:#c9a7ff"><br>🔗 With your \${ob?ob.ic+' ':''}\${o}: \${p.ic} \${p.nm}, \${p.ds}</span>\`;
+  },
+  pairsLine(made){
+    const ps=(made||[]).map(n=>this.PAIRS.find(p=>p.nm===n)).filter(Boolean);
+    return ps.length ? \` · 🔗 \${ps.map(p=>p.ic+' '+p.nm).join(', ')}\` : '';
+  },
+
+  /* Where a boon leaves the run. A boon that moves one of the run's numbers
+     says on its button where that number stands now and where taking it
+     leaves it, read off the run's own mods (twice over for a golden one),
+     so a third Whetstone reads as what it is: ×1.50 → ×1.75. Boons that
+     fill a pouch or the health bar say nothing more. Nothing is saved. */
+  AFTER:{
+    Whetstone:{k:'dmg', d:.25}, 'Glass Edge':{k:'dmg', d:.5}, Bulwark:{k:'def', d:7}, Fury:{k:'crit', d:.12},
+    Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}, Tuition:{k:'tuition', d:8}
+  },
+  after(b, mods){
+    const a=b && this.AFTER[b.nm];
+    if(!a || !mods || typeof mods[a.k]!=='number') return '';
+    const now=mods[a.k], then=now+a.d*(b.golden?2:1), pc=x=>Math.round(x*100)+'%';
+    switch(a.k){
+      case 'dmg': return \`blade ×\${now.toFixed(2)} → ×\${then.toFixed(2)}\`;
+      case 'gold': return \`gold ×\${now.toFixed(2)} → ×\${then.toFixed(2)}\`;
+      case 'def': return \`defence +\${now} → +\${then}\`;
+      case 'crit': return \`critical chance +\${pc(now)} → +\${pc(then)}\`;
+      case 'charge': return \`wind-up +\${now} → +\${then} \${then===1?'turn':'turns'}\`;
+      case 'leech': return \`heals \${pc(now)} → \${pc(then)} a right answer\`;
+      case 'tuition': return \`pays +\${now} → +\${then} gold a right answer on a weak topic\`;
+    }
+    return '';
+  },
+  afterHtml(b, mods){
+    const t=this.after(b, mods);
+    return t ? \`<span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>\${t}</span>\` : '';
+  },
+
+  /* A golden boon. One draft in four gilds one of its boons at random: the
+     same boon taken twice over at once, said on its button and counted twice
+     wherever the run's boons are named. A boon taken once (Momentum) and one
+     that only fills the flask to the brim (Second Wind) are never gilded,
+     since twice over would be no more. The gilding is the draft's own, not
+     the boon's; nothing new is saved. */
+  GOLD:.25,
+  gildable(b){ return !!b && !b.once && !b.golden && b.nm!=='Second Wind'; },
+  gild(d){
+    if(!d || !d.length) return d;
+    const ok=d.map((b,i)=>this.gildable(b)?i:-1).filter(i=>i>=0);
+    if(!ok.length || !R.chance(this.GOLD)) return d;
+    const i=R.pick(ok), b=d[i], out=d.slice();
+    out[i]={ic:b.ic, nm:b.nm, ds:b.ds, golden:true, go(){ b.go(); b.go(); }};
+    return out;
+  },
+  /* The boons in the fight. Between waves the card named the boons held,
+     and the fight itself said nothing of them. The line under the scene now
+     shows each by its mark, a repeat counted, in an Arena fight only. */
+  fightTag(B){
+    if(!B || B.mode!=='arena' || typeof Arena==='undefined') return '';
+    const t=(Arena.taken||[]).filter(n=>BOONS.some(b=>b.nm===n));
+    if(!t.length) return '';
+    return '  ·  🎁 '+t.filter((n,i)=>t.indexOf(n)===i).map(n=>{ const k=t.filter(x=>x===n).length; return BOONS.find(b=>b.nm===n).ic+(k>1?'×'+k:''); }).join(' ');
+  },
+  /* A run's end card said how deep it went and what it carried out, and not
+     how it was played. It now names the boons the run held and its longest
+     streak, across waves where Momentum carried it, from two in a row. */
+  endHtml(taken, streak){
+    const parts=this.parts(taken), n=Math.max(0, streak|0);
+    const pairs=parts.length && typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';   // and the pairs it made
+    return (parts.length ? \`<div id="arenaRunBoons" class="small">🎁 The run held: \${parts.join(', ')}\${pairs}</div>\` : '')
+      + (n>=2 ? \`<div id="arenaRunStreak" class="small">🔥 Longest streak this run: \${n} right in a row</div>\` : '');
+  }
+};
 
 const Arena = {
   active:false, wave:0, earned:0, mods:null, ahead:null,
@@ -21347,7 +21546,8 @@ const Arena = {
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
-    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1};
+    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21387,6 +21587,102 @@ const Arena = {
      what the first unbeaten wave pays the first time it falls, by the rule
      the fall itself pays by, so the reason to go back in is on the gate. */
   gateLine(){ const b=(Game.s && Game.s.arenaBest)||0; return \` · 🏅 wave \${b+1} pays +\${this.firstPay(b+1)} gold the first time\`; },
+
+  /* The hard road. Between waves the knight may send the next wave down the
+     topic they know least now, by the scholarly elite's own reckoning: two
+     riddles in three come from it, and the wave pays half again the gold.
+     Said on the card both before and after; only with two topics met, so
+     there is a road to choose. Held for the run only; nothing is saved. */
+  ROAD_PAY:.5, ROAD_ODDS:2/3,
+  roadTopic(){
+    const pool=(this.realm && this.realm.pool) || [], s=Game.s && Game.s.topicStats;
+    if(pool.filter(k=>s && s[k] && s[k].seen).length<2) return null;
+    return Elite.weak(pool);
+  },
+  roadHtml(a){
+    if(!a) return '';
+    if(this.road && this.road.w===a.w) return \`<div id="arenaRoaded" class="small" style="color:var(--gold);margin-bottom:6px">🧭 Wave \${a.w} keeps to \${TOPIC_LABEL[this.road.key]||this.road.key}: two riddles in three, for half again the gold</div>\`;
+    const k=this.roadTopic();
+    if(!k || this.road) return '';
+    return \`<button class="btn ghost" id="arenaRoad" onclick="Arena.takeRoad()">🧭 Take wave \${a.w} down your weakest topic, \${TOPIC_LABEL[k]||k} · +50% gold</button>\`;
+  },
+  takeRoad(){
+    const a=this.ahead, k=this.roadTopic();
+    if(!a || !k || this.road) return false;
+    this.road={w:a.w, key:k};
+    const e=typeof document!=='undefined' && document.getElementById('arenaRoad');
+    if(e) e.outerHTML=this.roadHtml(a);
+    return true;
+  },
+  // a riddle of a wave on the hard road: two in three keep to the road's topic
+  roadKey(B, key){
+    const r=this.road;
+    if(!B || B.mode!=='arena' || !r || r.w!==this.wave || B.old) return key;
+    return R.chance(this.ROAD_ODDS) ? r.key : key;
+  },
+  // what the wave just cleared pays for its road, and the road is spent
+  roadPay(w){
+    const r=this.road;
+    if(!r || r.w!==w) return 1;
+    this.road=null;
+    return 1+this.ROAD_PAY;
+  },
+
+  /* A stake on a clean wave. Between waves, the knight may stake some of
+     this run's winnings on the next wave falling without a single miss: five
+     gold for every wave of its number, and only out of what the run has
+     earned, so gold brought in is never at risk. A clean wave pays the stake
+     back twice; a wave with a miss, or one that ends the run, keeps it; walking
+     out first gives it back. Said on the card both ways. Held for the run
+     only; nothing new is saved. */
+  STAKE:5,
+  stakeFor(w){ return this.STAKE*Math.max(1, w|0); },
+  stakeHtml(a){
+    if(!a || !Game.s) return '';
+    const n=this.stakeFor(a.w);
+    if(this.stake && this.stake.w===a.w) return \`<div id="arenaStaked" class="small" style="color:var(--gold);margin-bottom:6px">🎲 Staked \${this.stake.n} gold: a clean wave \${a.w} pays \${2*this.stake.n}</div>\`;
+    if(this.stake || (this.earned||0)<n || (Game.s.gold||0)<n) return '';
+    return \`<button class="btn ghost" id="arenaStake" onclick="Arena.placeStake()">🎲 Stake \${n} gold on a clean wave \${a.w} · pays \${2*n}</button>\`;
+  },
+  placeStake(){
+    const a=this.ahead;
+    if(!a || this.stake || !Game.s) return false;
+    const n=this.stakeFor(a.w);
+    if((this.earned||0)<n || (Game.s.gold||0)<n) return false;
+    Game.s.gold-=n; this.stake={w:a.w, n};
+    Game.save();
+    const e=typeof document!=='undefined' && document.getElementById('arenaStake');
+    if(e) e.outerHTML=this.stakeHtml(a);
+    return true;
+  },
+  // the stake on wave w, settled: a clean wave pays it back twice, else it is kept
+  settle(w, clean){
+    const s=this.stake;
+    if(!s || s.w!==w) return null;
+    this.stake=null;
+    if(clean){ Game.s.gold+=2*s.n; this.earned=(this.earned||0)+s.n; }
+    else this.earned=Math.max(0, (this.earned||0)-s.n);
+    return {won:!!clean, n:s.n};
+  },
+  settleHtml(r){
+    if(!r) return '';
+    return r.won ? \`<div id="arenaStakeWon" style="color:var(--gold)">🎲 Your stake won: a clean wave pays +\${2*r.n} gold</div>\`
+                 : \`<div id="arenaStakeLost" style="color:var(--red)">🎲 Your stake of \${r.n} gold is lost: the wave had a miss</div>\`;
+  },
+
+  /* Clean waves. A wave cleared without a single miss is said on its card,
+     with how many in a row this run, and five in a row earns the Unbroken
+     title, said with how many more it takes until it is held. A wave with a
+     miss starts the count over. Held for the run only; the title is the one
+     thing kept. */
+  UNBROKEN:5,
+  cleanLine(){
+    const n=this.clean||0;
+    if(!n) return '';
+    const have=!!(Game.s && Game.s.titles && Game.s.titles.unbroken), left=this.UNBROKEN-n;
+    const tail=have || left<=0 ? '' : left===1 ? ' · one more for 🎯 Unbroken' : \` · \${left} more for 🎯 Unbroken\`;
+    return \`<div id="arenaClean" class="small" style="color:var(--gold);margin-bottom:6px">🎯 \${n===1 ? 'A clean wave, not one miss' : \`\${n} clean waves in a row\`}\${tail}</div>\`;
+  },
 
   /* The best to beat, said after every wave: how many more until this run is
      a new best, and the moment it is one. The best is the deepest wave
@@ -21452,9 +21748,54 @@ const Arena = {
     Battle.beginArena(a && a.w===this.wave ? a.f : this.waveFoe(this.wave), this.wave);
   },
 
+  /* The rule, after a slip in a wave. A won fight folds the rule for the
+     topic that fell furthest under what it taught, but a cleared Arena wave
+     showed only the gold. A wave cleared with a slip in it now folds that
+     same rule, closed until it is tapped, read off the wave's own record of
+     what it taught; nothing is saved. */
+  slipRule(){
+    const L=Battle.learned||{};
+    return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));
+  },
+  /* What the run taught. Each fight's card says what that fight moved, but
+     a run is many waves and its end card said nothing of the topics. Each
+     wave's record is folded into the run's, a topic keeping where it stood
+     when the run first met it and where it stands now, and the end card names
+     the four that moved most, up in green and down in red. Kept on the run
+     only; nothing is saved. */
+  noteTaught(){
+    const L=Battle.learned||{}, t=this.taught=this.taught||{};
+    for(const k of Object.keys(L)){ if(!TOPIC_LABEL[k]) continue; if(t[k]) t[k].to=L[k].to; else t[k]={from:L[k].from, to:L[k].to}; }
+  },
+  taughtHtml(){
+    const t=this.taught||{}, pc=x=>Math.round(x*100);
+    const rows=Object.keys(t).filter(k=>pc(t[k].to)!==pc(t[k].from)).sort((a,b)=>Math.abs(t[b].to-t[b].from)-Math.abs(t[a].to-t[a].from)).slice(0,4);
+    if(!rows.length) return '';
+    return \`<div id="arenaTaught" class="small" style="margin-top:6px">📚 This run moved: \${rows.map(k=>\`<span data-k="\${k}" style="color:var(--\${t[k].to>t[k].from?'green':'red'})">\${TOPIC_LABEL[k]} \${pc(t[k].from)}% → \${pc(t[k].to)}%</span>\`).join(', ')}</div>\`;
+  },
+  /* A breather's study. The breather after each champion healed and said
+     nothing of what the next five waves would ask. Its card now folds the
+     rule for the weakest topic met in the realm, the one the hard road and
+     Lore would take, closed until it is tapped, so the rule comes before the
+     riddles. Not when the slip rule on the same card already folds it. */
+  studyHtml(healed){
+    if(!healed) return '';
+    const k=this.roadTopic(), c=k && FellRule.of(k);
+    if(!c) return '';
+    const L=Battle.learned||{}, slip=SlipRule.pick(Object.keys(L).map(x=>({k:x, d:L[x]})));
+    if(slip && slip.k===k) return '';
+    return \`<details class="fellRule" id="arenaStudy" data-k="\${k}" style="text-align:left;margin-top:10px"><summary>📜 A breather: the rule for \${TOPIC_LABEL[k]||k}, your weakest here</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
+  },
+
   // Called by Battle.win() when a wave falls.
   cleared(foe){
-    const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));   // an elite wave pays half again
+    this.noteTaught();                        // fold this wave's record into the run's
+    this.carry=Battle.combo||0;               // the streak this wave ended on, for Momentum
+    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run
+    this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row
+    const staked=this.settle(this.wave, Battle.missed===0);                 // and a stake on it, won or lost
+    const roadX=this.roadPay(this.wave);   // a wave taken down the weakest topic pays half again
+    const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);   // an elite wave pays half again
     Game.s.gold += gold; this.earned += gold;
     const ups=Game.gainXp(foe.xp);
     let healed=0;
@@ -21472,7 +21813,7 @@ const Arena = {
     const drop = R.chance(foe.boss || foe.elite ? 1 : .34)   // a champion and an elite wave always drop
       ? Loot.roll({boss:foe.boss, tier:Math.min(6, 2+Math.floor(this.wave/4))}) : null;
     if(drop) setTimeout(()=>Chest.open(drop), 700);
-    const draft = this.wave%3===0 ? R.shuffle(BOONS).slice(0,3) : null;
+    const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;
     this.pending = draft;
     const ahead=this.roll();
     UI.go('s-result');
@@ -21488,21 +21829,24 @@ const Arena = {
           \${ups?\`<div style="color:var(--gold)">⬆️ Level \${Game.s.lvl}!</div>\`:''}
           \${healed?\`<div style="color:var(--green)">🩹 The crowd throws down a poultice: +\${healed} health</div>\`:''}
           \${first?\`<div id="arenaFirst" style="color:var(--gold)">🏅 First time this deep: +\${first} gold</div>\`:''}
+          \${this.settleHtml(staked)}
+          \${roadX>1?\`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>\`:''}
           \${foe.elite?\`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>\`:''}
         </div>
         <hr>
         \${this.chase()}
+        \${this.cleanLine()}
+        \${this.slipRule()}
+        \${this.studyHtml(healed)}
+        \${ArenaBoon.held(this.taken, this.carry)}
         \${this.aheadHtml(ahead)}
         \${this.firstNextHtml(ahead)}
         \${this.eliteNextHtml(ahead)}
+        \${this.stakeHtml(ahead)}
+        \${this.roadHtml(ahead)}
         <div class="small">❤️ \${Math.round(Game.s.hp)}/\${Game.s.maxHp} · 🪙 \${this.earned} earned this run · best wave \${Game.s.arenaBest}</div>
       </div>
-      \${draft?\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
-        <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
-        \${draft.map((b,i)=>\`<button class="btn" onclick="Arena.take(\${i})">
-          <span style="font-size:18px">\${b.ic}</span> <b>\${b.nm}</b>
-          <span class="small" style="font-weight:400"><br>\${b.ds}</span></button>\`).join('')}
-      </div>\`
+      \${draft?this.draftHtml(draft)
       :\`<button class="btn gold" onclick="Arena.nextWave()">⚔️ Wave \${this.wave+1} →</button>
         <button class="btn ghost" id="arenaOut" onclick="Arena.retire()">\${this.retireLabel()}</button>\`}
       <div style="height:20px"></div>\`;
@@ -21515,12 +21859,44 @@ const Arena = {
     Titles.check();
   },
 
+  /* A draft of three can miss what a run needs, so once a run the three on
+     offer can be set aside for three others, drawn from the boons the run may
+     still take and never the three just shown while enough remain. The way is
+     on the draft until it is spent, and a new run has it again. Held for the
+     run only; nothing is saved. */
+  draftHtml(d){
+    if(!d || !d.length) return '';
+    return \`<div class="panel" id="arenaDraft"><h2 style="font-size:16px;color:var(--gold)">Choose a boon</h2>
+        <div class="sub" style="margin-bottom:6px">It lasts the rest of the run.</div>
+        \${d.map((b,i)=>\`<button class="btn"\${b.golden?' id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)"':''} onclick="Arena.take(\${i})">
+          <span style="font-size:18px">\${b.ic}</span> <b>\${b.golden?'✨ Golden ':''}\${b.nm}</b>
+          <span class="small" style="font-weight:400"><br>\${b.golden?'Twice over: ':''}\${b.ds}</span>\${ArenaBoon.afterHtml(b, this.mods)}\${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>\`).join('')}
+        \${this.rerolled?'':\`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>\`}
+        \${ArenaBoon.bookHtml(this.taken, this.pairs)}
+      </div>\`;
+  },
+  reroll(){
+    if(this.rerolled || !this.pending || !this.pending.length) return;
+    const shown=this.pending.map(b=>b.nm), all=ArenaBoon.offer(this.taken), fresh=all.filter(b=>!shown.includes(b.nm));
+    const n=this.pending.length, pick=R.shuffle(fresh).slice(0,n);
+    if(pick.length<n) pick.push(...R.shuffle(all.filter(b=>!pick.includes(b))).slice(0,n-pick.length));
+    this.rerolled=true; this.pending=ArenaBoon.gild(pick);
+    const e=document.getElementById('arenaDraft');
+    if(e) e.outerHTML=this.draftHtml(pick);
+    Sfx.coin(0);
+  },
+
   take(i){
     const b=this.pending&&this.pending[i];
     if(!b) return;
     this.pending=null;
-    b.go(); Game.save(); Sfx.win();
-    UI.toast(\`\${b.ic} \${b.nm} claimed.\`);
+    const pair=ArenaBoon.pairWith(b, this.taken, this.pairs);   // read before it is held
+    (this.taken=this.taken||[]).push(b.nm);
+    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over
+    b.go();
+    if(pair){ pair.go(); (this.pairs=this.pairs||[]).push(pair.nm); }
+    Game.save(); Sfx.win();
+    UI.toast(\`\${b.ic} \${b.golden?'Golden ':''}\${b.nm} claimed\${b.golden?', twice over':''}.\${pair?\` 🔗 \${pair.ic} \${pair.nm}: \${pair.ds}.\`:''}\`);
     this.nextWave();
   },
 
@@ -21530,8 +21906,12 @@ const Arena = {
      record of what it taught, and nothing new is saved. */
   ended(foe){
     this.active=false;
+    this.noteTaught();   // and the last wave's too
+    const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost
+    this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
     const fell=Battle.fell();   // what the last wave knocked down
+    const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the last wave came to falling
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
     Game.s.maxHp=Game.maxHp();                 // drop any Vigour stacking
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
@@ -21542,12 +21922,16 @@ const Arena = {
       <div class="panel center">
         <h1 style="font-size:20px;color:var(--red)">The Arena claims you</h1>
         <div class="sub" style="margin-top:6px">\${foe.nm} ends your run on wave \${this.wave}.</div>
+        \${Battle.closeHtml(close, foe.nm, blows)}
         <hr>
         <div style="font-size:16px;font-weight:800;line-height:1.9">
           <div>Waves survived: <span style="color:var(--gold)">\${this.wave-1}</span></div>
           <div class="coin">\${this.earned} gold carried out</div>
           <div id="arenaVerdict"\${v.record?' style="color:var(--green)"':' class="small"'}>\${v.record?\`🏅 A new record!\${v.bar?\` \${v.got} waves, past your \${v.bar}.\`:''}\`:\`Best: wave \${Game.s.arenaBest}\${v.short?\` · \${v.short} short of it\`:v.bar?' · level with it':''}\`}</div>
         </div>
+        \${ArenaBoon.endHtml(this.taken, this.streak)}
+        \${this.taughtHtml()}
+        \${lost?\`<div id="arenaStakeFell" class="small">🎲 The stake of \${lost.n} gold on wave \${this.wave} is lost</div>\`:''}
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         \${FellRule.html(fell[0])}
@@ -21567,6 +21951,7 @@ const Arena = {
 
   retire(){
     this.active=false;
+    if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }   // a stake on a wave never fought comes back
     Game.s.maxHp=Game.maxHp();
     Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp);
     Game.save();

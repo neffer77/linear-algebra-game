@@ -3167,7 +3167,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   const by = id => T.find(t => t.id === id);
@@ -5338,7 +5338,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-5).map(t => t.id).join() === 'arms25,season10,arms,warden,trial', 'end', 'the skill titles are not the last five, so a save code would read them wrong');
+  want(T.slice(-6, -1).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 1].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -6619,7 +6619,7 @@ const arenaEliteNotes = (() => {
   want(Ar.eliteNextHtml({ w: 9, f: { nm: 'X' } }) === '' && Ar.eliteNextHtml(null) === '' && Ar.eliteNextHtml({ w: 5, f: { nm: 'X', boss: true } }) === '', 'quiet', 'a plain wave is said as an elite');
   // wired: rolled and fought through it, paid, dropped and said
   want(A.includes("  roll(){ const w=this.wave+1; this.ahead={w, f:this.waveFoe(w)}; return this.ahead; },") && A.includes("this.waveFoe(this.wave), this.wave);"), 'rolled', 'a wave is rolled or fought without its twist');
-  want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1));"), 'paid', 'an elite wave does not pay half again');
+  want(A.includes("const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);"), 'paid', 'an elite wave does not pay half again');
   want(A.includes("const drop = R.chance(foe.boss || foe.elite ? 1 : .34)"), 'chest', 'an elite wave does not always drop a chest');
   want(A.includes('        ${this.firstNextHtml(ahead)}\n        ${this.eliteNextHtml(ahead)}\n') && A.includes('${foe.elite?`<div id="arenaEliteWon" style="color:var(--gold)">⭐ An elite wave felled: half again the gold and a sure chest</div>`:\'\'}') && A.includes("${f.boss?'👑 ':''}${f.elite?'⭐ ':''}${f.nm}"), 'card', 'the card does not say the elite wave, or its pay');
   return checks;
@@ -9305,10 +9305,10 @@ const arenaSlipNotes = (() => {
   const body = { innerHTML: '' };
   const document = { getElementById: id => (id === 'resultBody' ? body : null) };
   let fell = [];
-  const Battle = { fell: () => fell.slice() };
+  const Battle = { fell: () => fell.slice(), closeCall: () => null, closeHtml: () => '' };
   const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
   const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
-  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} });
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '' });
   const keys = Object.keys(TOPIC_LABEL);
   const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
   for (let i = 0; i < keys.length; i++) {
@@ -9715,6 +9715,424 @@ const arenaGateNotes = (() => {
   }
   delete g.arenaBest; want(A.gateLine() === ` · 🏅 wave 1 pays +${A.FIRST} gold the first time`, 'none', A.gateLine());
   want(html.includes("detail:()=>'Scaling foes · boons every 3 waves · a breather every 5'+Arena.gateLine(),"), 'drawn', 'the gate does not say it');
+  return checks;
+})();
+/* Boons that change how a run plays. Momentum carries the streak a wave
+   ended on into the next and is offered once; Leech heals a share of maximum
+   health on a right answer, at least 1 and never past full, in the Arena
+   only; and a cleared wave's card names the boons taken, a repeat counted. */
+const arenaBoonNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena boons', key, msg); };
+  const bs = html.indexOf('\nconst BOONS = ['), be = html.indexOf('\n];\n', bs);
+  const ks = html.indexOf('\nconst ArenaBoon = {'), ke = html.indexOf('\n};\n', ks);
+  want(bs > 0 && be > bs && ks > be && ke > ks, 'found', 'the boons or ArenaBoon are missing');
+  const g = { s: { hp: 50, maxHp: 100, items: {} } }, Ar = { mods: null, carry: 0 };
+  const Rk = { gold: false, at: 0, chance(p) { Rk.p = p; return Rk.gold; }, pick: a => a[Rk.at % a.length] };
+  const K = new Function('Game', 'Arena', 'R', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar, Rk);
+  const { BOONS, ArenaBoon } = K;
+  const mo = BOONS.filter(b => b.nm === 'Momentum'), le = BOONS.filter(b => b.nm === 'Leech');
+  want(mo.length === 1 && le.length === 1 && BOONS.length === 15, 'listed', BOONS.map(b => b.nm).join());
+  want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).map(b => b.nm).join() === 'Momentum,Lore', 'once', 'only Momentum and Lore are taken once');
+  want(mo[0].ic === '🌊' && le[0].ic === '🦇' && le[0].ds === 'each right answer heals 3% of your maximum health' && mo[0].ds === 'your streak carries from wave to wave instead of starting over', 'said', mo[0].ds + ' / ' + le[0].ds);
+  want(new Set(BOONS.map(b => b.ic)).size === BOONS.length && new Set(BOONS.map(b => b.nm)).size === BOONS.length, 'unique', 'two boons share an icon or a name');
+  want(ArenaBoon.LEECH === .03, 'rate', String(ArenaBoon.LEECH));
+  // taking them sets the run's mods
+  Ar.mods = { keep: false, leech: 0 }; mo[0].go(); le[0].go(); le[0].go();
+  want(Ar.mods.keep === true && Math.abs(Ar.mods.leech - .06) < 1e-9, 'go', JSON.stringify(Ar.mods));
+  // Leech heals: a share of max health, at least one, never past full, arena only
+  const heal = (mode, hp, max, rate) => { g.s.hp = hp; g.s.maxHp = max; Ar.mods = rate === null ? null : { leech: rate }; const got = ArenaBoon.heal(mode === null ? null : { mode }); return [got, g.s.hp]; };
+  for (const [max, rate] of [[100, .03], [120, .03], [37, .03], [10, .03], [250, .06], [90, .09]]) {
+    const n = Math.max(1, Math.round(max * rate));
+    for (const hp of [1, max / 2, max - n, max - n + 1, max - 1, max, max - .5]) {
+      const room = Math.max(0, Math.floor(max - hp)), w = Math.min(n, room), r = heal('arena', hp, max, rate);
+      want(r[0] === w && r[1] === hp + w && r[1] <= max, `heal ${max} ${rate} ${hp}`, JSON.stringify(r));
+    }
+  }
+  for (const m of ['campaign', 'dungeon', 'skirmish', 'boss', undefined]) { const r = heal(m, 40, 100, .03); want(r[0] === 0 && r[1] === 40, 'heal mode ' + m, JSON.stringify(r)); }
+  { const r = heal('arena', 40, 100, 0); want(r[0] === 0 && r[1] === 40, 'heal unheld', JSON.stringify(r)); }
+  { const r = heal('arena', 40, 100, null); want(r[0] === 0 && r[1] === 40, 'heal no run', JSON.stringify(r)); }
+  { const r = heal(null, 40, 100, .03); want(r[0] === 0 && r[1] === 40, 'heal no fight', JSON.stringify(r)); }
+  // Momentum: the streak carried, in the Arena with it held, else none
+  for (const c of [0, 1, 4, 9]) {
+    Ar.mods = { keep: true }; Ar.carry = c;
+    want(ArenaBoon.carry('arena') === c, 'carry ' + c, String(ArenaBoon.carry('arena')));
+    want(ArenaBoon.carry('campaign') === 0 && ArenaBoon.carry('dungeon') === 0, 'carry elsewhere ' + c, 'carried outside the Arena');
+    Ar.mods = { keep: false };
+    want(ArenaBoon.carry('arena') === 0, 'carry unheld ' + c, String(ArenaBoon.carry('arena')));
+  }
+  Ar.mods = null; want(ArenaBoon.carry('arena') === 0, 'carry no run', 'carried with no run');
+  Ar.mods = { keep: true }; Ar.carry = undefined; want(ArenaBoon.carry('arena') === 0, 'carry none yet', String(ArenaBoon.carry('arena')));
+  // the draft offers all but a once-only boon already held
+  want(ArenaBoon.offer([]).length === 15 && ArenaBoon.offer(undefined).length === 15, 'offer fresh', 'a fresh run is not offered every boon');
+  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 14 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
+  // the boons held, named in the order first taken, a repeat counted
+  want(ArenaBoon.held([], 3) === '' && ArenaBoon.held(undefined, 3) === '' && ArenaBoon.held(['Nonesuch'], 3) === '', 'held none', 'a run with no boons names some');
+  want(ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone ×2, 🔥 Fury</div>', 'held two', ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0));
+  want(ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6).endsWith('🦇 Leech ×3, 🌊 Momentum · 🌊 a streak of 6 carries into the next wave</div>'), 'held momentum', ArenaBoon.held(['Leech', 'Momentum', 'Leech', 'Leech'], 6));
+  want(!ArenaBoon.held(['Momentum'], 0).includes('carries') && !ArenaBoon.held(['Leech'], 5).includes('carries'), 'held no carry', 'a streak said with nothing carried');
+  // Glass Edge: half again the blade for a fifth of the health, the health now held to the new most
+  { const ge = BOONS.filter(b => b.nm === 'Glass Edge');
+    want(ge.length === 1 && ge[0].ic === '💎' && ge[0].ds === '+50% weapon damage, but −20% maximum health' && !ge[0].once, 'glass said', JSON.stringify(ge.map(b => b.ds)));
+    for (const [hp, mul] of [[100, 1], [60, 1], [100, .8], [30, 1.25]]) {
+      Ar.mods = { dmg: 1.25, hpMul: mul }; g.s.hp = hp; g.s.maxHp = Math.round(100 * mul); g.maxHp = () => Math.round(100 * Ar.mods.hpMul);
+      ge[0].go();
+      const max = Math.round(100 * mul * .8);
+      want(Math.abs(Ar.mods.dmg - 1.75) < 1e-9 && Math.abs(Ar.mods.hpMul - mul * .8) < 1e-9 && g.s.maxHp === max && g.s.hp === Math.min(hp, max), `glass ${hp} ${mul}`, JSON.stringify([Ar.mods, g.s]));
+    }
+    delete g.maxHp; }
+  // once a run, the three on offer can be set aside for three others, never the three just shown while enough remain
+  { const as = html.indexOf('\nconst Arena = {'), ae = html.indexOf('\n};\n', as);
+    let outer = null, sfx = 0;
+    const doc = { getElementById: id => (id === 'arenaDraft' ? { set outerHTML(v) { outer = v; } } : null) };
+    const Rr = { shuffle: a => a.slice().reverse() };
+    const Z = new Function('ArenaBoon', 'BOONS', 'R', 'document', 'Sfx', html.slice(as, ae + 3) + ';return Arena;')(ArenaBoon, BOONS, Rr, doc, { coin: () => { sfx++; } });
+    const B = n => BOONS.find(b => b.nm === n);
+    Z.taken = []; Z.rerolled = false; Z.pending = [B('Vigour'), B('Whetstone'), B('Fury')];
+    const h0 = Z.draftHtml(Z.pending);
+    want(h0.startsWith('<div class="panel" id="arenaDraft">') && h0.includes('Choose a boon') && (h0.match(/Arena\.take\(\d\)/g) || []).join() === 'Arena.take(0),Arena.take(1),Arena.take(2)'
+      && h0.includes('<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>'), 'draft drawn', h0);
+    want(Z.draftHtml(null) === '' && Z.draftHtml([]) === '', 'draft none', 'no draft drew a panel');
+    Z.reroll();
+    const now = Z.pending.map(b => b.nm);
+    want(Z.rerolled === true && now.length === 3 && !now.some(n => ['Vigour', 'Whetstone', 'Fury'].includes(n)) && new Set(now).size === 3 && sfx === 1, 'reroll fresh', now.join());
+    want(outer === Z.draftHtml(Z.pending) && !outer.includes('arenaReroll') && outer.includes(Z.pending[0].nm), 'reroll drawn', String(outer));
+    { const z0 = Z.rerolled, p0 = Z.pending; Z.rerolled = false; Z.pending = BOONS.slice(-3); Z.reroll();
+      want(!Z.pending.some(b => BOONS.slice(-3).includes(b)) && Z.pending.length === 3, 'reroll fresh last', Z.pending.map(b => b.nm).join());
+      Z.rerolled = z0; Z.pending = p0; sfx--; }
+    const once = now.join(); Z.reroll();
+    want(Z.pending.map(b => b.nm).join() === once && sfx === 1, 'reroll once', 'the draft was drawn again');
+    // a once-only boon held is never drawn; with too few fresh left, the rest come from the shown
+    Z.rerolled = false; Z.taken = ['Momentum']; Z.pending = BOONS.filter(b => b.nm !== 'Momentum' && !['Leech', 'Glass Edge'].includes(b.nm)).slice(0, 3);
+    Z.reroll(); want(!Z.pending.some(b => b.nm === 'Momentum'), 'reroll held', Z.pending.map(b => b.nm).join());
+    const few = ArenaBoon.offer(['Momentum']), shown = few.slice(0, few.length - 1);
+    Z.rerolled = false; Z.pending = shown.slice(); Z.reroll();
+    want(Z.pending.length === shown.length && new Set(Z.pending.map(b => b.nm)).size === shown.length && Z.pending.some(b => b.nm === few[few.length - 1].nm) && !Z.pending.some(b => b.nm === 'Momentum'), 'reroll short', Z.pending.map(b => b.nm).join());
+    Z.rerolled = false; Z.pending = null; Z.reroll(); want(Z.rerolled === false, 'reroll nothing', 'a reroll spent with nothing on offer');
+    // a golden boon: one draft in four gilds one boon, taken twice over and counted twice
+    { const B = n => BOONS.find(b => b.nm === n), three = [B('Whetstone'), B('Momentum'), B('Second Wind')];
+      want(ArenaBoon.GOLD === .25, 'gold rate', String(ArenaBoon.GOLD));
+      want(BOONS.filter(b => ArenaBoon.gildable(b)).map(b => b.nm).join() === BOONS.filter(b => !b.once && b.nm !== 'Second Wind').map(b => b.nm).join() && !ArenaBoon.gildable(B('Momentum')) && !ArenaBoon.gildable(B('Second Wind')) && !ArenaBoon.gildable(null), 'gildable', BOONS.filter(b => ArenaBoon.gildable(b)).map(b => b.nm).join());
+      Rk.gold = false; want(ArenaBoon.gild(three) === three && Rk.p === .25, 'gild none', 'gilded without the draw');
+      Rk.gold = true;
+      for (let at = 0; at < 3; at++) { Rk.at = at; const d = ArenaBoon.gild(three);
+        want(d !== three && d.length === 3 && d[0].golden === true && d[0].nm === 'Whetstone' && d[0].ic === '⚔️' && d[0].ds === B('Whetstone').ds && d[1] === three[1] && d[2] === three[2] && !three[0].golden, 'gild only ' + at, d.map(b => b.nm + (b.golden ? '*' : '')).join()); }
+      { const d = [B('Fury'), B('Avarice'), B('Tempo')]; const got = [0, 1, 2].map(at => { Rk.at = at; return ArenaBoon.gild(d).findIndex(b => b.golden); });
+        want(got.join() === '0,1,2', 'gild any', got.join()); }
+      want(ArenaBoon.gild([B('Momentum'), B('Second Wind')]).every(b => !b.golden) && ArenaBoon.gild([]).length === 0 && ArenaBoon.gild(null) === null, 'gild never', 'a boon that twice over is no more was gilded');
+      Rk.at = 0; const gw = ArenaBoon.gild([B('Whetstone')])[0];
+      want(!ArenaBoon.gildable(gw) && ArenaBoon.gild([gw])[0] === gw, 'gild once', 'a golden boon gilded again');
+      // twice over: each boon's own effect run twice
+      for (const nm of ['Whetstone', 'Bulwark', 'Fury', 'Tempo', 'Avarice', 'Leech']) { Rk.at = 0;
+        Ar.mods = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 }; B(nm).go(); B(nm).go(); const two = JSON.stringify(Ar.mods);
+        Ar.mods = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 }; ArenaBoon.gild([B(nm)])[0].go();
+        want(JSON.stringify(Ar.mods) === two && two !== JSON.stringify({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 }), 'gold go ' + nm, JSON.stringify(Ar.mods) + ' vs ' + two); }
+      g.s.items = { potion: 1, insight: 0, feather: 0 }; ArenaBoon.gild([B('Supplies')])[0].go(); ArenaBoon.gild([B('Plumage')])[0].go();
+      want(g.s.items.potion === 7 && g.s.items.feather === 2, 'gold items', JSON.stringify(g.s.items));
+      Rk.gold = false;
+      // its button says so, and taking it counts it twice
+      const dz = [gw, B('Fury'), B('Tempo')], hz = Z.draftHtml(dz);
+      want(hz.includes('<button class="btn" id="arenaGolden" style="border-color:var(--gold);box-shadow:0 0 10px rgba(255,209,102,.45)" onclick="Arena.take(0)">') && hz.includes('<b>✨ Golden Whetstone</b>') && hz.includes('<br>Twice over: +25% weapon damage for this run</span>') && (hz.match(/✨ Golden/g) || []).length === 1 && (hz.match(/arenaGolden/g) || []).length === 1, 'gold drawn', hz);
+      want(!Z.draftHtml([B('Whetstone'), B('Fury'), B('Tempo')]).includes('Golden') && !Z.draftHtml([B('Whetstone')]).includes('Twice over'), 'gold plain', 'a plain boon drawn gold');
+      const ts = html.indexOf('  take(i){', as), te = html.indexOf('\n  },', ts);
+      const T = new Function('Game', 'Sfx', 'UI', 'ArenaBoon', 'return {' + html.slice(ts, te + 5) + ' nextWave(){ this.went=true; }};')({ save() {} }, { win() {} }, { toast: m => { T.said = m; } }, ArenaBoon);
+      Ar.mods = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 };
+      T.taken = ['Tempo']; T.pending = dz; T.take(0);
+      want(T.taken.join() === 'Tempo,Whetstone,Whetstone' && Ar.mods.dmg === 1.5 && T.went && T.pending === null && T.said === '⚔️ Golden Whetstone claimed, twice over.', 'gold taken', T.taken.join() + ' ' + Ar.mods.dmg + ' ' + T.said);
+      T.taken = []; T.pending = [B('Fury')]; T.take(0); want(T.taken.join() === 'Fury' && T.said === '🔥 Fury claimed.', 'plain taken', T.taken.join() + ' ' + T.said);
+      const t1 = Ar.taken; Ar.taken = ['Fury', 'Whetstone', 'Whetstone']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🔥 ⚔️×2', 'gold counted', ArenaBoon.fightTag({ mode: 'arena' })); Ar.taken = t1; }
+    // pairs: the boon that completes one says so, and taking it adds the pair's bonus once a run
+    { const B = n => BOONS.find(b => b.nm === n), P = ArenaBoon.PAIRS;
+      want(P.length === 5 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse,Deep Lore' && P.map(p => p.a + '+' + p.b).join() === 'Whetstone+Fury,Bulwark+Vigour,Leech+Momentum,Avarice+Tempo,Lore+Foresight' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
+      want(new Set(P.flatMap(p => [p.a, p.b])).size === 10, 'pairs apart', 'a boon is in two pairs');
+      want(new Set(P.map(p => p.ic)).size === 5 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
+      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, lore: false, loreX: 0, tuition: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3], 'Deep Lore': ['loreX', 1] };
+      for (const p of P) { Ar.mods = m0(); const [k, d] = want0[p.nm]; const v0 = Ar.mods[k]; p.go();
+        want(Math.abs(Ar.mods[k] - v0 - d) < 1e-9 && Object.keys(Ar.mods).every(x => x === k || Ar.mods[x] === m0()[x]), 'pair go ' + p.nm, JSON.stringify(Ar.mods)); }
+      want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], []) === P[0] && ArenaBoon.pairWith(B('Whetstone'), ['Fury'], []) === P[0], 'pair either way', 'a pair made only one way round');
+      want(ArenaBoon.pairWith(B('Fury'), [], []) === null && ArenaBoon.pairWith(B('Fury'), ['Bulwark'], []) === null && ArenaBoon.pairWith(B('Fury'), ['Fury'], []) === null, 'pair needs partner', 'a pair made with no partner held');
+      want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], ['Keen Edge']) === null && ArenaBoon.pairWith(null, ['Whetstone'], []) === null && ArenaBoon.pairWith(B('Fury'), undefined, undefined) === null, 'pair once', 'a pair made twice');
+      want(ArenaBoon.pairWith(B('Leech'), ['Momentum'], []) === P[2] && ArenaBoon.pairWith(B('Vigour'), ['Bulwark', 'Bulwark'], []) === P[1] && ArenaBoon.pairWith(B('Tempo'), ['Avarice'], ['Keen Edge']) === P[3], 'pair each', 'a pair not made');
+      want(ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []) === '<span class="small arenaPair" style="font-weight:400;color:#c9a7ff"><br>🔗 With your ⚔️ Whetstone: 🗡️ Keen Edge, +8% critical chance</span>' && ArenaBoon.pairHtml(B('Fury'), [], []) === '', 'pair said', ArenaBoon.pairHtml(B('Fury'), ['Whetstone'], []));
+      want(ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []).includes('🔗 With your 🦇 Leech: 🌙 Bloodtide, Leech heals 2% more'), 'pair said back', ArenaBoon.pairHtml(B('Momentum'), ['Leech'], []));
+      want(ArenaBoon.pairHtml(B('Whetstone'), ['Fury'], []).includes('🔗 With your 🔥 Fury: 🗡️ Keen Edge, +8% critical chance'), 'pair said first', ArenaBoon.pairHtml(B('Whetstone'), ['Fury'], []));
+      want(ArenaBoon.pairsLine([]) === '' && ArenaBoon.pairsLine(undefined) === '' && ArenaBoon.pairsLine(['Keen Edge', 'Bastion', 'Nonesuch']) === ' · 🔗 🗡️ Keen Edge, 🏰 Bastion', 'pairs line', ArenaBoon.pairsLine(['Keen Edge', 'Bastion']));
+      const p0 = Ar.pairs; Ar.pairs = ['Keen Edge'];
+      want(ArenaBoon.held(['Whetstone', 'Fury'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone, 🔥 Fury · 🔗 🗡️ Keen Edge</div>', 'pairs held', ArenaBoon.held(['Whetstone', 'Fury'], 0));
+      Ar.pairs = p0;
+      // taking the boon that completes a pair adds it once, says it, and names it after
+      const ts = html.indexOf('  take(i){', as), te = html.indexOf('\n  },', ts);
+      const T = new Function('Game', 'Sfx', 'UI', 'ArenaBoon', 'return {' + html.slice(ts, te + 5) + ' nextWave(){ this.went=true; }};')({ save() {} }, { win() {} }, { toast: m => { T.said = m; } }, ArenaBoon);
+      Ar.mods = m0(); T.taken = ['Whetstone']; T.pairs = []; T.pending = [B('Fury')]; T.take(0);
+      want(T.pairs.join() === 'Keen Edge' && Math.abs(Ar.mods.crit - .20) < 1e-9 && T.said === '🔥 Fury claimed. 🔗 🗡️ Keen Edge: +8% critical chance.', 'pair taken', T.said + ' ' + Ar.mods.crit);
+      T.pending = [B('Fury')]; T.take(0); T.pending = [B('Whetstone')]; T.take(0);
+      want(T.pairs.join() === 'Keen Edge' && Math.abs(Ar.mods.crit - .32) < 1e-9 && T.said === '⚔️ Whetstone claimed.', 'pair taken once', T.said + ' ' + Ar.mods.crit);
+      Ar.mods = m0(); T.taken = ['Tempo']; T.pairs = undefined; T.pending = [Object.assign({}, B('Avarice'), { golden: true, go() { B('Avarice').go(); B('Avarice').go(); } })]; T.take(0);
+      want(T.pairs.join() === 'Patient Purse' && Math.abs(Ar.mods.gold - 2.5) < 1e-9 && T.said === '💰 Golden Avarice claimed, twice over. 🔗 🪙 Patient Purse: +30% gold.', 'pair golden', T.said + ' ' + Ar.mods.gold);
+      Z.mods = m0(); Z.taken = ['Whetstone']; Z.pairs = []; const hp = Z.draftHtml([B('Fury'), B('Bulwark'), B('Supplies')]); Z.taken = []; Z.mods = undefined; Z.pairs = undefined;
+      want((hp.match(/arenaPair/g) || []).length === 1 && hp.indexOf('arenaPair') > hp.indexOf('Fury') && hp.indexOf('arenaPair') < hp.indexOf('Bulwark'), 'pair on button', hp); }
+    // where a boon leaves the run: now → after, off the run's own numbers, twice over for a golden one
+    { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, tuition: 0 };
+      const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer', Tuition: 'pays +0 → +8 gold a right answer on a weak topic' };
+      for (const b of BOONS) want(ArenaBoon.after(b, m0) === (said[b.nm] || ''), 'after ' + b.nm, ArenaBoon.after(b, m0));
+      want(ArenaBoon.after(Object.assign({}, B('Tuition'), { golden: true }), Object.assign({}, m0, { tuition: 8 })) === 'pays +8 → +24 gold a right answer on a weak topic', 'after Tuition golden', ArenaBoon.after(Object.assign({}, B('Tuition'), { golden: true }), Object.assign({}, m0, { tuition: 8 })));
+      // each line's step is the boon's own effect: take it, and the number lands where the line said
+      for (const nm of Object.keys(said)) { const m = Object.assign({}, m0), k = ArenaBoon.AFTER[nm].k; Ar.mods = m; g.s.hp = 50; g.s.maxHp = 100; g.maxHp = () => 100; const v0 = m[k]; B(nm).go(); delete g.maxHp;
+        want(Math.abs((m[k] - v0) - ArenaBoon.AFTER[nm].d) < 1e-9, 'after step ' + nm, nm + ' ' + v0 + ' → ' + m[k]); }
+      want(ArenaBoon.after(B('Whetstone'), Object.assign({}, m0, { dmg: 1.5 })) === 'blade ×1.50 → ×1.75' && ArenaBoon.after(B('Bulwark'), Object.assign({}, m0, { def: 14 })) === 'defence +14 → +21'
+        && ArenaBoon.after(B('Tempo'), Object.assign({}, m0, { charge: 1 })) === 'wind-up +1 → +2 turns' && ArenaBoon.after(B('Fury'), Object.assign({}, m0, { crit: .24 })) === 'critical chance +24% → +36%', 'after stacked', ArenaBoon.after(B('Fury'), Object.assign({}, m0, { crit: .24 })));
+      Rk.gold = true; Rk.at = 0;
+      for (const [nm, t] of [['Whetstone', 'blade ×1.00 → ×1.50'], ['Leech', 'heals 0% → 6% a right answer'], ['Tempo', 'wind-up +0 → +2 turns'], ['Fury', 'critical chance +0% → +24%']]) {
+        const gb = ArenaBoon.gild([B(nm)])[0]; want(gb.golden && ArenaBoon.after(gb, m0) === t, 'after golden ' + nm, ArenaBoon.after(gb, m0)); }
+      Rk.gold = false;
+      want(ArenaBoon.after(B('Whetstone'), null) === '' && ArenaBoon.after(null, m0) === '' && ArenaBoon.after(B('Whetstone'), {}) === '', 'after none', 'a line with no run');
+      want(ArenaBoon.afterHtml(B('Bulwark'), m0) === '<span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>defence +0 → +7</span>' && ArenaBoon.afterHtml(B('Supplies'), m0) === '', 'after drawn', ArenaBoon.afterHtml(B('Bulwark'), m0));
+      Z.mods = m0; const hd = Z.draftHtml([B('Whetstone'), B('Supplies'), B('Leech')]); Z.mods = undefined;
+      want((hd.match(/arenaAfter/g) || []).length === 2 && hd.includes('for this run</span><span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>blade ×1.00 → ×1.25</span></button>'), 'after on button', hd); }
+    // the run's end card names the boons it held and its longest streak, from two in a row
+    want(ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7) === '<div id="arenaRunBoons" class="small">🎁 The run held: ⚔️ Whetstone ×2, 🌊 Momentum</div><div id="arenaRunStreak" class="small">🔥 Longest streak this run: 7 right in a row</div>', 'end both', ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7));
+    { const p0 = Ar.pairs; Ar.pairs = ['Bloodtide'];
+      want(ArenaBoon.endHtml(['Leech', 'Momentum'], 0) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🦇 Leech, 🌊 Momentum · 🔗 🌙 Bloodtide</div>', 'end pairs', ArenaBoon.endHtml(['Leech', 'Momentum'], 0));
+      want(ArenaBoon.endHtml([], 0) === '', 'end pairs alone', 'pairs named with no boons');
+      Ar.pairs = []; want(!ArenaBoon.endHtml(['Leech'], 0).includes('🔗'), 'end no pairs', 'a pair named with none made'); Ar.pairs = p0; }
+    want(ArenaBoon.endHtml([], 2) === '<div id="arenaRunStreak" class="small">🔥 Longest streak this run: 2 right in a row</div>' && ArenaBoon.endHtml(undefined, 1) === '' && ArenaBoon.endHtml(['Fury'], 1) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🔥 Fury</div>' && ArenaBoon.endHtml([], 0) === '' && ArenaBoon.endHtml(['Nonesuch'], undefined) === '', 'end each', 'the end card says too much or too little');
+    { const bodyE = { innerHTML: '' }, Bt = { fell: () => [], runBest: 0, combo: 0, closeCall: () => null, closeHtml: () => '' };
+      const E = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(as, ae + 3) + ';return Arena;')(
+        { s: { hp: 10, maxHp: 100, arenaBest: 9 }, maxHp: () => 100, save() {} }, Bt, { html: () => '' }, {}, { getElementById: id => (id === 'resultBody' ? bodyE : null) }, { go() {} }, ArenaBoon);
+      for (const [kept, best, combo, w] of [[0, 0, 0, 0], [3, 1, 0, 3], [2, 6, 0, 6], [4, 2, 5, 5], [1, 1, 1, 1], [8, 3, 0, 8]]) {
+        E.taken = ['Leech']; E.streak = kept; Bt.runBest = best; Bt.combo = combo; E.wave = 4; E.bar = 3; E.earned = 0; E.ended({ nm: 'Foe' });
+        const m = bodyE.innerHTML.match(/Longest streak this run: (\d+)/);
+        want(E.streak === w && (w >= 2 ? m && +m[1] === w : !m) && bodyE.innerHTML.includes('🎁 The run held: 🦇 Leech</div>'), `end streak ${kept} ${best} ${combo}`, bodyE.innerHTML.slice(0, 80) + ' ' + E.streak);
+        want(bodyE.innerHTML.indexOf('id="arenaRunBoons"') > bodyE.innerHTML.indexOf('id="arenaVerdict"') && bodyE.innerHTML.indexOf('id="arenaRunBoons"') < bodyE.innerHTML.indexOf('You keep every coin'), 'end order ' + kept, 'out of place');
+      }
+      // how close the last wave came: the fall screen's own line, said under the run's end, with the blows it was from falling
+      { const g0 = globalThis.Blows, asked = []; globalThis.Blows = { left: B => { asked.push(B); return 2; } };
+        Bt.closeCall = () => ({ hp: 30, max: 400, share: .075, near: true }); Bt.closeHtml = (c, nm, n) => (c ? `<div id="fellClose">${c.hp}/${c.max} ${nm} ${n}</div>` : '');
+        E.ended({ nm: 'Foe' }); const h = bodyE.innerHTML;
+        want(h.includes('<div id="fellClose">30/400 Foe 2</div>') && asked[0] === Bt && h.indexOf('id="fellClose"') > h.indexOf('ends your run on wave') && h.indexOf('id="fellClose"') < h.indexOf('<hr>'), 'end close', 'the end card does not say how close the last wave came');
+        Bt.closeCall = () => null; asked.length = 0; E.ended({ nm: 'Foe' });
+        want(!bodyE.innerHTML.includes('fellClose') && asked.length === 0, 'end close none', 'a wave with nothing left asks its blows');
+        Bt.closeHtml = () => ''; globalThis.Blows = g0; }
+    }
+    // a cleared wave keeps the longest streak so far: its own best, or the streak it ended on
+    want(html.includes('    this.streak=Math.max(this.streak||0, Battle.runBest||0, this.carry);   // and the longest this run\n'), 'streak kept', 'a cleared wave does not keep the longest streak');
+    // clean waves: counted in a row this run, said on the card, and five earn Unbroken
+    { const As = html.slice(as, ae), gs = { titles: {} }, Bc = { missed: 0, combo: 0, runBest: 0, fell: () => [] };
+      const C = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs }, Bc);
+      want(C.UNBROKEN === 5, 'clean rule', String(C.UNBROKEN));
+      const say = n => { C.clean = n; return C.cleanLine(); };
+      want(say(0) === '' && say(undefined) === '', 'clean none', say(0));
+      want(say(1) === '<div id="arenaClean" class="small" style="color:var(--gold);margin-bottom:6px">🎯 A clean wave, not one miss · 4 more for 🎯 Unbroken</div>', 'clean one', say(1));
+      want(say(3).includes('🎯 3 clean waves in a row · 2 more for 🎯 Unbroken</div>') && say(4).includes('🎯 4 clean waves in a row · one more for 🎯 Unbroken</div>'), 'clean more', say(4));
+      want(say(5).endsWith('🎯 5 clean waves in a row</div>') && say(9).endsWith('🎯 9 clean waves in a row</div>'), 'clean done', say(5));
+      gs.titles.unbroken = 1; want(say(2).endsWith('🎯 2 clean waves in a row</div>') && say(1).endsWith('🎯 A clean wave, not one miss</div>'), 'clean held', say(2));
+      // the count, wave by wave, read the way the cleared card counts it
+      const line = As.split('\n').find(l => l.includes('this.clean=Battle.missed===0'));
+      want(line === '    this.clean=Battle.missed===0 ? (this.clean||0)+1 : 0;                  // and clean waves in a row', 'clean count', String(line));
+      const step = new Function('Battle', 'return function(){' + line + '\n};')(Bc);
+      let k = 0; C.clean = 0;
+      for (const m of [0, 0, 1, 0, 0, 0, 0, 0, 2, 0]) { Bc.missed = m; step.call(C); k = m === 0 ? k + 1 : 0; want(C.clean === k, 'clean step ' + k, String(C.clean)); }
+      want(As.indexOf('this.clean=Battle.missed===0') < As.indexOf('Titles.check();', As.indexOf('cleared(foe){')), 'clean before title', 'the title is checked before the wave is counted');
+      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
+      want(As.includes('this.streak=0; this.clean=0;'), 'clean fresh run', 'a new run does not start its count over');
+      // the title: five in a row, read from the run
+      const i = html.indexOf('const TITLES = ['), T = new Function('Arena', 'SkillBook', 'TitleWay', 'Grade', 'REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(i, html.indexOf('\n];', i) + 3) + ';return TITLES;')(C, {}, {}, {}, [], {}, {});
+      const ub = T.find(t => t.id === 'unbroken');
+      want(ub && ub.ic === '🎯' && ub.nm === 'Unbroken' && ub.ds === 'Clear five Arena waves in a row without a miss', 'title said', JSON.stringify(ub && ub.ds));
+      for (const n of [0, 1, 4, 5, 6, 12]) { C.clean = n; want(ub.t() === (n >= 5), 'title ' + n, String(ub.t())); }
+      C.clean = undefined; want(ub.t() === false, 'title none', 'earned with no run'); }
+    // the boons in the fight: each by its mark on the line under the scene, a repeat counted, in the Arena only
+    { const t0 = Ar.taken; Ar.taken = ['Whetstone', 'Leech', 'Whetstone', 'Nonesuch'];
+      want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 ⚔️×2 🦇', 'tag', ArenaBoon.fightTag({ mode: 'arena' }));
+      want(ArenaBoon.fightTag({ mode: 'campaign' }) === '' && ArenaBoon.fightTag({ mode: 'dungeon' }) === '' && ArenaBoon.fightTag(null) === '', 'tag elsewhere', 'boons named outside the Arena');
+      Ar.taken = []; want(ArenaBoon.fightTag({ mode: 'arena' }) === '', 'tag none', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = undefined; want(ArenaBoon.fightTag({ mode: 'arena' }) === '', 'tag no run', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = ['Momentum']; want(ArenaBoon.fightTag({ mode: 'arena' }) === '  ·  🎁 🌊', 'tag one', ArenaBoon.fightTag({ mode: 'arena' }));
+      Ar.taken = t0;
+      want(html.includes("    document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held\n"), 'tag wired', 'the line under the scene does not name the boons'); }
+    // the hard road: the next wave down the weakest topic, two riddles in three, for half again the gold
+    { const As = html.slice(as, ae), ts = { a: { seen: 3 }, b: { seen: 5 }, c: { seen: 0 } }, eff = { a: .7, b: .4, c: .1 };
+      const El = { weak: pool => { const met = pool.filter(k => ts[k] && ts[k].seen), from = met.length ? met : pool; return from.reduce((x, k) => eff[k] < eff[x] ? k : x, from[0]); } };
+      let roll = true; const Rr = { chance: p => { Rr.p = p; return roll; } }; let outer = null;
+      const doc = { getElementById: id => (id === 'arenaRoad' ? { set outerHTML(v) { outer = v; } } : null) };
+      const H = new Function('Game', 'Battle', 'Elite', 'TOPIC_LABEL', 'R', 'document', html.slice(as, ae + 3) + ';return Arena;')({ s: { topicStats: ts, titles: {} }, save() {} }, {}, El, { a: 'Alpha', b: 'Beta', c: 'Gamma' }, Rr, doc);
+      H.realm.pool = ['a', 'b', 'c']; H.road = null; H.wave = 3; H.ahead = { w: 4, f: {} };
+      want(H.ROAD_PAY === .5 && Math.abs(H.ROAD_ODDS - 2 / 3) < 1e-12, 'road rule', H.ROAD_PAY + ' ' + H.ROAD_ODDS);
+      want(H.roadTopic() === 'b', 'road weakest met', String(H.roadTopic()));
+      want(H.roadHtml(H.ahead) === '<button class="btn ghost" id="arenaRoad" onclick="Arena.takeRoad()">🧭 Take wave 4 down your weakest topic, Beta · +50% gold</button>', 'road offer', H.roadHtml(H.ahead));
+      ts.b.seen = 0; want(H.roadTopic() === null && H.roadHtml(H.ahead) === '' && H.takeRoad() === false && H.road === null, 'road needs two met', 'a road with one topic met');
+      ts.b.seen = 5; want(H.roadHtml(null) === '', 'road no wave', 'a road with no wave ahead');
+      want(H.takeRoad() === true && H.road && H.road.w === 4 && H.road.key === 'b' && outer === '<div id="arenaRoaded" class="small" style="color:var(--gold);margin-bottom:6px">🧭 Wave 4 keeps to Beta: two riddles in three, for half again the gold</div>', 'road taken', JSON.stringify(H.road) + ' ' + outer);
+      want(H.takeRoad() === false && H.road.key === 'b' && H.roadHtml(H.ahead) === outer, 'road once', 'a road taken twice');
+      // in the fight: two in three keep to it, on its own wave, in the Arena, and never over an old riddle
+      H.wave = 4; roll = true; want(H.roadKey({ mode: 'arena' }, 'a') === 'b' && Math.abs(Rr.p - 2 / 3) < 1e-12, 'road kept', 'the road was not kept');
+      roll = false; want(H.roadKey({ mode: 'arena' }, 'a') === 'a', 'road left', 'every riddle forced down the road');
+      roll = true; want(H.roadKey({ mode: 'campaign' }, 'a') === 'a' && H.roadKey({ mode: 'arena', old: { key: 'a' } }, 'a') === 'a' && H.roadKey(null, 'a') === 'a', 'road arena only', 'the road reached past the Arena wave');
+      H.wave = 5; want(H.roadKey({ mode: 'arena' }, 'a') === 'a', 'road own wave', 'the road kept past its wave'); H.wave = 4;
+      // paid and spent once, on its own wave
+      want(H.roadPay(3) === 1 && H.road, 'road pays own wave', 'paid on another wave');
+      want(H.roadPay(4) === 1.5 && H.road === null && H.roadPay(4) === 1, 'road paid', 'the road paid other than once at half again');
+      H.road = null; want(H.roadPay(4) === 1, 'road none', 'paid with no road');
+      const cs = As.indexOf('cleared(foe){');
+      want(As.includes('    const roadX=this.roadPay(this.wave);') && As.includes('const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);') && As.indexOf('const roadX=this.roadPay(this.wave);', cs) < As.indexOf('Game.s.gold += gold', cs), 'road gold', 'the road does not pay on the wave');
+      want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
+      want(As.includes('this.stake=null; this.road=null; this.taught={};'), 'road fresh run', 'a road outlives its run');
+      want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
+    // the rule after a slip in a wave: the same folded rule a won fight gives, off the wave's own record
+    { const As = html.slice(as, ae); let got = null;
+      const SR = { html: rows => { got = rows; return '<details id="winRule"></details>'; } };
+      const Bt = { learned: { dot: { from: .6, to: .4 }, mag: { from: .5, to: .7 } } };
+      const Q = new Function('Game', 'Battle', 'SlipRule', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, SR);
+      want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === JSON.stringify([{ k: 'dot', d: { from: .6, to: .4 } }, { k: 'mag', d: { from: .5, to: .7 } }]), 'slip rule rows', JSON.stringify(got));
+      Bt.learned = null; want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === '[]', 'slip rule none', JSON.stringify(got));
+      want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
+      want(As.split('slipRule()').length === 3, 'slip rule once', 'the rule is folded more than once'); }
+    // the boon book: under every draft, every boon (held ones counted) and every pair (made ones ticked), folded
+    { const h = ArenaBoon.bookHtml(['Whetstone', 'Whetstone', 'Leech'], ['Bloodtide']);
+      want(h.startsWith('<details id="arenaBook" class="small" style="text-align:left;margin-top:8px"><summary>📜 Every boon, and the 5 pairs</summary>') && !/<details[^>]* open/.test(h) && h.endsWith('</div></details>'), 'book folded', h.slice(0, 200));
+      want((h.match(/data-boon="/g) || []).length === BOONS.length && BOONS.every(b => h.includes(`<div data-boon="${b.nm}">${b.ic} <span style="font-weight:800">${b.nm}</span>`) && h.includes(`: ${b.ds}</div>`)), 'book boons', 'a boon is missing from the book');
+      want(h.includes('<span style="font-weight:800">Whetstone</span> <span style="color:var(--gold)">held ×2</span>:') && h.includes('<span style="font-weight:800">Leech</span> <span style="color:var(--gold)">held</span>:') && (h.match(/>held/g) || []).length === 2, 'book held', 'held boons are not marked and counted');
+      want((h.match(/data-pair="/g) || []).length === 5 && h.includes('<div data-pair="Bloodtide">✅ 🌙 <span style="font-weight:800">Bloodtide</span> = 🦇 Leech + 🌊 Momentum: Leech heals 2% more</div>') && h.includes('<div data-pair="Deep Lore">🔗 🦉 <span style="font-weight:800">Deep Lore</span> = 📖 Lore + 🔮 Foresight: Lore strikes triple</div>') && (h.match(/✅/g) || []).length === 1, 'book pairs', 'the pairs are not listed, or the made one not ticked');
+      want(!/<b>|<button/.test(h), 'book plain', 'the book holds bold names or buttons that read as the draft');
+      const e = ArenaBoon.bookHtml(undefined, undefined); want(!e.includes('>held') && !e.includes('✅'), 'book fresh', 'a fresh run is shown holding something');
+      want(html.includes("        ${this.rerolled?'':`<button class=\"btn ghost\" id=\"arenaReroll\"".replace(/\\"/g, '"')) && html.includes("</button>`}\n        ${ArenaBoon.bookHtml(this.taken, this.pairs)}\n      </div>`;") && html.split('ArenaBoon.bookHtml(').length === 2, 'book placed', 'the book is not under the draft'); }
+    // Tuition: a right answer in the Arena on a topic held under half pays 8 gold a Tuition, into the run's winnings
+    { const tu = BOONS.find(b => b.nm === 'Tuition'), keep = Ar.mods, ke = Ar.earned, gs = g.s.gold, had = globalThis.Mastery; let eff = .3;
+      globalThis.Mastery = { eff: k => (k === 'weak' ? eff : .9) };
+      want(tu && tu.ic === '🎓' && !tu.once && tu.ds === 'each right answer on a topic you hold under half pays 8 gold' && ArenaBoon.TUITION === 8 && ArenaBoon.TUITION_UNDER === .5, 'tuition listed', JSON.stringify(tu));
+      Ar.mods = { tuition: 0 }; Ar.earned = 10; g.s.gold = 100;
+      const B = { mode: 'arena', cur: { key: 'weak' } };
+      want(ArenaBoon.tuition(B) === 0 && g.s.gold === 100, 'tuition not held', 'paid with no Tuition');
+      tu.go(); want(Ar.mods.tuition === 8 && ArenaBoon.tuition(B) === 8 && g.s.gold === 108 && Ar.earned === 18, 'tuition paid', JSON.stringify([g.s.gold, Ar.earned]));
+      tu.go(); want(ArenaBoon.tuition(B) === 16 && g.s.gold === 124 && Ar.earned === 34, 'tuition stacks', JSON.stringify([g.s.gold, Ar.earned]));
+      eff = .5; want(ArenaBoon.tuition(B) === 0 && g.s.gold === 124, 'tuition half held', 'paid on a topic held at half');
+      eff = .49; want(ArenaBoon.tuition(B) === 16, 'tuition just under', 'unpaid just under half'); g.s.gold = 124; Ar.earned = 34;
+      want(ArenaBoon.tuition({ mode: 'arena', cur: { key: 'strong' } }) === 0 && ArenaBoon.tuition({ mode: 'campaign', cur: { key: 'weak' } }) === 0 && ArenaBoon.tuition({ mode: 'arena' }) === 0 && ArenaBoon.tuition(null) === 0 && g.s.gold === 124, 'tuition arena weak only', 'paid outside the Arena or on a strong topic');
+      Ar.mods = null; want(ArenaBoon.tuition(B) === 0, 'tuition no run', 'paid with no run');
+      Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
+      want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
+      want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // what the run taught: each wave folded into the run, the four topics that moved most on the end card
+    { const As = html.slice(as, ae), Bt = { learned: null };
+      const Q = new Function('Game', 'Battle', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });
+      Q.taught = {}; Q.noteTaught(); want(JSON.stringify(Q.taught) === '{}' && Q.taughtHtml() === '', 'taught none', JSON.stringify(Q.taught));
+      Bt.learned = { a: { from: .4, to: .5 }, b: { from: .6, to: .5 }, zz: { from: .1, to: .9 } }; Q.noteTaught();
+      Bt.learned = { a: { from: .5, to: .62 }, c: { from: .3, to: .3 } }; Q.noteTaught();
+      want(JSON.stringify(Q.taught) === JSON.stringify({ a: { from: .4, to: .62 }, b: { from: .6, to: .5 }, c: { from: .3, to: .3 } }), 'taught folded', JSON.stringify(Q.taught));
+      want(Q.taughtHtml() === '<div id="arenaTaught" class="small" style="margin-top:6px">📚 This run moved: <span data-k="a" style="color:var(--green)">Alpha 40% → 62%</span>, <span data-k="b" style="color:var(--red)">Beta 60% → 50%</span></div>', 'taught said', Q.taughtHtml());
+      Q.taught = { a: { from: .1, to: .2 }, b: { from: .5, to: .9 }, c: { from: .8, to: .5 }, d: { from: .2, to: .25 }, e: { from: .3, to: .6 } };
+      want((Q.taughtHtml().match(/data-k="/g) || []).length === 4 && Q.taughtHtml().indexOf('data-k="b"') < Q.taughtHtml().indexOf('data-k="c"') && Q.taughtHtml().indexOf('data-k="c"') < Q.taughtHtml().indexOf('data-k="e"') && !Q.taughtHtml().includes('data-k="d"'), 'taught four most', Q.taughtHtml());
+      Q.taught = { a: { from: .401, to: .404 } }; want(Q.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
+      Q.taught = undefined; want(Q.taughtHtml() === '', 'taught no run', 'a run with no record named');
+      { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }
+      want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
+      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
+    // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
+    { const As = html.slice(as, ae); let top = 'b';
+      const FR = { of: k => (k === 'b' ? { rule: 'Rule B', eg: 'Eg B' } : k === 'c' ? { rule: 'Rule C' } : null) };
+      const Bt = { learned: {} }, SR = { pick: rows => rows.filter(x => x.d.to < x.d.from)[0] || null, html: () => '' };
+      const Q = new Function('Game', 'Battle', 'SlipRule', 'FellRule', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, SR, FR, { b: 'Beta', c: 'Gamma' });
+      Q.roadTopic = () => top;
+      want(Q.studyHtml(25) === '<details class="fellRule" id="arenaStudy" data-k="b" style="text-align:left;margin-top:10px"><summary>📜 A breather: the rule for Beta, your weakest here</summary><div class="cxrule">Rule B</div><div class="cxeg">Eg B</div></details>', 'study said', Q.studyHtml(25));
+      top = 'c'; want(Q.studyHtml(25).endsWith('<div class="cxrule">Rule C</div></details>') && !Q.studyHtml(25).includes('cxeg'), 'study no example', Q.studyHtml(25));
+      want(Q.studyHtml(0) === '' && Q.studyHtml(undefined) === '', 'study breather only', 'the rule is folded on a wave with no breather');
+      top = null; want(Q.studyHtml(25) === '', 'study no topic', 'a rule with no weakest topic');
+      top = 'z'; want(Q.studyHtml(25) === '', 'study no rule', 'a topic with no rule folded');
+      top = 'b'; Bt.learned = { b: { from: .6, to: .4 } }; want(Q.studyHtml(25) === '', 'study not twice', 'the same rule folded twice on one card');
+      Bt.learned = { c: { from: .6, to: .4 } }; want(Q.studyHtml(25).includes('data-k="b"'), 'study beside another slip', 'a slip on another topic hid the study');
+      Bt.learned = null; want(Q.studyHtml(25).includes('data-k="b"'), 'study nothing learned', 'no record hid the study');
+      want(!/<details[^>]* open/.test(Q.studyHtml(25)) && html.split('id="arenaStudy"').length === 2 && As.split('studyHtml(').length === 3, 'study folded once', 'the study is open, or drawn twice'); }
+    // Lore: a wave opens on the weakest topic met, and the first right answer on it strikes double
+    { const lore = BOONS.find(b => b.nm === 'Lore'), keep = Ar.mods, kt = Ar.roadTopic; let top = 'b';
+      Ar.mods = { lore: false }; Ar.roadTopic = () => top;
+      want(lore && lore.ic === '📖' && lore.once === true && lore.ds === 'each wave opens on your weakest topic, and the first right answer on it strikes double' && ArenaBoon.LORE === 2, 'lore listed', JSON.stringify(lore));
+      lore.go(); want(Ar.mods.lore === true, 'lore held', JSON.stringify(Ar.mods));
+      const B = { mode: 'arena', lore: null };
+      want(ArenaBoon.loreKey(B, 'a') === 'b' && B.lore.key === 'b' && B.lore.live === true, 'lore opens', JSON.stringify(B));
+      want(ArenaBoon.loreKey(B, 'a') === 'a' && B.lore.key === 'b', 'lore first only', 'every riddle sent to the weakest topic');
+      B.cur = { key: 'a' }; want(ArenaBoon.loreBonus(B) === 1 && B.lore.live === true, 'lore other topic', 'a right answer on another topic struck double');
+      B.cur = { key: 'b' }; want(ArenaBoon.loreBonus(B) === 2 && B.lore.live === false && ArenaBoon.loreBonus(B) === 1, 'lore double once', 'the first right answer on it did not strike double, once');
+      { const C = { cur: { key: 'b' }, lore: { key: 'b', live: true } };
+        want(ArenaBoon.loreChip(C) === ' <span class="rev lore">📖 Lore ×2</span>' && ArenaBoon.loreOn(C), 'lore chip', ArenaBoon.loreChip(C));
+        C.cur.key = 'a'; want(ArenaBoon.loreChip(C) === '' && !ArenaBoon.loreOn(C), 'lore chip other', 'another topic is told as doubled');
+        C.cur.key = 'b'; C.lore.live = false; want(ArenaBoon.loreChip(C) === '' && ArenaBoon.loreChip(null) === '' && ArenaBoon.loreChip({ cur: { key: 'b' } }) === '', 'lore chip spent', 'a spent or absent Lore is told'); }
+      want(html.includes("      ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so\n      Weak.chip(this) +\n") && html.split('ArenaBoon.loreChip(').length === 2 && html.includes('.rev.lore{'), 'lore chip wired', 'the riddle does not say Lore doubles it');
+      want(ArenaBoon.loreBonus({ cur: { key: 'b' } }) === 1 && ArenaBoon.loreBonus(null) === 1 && ArenaBoon.loreBonus({ lore: { key: 'b', live: true } }) === 1, 'lore none', 'struck double with no Lore');
+      want(ArenaBoon.loreKey({ mode: 'campaign', lore: null }, 'a') === 'a' && ArenaBoon.loreKey({ mode: 'arena', lore: null, old: { key: 'a' } }, 'a') === 'a' && ArenaBoon.loreKey(null, 'a') === 'a', 'lore arena only', 'Lore reached past a fresh Arena riddle');
+      top = null; const N = { mode: 'arena', lore: null }; want(ArenaBoon.loreKey(N, 'a') === 'a' && N.lore === null, 'lore no topic', 'Lore with no weakest topic');
+      Ar.mods.lore = false; top = 'b'; want(ArenaBoon.loreKey({ mode: 'arena', lore: null }, 'a') === 'a', 'lore not held', 'Lore opened a wave without the boon');
+      Ar.mods = null; want(ArenaBoon.loreKey({ mode: 'arena', lore: null }, 'a') === 'a', 'lore no run', 'Lore with no run');
+      Ar.mods = keep; Ar.roadTopic = kt;
+      want(!ArenaBoon.gildable || !BOONS.filter(b => b.nm === 'Lore').some(b => ArenaBoon.gildable(b)), 'lore not gilded', 'a once-only boon gilded');
+      want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n"), 'lore wired', 'the wave does not open on the weakest topic');
+      want(html.includes('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this)') && html.split('ArenaBoon.loreBonus(').length === 2 && html.split('ArenaBoon.loreKey(').length === 2, 'lore strikes', 'the strike does not weigh Lore, or weighs it twice');
+      want(html.includes("    this.wrOn=null; this.wrRaw=0; this.wrSea=0;   // and a wary elite has braced for no skill yet\n    this.lore=null;   // and Lore has not yet opened this wave\n"), 'lore fresh wave', 'Lore does not open each wave afresh');
+      want(html.includes("      if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }\n"), 'lore said', 'the double strike is not said');
+      // Deep Lore: Lore with Foresight strikes triple, said so on the riddle
+      { const keep2 = Ar.mods; Ar.mods = { lore: true, loreX: 0 };
+        want(ArenaBoon.loreMul() === 2, 'deep lore none', String(ArenaBoon.loreMul()));
+        ArenaBoon.PAIRS.find(p => p.nm === 'Deep Lore').go();
+        const C = { cur: { key: 'b' }, lore: { key: 'b', live: true } };
+        want(ArenaBoon.loreMul() === 3 && ArenaBoon.loreChip(C) === ' <span class="rev lore">📖 Lore ×3</span>' && ArenaBoon.loreBonus(C) === 3 && ArenaBoon.loreBonus(C) === 1, 'deep lore triple', ArenaBoon.loreChip(C));
+        Ar.mods = null; want(ArenaBoon.loreMul() === 2, 'deep lore no run', String(ArenaBoon.loreMul())); Ar.mods = keep2; }
+      want(html.includes('keep:false, leech:0, lore:false, loreX:0, tuition:0};'), 'lore fresh run', 'Lore outlives its run'); }
+    // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
+    { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
+      const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
+      want(S.STAKE === 5 && S.stakeFor(1) === 5 && S.stakeFor(4) === 20 && S.stakeFor(12) === 60 && S.stakeFor(0) === 5, 'stake rule', [1, 4, 12].map(w => S.stakeFor(w)).join());
+      const run = (earned, gold, w) => { S.earned = earned; gs.gold = gold; S.stake = null; S.ahead = { w, f: {} }; };
+      run(30, 100, 4);
+      want(S.stakeHtml(S.ahead) === '<button class="btn ghost" id="arenaStake" onclick="Arena.placeStake()">🎲 Stake 20 gold on a clean wave 4 · pays 40</button>', 'stake offer', S.stakeHtml(S.ahead));
+      run(19, 100, 4); want(S.stakeHtml(S.ahead) === '' && S.placeStake() === false && gs.gold === 100 && !S.stake, 'stake winnings only', 'gold brought in is put at risk');
+      run(30, 19, 4); want(S.stakeHtml(S.ahead) === '' && S.placeStake() === false && gs.gold === 19, 'stake purse', 'staked more than is held');
+      run(20, 100, 4); want(S.stakeHtml(S.ahead) !== '', 'stake exact', 'the winnings that just cover it do not');
+      want(S.stakeHtml(null) === '', 'stake no wave', 'offered with no wave ahead');
+      // placing it
+      run(30, 100, 4); saved = 0;
+      want(S.placeStake() === true && gs.gold === 80 && S.stake && S.stake.w === 4 && S.stake.n === 20 && saved === 1, 'stake placed', JSON.stringify(S.stake) + ' ' + gs.gold);
+      want(S.placeStake() === false && gs.gold === 80, 'stake once', 'staked twice on one wave');
+      want(S.stakeHtml(S.ahead) === '<div id="arenaStaked" class="small" style="color:var(--gold);margin-bottom:6px">🎲 Staked 20 gold: a clean wave 4 pays 40</div>', 'stake said', S.stakeHtml(S.ahead));
+      // settled: a clean wave pays it twice, a miss keeps it, another wave leaves it be
+      want(S.settle(3, true) === null && S.stake && gs.gold === 80, 'stake other wave', 'settled on a wave it was not on');
+      let r = S.settle(4, true);
+      want(r && r.won === true && r.n === 20 && gs.gold === 120 && S.earned === 50 && S.stake === null, 'stake won', JSON.stringify(r) + ' ' + gs.gold + ' ' + S.earned);
+      want(S.settle(4, true) === null && gs.gold === 120, 'stake paid once', 'a stake paid twice over');
+      want(S.settleHtml(r) === '<div id="arenaStakeWon" style="color:var(--gold)">🎲 Your stake won: a clean wave pays +40 gold</div>', 'stake won said', S.settleHtml(r));
+      run(30, 100, 4); S.placeStake(); r = S.settle(4, false);
+      want(r && r.won === false && r.n === 20 && gs.gold === 80 && S.earned === 10 && S.stake === null, 'stake lost', JSON.stringify(r) + ' ' + gs.gold + ' ' + S.earned);
+      want(S.settleHtml(r) === '<div id="arenaStakeLost" style="color:var(--red)">🎲 Your stake of 20 gold is lost: the wave had a miss</div>', 'stake lost said', S.settleHtml(r));
+      want(S.settleHtml(null) === '', 'stake none said', 'a line with no stake');
+      // a whole run's sum: what is won and lost moves the purse and the run's winnings alike
+      for (const [w, clean] of [[2, true], [3, false], [6, true], [9, false]]) {
+        run(200, 300, w); S.placeStake(); const n = S.stakeFor(w); S.settle(w, clean);
+        want(gs.gold === 300 + (clean ? n : -n) && S.earned === 200 + (clean ? n : -n), `stake sum ${w} ${clean}`, gs.gold + ' ' + S.earned); }
+      // walking out gives it back
+      const rs = As.indexOf('  retire(){'), re = As.indexOf('\n  },', rs);
+      want(As.slice(rs, re).includes('if(this.stake){ Game.s.gold+=this.stake.n; this.stake=null; }') && As.slice(rs, re).indexOf('this.stake') < As.slice(rs, re).indexOf('Game.save()'), 'stake refunded', 'retiring keeps the stake');
+      // the wiring: a fresh run holds none, a cleared wave settles it on the wave, and the end card says it is lost
+      want(As.includes('this.streak=0; this.clean=0; this.stake=null;'), 'stake fresh run', 'a stake outlives its run');
+      const cs = As.indexOf('cleared(foe){');
+      want(As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) > cs && As.indexOf('const staked=this.settle(this.wave, Battle.missed===0);', cs) < As.indexOf('const ahead=this.roll();', cs) && As.includes('${this.settleHtml(staked)}'), 'stake settled', 'a cleared wave does not settle the stake');
+      want(As.includes('        ${this.eliteNextHtml(ahead)}\n        ${this.stakeHtml(ahead)}\n'), 'stake card', 'the card does not offer the stake');
+      const es = As.indexOf('  ended(foe){');
+      const el = As.indexOf('const lost=this.settle(this.wave, false);', es);
+      want(es > 0 && el > es && el - es < 120 && As.includes('${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:\'\'}'), 'stake end', 'a run that ends does not lose the stake');
+      const fr = html.indexOf('  fresh(){'); want(fr > 0 && !/stake/i.test(html.slice(fr, html.indexOf('\n  },', fr))), 'stake not saved', 'the stake is saved'); }
+    const AA = html.slice(as, ae);
+    want(AA.includes('this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0;'), 'reroll fresh run', 'a new run does not have its reroll, or keeps its pairs');
+    want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
+  // the wiring
+  const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
+  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
+  want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
+  want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
+  want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
+  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
+  want(A.includes('(this.taken=this.taken||[]).push(b.nm);\n    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over\n    b.go();'), 'take', 'a boon taken is not kept');
+  want(html.includes('this.combo=ArenaBoon.carry(this.mode); this.over=null;') && !html.includes('this.combo=0; this.over=null;'), 'fight start', 'a fight does not start on the carried streak');
+  const f0 = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending\n      const leech=ArenaBoon.heal(this);");
+  want(f0 > 0 && html.indexOf("if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');", f0) - f0 < 200, 'leech wired', 'a right answer does not leech');
   return checks;
 })();
 /* The crown titles count. "Crowned" says how near the realm nearest its crown
@@ -45820,7 +46238,7 @@ const knowEliteNotes = (() => {
     want(E.knowLine(fight(0, o)) === line(t), 'card ' + JSON.stringify(o), E.knowLine(fight(0, o)));
   // wired into the fight: the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'sharp wired', 'a right answer on a solid topic does not land half again as hard, or is weighed before the answer is recorded');
   const bit = html.indexOf("      dmg=Elite.bite(this, dmg);   // a knowing elite's blow at a miss on a solid topic lands half again as hard\n      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'bite wired', 'its blow at a miss on a solid topic does not land half again as hard, or before a second wind can hold it');
@@ -45900,7 +46318,7 @@ const cornerEliteNotes = (() => {
     want(E.cornerLine(fight(0, 300, o)) === line(t), 'card ' + JSON.stringify(o), E.cornerLine(fight(0, 300, o)));
   // wired into the fight: armed as the answer is recorded, the strike, the blow at a miss, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'corner wired', 'a right answer while it is cornered does not land double, or is weighed before it is armed');
   const bit = html.indexOf("      dmg=Elite.gore(this, dmg);   // and a cornered elite's lands double\n      dmg=Elite.spare(this, dmg);   // and a patient elite lets a first miss on a topic go, and doubles every one after\n      dmg=SecondWind.hold(this, Game.s.hp, dmg);\n");
   want(bit > rec && bit > html.indexOf('dmg += this.takeHit(this.foeBlow('), 'gore wired', 'its blow at a miss while cornered does not land double, or before a second wind can hold it');
@@ -45975,7 +46393,7 @@ const drowsyEliteNotes = (() => {
     want(E.dozeLine(fight(o)) === line(t), 'card ' + JSON.stringify(o), E.dozeLine(fight(o)));
   // wired into the fight: armed as the answer is recorded, the strike, noted after the riddle, reset as a fight starts, said above riddles and on the card, kept out of the Arena and the Deep
   const rec = html.indexOf('    this.lastMastery = this.shownWork ? null : Game.recordAnswer(this.cur.key, ok, weight);\n    Elite.cornerArm(this);   // whether a cornered elite was cornered when this answer was given\n    Elite.dozeArm(this);   // and whether a drowsy elite still slept\n');
-  const hit = html.indexOf('* Reach.bonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
+  const hit = html.indexOf('* Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);');
   want(rec > 0 && hit > rec, 'doze wired', 'a right answer while it sleeps does not land half again as hard, or is weighed before it is armed');
   const noted = html.indexOf("    Elite.cornerNote(this, ok);   // and a cornered elite counts a riddle fought cornered, and calls out the moment it is\n    Elite.dozeNote(this, ok);   // and a drowsy elite counts a right answer it slept through, or wakes at a miss\n");
   want(noted > hit, 'noted', 'the fight does not count a right answer it slept through after it');
@@ -47065,7 +47483,7 @@ const reachNotes = (() => {
   // wired into the fight
   want(html.includes("    this.reachAt=0; this.reachN=0; this.reachRight=0;   // nor any riddle reached a step higher\n"), 'reset', 'a fight starts with reaches carried over');
   want(html.includes("    Reach.note(this, ok);   // and a riddle reached a step higher\n") && html.indexOf('    Reach.note(this, ok);') > html.indexOf('    const owed=this.recover||0;'), 'heard', 'the fight does not count its reaches');
-  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\) \* Elite\.green\(this\) \* Elite\.wary\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
+  want(/\* OldRiddle\.bonus\(this\) \* Reach\.bonus\(this\) \* ArenaBoon\.loreBonus\(this\) \* Elite\.sharp\(this\) \* Elite\.corner\(this\) \* Elite\.doze\(this\) \* Elite\.lay\(this\) \* Elite\.doubt\(this\) \* Elite\.dust\(this\) \* Elite\.flit\(this\) \* Elite\.hoard\(this\) \* Elite\.omen\(this\) \* Elite\.mock\(this\) \* Elite\.pride\(this\) \* Elite\.weary\(this\) \* Elite\.green\(this\) \* Elite\.wary\(this\);/.test(html), 'doubled', 'a reached riddle does not strike for double');
   want(html.includes('      <div id="choices"></div>\n      <div id="reachRow"></div>\n') && html.includes("    document.getElementById('reachRow').innerHTML=Reach.html(this);") && html.includes("    document.getElementById('reachRow').innerHTML='';\n\n    // A ladder step"), 'drawn', 'the button is not drawn under the answers, or stays once answered');
   want(html.includes('          ${Elite.regrowLine(this)}\n          ${Elite.barbLine(this)}\n          ${Elite.thiefLine(this, tKept)}\n          ${Elite.sealLine(this)}\n          ${Elite.brittleLine(this)}\n          ${Elite.gloatLine(this)}\n          ${Elite.seetheLine(this)}\n          ${Elite.stubbornLine(this)}\n          ${Elite.waneLine(this)}\n          ${Elite.bleedLine(this)}\n          ${Elite.reelLine(this)}\n          ${Elite.knowLine(this)}\n          ${Elite.cornerLine(this)}\n          ${Elite.dozeLine(this)}\n          ${Elite.patienceLine(this)}\n          ${Elite.hauntLine(this)}\n          ${Elite.doubtLine(this)}\n          ${Elite.dustLine(this)}\n          ${Elite.flitLine(this)}\n          ${Elite.hoardLine(this)}\n          ${Elite.omenLine(this)}\n          ${Elite.mockLine(this)}\n          ${Elite.prideLine(this)}\n          ${Elite.wearyLine(this)}\n          ${Elite.greenLine(this)}\n          ${Elite.waryLine(this)}\n          ${Reach.line(this)}\n'), 'card wired', 'the victory card does not read it back');
   want(!/Game\.s\.reach/.test(html), 'saved', 'it saves something');
@@ -47334,6 +47752,7 @@ console.log(`  the next wave, in blows   ${pad(arenaBlowsNotes.toLocaleString(),
 console.log(`  the road titles count     ${pad(roadWayNotes.toLocaleString(), 10)}  (Dragonslayer and Ascendant count the foes beaten in the realm they end in, full exactly when earned)`);
 console.log(`  the crown titles count    ${pad(crownWayNotes.toLocaleString(), 10)}  (Crowned says how near the realm nearest its crown stands, Paragon how many foes of every realm are beaten at S, each full exactly when earned)`);
 console.log(`  the arena gate's promise  ${pad(arenaGateNotes.toLocaleString(), 10)}  (the Arena entry on the map says what the first unbeaten wave pays the first time it falls)`);
+console.log(`  arena boons  ${pad(arenaBoonNotes.toLocaleString(), 10)}  (Momentum carries the streak, Leech heals on a right answer, Glass Edge trades health for the blade, a draft is drawn again once a run, the card names the boons taken, one draft in four gilds a boon twice over, each button says where its number goes, four pairs of boons add a bonus, the next wave can go down the weakest topic for more gold, and a clean wave can be staked on)`);
 console.log(`  the daily's mark on the map ${pad(dailySinceNotes.toLocaleString(), 8)}  (after today's first run the map card says how far today's best stands from the best ever, or that it is level)`);
 console.log(`  the day's twist           ${pad(dailyTwistNotes.toLocaleString(), 10)}  (two days in three the daily is veiled or hooded, read from the date; said on the map and the result; a right answer scores a tenth more; nothing saved)`);
 console.log(`  the one that slipped most ${pad(drillSlipNotes.toLocaleString(), 10)}  (leaving a drill of several topics names the one it missed most, ties to the first, with a drill of just that one)`);
