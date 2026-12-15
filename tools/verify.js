@@ -9925,7 +9925,7 @@ const arenaBoonNotes = (() => {
       let k = 0; C.clean = 0;
       for (const m of [0, 0, 1, 0, 0, 0, 0, 0, 2, 0]) { Bc.missed = m; step.call(C); k = m === 0 ? k + 1 : 0; want(C.clean === k, 'clean step ' + k, String(C.clean)); }
       want(As.indexOf('this.clean=Battle.missed===0') < As.indexOf('Titles.check();', As.indexOf('cleared(foe){')), 'clean before title', 'the title is checked before the wave is counted');
-      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
+      want(As.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held('), 'clean card', 'the card does not say the clean waves');
       want(As.includes('this.streak=0; this.clean=0;'), 'clean fresh run', 'a new run does not start its count over');
       // the title: five in a row, read from the run
       const i = html.indexOf('const TITLES = ['), T = new Function('Arena', 'SkillBook', 'TitleWay', 'Grade', 'REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(i, html.indexOf('\n];', i) + 3) + ';return TITLES;')(C, {}, {}, {}, [], {}, {});
@@ -9977,7 +9977,7 @@ const arenaBoonNotes = (() => {
       const Q = new Function('Game', 'Battle', 'SlipRule', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, SR);
       want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === JSON.stringify([{ k: 'dot', d: { from: .6, to: .4 } }, { k: 'mag', d: { from: .5, to: .7 } }]), 'slip rule rows', JSON.stringify(got));
       Bt.learned = null; want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === '[]', 'slip rule none', JSON.stringify(got));
-      want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
+      want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
       want(As.split('slipRule()').length === 3, 'slip rule once', 'the rule is folded more than once'); }
     // the boon book: under every draft, every boon (held ones counted) and every pair (made ones ticked), folded
     { const h = ArenaBoon.bookHtml(['Whetstone', 'Whetstone', 'Leech'], ['Bloodtide']);
@@ -10004,6 +10004,21 @@ const arenaBoonNotes = (() => {
       Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
       want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
       want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
+    { const As = html.slice(as, ae); let top = 'b';
+      const FR = { of: k => (k === 'b' ? { rule: 'Rule B', eg: 'Eg B' } : k === 'c' ? { rule: 'Rule C' } : null) };
+      const Bt = { learned: {} }, SR = { pick: rows => rows.filter(x => x.d.to < x.d.from)[0] || null, html: () => '' };
+      const Q = new Function('Game', 'Battle', 'SlipRule', 'FellRule', 'TOPIC_LABEL', html.slice(as, ae + 3) + ';return Arena;')({ s: { titles: {} }, save() {} }, Bt, SR, FR, { b: 'Beta', c: 'Gamma' });
+      Q.roadTopic = () => top;
+      want(Q.studyHtml(25) === '<details class="fellRule" id="arenaStudy" data-k="b" style="text-align:left;margin-top:10px"><summary>📜 A breather: the rule for Beta, your weakest here</summary><div class="cxrule">Rule B</div><div class="cxeg">Eg B</div></details>', 'study said', Q.studyHtml(25));
+      top = 'c'; want(Q.studyHtml(25).endsWith('<div class="cxrule">Rule C</div></details>') && !Q.studyHtml(25).includes('cxeg'), 'study no example', Q.studyHtml(25));
+      want(Q.studyHtml(0) === '' && Q.studyHtml(undefined) === '', 'study breather only', 'the rule is folded on a wave with no breather');
+      top = null; want(Q.studyHtml(25) === '', 'study no topic', 'a rule with no weakest topic');
+      top = 'z'; want(Q.studyHtml(25) === '', 'study no rule', 'a topic with no rule folded');
+      top = 'b'; Bt.learned = { b: { from: .6, to: .4 } }; want(Q.studyHtml(25) === '', 'study not twice', 'the same rule folded twice on one card');
+      Bt.learned = { c: { from: .6, to: .4 } }; want(Q.studyHtml(25).includes('data-k="b"'), 'study beside another slip', 'a slip on another topic hid the study');
+      Bt.learned = null; want(Q.studyHtml(25).includes('data-k="b"'), 'study nothing learned', 'no record hid the study');
+      want(!/<details[^>]* open/.test(Q.studyHtml(25)) && html.split('id="arenaStudy"').length === 2 && As.split('studyHtml(').length === 3, 'study folded once', 'the study is open, or drawn twice'); }
     // Lore: a wave opens on the weakest topic met, and the first right answer on it strikes double
     { const lore = BOONS.find(b => b.nm === 'Lore'), keep = Ar.mods, kt = Ar.roadTopic; let top = 'b';
       Ar.mods = { lore: false }; Ar.roadTopic = () => top;
@@ -10089,7 +10104,7 @@ const arenaBoonNotes = (() => {
   want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
   want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');
-  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
+  want(A.includes('${this.chase()}\n        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${this.studyHtml(healed)}\n        ${ArenaBoon.held(this.taken, this.carry)}\n        ${this.aheadHtml(ahead)}'), 'card', 'the card does not name the boons');
   want(A.includes('(this.taken=this.taken||[]).push(b.nm);\n    if(b.golden) this.taken.push(b.nm);   // a golden boon counts twice over\n    b.go();'), 'take', 'a boon taken is not kept');
   want(html.includes('this.combo=ArenaBoon.carry(this.mode); this.over=null;') && !html.includes('this.combo=0; this.over=null;'), 'fight start', 'a fight does not start on the carried streak');
   const f0 = html.indexOf("      Familiar.add(this);   // the egg's count, or the familiar's mending\n      const leech=ArenaBoon.heal(this);");

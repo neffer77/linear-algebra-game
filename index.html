@@ -21738,6 +21738,19 @@ const Arena = {
     const L=Battle.learned||{};
     return SlipRule.html(Object.keys(L).map(k=>({k, d:L[k]})));
   },
+  /* A breather's study. The breather after each champion healed and said
+     nothing of what the next five waves would ask. Its card now folds the
+     rule for the weakest topic met in the realm, the one the hard road and
+     Lore would take, closed until it is tapped, so the rule comes before the
+     riddles. Not when the slip rule on the same card already folds it. */
+  studyHtml(healed){
+    if(!healed) return '';
+    const k=this.roadTopic(), c=k && FellRule.of(k);
+    if(!c) return '';
+    const L=Battle.learned||{}, slip=SlipRule.pick(Object.keys(L).map(x=>({k:x, d:L[x]})));
+    if(slip && slip.k===k) return '';
+    return `<details class="fellRule" id="arenaStudy" data-k="${k}" style="text-align:left;margin-top:10px"><summary>📜 A breather: the rule for ${TOPIC_LABEL[k]||k}, your weakest here</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+  },
 
   // Called by Battle.win() when a wave falls.
   cleared(foe){
@@ -21788,6 +21801,7 @@ const Arena = {
         ${this.chase()}
         ${this.cleanLine()}
         ${this.slipRule()}
+        ${this.studyHtml(healed)}
         ${ArenaBoon.held(this.taken, this.carry)}
         ${this.aheadHtml(ahead)}
         ${this.firstNextHtml(ahead)}

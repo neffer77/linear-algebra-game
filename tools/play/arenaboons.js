@@ -19,6 +19,7 @@
  * 📖 Lore opens each wave on the weakest topic, and the first right answer on it strikes double.
  * Under every draft a folded book lists every boon, the held ones counted, and every pair.
  * 🎓 Tuition pays 8 gold for a right answer on a topic held under half.
+ * The breather after each champion folds the rule for the weakest topic met.
  */
 'use strict';
 
@@ -207,6 +208,22 @@ module.exports = {
       return out;
     });
     t.ok('under the draft, a folded book lists every boon and the five pairs, on a phone', book.found && book.closed && book.boons === book.all && book.pairs === 5 && book.held.startsWith('⚔️ Whetstone held:') && book.wide && book.fits && book.drawn === 3, JSON.stringify(book));
+
+    // a breather's study: a champion wave's card folds the rule for the weakest topic met; other waves do not
+    const study = await t.ev(() => {
+      const odds = R.chance; R.chance = () => false; const bump = Bounty.bump; Bounty.bump = () => {}; const kept = Battle.learned;
+      const ks = Object.keys(TOPIC_LABEL).filter(k => k !== 'dot' && GEN[k] && FellRule.of(k)).slice(0, 1), weak = ks[0];
+      Game.s.topicStats[weak] = { c: 0, w: 4, seen: 4 }; const r = Mastery.rec(weak); r.m = 0.1; r.seen = 4; r.c = 0; r.w = 4;
+      const read = () => { const e = document.querySelector('#resultBody #arenaStudy'); return e ? { k: e.dataset.k, open: e.open, sum: e.querySelector('summary').innerText.trim(), fits: e.getBoundingClientRect().right <= innerWidth + 1 } : null; };
+      Arena.start(); Arena.realm.pool = ['dot', weak]; Arena.wave = 5; Arena.pending = null; Battle.missed = 0; Battle.learned = {}; Arena.cleared(Battle.foe);
+      const five = read(), top = Arena.roadTopic();
+      Arena.pending = null; Arena.nextWave(); Battle.learned = {}; Arena.cleared(Battle.foe);
+      const six = read();
+      Battle.learned = kept; R.chance = odds; Bounty.bump = bump; Arena.pending = null;
+      return { five, six, weak, top, label: TOPIC_LABEL[weak] };
+    });
+    t.ok('the breather after a champion folds the rule for the weakest topic met, closed, on a phone', study.five && study.top === study.weak && study.five.k === study.weak && !study.five.open && study.five.sum === `📜 A breather: the rule for ${study.label}, your weakest here` && study.five.fits, JSON.stringify(study));
+    t.ok('and a wave with no breather folds none', study.six === null, JSON.stringify(study));
 
     // Tuition: a right answer on a topic held under half pays 8 gold into the run; on a topic held well, nothing
     const tuit = [];
