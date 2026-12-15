@@ -9308,7 +9308,7 @@ const arenaSlipNotes = (() => {
   const Battle = { fell: () => fell.slice(), closeCall: () => null, closeHtml: () => '' };
   const FellRule = { html: k => (k ? `<details id="fellRule">RULE ${k}</details>` : '') };
   const Game = { s: { hp: 10, maxHp: 100, arenaBest: 3 }, maxHp: () => 100, save() {} };
-  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '' });
+  const A = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(a0, html.indexOf('\n};\n', a0) + 3) + ';return Arena;')(Game, Battle, FellRule, TOPIC_LABEL, document, { go() {} }, { endHtml: () => '', ledgerHtml: () => '' });
   const keys = Object.keys(TOPIC_LABEL);
   const run = f => { fell = f; A.wave = 4; A.bar = 3; A.earned = 20; A.ended({ nm: 'Foe' }); return body.innerHTML; };
   for (let i = 0; i < keys.length; i++) {
@@ -9977,7 +9977,7 @@ const arenaBoonNotes = (() => {
       const cs = As.indexOf('cleared(foe){');
       want(As.includes('    const roadX=this.roadPay(this.wave);') && As.includes('const gold=Math.round(foe.gold*this.mods.gold*(foe.elite?this.ELITE_PAY:1)*roadX);') && As.indexOf('const roadX=this.roadPay(this.wave);', cs) < As.indexOf('Game.s.gold += gold', cs), 'road gold', 'the road does not pay on the wave');
       want(As.includes('${roadX>1?`<div id="arenaRoadPaid" style="color:var(--gold)">🧭 The hard road paid half again the gold</div>`:\'\'}') && As.includes('        ${this.stakeHtml(ahead)}\n        ${this.roadHtml(ahead)}\n'), 'road card', 'the card does not say the road');
-      want(As.includes('this.stake=null; this.road=null; this.taught={};'), 'road fresh run', 'a road outlives its run');
+      want(As.includes('this.stake=null; this.road=null; this.taught={}; this.ledger={};'), 'road fresh run', 'a road outlives its run');
       want(html.includes("      key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three\n") && html.indexOf('key=Arena.roadKey(this, key);') > html.indexOf("key=this.old ? this.old.key : this.foe.elite==='scholarly'") && html.indexOf('key=Arena.roadKey(this, key);') < html.indexOf('key=Elite.hound(this, key);'), 'road wired', 'the fight does not keep to the road'); }
     // the rule after a slip in a wave: the same folded rule a won fight gives, off the wave's own record
     { const As = html.slice(as, ae); let got = null;
@@ -10013,6 +10013,18 @@ const arenaBoonNotes = (() => {
       Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
       want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
       want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
+    // what the boons did: Leech's healing, Lore's doubled strikes and Tuition's gold, counted through the run
+    { const keepL = Ar.ledger, keepM = Ar.mods, hp = g.s.hp, mx = g.s.maxHp, gold = g.s.gold, ke = Ar.earned, had = globalThis.Mastery;
+      Ar.ledger = {}; g.s.maxHp = 100; g.s.hp = 50; Ar.mods = { leech: .03, tuition: 8, lore: true, loreX: 0 };
+      ArenaBoon.heal({ mode: 'arena' }); g.s.hp = 99; ArenaBoon.heal({ mode: 'arena' }); g.s.hp = 100; ArenaBoon.heal({ mode: 'arena' });
+      globalThis.Mastery = { eff: () => .2 }; ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } }); ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } });
+      globalThis.Mastery = { eff: () => .9 }; ArenaBoon.tuition({ mode: 'arena', cur: { key: 'a' } });
+      const Bl = { lore: { key: 'a', live: true }, cur: { key: 'a' } }; ArenaBoon.loreBonus(Bl); ArenaBoon.loreBonus(Bl);
+      want(JSON.stringify(Ar.ledger) === JSON.stringify({ leech: 4, tuition: 16, lore: 1 }), 'ledger counted', JSON.stringify(Ar.ledger));
+      want(ArenaBoon.ledgerHtml(Ar.ledger) === '<div id="arenaLedger" class="small">📒 What the boons did: 🦇 Leech healed 4 · 📖 Lore struck double once · 🎓 Tuition paid 16 gold</div>', 'ledger said', ArenaBoon.ledgerHtml(Ar.ledger));
+      want(ArenaBoon.ledgerHtml({ lore: 3 }) === '<div id="arenaLedger" class="small">📒 What the boons did: 📖 Lore struck double 3 times</div>' && ArenaBoon.ledgerHtml({}) === '' && ArenaBoon.ledgerHtml(undefined) === '' && ArenaBoon.ledgerHtml({ leech: 0, tuition: 0 }) === '', 'ledger quiet', ArenaBoon.ledgerHtml({ lore: 3 }));
+      Ar.ledger = undefined; ArenaBoon.tally('lore', 1); ArenaBoon.tally('leech', 0); want(JSON.stringify(Ar.ledger) === '{"lore":1}', 'ledger from nothing', JSON.stringify(Ar.ledger));
+      Ar.ledger = keepL; Ar.mods = keepM; g.s.hp = hp; g.s.maxHp = mx; g.s.gold = gold; Ar.earned = ke; globalThis.Mastery = had; }
     // what Lore and Tuition would do for you, said on their buttons
     { const hadM = globalThis.Mastery, hadT = globalThis.TOPIC_LABEL, rt = Ar.roadTopic, rl = Ar.realm;
       globalThis.TOPIC_LABEL = { a: 'Alpha', b: 'Beta', c: 'Gamma' }; const eff = { a: .2, b: .5, c: .49 }; globalThis.Mastery = { eff: k => eff[k] };
@@ -10057,7 +10069,7 @@ const arenaBoonNotes = (() => {
       want(html.includes("    else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }\n"), 'lost pool', 'the Training Grounds do not drill what the run lost');
       { let ok = true; try { Q.taught = undefined; Bt.learned = { a: { from: .2, to: .3 } }; Q.noteTaught(); } catch (e) { ok = false; } want(ok && Q.taught && Q.taught.a && Q.taught.a.to === .3, 'taught from nothing', 'a wave with no run record yet breaks'); }
       want(As.includes('  cleared(foe){\n    this.noteTaught();') && As.includes('  ended(foe){\n    this.active=false;\n    this.noteTaught();') && As.split('this.noteTaught()').length === 3, 'taught noted', 'a wave is not folded into the run, or folded twice');
-      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
+      want(As.includes('        ${ArenaBoon.endHtml(this.taken, this.streak)}\n        ${ArenaBoon.ledgerHtml(this.ledger)}\n        ${this.taughtHtml()}\n') && As.split('taughtHtml()').length === 3, 'taught on end card', 'the end card does not name what the run taught'); }
     // a breather's study: the rule for the weakest topic met, folded, on a champion wave's card, unless the slip rule already folds it
     { const As = html.slice(as, ae); let top = 'b';
       const FR = { of: k => (k === 'b' ? { rule: 'Rule B', eg: 'Eg B' } : k === 'c' ? { rule: 'Rule C' } : null) };

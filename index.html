@@ -21372,6 +21372,7 @@ const ArenaBoon = {
     if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;
     const n=Arena.mods.tuition;
     Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;
+    this.tally('tuition', n);
     return n;
   },
   /* Lore. A boon that sends the run to the topic it needs: with Lore held,
@@ -21406,6 +21407,7 @@ const ArenaBoon = {
   loreBonus(B){
     if(!this.loreOn(B)) return 1;
     B.lore.live=false;
+    this.tally('lore', 1);
     return this.loreMul();
   },
   // said on the riddle as it is asked, as a weak point is
@@ -21414,7 +21416,7 @@ const ArenaBoon = {
   heal(B){
     if(!B || B.mode!=='arena' || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.leech>0) || !Game.s) return 0;
     const n=Math.max(1, Math.round(Game.s.maxHp*Arena.mods.leech)), room=Math.max(0, Math.floor(Game.s.maxHp-Game.s.hp)), got=Math.min(n, room);
-    if(got>0) Game.s.hp+=got;
+    if(got>0){ Game.s.hp+=got; this.tally('leech', got); }
     return got;
   },
   // the streak a fight starts on: the last wave's, with Momentum held in the Arena, else none
@@ -21519,6 +21521,20 @@ const ArenaBoon = {
   /* A run's end card said how deep it went and what it carried out, and not
      how it was played. It now names the boons the run held and its longest
      streak, across waves where Momentum carried it, from two in a row. */
+  /* What the boons did. The end card named the boons a run held and not what
+     they came to. Leech's healing, Lore's doubled strikes and Tuition's gold
+     are counted through the run and said in one line on its end card. The
+     count lives on the run, so nothing is saved. */
+  tally(k, n){
+    if(typeof Arena==='undefined' || !(n>0)) return;
+    const L=Arena.ledger||(Arena.ledger={});
+    L[k]=(L[k]||0)+n;
+  },
+  ledgerHtml(L){
+    if(!L) return '';
+    const parts=[L.leech>0?`🦇 Leech healed ${L.leech}`:'', L.lore>0?`📖 Lore struck double ${L.lore===1?'once':L.lore+' times'}`:'', L.tuition>0?`🎓 Tuition paid ${L.tuition} gold`:''].filter(Boolean);
+    return parts.length ? `<div id="arenaLedger" class="small">📒 What the boons did: ${parts.join(' · ')}</div>` : '';
+  },
   endHtml(taken, streak){
     const parts=this.parts(taken), n=Math.max(0, streak|0);
     const pairs=parts.length && typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';   // and the pairs it made
@@ -21545,7 +21561,7 @@ const Arena = {
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
-    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={};
+    this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={}; this.ledger={};
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter fresh; you will not be topped up again
@@ -21928,6 +21944,7 @@ const Arena = {
           <div id="arenaVerdict"${v.record?' style="color:var(--green)"':' class="small"'}>${v.record?`🏅 A new record!${v.bar?` ${v.got} waves, past your ${v.bar}.`:''}`:`Best: wave ${Game.s.arenaBest}${v.short?` · ${v.short} short of it`:v.bar?' · level with it':''}`}</div>
         </div>
         ${ArenaBoon.endHtml(this.taken, this.streak)}
+        ${ArenaBoon.ledgerHtml(this.ledger)}
         ${this.taughtHtml()}
         ${lost?`<div id="arenaStakeFell" class="small">🎲 The stake of ${lost.n} gold on wave ${this.wave} is lost</div>`:''}
         <hr>
