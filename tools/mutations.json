@@ -1,64 +1,28 @@
 {
-  "change": "The Arena end card offers a drill on what the run lost",
+  "change": "The Arena's way back in names the wave to beat",
   "mutations": [
     {
-      "name": "rundrill gains",
-      "find": "pc(t[k].to)<pc(t[k].from)).sort",
-      "replace": "pc(t[k].to)!==pc(t[k].from)).sort",
+      "name": "again off by one",
+      "find": "clear wave ${b+1} for a new best",
+      "replace": "clear wave ${b} for a new best",
       "run": "verify"
     },
     {
-      "name": "rundrill unrounded",
-      "find": "pc(t[k].to)<pc(t[k].from)).sort",
-      "replace": "t[k].to<t[k].from).sort",
+      "name": "again first run",
+      "find": "return b>0 ? ` · 🏅",
+      "replace": "return b>=0 ? ` · 🏅",
       "run": "verify"
     },
     {
-      "name": "rundrill unsorted",
-      "find": ".sort((a,b)=>(t[a].to-t[a].from)-(t[b].to-t[b].from));\n  },\n  runDrillHtml",
-      "replace": ";\n  },\n  runDrillHtml",
+      "name": "again no save guard",
+      "find": "const b=(Game.s && Game.s.arenaBest)||0; return b>0 ? ` · 🏅",
+      "replace": "const b=Game.s.arenaBest||0; return b>0 ? ` · 🏅",
       "run": "verify"
     },
     {
-      "name": "rundrill unlabelled",
-      "find": "filter(k=>TOPIC_LABEL[k] && pc(t[k].to)<pc",
-      "replace": "filter(k=>pc(t[k].to)<pc",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill repeats",
-      "find": " || ks.every(k=>f.has(k))) return '';",
-      "replace": ") return '';",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill any",
-      "find": "ks.every(k=>f.has(k))",
-      "replace": "ks.some(k=>f.has(k))",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill no guard",
-      "find": "const t=this.taught||{}, pc=x=>Math.round(x*100);\n    return Object.keys(t).filter(k=>TOPIC_LABEL[k]",
-      "replace": "const t=this.taught, pc=x=>Math.round(x*100);\n    return Object.keys(t).filter(k=>TOPIC_LABEL[k]",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill off card",
-      "find": "      ${this.runDrillHtml(fell)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill wrong pool",
-      "find": "this.pool=Arena.runLost(); this.title='What the run lost';",
-      "replace": "this.pool=Battle.fell(); this.title='What the run lost';",
-      "run": "verify"
-    },
-    {
-      "name": "rundrill one label",
-      "find": "${ks.length===1?TOPIC_LABEL[ks[0]]:`${ks.length} topics`}</button>`;\n  },\n  drillHtml",
-      "replace": "${`${ks.length} topics`}</button>`;\n  },\n  drillHtml",
+      "name": "again off button",
+      "find": "↻ Enter again${this.againTag()}</button>",
+      "replace": "↻ Enter again</button>",
       "run": "verify"
     }
   ]
