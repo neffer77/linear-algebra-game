@@ -52925,6 +52925,155 @@ const growSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  exponentials mended      ${pad(growSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the growth integral workshop, every line read back off its button and worked from scratch; ${growSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true F checked by its slope and its value at 0)`);
+/* Find the slip in the transpose workshop. Rounds are dealt from many seeds,
+   and each of the four lines is read back off its button and worked from
+   scratch here: the order of the product from line 1, the row read off the
+   matrix line 1 puts first, the column read off the other, and the two paired
+   up. Exactly one line goes wrong, it is the round's slip, and its entry
+   misses the true one, which is found here from AB itself. Lines that hold
+   are tapped, shut and told why; the slip is found, named and put right. */
+const transSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const cut = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = {d:'#c33'};" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Transpose = {render(){ env.renders++; }};" +
+    cut('TransPick') + cut('TransSlip') + '\nreturn TransSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('transslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="txlRead"')[1].replace(/^[^>]*>/, ''));
+  const N = s => +s.replace('−', '-');
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const pn = n => (n < 0 ? `(${ng(n)})` : String(n));
+  const vec = v => `(${v.map(ng).join(', ')})`;
+  const rowsOf = M => M.map(r => r.map(ng).join(', ')).join('; ');
+  const I = '−?\\d+', PN = '\\(−\\d+\\)|\\d+';
+  const pnread = s => N(s.replace(/^\((−\d+)\)$/, '$1'));
+  const l1 = /^\(AB\)ᵀ = (BᵀAᵀ|AᵀBᵀ): a transpose (turns the order of a product round|keeps the order of a product)$/;
+  const l2 = new RegExp(`^Row (\\d) of ([AB])ᵀ is (row|column) (\\d) of ([AB]): \\((${I}), (${I})\\)$`);
+  const l3 = new RegExp(`^Column (\\d) of ([AB])ᵀ is (row|column) (\\d) of ([AB]): \\((${I}), (${I})\\)$`);
+  const l4 = new RegExp(`^So the entry is (${PN}) × (${PN}) \\+ (${PN}) × (${PN}) = (${I})$`);
+  const KIND = ['order', 'row', 'col', 'cross'], AT = { order: 0, row: 1, col: 2, cross: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q0 = rd.S, { A, B, p, q } = Q0, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q0.slip] = (kinds[Q0.slip] || 0) + 1;
+      want([A, B].every(M => M.length === 2 && M.every(row => row.length === 2 && row.every(x => Number.isInteger(x) && x !== 0 && Math.abs(x) <= 6))) && [p, q].every(x => x === 0 || x === 1), key, `the matrices are not as dealt: ${JSON.stringify(Q0)}`);
+      want(KIND.includes(Q0.slip), key, `the slip ${Q0.slip} is not one of the four`);
+      if (prev) { want(prev.slip !== Q0.slip, key, 'the same slip comes twice in a row'); want(JSON.stringify([prev.A, prev.B, prev.p, prev.q]) !== JSON.stringify([A, B, p, q]), key, 'the same round comes twice in a row'); }
+      prev = Q0;
+      const h0 = S.html(), shown = txt(h0);
+      want(h0.includes(`id="txlAB" role="img" aria-label="A has rows ${rowsOf(A)}, and B has rows ${rowsOf(B)}"`), key, 'A and B are not named as dealt');
+      const fm = shown.slice(S.RULE.length).match(/^ A = (?:−?\d+ ){4}B = (?:−?\d+ ){4}Find the entry in row (\d), column (\d) of \(AB\)ᵀ\. 1 /);
+      if (!shown.startsWith(S.RULE + ' ') || !fm) { fail('transslip', key, 'the rule, A, B and the question are not shown first'); continue; }
+      want(+fm[1] === p + 1 && +fm[2] === q + 1, key, `the entry asked for is row ${fm[1]}, column ${fm[2]}, not the one dealt`);
+      want(shown.slice(S.RULE.length).startsWith(` A = ${[...A.flat()].map(ng).join(' ')} B = ${[...B.flat()].map(ng).join(' ')} `), key, 'the grids do not show A and B as dealt');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="TransSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('transslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), m1 = L[0].match(l1), m2 = L[1].match(l2), m3 = L[2].match(l3), m4 = L[3].match(l4);
+      if (!m1 || !m2 || !m3 || !m4) { fail('transslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const M = { A, B }, col = (X, j) => [X[0][j], X[1][j]], ok = [], kd = [];
+      // line 1: which matrix comes first
+      let X, Y;
+      if (m1[1] === 'BᵀAᵀ') { want(m1[2] === 'turns the order of a product round', key, `line 1 turns the order but says it keeps it: ${L[0]}`); X = 'B'; Y = 'A'; ok[0] = true; kd[0] = null; }
+      else { want(m1[2] === 'keeps the order of a product', key, `line 1 keeps the order but says it turns it: ${L[0]}`); X = 'A'; Y = 'B'; ok[0] = false; kd[0] = 'order'; }
+      // line 2: row p of the first transpose
+      want(+m2[1] === p + 1 && +m2[4] === p + 1 && m2[2] === X && m2[5] === X, key, `line 2 is not row ${p + 1} of the matrix line 1 puts first: ${L[1]}`);
+      const u = [N(m2[6]), N(m2[7])];
+      if (m2[3] === 'column') { want(vec(u) === vec(col(M[X], p)), key, `line 2 misreads the column: ${L[1]}`); ok[1] = true; kd[1] = null; }
+      else { want(vec(u) === vec(M[X][p]), key, `line 2 misreads the row: ${L[1]}`); ok[1] = false; kd[1] = 'row'; }
+      // line 3: column q of the second transpose
+      want(+m3[1] === q + 1 && +m3[4] === q + 1 && m3[2] === Y && m3[5] === Y, key, `line 3 is not column ${q + 1} of the other matrix: ${L[2]}`);
+      const v = [N(m3[6]), N(m3[7])];
+      if (m3[3] === 'row') { want(vec(v) === vec(M[Y][q]), key, `line 3 misreads the row: ${L[2]}`); ok[2] = true; kd[2] = null; }
+      else { want(vec(v) === vec(col(M[Y], q)), key, `line 3 misreads the column: ${L[2]}`); ok[2] = false; kd[2] = 'col'; }
+      // line 4: the pairing, from lines 2 and 3
+      const f = [m4[1], m4[2], m4[3], m4[4]], e = N(m4[5]);
+      want(f.every(s => s === pn(pnread(s))), key, `line 4 is not written plainly: ${L[3]}`);
+      const g = f.map(pnread);
+      want(g[0] * g[1] + g[2] * g[3] === e, key, `line 4 adds up wrong: ${L[3]}`);
+      if (g[0] === u[0] && g[1] === v[0] && g[2] === u[1] && g[3] === v[1]) { ok[3] = true; kd[3] = null; }
+      else { want(g[0] === u[0] && g[1] === v[1] && g[2] === u[1] && g[3] === v[0], key, `line 4 pairs line 2 and line 3 neither straight nor crossed: ${L[3]}`); ok[3] = false; kd[3] = 'cross'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('transslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q0.slip] && sl === S.at(Q0.slip) && kd[sl] === Q0.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q0.slip}`);
+      // the true entry from AB itself: row q, column p of AB lands at row p, column q of its transpose
+      const AB = [0, 1].map(i => [0, 1].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j])), T = AB[q][p];
+      const tu = col(B, p), tv = A[q];
+      want(tu[0] * tv[0] + tu[1] * tv[1] === T, key, 'row p of Bᵀ times column q of Aᵀ is not the entry of (AB)ᵀ');
+      want(e !== T, key, `the slip lands on the true entry: ${L.join(' | ')}`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const wantH = ['Line 1 holds: AB sets the rows of A against the columns of B. Transposed, the rows of A become the columns of Aᵀ, so Aᵀ goes on the right: (AB)ᵀ = BᵀAᵀ.',
+          `Line 2 holds: the transpose stands each column of ${X} up as a row, so row ${p + 1} of ${X}ᵀ is column ${p + 1} of ${X}: ${vec(u)}.`,
+          `Line 3 holds: each row of ${Y} lies down as a column of ${Y}ᵀ, so column ${q + 1} of ${Y}ᵀ is row ${q + 1} of ${Y}: ${vec(v)}.`,
+          `Line 4 holds: a row times a column pairs first with first and second with second: ${pn(u[0])} × ${pn(v[0])} + ${pn(u[1])} × ${pn(v[1])} = ${ng(e)}.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="TransSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh round after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'PRODUCT MIRROR / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const lead = {
+        order: 'Line 1 is the slip: a transpose turns the order of a product round, so (AB)ᵀ = BᵀAᵀ. AᵀBᵀ is the transpose of BA, a different product.',
+        row: `Line 2 is the slip: the transpose turns columns into rows, so row ${p + 1} of Bᵀ is column ${p + 1} of B: ${vec(tu)}.`,
+        col: `Line 3 is the slip: the transpose turns rows into columns, so column ${q + 1} of Aᵀ is row ${q + 1} of A: ${vec(tv)}.`,
+        cross: 'Line 4 is the slip: a row times a column pairs first with first and second with second, not first with second.' }[Q0.slip];
+      const where = p === q ? 'sits on the main diagonal, which the transpose keeps put' : `moves to row ${p + 1}, column ${q + 1} of (AB)ᵀ`;
+      const after = ` Done right, the entry is ${pn(tu[0])} × ${pn(tv[0])} + ${pn(tu[1])} × ${pn(tv[1])} = ${ng(T)}. Check it: AB has rows ${rowsOf(AB)}, and the ${ng(T)} in its row ${q + 1}, column ${p + 1} ${where}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(read() === lead + after, key, `after the find: ${read()} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  // a round dealt again straight after itself is dealt afresh
+  { const real = S.build, P = { A: [[1, 2], [3, 4]], B: [[2, -1], [5, 3]], p: 0, q: 1, slip: 'order' }, Q = { A: [[2, 1], [3, 4]], B: [[2, -1], [5, 3]], p: 1, q: 0, slip: 'row' };
+    let n = 0; S.round = { S: P, out: new Set() };
+    S.build = () => (n++ ? Q : Object.assign({}, P, { slip: 'col' })); S.newRound(); S.build = real;
+    want(S.round.S === Q && n === 2, 'same round', 'the same round can come twice in a row');
+    for (const d of [{ p: 1 }, { q: 0 }, { A: [[1, 2], [3, 5]] }, { B: [[2, -1], [5, 4]] }]) want(!S.same(P, Object.assign({}, P, d)), 'same round', `two deals that differ in ${Object.keys(d)[0]} count as the same`); }
+  // the guards: no 0, and every slip shows in its line and misses the true entry
+  want(KIND.every(s => S.ok({ A: [[1, 2], [3, 4]], B: [[2, -1], [5, 3]], p: 0, q: 1, slip: s })), 'guard', 'the fallback round does not hold every slip');
+  want(!S.ok({ A: [[0, 2], [3, 4]], B: [[2, -1], [5, 3]], p: 0, q: 1, slip: 'order' }) && !S.ok({ A: [[1, 2], [3, 4]], B: [[2, 5], [5, 3]], p: 0, q: 1, slip: 'row' })
+    && !S.ok({ A: [[1, 3], [3, 4]], B: [[2, -1], [5, 3]], p: 0, q: 1, slip: 'col' }) && !S.ok({ A: [[1, 2], [3, 4]], B: [[2, -1], [2, 3]], p: 0, q: 1, slip: 'cross' })
+    && !S.ok({ A: [[1, 1], [1, 1]], B: [[1, 1], [1, 1]], p: 0, q: 1, slip: 'order' }), 'guard', 'a deal the guards should refuse is dealt');
+  for (let g = 0; g < 400; g++) { const d = S.build(KIND[(g + 1) % 4]); want(d.slip !== KIND[(g + 1) % 4] && S.ok(d), 'build', `a deal breaks the guards: ${JSON.stringify(d)}`); }
+  // wired into the workshop as its fourth mode
+  want(script.includes("['slip','🔎 Find the slip','See an entry of (AB)ᵀ worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the transpose workshop has no find-the-slip tab');
+  want(script.includes("this.tab==='pick' ? TransPick.html() : this.tab==='sort' ? TransSort.html() : TransSlip.html();"), 'drawn', 'the slip mode is not drawn');
+  want(html.includes('aria-label="Move entries by hand, pick Aᵀ, call each mirror, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('or neither. Or find the slip: see an entry of (AB)ᵀ worked in four lines, and find the wrong line.</div>'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  products mirrored        ${pad(transSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the transpose workshop, every line read back off its button and worked from scratch; ${transSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true entry checked against AB itself)`);
+
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

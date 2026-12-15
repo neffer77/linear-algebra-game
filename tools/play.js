@@ -488,6 +488,7 @@ const SUITES = [
   require('./play/antislip'), // see a signed area worked out by undoing f, and find the line where it goes wrong
   require('./play/transpick'), // see A, pick which of four matrices is Aᵀ
   require('./play/transsort'), // call four square matrices: Aᵀ = A, Aᵀ = −A or neither
+  require('./play/transslip'), // see an entry of (AB)ᵀ worked in four lines, and find the line where it goes wrong
   require('./play/crosspick'), // see u and v, pick which of four arrows is u × v
   require('./play/crossturn'), // call four pairs flat on the page: u × v out, in or zero
   require('./play/crossslip'), // find the line where u × v goes wrong

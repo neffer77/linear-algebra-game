@@ -2042,7 +2042,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ TRANSPOSE WORKSHOP ============ -->
   <div class="screen" id="s-transpose">
     <div class="panel"><h2>🪞 Transpose Workshop</h2><div class="sub">The transpose Aᵀ flips a matrix across its main diagonal, so its rows become columns. Pick up each entry of A and put it down where it belongs in Aᵀ; a slot only takes the right number, and tells you why when it turns one away.</div></div>
-    <div id="tpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Move entries by hand, pick Aᵀ, or call each mirror"></div>
+    <div id="tpTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Move entries by hand, pick Aᵀ, call each mirror, or find the slip"></div>
     <div class="panel">
       <div id="txBox"></div>
       <div id="tpSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which matrix"></div>
@@ -26066,7 +26066,7 @@ const UI = {
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🪞 Transpose Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Move every entry of A to its place in Aᵀ by hand. Watch a row become a column and a wide matrix turn tall, see the diagonal stay put, catch the copy-without-flipping slip, and meet a matrix that is its own transpose. Then turn it round: see A, and pick which of four matrices is Aᵀ. Or call the mirror: for four square matrices, say whether Aᵀ = A, Aᵀ = −A, or neither.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Move every entry of A to its place in Aᵀ by hand. Watch a row become a column and a wide matrix turn tall, see the diagonal stay put, catch the copy-without-flipping slip, and meet a matrix that is its own transpose. Then turn it round: see A, and pick which of four matrices is Aᵀ. Or call the mirror: for four square matrices, say whether Aᵀ = A, Aᵀ = −A, or neither. Or find the slip: see an entry of (AB)ᵀ worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeTranspose" style="width:auto;margin-top:8px" onclick="Transpose.open()">Open the transpose workshop</button>
        </div>` +
       `<div class="panel" style="border-color:var(--gold-dk)">
@@ -49370,6 +49370,125 @@ const Anti = {
   }
 };
 
+/* ---------- Find the slip: the transpose workshop's fourth mode ----------
+   Two 2×2 matrices A and B, and one entry of (AB)ᵀ worked in four lines: the
+   order turned round, a row of Bᵀ read off B, a column of Aᵀ read off A, and
+   the two paired up. One line holds a slip people make, and every line after
+   it follows from it correctly. A line that holds is shut and told why; the
+   slip, found, is named, put right and checked against AB itself. Nothing is
+   saved. */
+const TransSlip = {
+  SLIPS:['order','row','col','cross'],
+  RULE:'An entry of (AB)ᵀ, worked in four lines. The transpose of a product turns the order round: (AB)ᵀ = BᵀAᵀ. Row i of a transpose is column i of the matrix, and column j of a transpose is row j. A row times a column pairs first with first and second with second, and adds. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {order:0, row:1, col:2, cross:3}[s]; },
+  pn:n=>n<0 ? `(${neg(n)})` : String(n),
+  vec:v=>`(${v.map(neg).join(', ')})`,
+  col:(M,j)=>[M[0][j],M[1][j]],
+  // what the lines hold: which matrix comes first, the row u, the column v, and the entry
+  carry(S){
+    const {A,B,p,q}=S, s=S.slip, X=s==='order' ? A : B, Y=s==='order' ? B : A;
+    const u=s==='row' ? X[p].slice() : this.col(X,p), v=s==='col' ? this.col(Y,q) : Y[q].slice();
+    const e=s==='cross' ? u[0]*v[1]+u[1]*v[0] : u[0]*v[0]+u[1]*v[1];
+    return {X:s==='order' ? 'A' : 'B', Y:s==='order' ? 'B' : 'A', u, v, e};
+  },
+  // the entry done right: row q, column p of AB
+  star(S){ const {A,B,p,q}=S; return A[q][0]*B[0][p]+A[q][1]*B[1][p]; },
+  ok(S){
+    const {A,B,p,q}=S, flat=[...A.flat(),...B.flat()];
+    if(flat.some(x=>!x)) return false;
+    // the slip must show in its line and land on a number other than the true one
+    if(S.slip==='row' && B[0][1]===B[1][0]) return false;
+    if(S.slip==='col' && A[0][1]===A[1][0]) return false;
+    if(S.slip==='cross'){ const u=this.col(B,p), v=A[q]; if(u[0]===u[1] || v[0]===v[1]) return false; }
+    return this.carry(S).e!==this.star(S);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    const m=()=>[[0,0],[0,0]].map(r=>r.map(()=>R.i(1,6)*(R.i(0,1)?1:-1)));
+    for(let g=0;g<500;g++){
+      const S={A:m(), B:m(), p:R.i(0,1), q:R.i(0,1), slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {A:[[1,2],[3,4]], B:[[2,-1],[5,3]], p:0, q:1, slip:s};
+  },
+  same(P,Q){ return JSON.stringify([P.A,P.B,P.p,P.q])===JSON.stringify([Q.A,Q.B,Q.p,Q.q]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return `Find the entry in row ${S.p+1}, column ${S.q+1} of (AB)ᵀ.`; },
+  lines(S){
+    const K=this.carry(S), {p,q}=S, pn=this.pn;
+    return [
+      S.slip==='order' ? '(AB)ᵀ = AᵀBᵀ: a transpose keeps the order of a product' : '(AB)ᵀ = BᵀAᵀ: a transpose turns the order of a product round',
+      S.slip==='row' ? `Row ${p+1} of ${K.X}ᵀ is row ${p+1} of ${K.X}: ${this.vec(K.u)}` : `Row ${p+1} of ${K.X}ᵀ is column ${p+1} of ${K.X}: ${this.vec(K.u)}`,
+      S.slip==='col' ? `Column ${q+1} of ${K.Y}ᵀ is column ${q+1} of ${K.Y}: ${this.vec(K.v)}` : `Column ${q+1} of ${K.Y}ᵀ is row ${q+1} of ${K.Y}: ${this.vec(K.v)}`,
+      S.slip==='cross' ? `So the entry is ${pn(K.u[0])} × ${pn(K.v[1])} + ${pn(K.u[1])} × ${pn(K.v[0])} = ${neg(K.e)}`
+        : `So the entry is ${pn(K.u[0])} × ${pn(K.v[0])} + ${pn(K.u[1])} × ${pn(K.v[1])} = ${neg(K.e)}`
+    ];
+  },
+  holds(S,i){
+    const K=this.carry(S), {p,q}=S, pn=this.pn;
+    if(i===0) return 'Line 1 holds: AB sets the rows of A against the columns of B. Transposed, the rows of A become the columns of Aᵀ, so Aᵀ goes on the right: (AB)ᵀ = BᵀAᵀ.';
+    if(i===1) return `Line 2 holds: the transpose stands each column of ${K.X} up as a row, so row ${p+1} of ${K.X}ᵀ is column ${p+1} of ${K.X}: ${this.vec(K.u)}.`;
+    if(i===2) return `Line 3 holds: each row of ${K.Y} lies down as a column of ${K.Y}ᵀ, so column ${q+1} of ${K.Y}ᵀ is row ${q+1} of ${K.Y}: ${this.vec(K.v)}.`;
+    return `Line 4 holds: a row times a column pairs first with first and second with second: ${pn(K.u[0])} × ${pn(K.v[0])} + ${pn(K.u[1])} × ${pn(K.v[1])} = ${neg(K.e)}.`;
+  },
+  named(S){
+    const {A,B,p,q}=S, u=this.col(B,p), v=A[q];
+    if(S.slip==='order') return 'Line 1 is the slip: a transpose turns the order of a product round, so (AB)ᵀ = BᵀAᵀ. AᵀBᵀ is the transpose of BA, a different product.';
+    if(S.slip==='row') return `Line 2 is the slip: the transpose turns columns into rows, so row ${p+1} of Bᵀ is column ${p+1} of B: ${this.vec(u)}.`;
+    if(S.slip==='col') return `Line 3 is the slip: the transpose turns rows into columns, so column ${q+1} of Aᵀ is row ${q+1} of A: ${this.vec(v)}.`;
+    return `Line 4 is the slip: a row times a column pairs first with first and second with second, not first with second.`;
+  },
+  worked(S){
+    const {A,B,p,q}=S, u=this.col(B,p), v=A[q], T=this.star(S), pn=this.pn;
+    const AB=[0,1].map(i=>[0,1].map(j=>A[i][0]*B[0][j]+A[i][1]*B[1][j]));
+    return `${this.named(S)} Done right, the entry is ${pn(u[0])} × ${pn(v[0])} + ${pn(u[1])} × ${pn(v[1])} = ${neg(T)}. Check it: AB has rows ${AB.map(r=>r.map(neg).join(', ')).join('; ')}, and the ${neg(T)} in its row ${q+1}, column ${p+1} ${p===q ? 'sits on the main diagonal, which the transpose keeps put' : `moves to row ${p+1}, column ${q+1} of (AB)ᵀ`}. Here is a new one.`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('PRODUCT MIRROR', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(`✓ Line ${i+1} is the slip, found ${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Transpose.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S), rows=TransPick.rows;
+    let out=`<div class="small" style="margin:2px 0 6px">${this.RULE}</div>`;
+    out+=`<div id="txlAB" role="img" aria-label="A has rows ${rows(S.A)}, and B has rows ${rows(S.B)}" style="text-align:center;font-size:17px;font-weight:700;margin:6px 0"><span style="margin-right:6px">A =</span>${TransPick.grid(S.A)}<span style="margin:0 6px 0 14px">B =</span>${TransPick.grid(S.B)}</div>`;
+    out+=`<div id="txlQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">${this.shown(S)}</div>`;
+    out+=`<div id="txlLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return `<button class="btn sm ghost smOpt${gone?' miss':''}" data-line="${i+1}" ${gone?'disabled ':''}onclick="TransSlip.choose(${i})" aria-label="Line ${i+1}: ${t}${gone?'. Holds':''}" style="margin:0;text-align:left"><b>${i+1}</b> ${t}</button>`;
+    }).join('')+`</div>`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);
+    out+=`<div id="txlRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">${lines.map(l=>`<div>${l}</div>`).join('')}</div>`;
+    return out;
+  }
+};
+
 /* ---------- Which Aᵀ? The transpose workshop turned round ----------
    A is shown, and four matrices, one of them Aᵀ. The others are the slips
    people make: A copied as it was, A's entries poured into the new shape row
@@ -49589,11 +49708,11 @@ const Transpose = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('tpTab').innerHTML=[['hand','🪞 Move by hand','Move each entry of A to its place in Aᵀ by hand'],['pick','🎯 Which Aᵀ?','See A, and pick which of four matrices is Aᵀ'],['sort','🪞 Mirror or not?','See four square matrices, and say whether each has Aᵀ = A, Aᵀ = −A, or neither']]
+    document.getElementById('tpTab').innerHTML=[['hand','🪞 Move by hand','Move each entry of A to its place in Aᵀ by hand'],['pick','🎯 Which Aᵀ?','See A, and pick which of four matrices is Aᵀ'],['sort','🪞 Mirror or not?','See four square matrices, and say whether each has Aᵀ = A, Aᵀ = −A, or neither'],['slip','🔎 Find the slip','See an entry of (AB)ᵀ worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>`<button class="btn sm ghost" aria-pressed="${this.tab===t}" onclick="Transpose.setTab('${t}')" aria-label="${l}">${b}</button>`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['tpSets','tpFig','tpRead','tpGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('txBox').innerHTML=!pick ? '' : this.tab==='pick' ? TransPick.html() : TransSort.html();
+    document.getElementById('txBox').innerHTML=!pick ? '' : this.tab==='pick' ? TransPick.html() : this.tab==='sort' ? TransSort.html() : TransSlip.html();
     if(pick) return;
     if(!this.fill) this.start();
     document.getElementById('tpSets').innerHTML=this.SETS.map((s,i)=>
