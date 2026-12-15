@@ -4,7 +4,8 @@
  * offers a drill of what slipped. A fall in a descent ends the same way, on a
  * fight lost to questions, and now its card does both too. These checks fall
  * in the Deep on a phone and tap the drill. Nothing new is saved. The card
- * also says how close the foe that ended it came to falling.
+ * also says how close the foe that ended it came to falling, and which
+ * topics the whole descent moved.
  */
 'use strict';
 
@@ -61,6 +62,18 @@ module.exports = {
       return { nm, text: c ? c.innerText.trim() : null, fits: c ? c.getBoundingClientRect().right <= innerWidth + 1 : false };
     });
     t.ok('a fall in the Deep says how close the foe came to falling, on a phone', !!close.text && /^So close: .+ had only ❤️ 9 of 120 left\./.test(close.text) && (!close.nm || close.text.startsWith(`So close: ${close.nm} `)) && close.fits, JSON.stringify(close));
+
+    // what the descent taught, fight by fight, on the fall's card
+    const taught = await t.ev(() => {
+      Dungeon.descend('deep'); Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
+      Dungeon.noteTaught({ dot: { from: 0.4, to: 0.55 } }); Dungeon.noteTaught({ dot: { from: 0.55, to: 0.62 }, mag: { from: 0.7, to: 0.6 } });
+      Battle.learned = {}; Dungeon.died({ status: 'failed' });
+      const d = document.getElementById('deepTaught');
+      return { text: d ? d.innerText.trim() : null, keys: d ? [...d.querySelectorAll('[data-k]')].map(s => s.dataset.k).join() : '', fits: d ? d.getBoundingClientRect().right <= innerWidth + 1 : false };
+    });
+    t.ok('a fall in the Deep names what the descent moved, biggest move first, on a phone', taught.keys === 'dot,mag' && /^📚 This descent moved: .+ 40% → 62%, .+ 70% → 60%$/.test(taught.text) && taught.fits, JSON.stringify(taught));
+    const fresh = await t.ev(() => { Dungeon.descend('deep'); return JSON.stringify(Dungeon.taught); });
+    t.eq('a new descent starts with nothing taught', fresh, '{}');
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

@@ -6304,7 +6304,7 @@ const fallBestNotes = (() => {
   // the fall reads the best before the run is cleared and puts it under the haul; the bank toast says a new best
   const died = pick('died(){');
   want(died.includes('const best=this.fallBest(this.run.setting, depth-1, w.unit);\n    this.clearRun();'), 'read', 'the fall does not read the best before the run is cleared');
-  want(died.includes("        </div>\n        ${best}\n        <hr>"), 'placed', 'the comparison is not under the haul');
+  want(died.includes("        </div>\n        ${best}\n        ${this.taughtHtml()}\n        <hr>"), 'placed', 'the comparison is not under the haul');
   want(died.includes('<div class="btnRow" id="fallWays">') && !died.includes('Spend what you banked'), 'row', 'the shop and the map do not share one row');
   want(!/recordBest/.test(died), 'no record', 'a fall records a best');
   const leave = pick('leave(midFight){');
@@ -9350,6 +9350,7 @@ const deepSlipNotes = (() => {
   D.words = () => ({ killer: 'the dark', keeps: 'The Deep keeps you', ends: 'descent at depth', reached: 'Depth reached', again: 'Descend again', unit: 'Depth' });
   D.fallBest = () => '';
   D.clearRun = () => {};
+  D.taughtHtml = () => '';
   const end = f => { fell = f; D.run = { unbanked: { gold: 30 }, depth: 4, setting: 'deep', cargo: 0 }; D.cur = { spec: { foe: { nm: 'Foe' } } }; D.died(); return body.innerHTML; };
   const said = h => ((h.match(/id="deepDrill"[^>]*>([^<]*)</) || [])[1] || null);
   const keys = Object.keys(TOPIC_LABEL);
@@ -9370,6 +9371,21 @@ const deepSlipNotes = (() => {
     Bd.closeCall = () => null; asked.length = 0; const n = end([]);
     want(!n.includes('fellClose') && asked.length === 0, 'close none', 'a foe with nothing left asked its blows');
     globalThis.Blows = g0; }
+  // what the descent taught: each fight folded in as it ends, the four topics moved most on the fall's card
+  { const t0 = html.indexOf('\n  noteTaught(L){', ds), t1 = html.indexOf('\n  died(){', ds);
+    want(t0 > ds && t1 > t0, 'taught found', 'the descent keeps no record of what it taught');
+    const T = new Function('TOPIC_LABEL', 'return {' + html.slice(t0, t1) + '};')({ a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta', e: 'Eps' });
+    T.noteTaught({}); want(T.taughtHtml() === '', 'taught none', 'a descent that moved nothing says it did');
+    T.noteTaught({ a: { from: .4, to: .5 }, b: { from: .6, to: .5 }, zz: { from: .1, to: .9 } }); T.noteTaught({ a: { from: .5, to: .62 }, c: { from: .3, to: .3 } }); T.noteTaught(undefined);
+    want(JSON.stringify(T.taught) === JSON.stringify({ a: { from: .4, to: .62 }, b: { from: .6, to: .5 }, c: { from: .3, to: .3 } }), 'taught folded', JSON.stringify(T.taught));
+    want(T.taughtHtml() === '<div id="deepTaught" class="small" style="margin-top:6px">📚 This descent moved: <span data-k="a" style="color:var(--green)">Alpha 40% → 62%</span>, <span data-k="b" style="color:var(--red)">Beta 60% → 50%</span></div>', 'taught said', T.taughtHtml());
+    T.taught = { a: { from: .1, to: .2 }, b: { from: .5, to: .9 }, c: { from: .8, to: .5 }, d: { from: .2, to: .25 }, e: { from: .3, to: .6 } };
+    const h4 = T.taughtHtml(); want((h4.match(/data-k="/g) || []).length === 4 && h4.indexOf('data-k="b"') < h4.indexOf('data-k="c"') && h4.indexOf('data-k="c"') < h4.indexOf('data-k="e"') && !h4.includes('data-k="d"'), 'taught four most', h4);
+    T.taught = { a: { from: .401, to: .404 } }; want(T.taughtHtml() === '', 'taught rounded', 'a move under a percent named');
+    T.taught = undefined; want(T.taughtHtml() === '', 'taught no descent', 'no record named'); T.noteTaught({ a: { from: .2, to: .3 } }); want(T.taught.a.to === .3, 'taught from nothing', 'a fight with no descent record yet breaks');
+    want(html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(true);},1100); return; }") && html.includes("    if(this.mode==='dungeon'){ Dungeon.noteTaught(this.learned); const cb=this._roomDone; setTimeout(()=>{Anim.stop(); cb(false);},900); return; }") && html.split('Dungeon.noteTaught(').length === 3, 'taught noted', 'a Deep fight is not folded into the descent');
+    want(html.includes("unbanked:{ gold:stake, xp:0 } };\n    this.taught = {};"), 'taught fresh', 'a descent starts with the last one\'s record');
+    want(src.includes('        ${best}\n        ${this.taughtHtml()}\n        <hr>') && src.split('taughtHtml()').length === 2, 'taught on card', 'the fall does not name what the descent taught'); }
   const none = end([]);
   want(!none.includes('fellRule') && !none.includes('deepDrill') && none.includes('The Deep keeps you'), 'none', 'a fall where nothing slipped offers a drill');
   // read before the run is cleared, and the Arena keeps its own id
