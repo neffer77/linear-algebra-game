@@ -1,58 +1,82 @@
 {
- "change": "The keypad answers to a keyboard",
+ "change": "Slice workshop: find the slip",
  "mutations": [
   {
-   "name": "pk minus only hyphen",
-   "find": "    if(key==='-' || key==='\u2212' || key==='\u00b1') return '\u2212';",
-   "replace": "    if(key==='\u2212' || key==='\u00b1') return '\u2212';",
+   "name": "scs noHalfY no-op",
+   "find": "    const N2=(s==='noHalfY' ? 2*b*q*q : b*q*q)+2*c*q;",
+   "replace": "    const N2=b*q*q+2*c*q;",
    "run": "verify"
   },
   {
-   "name": "pk no backspace",
-   "find": "    if(key==='Backspace') return '\u232b';\n",
-   "replace": "\n",
+   "name": "scs dbl squares",
+   "find": "    const P2=s==='dbl' ? 2*p : p*p;",
+   "replace": "    const P2=s==='dbl' ? p+2 : p*p;",
    "run": "verify"
   },
   {
-   "name": "pk enter not strike",
-   "find": "    if(key==='Enter') return 'ok';",
-   "replace": "    if(key==='Enter') return null;",
+   "name": "scs steady times",
+   "find": "X2=s==='steady' ? N2 : N2*p;",
+   "replace": "X2=N2*p;",
    "run": "verify"
   },
   {
-   "name": "pk any key digit",
-   "find": "    if(/^[0-9]$/.test(key)) return key;",
-   "replace": "    if(/^[0-9.]/.test(key)) return key;",
+   "name": "scs sign keeps",
+   "find": "    const X1s=s==='sign' ? Math.abs(X1) : X1;",
+   "replace": "    const X1s=X1;",
    "run": "verify"
   },
   {
-   "name": "pk hidden pad",
-   "find": "    if(!pad || pad.offsetParent===null) return false;",
-   "replace": "    if(!pad) return false;",
+   "name": "scs at wrong",
+   "find": "  at(s){ return {noHalfY:0, noHalfX:1, steady:1, dbl:2, sign:3}[s]; },",
+   "replace": "  at(s){ return {noHalfY:0, noHalfX:1, steady:2, dbl:2, sign:3}[s]; },",
    "run": "verify"
   },
   {
-   "name": "pk after answer",
-   "find": "    if(!k || typeof Battle==='undefined' || Battle.answered) return false;",
-   "replace": "    if(!k || typeof Battle==='undefined') return false;",
+   "name": "scs no corner check",
+   "find": "      if([[0,0],[S.p,0],[0,S.q],[S.p,S.q]].some(([x,y])=>S.a*x+S.b*y+S.c<1)) continue;\n      if(this.ok(S)) return S;",
+   "replace": "      if(this.ok(S)) return S;",
    "run": "verify"
   },
   {
-   "name": "pk no prevent",
-   "find": "    e.preventDefault();\n    Battle.pad(k);",
-   "replace": "    Battle.pad(k);",
+   "name": "scs ok no T",
+   "find": "    return c.N2!==0 && b*q*q+2*k*q!==0 && c.T!==this.V(S);",
+   "replace": "    return c.N2!==0 && b*q*q+2*k*q!==0;",
    "run": "verify"
   },
   {
-   "name": "pk not first",
-   "find": "    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first\n",
-   "replace": "\n",
+   "name": "scs repeat slip",
+   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};",
+   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};",
    "run": "verify"
   },
   {
-   "name": "pk div display",
-   "find": "<output id=\"padVal\" aria-live=\"polite\" aria-label=\"Your answer so far\">\u2014</output>",
-   "replace": "<div id=\"padVal\">\u2014</div>",
+   "name": "scs same ignores c",
+   "find": "  same(A,B){ return ['a','b','c','p','q'].every(k=>A[k]===B[k]); },",
+   "replace": "  same(A,B){ return ['a','b','p','q'].every(k=>A[k]===B[k]); },",
+   "run": "verify"
+  },
+  {
+   "name": "scs line2 half",
+   "find": "`${neg(k.M)} \u00d7 ${p}\u00b2${s==='noHalfX'?'':'/2'}`, second",
+   "replace": "`${neg(k.M)} \u00d7 ${p}\u00b2/2`, second",
+   "run": "verify"
+  },
+  {
+   "name": "scs worked mid",
+   "find": "    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+2*c;",
+   "replace": "    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+c;",
+   "run": "verify"
+  },
+  {
+   "name": "scs first try",
+   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLICE MENDER'",
+   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('SLICE MENDER'",
+   "run": "verify"
+  },
+  {
+   "name": "scs tab missing",
+   "find": "this.tab==='turn' ? SliceTurn.html() : SliceSlip.html();",
+   "replace": "this.tab==='turn' ? SliceTurn.html() : SliceTurn.html();",
    "run": "verify"
   }
  ]
