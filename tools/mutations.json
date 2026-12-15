@@ -1,70 +1,202 @@
 {
- "change": "The Deep: the fork marks the richest room",
+ "change": "Null space workshop: find the slip",
  "mutations": [
   {
-   "name": "rich first",
-   "find": "this.rich={gold:g, depth:this.run.depth}; return !!was; }",
-   "replace": "this.rich={gold:g, depth:this.run.depth}; return true; }",
+   "name": "nls at",
+   "find": "at(s){ return {col:0, sign:1, div:2, flip:3}[s]; },",
+   "replace": "at(s){ return {col:0, sign:1, div:3, flip:2}[s]; },",
    "run": "verify"
   },
   {
-   "name": "rich beat",
-   "find": "if(g>0 && (!was || g>was.gold)){",
-   "replace": "if(g>0 && (!was || g>=was.gold)){",
+   "name": "nls col q",
+   "find": "q=s==='col' ? S.k*S.a : S.b;",
+   "replace": "q=s==='col' ? S.a : S.b;",
    "run": "verify"
   },
   {
-   "name": "rich zero",
-   "find": "if(g>0 && (!was",
-   "replace": "if(g>=0 && (!was",
+   "name": "nls sign rhs",
+   "find": "const rhs=s==='sign' ? q*p : -q*p,",
+   "replace": "const rhs=s==='sign' ? -q*p : -q*p,",
    "run": "verify"
   },
   {
-   "name": "rich depth",
-   "find": "this.rich={gold:g, depth:this.run.depth};",
-   "replace": "this.rich={gold:g, depth:this.run.depth+1};",
+   "name": "nls div",
+   "find": "X=s==='div' ? rhs/q : rhs/p;",
+   "replace": "X=s==='div' ? -rhs/q : rhs/p;",
    "run": "verify"
   },
   {
-   "name": "rich tag",
-   "find": "return this.gain && this.gain.best ? ` <span",
-   "replace": "return this.gain ? ` <span",
+   "name": "nls flip",
+   "find": "W:s==='flip' ? [p,X] : [X,p]};",
+   "replace": "W:s==='flip' ? [X,p] : [X,p]};",
    "run": "verify"
   },
   {
-   "name": "rich toast unit",
-   "find": "gold at ${this.words().unit.toLowerCase()} ${r.depth}.`",
-   "replace": "gold at ${this.words().unit} ${r.depth}.`",
+   "name": "nls ok",
+   "find": "return W[0]*S.a-W[1]*(-S.b)!==0; },",
+   "replace": "return W[0]*S.a-W[1]*S.b!==0; },",
    "run": "verify"
   },
   {
-   "name": "rich toast zero",
-   "find": "return r && r.gold>0 ? ` 🏆",
-   "replace": "return r ? ` 🏆",
+   "name": "nls range a",
+   "find": "const S={a:nz(2,4), b:nz(1,4)",
+   "replace": "const S={a:nz(1,4), b:nz(1,4)",
    "run": "verify"
   },
   {
-   "name": "rich resolve",
-   "find": "this.gain.best = this.noteRich(y.gold||0);",
-   "replace": "this.gain.best = this.noteRich(y.xp||0);",
+   "name": "nls range k",
+   "find": "b:nz(1,4), k:nz(1,3), slip:s};",
+   "replace": "b:nz(1,4), k:nz(1,1), slip:s};",
    "run": "verify"
   },
   {
-   "name": "rich fork",
-   "find": "${this.gainTag('gold')}${this.richTag()}</div>",
-   "replace": "${this.gainTag('gold')}</div>",
+   "name": "nls same",
+   "find": "same(A,B){ return A.a===B.a && A.b===B.b && A.k===B.k; },",
+   "replace": "same(A,B){ return A.a===B.a && A.b===B.b; },",
    "run": "verify"
   },
   {
-   "name": "rich leave",
-   "find": "${this.cleanToast()}${this.richToast()}${this.taughtLine()}",
-   "replace": "${this.cleanToast()}${this.taughtLine()}",
+   "name": "nls skip",
+   "find": "build(skip){\n    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    const nz=(lo,hi)=>R.i(lo,hi)*(R.i(0,1)?1:-1);\n    for(let g=0;g<500;g++){\n      const S={a:nz(2,4)",
+   "replace": "build(skip){\n    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    const nz=(lo,hi)=>R.i(lo,hi)*(R.i(0,1)?1:-1);\n    for(let g=0;g<500;g++){\n      const S={a:nz(2,4)",
    "run": "verify"
   },
   {
-   "name": "rich fresh",
-   "find": "    this.rich = null;                     // nor a richest room\n",
-   "replace": "\n",
+   "name": "nls term one",
+   "find": "term(c,w){ return c===1 ? w : c===-1",
+   "replace": "term(c,w){ return c===1 ? '1'+w : c===-1",
+   "run": "verify"
+  },
+  {
+   "name": "nls lin sign",
+   "find": "lin(p,q){ return `${this.term(p,'x')} ${q<0?'−':'+'}",
+   "replace": "lin(p,q){ return `${this.term(p,'x')} ${q<=0?'+':'−'}",
+   "run": "verify"
+  },
+  {
+   "name": "nls two",
+   "find": "two(k){ return k===1 ? 'Row 2 equals row 1' : `Row 2 is ${neg(k)} times row 1`; },",
+   "replace": "two(k){ return `Row 2 is ${neg(k)} times row 1`; },",
+   "run": "verify"
+  },
+  {
+   "name": "nls shown",
+   "find": "Which arrows does it crush to ⟨0, 0⟩?`; },",
+   "replace": "Which arrows does it crush?`; },",
+   "run": "verify"
+  },
+  {
+   "name": "nls line2",
+   "find": "`Move the y part over: ${this.term(c.p,'x')} = ${this.term(S.slip==='sign' ? c.q : -c.q,'y')}`,",
+   "replace": "`Move the y part over: ${this.term(c.p,'x')} = ${this.term(-c.q,'y')}`,",
+   "run": "verify"
+  },
+  {
+   "name": "nls line3",
+   "find": "`Take y = ${neg(c.p)}: then ${this.term(c.p,'x')} = ${neg(c.rhs)}, so x = ${neg(c.X)}`,",
+   "replace": "`Take y = ${neg(c.p)}: then ${this.term(c.p,'x')} = ${neg(c.rhs)}, so x = ${neg(-c.X)}`,",
+   "run": "verify"
+  },
+  {
+   "name": "nls line4",
+   "find": "`So A crushes ${this.v(c.W)}, and every multiple of it`",
+   "replace": "`So A crushes ${this.v(c.W)}`",
+   "run": "verify"
+  },
+  {
+   "name": "nls holds1",
+   "find": "so both are 0 exactly when ${this.lin(S.a,S.b)}.`;",
+   "replace": "so both are 0 exactly when ${this.lin(S.b,S.a)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "nls holds2",
+   "find": "`Line 2 holds: take ${this.term(c.q,'y')} from both sides",
+   "replace": "`Line 2 holds: take ${this.term(-c.q,'y')} from both sides",
+   "run": "verify"
+  },
+  {
+   "name": "nls holds3",
+   "find": "and dividing by ${neg(c.p)} gives x = ${neg(c.X)}.`;",
+   "replace": "and dividing by ${neg(c.q)} gives x = ${neg(c.X)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "nls holds4",
+   "find": "so v = ${this.v([c.X,c.p])}, and a multiple",
+   "replace": "so v = ${this.v([c.p,c.X])}, and a multiple",
+   "run": "verify"
+  },
+  {
+   "name": "nls named col",
+   "find": "it dots v with ${this.v([S.a,S.k*S.a])}, A's first column.",
+   "replace": "it dots v with ${this.v([S.a,S.k*S.b])}, A's first column.",
+   "run": "verify"
+  },
+  {
+   "name": "nls named sign",
+   "find": "so ${this.term(S.a,'x')} = ${this.term(-S.b,'y')}.`;",
+   "replace": "so ${this.term(S.a,'x')} = ${this.term(S.b,'y')}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "nls named div",
+   "find": "the number in front of x, so x = ${neg(-S.b)}.`;",
+   "replace": "the number in front of x, so x = ${neg(S.b)}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "nls named flip",
+   "find": "An arrow is ⟨x, y⟩, so v = ${this.v([-S.b,S.a])}.`;",
+   "replace": "An arrow is ⟨x, y⟩, so v = ${this.v([S.b,-S.a])}.`;",
+   "run": "verify"
+  },
+  {
+   "name": "nls worked check",
+   "find": "Check: A${this.v(W)} = ${this.v(this.app(S,W))}, not",
+   "replace": "Check: A${this.v(W)} = ${this.v(this.app(S,[W[1],W[0]]))}, not",
+   "run": "verify"
+  },
+  {
+   "name": "nls app",
+   "find": "app(S,[x,y]){ const A=this.A(S); return [A[0][0]*x+A[0][1]*y, A[1][0]*x+A[1][1]*y]; },\n  // a slip whose",
+   "replace": "app(S,[x,y]){ const A=this.A(S); return [A[0][0]*x+A[0][1]*y, A[1][0]*x+A[0][1]*y]; },\n  // a slip whose",
+   "run": "verify"
+  },
+  {
+   "name": "nls row2 A",
+   "find": "A(S){ return [[S.a,S.b],[S.k*S.a,S.k*S.b]]; },",
+   "replace": "A(S){ return [[S.a,S.b],[S.k*S.a,S.b]]; },",
+   "run": "verify"
+  },
+  {
+   "name": "nls firstTry",
+   "find": "if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('NULL SPACE MENDER'",
+   "replace": "this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('NULL SPACE MENDER'",
+   "run": "verify"
+  },
+  {
+   "name": "nls banner",
+   "find": "Celebrate.banner('NULL SPACE MENDER', this.found+' slips found'",
+   "replace": "Celebrate.banner('NULL SPACE MENDER', this.found+' found'",
+   "run": "verify"
+  },
+  {
+   "name": "nls render",
+   "find": "    Kernel.render();\n  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"nlsQ\"",
+   "replace": "  },\n  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },\n  html(){\n    this.start();\n    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);\n    let out=`<div class=\"small\" style=\"margin:2px 0 6px\">${this.RULE}</div>`;\n    out+=`<div id=\"nlsQ\"",
+   "run": "verify"
+  },
+  {
+   "name": "nls tab",
+   "find": "this.tab==='match' ? KerMatch.html() : NullSlip.html();",
+   "replace": "this.tab==='match' ? KerMatch.html() : KerMatch.html();",
+   "run": "verify"
+  },
+  {
+   "name": "nls tome",
+   "find": "Or find the slip: see the arrows a flat matrix crushes worked in four lines, and find the wrong line.",
+   "replace": "Or find the slip.",
    "run": "verify"
   }
  ]

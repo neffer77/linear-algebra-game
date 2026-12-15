@@ -51995,7 +51995,7 @@ const nullSlipNotes = (() => {
     "const Kernel = {render(){ env.renders++; }};" +
     cut('const NullSlip = {', '/* ---------- The Gram–Schmidt workshop') + '\nreturn NullSlip;')(R, env);
   let rounds = 0, holds = 0, fives = 0, negk = 0;
-  const kinds = {};
+  const kinds = {}, ks = new Set();
   const want = (ok, key, msg) => { if (!ok) fail('nullslip', key, msg); };
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const read = () => txt(S.html().split('id="nlsRead"')[1].replace(/^[^>]*>/, ''));
@@ -52018,7 +52018,7 @@ const nullSlipNotes = (() => {
     let prev = null;
     for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
       const rd = S.round, Q = rd.S, { a, b, k } = Q, key = `seed ${seed} round ${r}`;
-      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1; if (k < 0) negk++;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1; if (k < 0) negk++; ks.add(k);
       const inr = (n, m) => Number.isInteger(n) && n !== 0 && Math.abs(n) <= m;
       want(inr(a, 4) && Math.abs(a) >= 2 && inr(b, 4) && inr(k, 3), key, `the matrix is not as dealt: ${JSON.stringify(Q)}`);
       want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the four`);
@@ -52101,6 +52101,7 @@ const nullSlipNotes = (() => {
   for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.15, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
   want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
   want(negk > 0, 'negative', 'row 2 is never a negative multiple of row 1');
+  want([-3, -2, -1, 1, 2, 3].every(n => ks.has(n)), 'multiples', `row 2 is not dealt as every multiple from −3 to 3: ${[...ks].sort()}`);
   // a matrix dealt again straight after itself is dealt afresh, field by field
   { const real = S.build, A = { a: 2, b: -3, k: 2, slip: 'col' }, B = { a: 1, b: 3, k: -1, slip: 'flip' };
     let n = 0; S.round = { S: A, out: new Set() };
