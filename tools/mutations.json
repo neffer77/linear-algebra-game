@@ -1,94 +1,94 @@
 {
- "change": "Cistern workshop: find the slip",
+ "change": "Slip Hunt: every workshop's find-the-slip, mixed",
  "mutations": [
   {
-   "name": "cnl noDiv kept",
-   "find": "P=s==='noDiv' ? [6*c,6*a,6*b,0] : [2*c,3*a,6*b,0], K=",
-   "replace": "P=[2*c,3*a,6*b,0], K=",
+   "name": "mxs seen ignored",
+   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));",
+   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.slice();",
    "run": "verify"
   },
   {
-   "name": "cnl start kept",
-   "find": "K=s==='start' ? 6*b : 0;\n    const parts=",
-   "replace": "K=0;\n    const parts=",
+   "name": "mxs same twice",
+   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }",
+   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all; }",
    "run": "verify"
   },
   {
-   "name": "cnl rate kept",
-   "find": "const parts=s==='rate' ? [6*c*T*T,6*a*T,6*b] : [P[0]",
-   "replace": "const parts=[P[0]",
+   "name": "mxs old readout kept",
+   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base",
+   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound();\n    this.base",
    "run": "verify"
   },
   {
-   "name": "cnl abs kept",
-   "find": "const added=s==='abs' ? parts.map(Math.abs) : parts;",
-   "replace": "const added=parts;",
+   "name": "mxs host redrawn",
+   "find": "    H.render=()=>{}; UI.toast=()=>{};",
+   "replace": "    UI.toast=()=>{};",
    "run": "verify"
   },
   {
-   "name": "cnl star wrong",
-   "find": "  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b*T; },",
-   "replace": "  star(S){ const {a,b,c,T}=S; return 2*c*T**3+3*a*T*T+6*b; },",
+   "name": "mxs toast raised",
+   "find": "    H.render=()=>{}; UI.toast=()=>{};",
+   "replace": "    H.render=()=>{};",
    "run": "verify"
   },
   {
-   "name": "cnl below empty let in",
-   "find": "    return K.sum>0 && K.sum!==W;",
-   "replace": "    return K.sum!==W;",
+   "name": "mxs toast lost",
+   "find": "finally { H.render=real; UI.toast=toast; }",
+   "replace": "finally { H.render=real; }",
    "run": "verify"
   },
   {
-   "name": "cnl c let be 0",
-   "find": "    if(![3,-3].includes(S.c) || !S.a",
-   "replace": "    if(!S.a",
+   "name": "mxs miss counts as find",
+   "find": "    if(P.found>this.base){\n      this.done=true;",
+   "replace": "    if(P.found>=this.base){\n      this.done=true;",
    "run": "verify"
   },
   {
-   "name": "cnl wrong line",
-   "find": "  at(s){ return {noDiv:0, start:1, rate:2, abs:3}[s]; },",
-   "replace": "  at(s){ return {noDiv:0, start:2, rate:1, abs:3}[s]; },",
+   "name": "mxs first try always",
+   "find": "1; this.firstTry=m0===0;",
+   "replace": "1; this.firstTry=true;",
    "run": "verify"
   },
   {
-   "name": "cnl rate shown right",
-   "find": "S.slip==='rate' ? `The total after ${T} hour${T===1?'':'s'} is the flow then:",
-   "replace": "false ? `The total after ${T} hour${T===1?'':'s'} is the flow then:",
-   "run": "verify"
-  },
-  {
-   "name": "cnl list sign lost",
-   "find": "  list(ns){ return ns.map(n=>this.six(n)).join(' + ').replace(/\\+ \u2212/g,'\u2212 '); },",
-   "replace": "  list(ns){ return ns.map(n=>this.six(n)).join(' + '); },",
-   "run": "verify"
-  },
-  {
-   "name": "cnl one barrels",
-   "find": "`So the cistern holds ${this.list(K.added)} = ${this.six(K.sum)} barrel${K.sum===6?'':'s'}`",
-   "replace": "`So the cistern holds ${this.list(K.added)} = ${this.six(K.sum)} barrels`",
-   "run": "verify"
-  },
-  {
-   "name": "cnl check flow",
-   "find": "Check it: the slope of F(t) = ${CisternPick.poly([2*c,3*a,6*b,0],'t')} is ${CisternPick.flow(S)}",
-   "replace": "Check it: the slope of F(t) = ${CisternPick.poly([2*c,3*a,6*b,0],'t')} is ${CisternPick.poly([0,6*c,3*a,6*b],'t')}",
-   "run": "verify"
-  },
-  {
-   "name": "cnl first try always",
-   "find": "      if(this.misses===0) this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CISTERN MENDER'",
-   "replace": "      this.firstTry++;\n      const tries=this.misses+1;\n      Sfx.good();\n      if(this.found===5||this.found===10||this.found===25)\n        Celebrate.banner('CISTERN MENDER'",
-   "run": "verify"
-  },
-  {
-   "name": "cnl tab gone",
-   "find": ",['slip','\ud83d\udd0e Find the slip','See a cistern\u2019s total worked in four lines, and find the line where it goes wrong']",
+   "name": "mxs ids clash",
+   "find": ".replace(/ id=\"([^\"]+)\"/g,' id=\"sh-$1\"')",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "cnl same slip twice",
-   "find": "    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={c:3*",
-   "replace": "    const kinds=this.SLIPS, s=kinds[R.i(0,kinds.length-1)];\n    for(let g=0;g<500;g++){\n      const S={c:3*",
+   "name": "mxs buttons point home",
+   "find": "      .replace(new RegExp(`onclick=\"${name}\\\\.choose\\\\((\\\\d)\\\\)\"`,'g'),'onclick=\"MixSlip.pick($1)\"');",
+   "replace": ";",
+   "run": "verify"
+  },
+  {
+   "name": "mxs here-is kept",
+   "find": "const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');",
+   "replace": "const read=B.read;",
+   "run": "verify"
+  },
+  {
+   "name": "mxs banner at 5",
+   "find": "1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);\n      if(this.solved===10||this.solved===25",
+   "replace": "1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);\n      if(this.solved===5||this.solved===25",
+   "run": "verify"
+  },
+  {
+   "name": "mxs workshop dropped",
+   "find": "    ['CisternSlip','Cistern','\ud83d\udca7 Cistern Workshop'],\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "mxs score from wrong",
+   "find": "nd this visit, ${this.first} on the first try, from ${this.from.size} of ${this.LIST.length} workshops",
+   "replace": "nd this visit, ${this.first} on the first try, from ${this.seen.size} of ${this.LIST.length} workshops",
+   "run": "verify"
+  },
+  {
+   "name": "mxs line off by one",
+   "find": "this.line=i+1;",
+   "replace": "this.line=i;",
    "run": "verify"
   }
  ]

@@ -61600,7 +61600,7 @@ const MixSlip = {
     let pool=all.filter(i=>!this.seen.has(i));
     if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }
     this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);
-    const P=this.mod(); P.newRound(); P.last=null; P.picked=null;
+    const P=this.mod(); P.newRound(); P.last=null;
     this.base=P.found; this.done=false; this.firstTry=false;
     this.render();
   },
