@@ -1,82 +1,46 @@
 {
- "change": "Play-test fixes: victory totals, blank arena, integral limits",
+ "change": "The cellar asks only first-realm riddles",
  "mutations": [
   {
-   "name": "pf roll timer",
-   "find": "  setTimeout(()=>{ if(el._roll===run) el.textContent=(prefix||'')+to; }, dur+120);\n",
-   "replace": "\n",
+   "name": "cellar deep pool",
+   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool(Game.s.topicStats);",
+   "replace": "return WaveEngine.pool(Game.s.topicStats);",
    "run": "verify"
   },
   {
-   "name": "pf roll late",
-   "find": "if(el._roll===run) el.textContent=(prefix||'')+to; }, dur+120);",
-   "replace": "if(el._roll===run) el.textContent=(prefix||'')+to; }, dur+2000);",
+   "name": "cellar no copy",
+   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool",
+   "replace": "return set && set.key==='cellar' ? REALMS[0].pool : WaveEngine.pool",
    "run": "verify"
   },
   {
-   "name": "pf roll stale",
-   "find": "setTimeout(()=>{ if(el._roll===run) el.textContent",
-   "replace": "setTimeout(()=>{ if(true) el.textContent",
+   "name": "cellar wrong realm",
+   "find": "return set && set.key==='cellar' ? REALMS[0].pool.slice()",
+   "replace": "return set && set.key==='cellar' ? REALMS[1].pool.slice()",
    "run": "verify"
   },
   {
-   "name": "pf roll prefix",
-   "find": "el.textContent=(prefix||'')+to; }, dur+120);",
-   "replace": "el.textContent=to; }, dur+120);",
+   "name": "cellar key",
+   "find": "return set && set.key==='cellar' ?",
+   "replace": "return set && set.key==='deep' ?",
    "run": "verify"
   },
   {
-   "name": "pf roll step",
-   "find": "    if(el._roll!==run) return;\n    const k=clamp",
-   "replace": "    const k=clamp",
+   "name": "descend old pool",
+   "find": "this.realm.pool = descentPool(SETTINGS[key]);",
+   "replace": "this.realm.pool = WaveEngine.pool(Game.s.topicStats);",
    "run": "verify"
   },
   {
-   "name": "pf first frame",
-   "find": "this.raf=requestAnimationFrame(this.loop); this.frame(this.last); }",
-   "replace": "this.raf=requestAnimationFrame(this.loop); }",
+   "name": "resume old pool",
+   "find": "this.active = true;\n    this.realm.pool = descentPool(this.set());",
+   "replace": "this.active = true;\n    this.realm.pool = WaveEngine.pool(Game.s.topicStats);",
    "run": "verify"
   },
   {
-   "name": "pf dog",
-   "find": "if(!this.dog) this.dog=setInterval(",
-   "replace": "if(true) this.dog=setInterval(",
-   "run": "verify"
-  },
-  {
-   "name": "pf dog wait",
-   "find": "performance.now()-this.seen>250) this.frame",
-   "replace": "performance.now()-this.seen>=0) this.frame",
-   "run": "verify"
-  },
-  {
-   "name": "pf dog raf",
-   "find": "if(this.raf && performance.now()-this.seen>250)",
-   "replace": "if(performance.now()-this.seen>250)",
-   "run": "verify"
-  },
-  {
-   "name": "pf stop dog",
-   "find": "if(this.dog){ clearInterval(this.dog); this.dog=null; } }",
-   "replace": "}",
-   "run": "verify"
-  },
-  {
-   "name": "pf seen",
-   "find": "    Anim.seen=performance.now();   // animation frames are arriving\n",
-   "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "pf sub width",
-   "find": "sub:has(+ sup){display:inline-block;width:0;",
-   "replace": "sub:has(+ sup){display:inline-block;",
-   "run": "verify"
-  },
-  {
-   "name": "pf sup room",
-   "find": "sub + sup{display:inline-block;min-width:2.4ch;",
-   "replace": "sub + sup{display:inline-block;",
+   "name": "chest old pool",
+   "find": "const pool = descentPool(set);",
+   "replace": "const pool = WaveEngine.pool(Game.s.topicStats);",
    "run": "verify"
   }
  ]
