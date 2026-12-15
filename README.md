@@ -4902,6 +4902,12 @@ of the browser's prompt box, which a phone drew over the hall and nothing
 driving the page could read. Enter or the button takes the name; Cancel leaves
 it as it was.
 
+The Perfect Strike keypad answers to a keyboard. With the keypad open, typing
+digits fills it, a minus sign flips the sign as ± does, Backspace is ⌫ and
+Enter strikes, so a knight at a desk types 1 2 0 and Enter rather than tapping
+four buttons. Enter on an empty pad strikes nothing, as the button does. The
+display is a live field, read aloud as it changes.
+
 ---
 
 ## Project layout

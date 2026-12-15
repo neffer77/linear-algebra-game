@@ -17645,7 +17645,7 @@ const Battle = {
     }
     this.padVal='';
     p.innerHTML=\`<div id="pad">
-      <div id="padVal">—</div>
+      <output id="padVal" aria-live="polite" aria-label="Your answer so far">—</output>
       \${[1,2,3,4,5,6,7,8,9].map(n=>\`<button data-k="\${n}">\${n}</button>\`).join('')}
       <button data-k="−">±</button><button data-k="0">0</button><button data-k="⌫">⌫</button>
       <button data-k="ok" class="btn gold" style="grid-column:1/-1;padding:13px">Strike</button>
@@ -19002,6 +19002,29 @@ const Slips = {
    The letters are drawn by the stylesheet, not written into the button, so a
    button's markup is still exactly its answer: that is what the game compares
    a choice against, and what the suites read. */
+/* The Perfect Strike keypad answers to a keyboard too. A knight at a desk
+   types 1 2 0 and Enter rather than tapping four buttons; the keys are the
+   pad's own, so a minus sign flips the sign as ± does, Backspace is ⌫, and
+   Enter strikes (and does nothing on an empty pad, as Strike does). The
+   display is an <output>, read aloud as it changes and readable as a field. */
+const PadKeys = {
+  of(key){
+    if(/^[0-9]$/.test(key)) return key;
+    if(key==='-' || key==='−' || key==='±') return '−';
+    if(key==='Backspace') return '⌫';
+    if(key==='Enter') return 'ok';
+    return null;
+  },
+  take(e, pad){
+    if(!pad || pad.offsetParent===null) return false;
+    const k=this.of(e.key);
+    if(!k || typeof Battle==='undefined' || Battle.answered) return false;
+    e.preventDefault();
+    Battle.pad(k);
+    return true;
+  }
+};
+
 const Tiles = {
   WIDE: 14,                      // characters of plain text that fit half a phone
   plain(html){ return String(html).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim(); },
@@ -19025,6 +19048,7 @@ const Tiles = {
     if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;
     if(document.getElementById('calcPanel') && document.getElementById('calcPanel').classList.contains('on')) return;
     const k=e.key.toLowerCase();
+    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first
     if(k==='enter'){
       const go=on.querySelector('#contBtn') || (on.id==='s-train' && on.querySelector('#tExplain .btn.gold'));
       // With the keyboard Tabbed onto some other live control, Enter is that

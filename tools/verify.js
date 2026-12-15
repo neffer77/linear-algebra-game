@@ -51983,6 +51983,64 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* The Perfect Strike keypad answers to a keyboard. Here PadKeys maps each
+   key to the pad's own button (digits, a minus sign or ± to flip the sign,
+   Backspace to ⌫, Enter to Strike, nothing else), takes a key only while the
+   pad is shown and the riddle unanswered, and drives the real pad: typed keys
+   build the same answer the buttons build, and Enter on an empty pad or a
+   lone minus strikes nothing. The display is a live <output>, and the game's
+   key handler lets an open pad take digits before they pick an answer. */
+const padKeyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('pad keys', key, msg); };
+  const a = script.indexOf('const PadKeys = {'), b = script.indexOf('\n};\n', a) + 4;
+  const p0 = script.indexOf('  pad(k){'), p1 = script.indexOf('\n  },\n', p0) + 4;
+  const make = () => {
+    const log = { struck: [], shown: [] };
+    const disp = { set textContent(v) { log.shown.push(v); } };
+    const document = { getElementById: id => id === 'padVal' ? disp : null };
+    const Battle = new Function('document', 'log', `return { padVal:'', perfect:false, answered:false, answer(btn, v){ log.struck.push(v); this.answered=true; },\n${script.slice(p0, p1)} };`)(document, log);
+    const PadKeys = new Function('Battle', script.slice(a, b) + 'return PadKeys;')(Battle);
+    return { PadKeys, Battle, log };
+  };
+  const ev = key => { const e = { key, prevented: false, preventDefault() { this.prevented = true; } }; return e; };
+  const shownPad = { offsetParent: {} }, hiddenPad = { offsetParent: null };
+  let m = make();
+  for (const d of '0123456789') W(m.PadKeys.of(d) === d, 'digit ' + d, `${d} is not the pad's ${d}`);
+  W(m.PadKeys.of('-') === '−' && m.PadKeys.of('−') === '−' && m.PadKeys.of('±') === '−', 'minus', 'a minus sign does not flip the sign');
+  W(m.PadKeys.of('Backspace') === '⌫' && m.PadKeys.of('Enter') === 'ok', 'edit', 'Backspace or Enter is not the pad\'s');
+  for (const k of ['a', '+', '.', ' ', 'Tab', 'Escape', 'ArrowLeft', '1.5', 'F1']) W(m.PadKeys.of(k) === null, 'other ' + k, `${JSON.stringify(k)} is taken by the pad`);
+  let e = ev('7');
+  W(m.PadKeys.take(e, null) === false && m.PadKeys.take(e, hiddenPad) === false && !e.prevented && m.Battle.padVal === '', 'no pad', 'a key is taken with no pad shown');
+  e = ev('x'); W(m.PadKeys.take(e, shownPad) === false && !e.prevented, 'not a pad key', 'a key that is not the pad\'s is taken');
+  for (const k of ['1', '2', '-', 'Backspace', '-', '0']) { e = ev(k); W(m.PadKeys.take(e, shownPad) === true && e.prevented, 'took ' + k, `${k} is not taken by a shown pad`); }
+  W(m.Battle.padVal === '10' && m.log.shown[m.log.shown.length - 1] === '10', 'typed', `keys 1 2 − ⌫ − 0 make "${m.Battle.padVal}", shown "${m.log.shown.slice(-1)}"`);
+  e = ev('Enter'); m.PadKeys.take(e, shownPad);
+  W(m.log.struck.join() === '10' && m.Battle.perfect === true, 'strike', `Enter strikes ${JSON.stringify(m.log.struck)}`);
+  e = ev('5'); W(m.PadKeys.take(e, shownPad) === false && !e.prevented && m.Battle.padVal === '10', 'answered', 'a key is taken after the riddle is answered');
+  m = make(); m.PadKeys.take(ev('Enter'), shownPad);
+  W(!m.log.struck.length, 'empty', 'Enter on an empty pad strikes');
+  m.PadKeys.take(ev('-'), shownPad); m.PadKeys.take(ev('Enter'), shownPad);
+  W(!m.log.struck.length && m.Battle.padVal === '−' && m.log.shown.slice(-1)[0] === '−', 'lone minus', 'Enter on a lone minus strikes');
+  m.PadKeys.take(ev('Backspace'), shownPad);
+  W(m.log.shown.slice(-1)[0] === '—', 'blank', 'an emptied pad does not show the dash');
+  // typed keys and the buttons build the same answer, for many answers
+  for (let n = -60; n <= 60; n += 7) {
+    const want = n < 0 ? '−' + (-n) : String(n);
+    const t = make(); for (const ch of String(Math.abs(n))) t.PadKeys.take(ev(ch), shownPad);
+    if (n < 0) t.PadKeys.take(ev('-'), shownPad);
+    t.PadKeys.take(ev('Enter'), shownPad);
+    const u = make(); for (const ch of String(Math.abs(n))) u.Battle.pad(ch); if (n < 0) u.Battle.pad('−'); u.Battle.pad('ok');
+    W(t.log.struck[0] === want && u.log.struck[0] === want, 'same ' + n, `typing ${n} strikes ${t.log.struck[0]}, the buttons ${u.log.struck[0]}`);
+  }
+  W(script.includes('<output id="padVal" aria-live="polite" aria-label="Your answer so far">—</output>'), 'output', 'the pad\'s display is not a live output');
+  const k0 = script.indexOf("if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;"), k1 = script.indexOf("    if(k==='enter'){\n      const go=on.querySelector('#contBtn')");
+  W(k0 > 0 && k1 > k0 && k1 - k0 < 200, 'first', 'an open pad does not take keys before Enter and the answer picks');
+  return { checks };
+})();
+console.log(`  pad keys                 ${pad(padKeyNotes.checks.toLocaleString(), 10)}  (the Perfect Strike keypad typed on with a keyboard: digits, minus, Backspace and Enter, the same answers the buttons build; the display a live field)`);
 /* A knight is named in the page. The browser's prompt box, drawn over the
    hall on a phone and unreadable to anything driving the page, is gone: the
    game calls no prompt() anywhere. Here the field's markup is built for a new
