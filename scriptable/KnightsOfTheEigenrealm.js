@@ -2665,7 +2665,8 @@ vecAdd(d){
     a:vecR(s),
     // u and v only — drawing the resultant would answer the question.
     fig:{kind:'plane', vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'}]},
-    figAnswer:{kind:'plane', para:true, caption:'Walk along u, then along v — the diagonal is the sum.',
+    // v slides to u's tip, tip to tail, so the walk the caption describes is the one drawn
+    figAnswer:{kind:'plane', para:true, slide:1, caption:'Walk along u, then slide v to u’s tip and walk along it: you land on u + v, the far corner.',
       vecs:[{v:u,col:'#5aa9e6',label:'u'},{v:v,col:'#57cc7a',label:'v'},{v:s,col:'#f2c14e',label:'u+v'}]},
     d:[[vecR([u[0]-v[0],u[1]-v[1]]),'that subtracts v instead of adding it'],
        [vecR([u[0]+v[1],u[1]+v[0]]),'the components got crossed — first pairs with first, second with second'],
@@ -11675,16 +11676,36 @@ const Figure = {
     cv.width=Math.round(FIG_W*dpr); cv.height=Math.round(FIG_H*dpr);
     cv.style.width='100%'; cv.style.height='auto';
     const g=cv.getContext('2d');
-    g.setTransform(dpr,0,0,dpr,0,0);
-    try{ this[spec.kind](g, spec); }
+    const draw=t=>{ g.setTransform(dpr,0,0,dpr,0,0); this[spec.kind](g, t===undefined ? spec : Object.assign({}, spec, {_t:t})); };
+    const slide=spec.slide!==undefined && typeof Prefs!=='undefined' && Prefs.d && Prefs.d.motion;
+    try{ draw(slide ? 0 : undefined); }
     catch(e){ return null; }
     host.appendChild(cv);
+    if(slide) this.slideIn(cv, draw);
     if(spec.caption){
       const cap=document.createElement('div');
       cap.className='figcap'; cap.innerHTML=spec.caption;
       host.appendChild(cap);
     }
     return cv;
+  },
+
+  /* A vector that slides tip to tail. It starts at the origin, waits a moment
+     to be seen there, then glides to the tip of the vector before it, so
+     "walk along u, then along v" is watched happening, not read. A browser
+     that holds back animation frames still lands it in place. */
+  SLIDE_WAIT:350, SLIDE_MS:900,
+  slideIn(cv, draw){
+    const t0=performance.now(), W=this.SLIDE_WAIT, D=this.SLIDE_MS;
+    let done=false;
+    const step=now=>{
+      if(done || !cv.isConnected) return;
+      const k=clamp((now-t0-W)/D, 0, 1);
+      try{ draw(1-Math.pow(1-k,3)); }catch(e){ done=true; return; }
+      if(k<1) requestAnimationFrame(step); else done=true;
+    };
+    requestAnimationFrame(step);
+    setTimeout(()=>{ if(!done && cv.isConnected){ done=true; try{ draw(1); }catch(e){} } }, W+D+150);
   },
 
   /* ---- shared scaffolding ---- */
@@ -11787,7 +11808,19 @@ const Figure = {
       // and the caption says which arrow is which.
       this.arrow(g, X(0),Y(0), X(p[0]),Y(p[1]), FIG_COL.b, '', 3.4);
     }
-    (s.vecs||[]).forEach(o=>{ const f=o.from||[0,0];
+    // tip to tail: the vector at s.slide is drawn from the tip of the one
+    // before it, a fraction _t of the way there, with a faint copy left at the
+    // origin to show where it came from
+    const vecs=(s.vecs||[]).map((o,i)=>{
+      if(i!==s.slide || i<1 || !s.vecs[i-1]) return o;
+      const t=s._t===undefined ? 1 : s._t, p=s.vecs[i-1].v;
+      return Object.assign({}, o, {from:[p[0]*t, p[1]*t]});
+    });
+    if(s.slide!==undefined && s.vecs && s.vecs[s.slide]){
+      const o=s.vecs[s.slide];
+      g.globalAlpha=0.3; this.arrow(g, X(0),Y(0), X(o.v[0]),Y(o.v[1]), o.col||FIG_COL.a, '', 1.6); g.globalAlpha=1;
+    }
+    vecs.forEach(o=>{ const f=o.from||[0,0];
       this.arrow(g, X(f[0]),Y(f[1]), X(f[0]+o.v[0]),Y(f[1]+o.v[1]), o.col||FIG_COL.a, o.label); });
     // target rings, gold, for a point to aim at
     (s.marks||[]).forEach(p=>{

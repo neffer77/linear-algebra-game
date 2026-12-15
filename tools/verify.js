@@ -126,7 +126,7 @@ const FIG_REQUIRED = {
   plane: ['vecs'], grid: ['m'], curve: ['f', 'lo', 'hi'],
   region: ['f', 'lo', 'hi'], bars: ['f', 'lo', 'hi'], numberline: ['at']
 };
-const FIG_REVEALS = ['para', 'proj', 'tangent', 'legs', 'right', 'sum', 'arc'];
+const FIG_REVEALS = ['para', 'proj', 'tangent', 'legs', 'right', 'sum', 'arc', 'slide'];
 const finite = n => typeof n === 'number' && isFinite(n);
 
 function checkFigure(spec, key, where) {
@@ -51983,6 +51983,60 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Vector addition is drawn tip to tail. Its answer figure said "walk along u,
+   then along v" but drew all three arrows from the origin. Now v slides from
+   the origin to u's tip and ends there, a faint copy left where it began. Here
+   every vecAdd answer figure slides v, the question's own figure never does
+   (it would show the sum), and drawn at every point of the slide, v starts a
+   matching fraction of the way along u and always ends a vector's length
+   from its start, landing on u + v; the slide waits, eases in, and lands even
+   when animation frames are held back. */
+const slideNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; if (!ok) fail('tip to tail', key, msg); };
+  const stub = new Proxy({}, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const real = Figure.arrow;
+  try {
+    for (let i = 0; i < 120; i++) {
+      const q = buildQuestion('vecAdd', 1 + (i % 3)), A = q.figAnswer, F = q.fig;
+      W(A && A.slide === 1, 'slides', 'a vector addition answer figure does not slide v');
+      W(F && F.slide === undefined, 'hidden', 'the question figure slides v, showing the sum');
+      W(/slide v to u’s tip/.test(A.caption), 'caption', `the caption does not say the walk drawn: ${A.caption}`);
+      const [u, v, s] = A.vecs.map(o => o.v);
+      W(s[0] === u[0] + v[0] && s[1] === u[1] + v[1], 'sum', 'the third arrow is not u + v');
+      for (const t of [0, 0.25, 0.5, 1, undefined]) {
+        const calls = [];
+        Figure.arrow = (g, x0, y0, x1, y1, col, label) => calls.push({ x0, y0, x1, y1, label });
+        Figure.plane(stub, t === undefined ? A : Object.assign({}, A, { _t: t }));
+        const lab = calls.filter(c => c.label === 'v'), ghost = calls.filter(c => c.label === '');
+        const tt = t === undefined ? 1 : t, U = calls.find(c => c.label === 'u'), O = { x: U.x0, y: U.y0 };
+        W(lab.length === 1 && ghost.length === 1, 'drawn ' + t, `v is drawn ${lab.length} times with ${ghost.length} faint copies at t=${t}`);
+        const V = lab[0], kx = (U.x1 - U.x0) / (u[0] || 1e-9);
+        const near = (a, b) => Math.abs(a - b) < 1e-6;
+        W(near(V.x0, O.x + (U.x1 - O.x) * tt) && near(V.y0, O.y + (U.y1 - O.y) * tt), 'start ' + t, `at t=${t} v does not start ${tt} of the way along u`);
+        W(near(V.x1 - V.x0, ghost[0].x1 - ghost[0].x0) && near(V.y1 - V.y0, ghost[0].y1 - ghost[0].y0), 'length ' + t, `at t=${t} v is not its own length`);
+        W(near(ghost[0].x0, O.x) && near(ghost[0].y0, O.y), 'ghost ' + t, 'the faint copy of v is not left at the origin');
+        if (tt === 1) {
+          const S2 = calls.find(c => c.label === 'u+v');
+          W(near(V.x1, S2.x1) && near(V.y1, S2.y1), 'lands', 'v slid to u’s tip does not land on u + v');
+        }
+        W(calls.filter(c => c.label === 'u' || c.label === 'u+v').every(c => near(c.x0, O.x) && near(c.y0, O.y)), 'others', 'u or u + v moved off the origin');
+      }
+    }
+    const calls = [];
+    Figure.arrow = (g, x0, y0, x1, y1, col, label) => calls.push(label);
+    Figure.plane(stub, { kind: 'plane', vecs: [{ v: [1, 2], label: 'a' }, { v: [2, -1], label: 'b' }] });
+    W(calls.join() === 'a,b', 'plain', 'a figure that does not slide draws extra arrows');
+  } finally { Figure.arrow = real; }
+  W(html.includes('if(slide) this.slideIn(cv, draw);') && html.includes("const slide=spec.slide!==undefined && typeof Prefs!=='undefined' && Prefs.d && Prefs.d.motion;"), 'render', 'a figure that slides does not slide in, or slides with motion off');
+  W(html.includes("try{ draw(slide ? 0 : undefined); }"), 'starts', 'a sliding figure does not start with v at the origin');
+  W(html.includes('const k=clamp((now-t0-W)/D, 0, 1);') && html.includes('draw(1-Math.pow(1-k,3))'), 'eases', 'the slide does not wait and ease in');
+  W(html.includes("setTimeout(()=>{ if(!done && cv.isConnected){ done=true; try{ draw(1); }catch(e){} } }, W+D+150);"), 'lands', 'the slide does not land when frames are held back');
+  return { checks };
+})();
+console.log(`  tip to tail              ${pad(slideNotes.checks.toLocaleString(), 10)}  (vector addition's answer slides v from the origin to u's tip, landing on u + v, at every point of the slide)`);
+
 /* Curve figures carry a scale. The derivative chest's graph had no numbers,
    so a slope of 58 looked almost flat. Here the round steps are 1, 2, 2.5 or 5
    times a power of ten and land three to six ticks across any span; every

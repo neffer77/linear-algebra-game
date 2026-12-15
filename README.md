@@ -4891,6 +4891,11 @@ Every curve, shaded region and Riemann graph carries a scale: round numbers
 along the foot for x and down the left edge for y, and the axes named, so a
 slope of 58 no longer looks almost flat on a graph with no numbers.
 
+Vector addition's answer is drawn tip to tail. Where the figure used to draw
+u, v and the sum all from the origin, v now waits a moment there and then
+slides to u's tip, landing on u + v, so the walk the caption describes is the
+walk on screen. With motion off it is drawn in place at once.
+
 ---
 
 ## Project layout
