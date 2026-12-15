@@ -51972,6 +51972,37 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* The cellar asks only what the first realm teaches. It is a new knight's
+   first three rooms, and How it works promises a new topic starts gently, but
+   a knight who has met few topics drew on every topic in the book, so a first
+   fight could open on Cramer's rule. Here the cellar's pool, its chest's pool
+   and a resumed cellar's pool are each the first realm's, a fresh copy, while
+   every other setting still draws on what has been met; and each of a run of
+   cellar chests built afresh asks a first-realm topic. */
+const cellarPoolNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const want = (ok, key, msg) => { if (!ok) fail('cellarpool', key, msg); };
+  const a = script.indexOf('function descentPool('), b = script.indexOf('\n}\n', a) + 2;
+  const R0 = ['vecAdd', 'vecScale', 'dot'], ALL = ['vecAdd', 'cramer', 'rankNullity'];
+  const DP = new Function('REALMS', 'WaveEngine', 'Game', script.slice(a, b) + '\nreturn descentPool;')(
+    [{ pool: R0 }], { pool: st => (st === 'stats' ? ALL : null) }, { s: { topicStats: 'stats' } });
+  let checks = 0;
+  const W = (ok, key, msg) => { checks++; want(ok, key, msg); };
+  const c = DP({ key: 'cellar' });
+  W(c.join() === R0.join() && c !== R0, 'cellar', `the cellar draws on ${c}, not a copy of the first realm's topics`);
+  for (const k of ['deep', 'sanctum', 'tavern', 'summit', 'wilds', 'sea', 'library'])
+    W(DP({ key: k }) === ALL, k, `the ${k} does not draw on every topic met`);
+  W(DP(null) === ALL, 'no setting', 'a descent with no setting does not draw on every topic met');
+  W(script.includes("this.realm.pool = descentPool(SETTINGS[key]);   // what the descent's riddles draw on"), 'descend', 'a descent does not take its pool from its setting');
+  W(script.includes("this.gain = null; this.rich = null;\n    this.active = true;\n    this.realm.pool = descentPool(this.set());"), 'resume', 'a resumed descent does not take its pool from its setting');
+  W(script.includes("const pool = descentPool(set);   // the cellar's chest asks only what the first realm teaches"), 'chest', "the cellar's chest does not take its pool from its setting");
+  W((script.match(/descentPool\(/g) || []).length === 4, 'uses', 'descentPool is not used in exactly the three places');
+  W(/^\s*pool:\['vecAdd','vecScale','dot','mag','vecCombo','orth'\],/m.test(script), 'first realm', "the first realm is not the vectors");
+  return { checks };
+})();
+console.log(`  cellar pools             ${pad(cellarPoolNotes.checks.toLocaleString(), 10)}  (the cellar, its chest and a resumed cellar ask only the first realm's topics; every other setting draws on what has been met)`);
+
 /* Fixes from playing the live game. A browser can hold back animation frames
    (a tab in the background, a chest opened over the victory card, a page
    driven by a test), and two things waited on them: the victory card's gold

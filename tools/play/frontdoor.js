@@ -57,6 +57,9 @@ module.exports = {
     t.eq('and it is in the cellar', cellar.setting, 'cellar');
     t.ok('whose foes are gentle', cellar.hp <= 40 && cellar.atk <= 7, JSON.stringify(cellar));
     t.ok('and which cannot kill you', cellar.canDie === false);
+    t.ok('and whose riddle is from the first realm, the vectors met next, not the far end of the book',
+      await t.ev(() => REALMS[0].pool.includes(Battle.cur.key) && Dungeon.realm.pool.every(k => REALMS[0].pool.includes(k))),
+      await t.ev(() => Battle.cur.key));
 
     await t.winFight();
     await sleep(600);
@@ -70,6 +73,7 @@ module.exports = {
       lockIntro && /A locked chest/.test(await t.text()));
     await t.passIntro();
     t.eq('room two is the chest', await t.screen(), 's-lock');
+    t.ok('and its riddle is from the first realm too', await t.ev(() => REALMS[0].pool.includes(Lock.spec.q.key)), await t.ev(() => Lock.spec.q.key));
     if (await t.showing('lockStudied')) await t.tap('lockStudied');
     await t.ev(() => {
       const b = document.querySelector('#lockChoices .choice[data-correct="1"]'); if (b) b.click();

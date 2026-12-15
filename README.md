@@ -4862,6 +4862,12 @@ back. An integral's limits stand one above the other, so ∫ from 0 to n never
 reads as ∫0n run into the integrand. All three were found by playing the live
 game.
 
+The cellar asks only what the first realm teaches. A new knight has met too
+few topics for the Deep's usual rule, every topic met, so the cellar used to
+draw on the whole book and could open a first fight on Cramer's rule. Its
+fights and its chest now ask the vectors the knight meets next, each topic
+starting gently as How it works promises.
+
 ---
 
 ## Project layout

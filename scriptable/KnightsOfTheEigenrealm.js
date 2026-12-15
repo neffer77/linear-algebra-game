@@ -19912,6 +19912,15 @@ function settingTopics(set){
   return out.length ? out : null;
 }
 
+/* What a descent's riddles draw on. The cellar is a new knight's first three
+   rooms, and How it works promises that a new topic starts gently, so it asks
+   only what the first realm teaches, the vectors the knight meets next, never
+   Cramer's rule or rank and nullity from the far end of the book. Everywhere
+   else draws on every topic met, or on all of them while few have been met. */
+function descentPool(set){
+  return set && set.key==='cellar' ? REALMS[0].pool.slice() : WaveEngine.pool(Game.s.topicStats);
+}
+
 const Loadout = {
   SLOTS: 3,
   byId(id){ return SKILL_ABILITIES.find(a=>a.id===id) || null; },
@@ -22086,7 +22095,7 @@ const RoomKinds = {
   // within a single descent each depth is built once, so a run stays stable.
   lock: {
     build(rng, depth, set){
-      const pool = WaveEngine.pool(Game.s.topicStats);
+      const pool = descentPool(set);   // the cellar's chest asks only what the first realm teaches
       // Built under the room seed, so this pick must be pure — see Mastery.pick.
       const prefer = settingTopics(set) ||
                      (REALMS[Game.s.realm] ? REALMS[Game.s.realm].pool : null);
@@ -24152,7 +24161,7 @@ const Dungeon = {
     this.gain = null;                     // nor any room's take
     this.rich = null;                     // nor a richest room
     this.active = true;
-    this.realm.pool = WaveEngine.pool(Game.s.topicStats);   // what the descent's riddles draw on
+    this.realm.pool = descentPool(SETTINGS[key]);   // what the descent's riddles draw on
     this.armForesight();
     Game.s.maxHp = Game.maxHp();
     Game.s.hp = Game.s.maxHp;          // you enter whole; the Deep does not heal you
@@ -24255,7 +24264,7 @@ const Dungeon = {
     this.clean = 0; this.cleanBest = 0;   // a stretch is counted in one sitting, not across a reload
     this.gain = null; this.rich = null;
     this.active = true;
-    this.realm.pool = WaveEngine.pool(Game.s.topicStats);
+    this.realm.pool = descentPool(this.set());
     // A resumed descent gets its foresight back. The checkpoint is deliberately
     // {seed, depth, bank, health} and nothing else, so spent charges are not
     // carried across a reload — the alternative is a field in every save for a
