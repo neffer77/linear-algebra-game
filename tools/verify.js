@@ -51998,13 +51998,17 @@ const playFixNotes = (() => {
     W(el.textContent === '0', 'roll start', `the roll-up starts at ${el.textContent}`);
     W(timers.length === 1 && timers[0][1] > 900 && timers[0][1] <= 1200, 'roll timer', `no timer lands the total after the roll: ${JSON.stringify(timers.map(t => t[1]))}`);
     timers[0][0]();
-    W(el.textContent === '37', 'roll lands', `with frames held back the total reads ${el.textContent}, not 37`);
+    W(el.textContent === '37' && typeof el.textContent === 'string', 'roll lands', `with frames held back the total reads ${el.textContent}, not 37`);
     const e2 = { textContent: '0' };
     CU(e2, 10, 800, '+'); CU(e2, 25, 800, '+');
     timers[1][0]();
     W(e2.textContent !== '+10', 'roll newer', 'an older roll-up overwrites a newer one');
     timers[2][0]();
     W(e2.textContent === '+25', 'roll prefix', `the newer roll-up lands on ${e2.textContent}`);
+    const e4 = { textContent: '0' }, f1 = frames.length;
+    CU(e4, 40, 800, '+'); CU(e4, 8, 800, '+');
+    frames[f1](400);
+    W(e4.textContent === '+0', 'roll old frame', `an older roll-up's frame still writes over a newer one: ${e4.textContent}`);
     const nf = frames.length; frames[0](1e9);
     W(frames.length === nf, 'roll frame', 'a finished roll-up asks for another frame');
     const e3 = { textContent: '0' }, t0 = timers.length;
