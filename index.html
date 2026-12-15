@@ -21443,7 +21443,8 @@ const ArenaBoon = {
      streak, across waves where Momentum carried it, from two in a row. */
   endHtml(taken, streak){
     const parts=this.parts(taken), n=Math.max(0, streak|0);
-    return (parts.length ? `<div id="arenaRunBoons" class="small">🎁 The run held: ${parts.join(', ')}</div>` : '')
+    const pairs=parts.length && typeof Arena!=='undefined' ? this.pairsLine(Arena.pairs) : '';   // and the pairs it made
+    return (parts.length ? `<div id="arenaRunBoons" class="small">🎁 The run held: ${parts.join(', ')}${pairs}</div>` : '')
       + (n>=2 ? `<div id="arenaRunStreak" class="small">🔥 Longest streak this run: ${n} right in a row</div>` : '');
   }
 };

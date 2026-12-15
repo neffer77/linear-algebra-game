@@ -9891,6 +9891,10 @@ const arenaBoonNotes = (() => {
       want((hd.match(/arenaAfter/g) || []).length === 2 && hd.includes('for this run</span><span class="small arenaAfter" style="font-weight:400;color:var(--gold)"><br>blade ×1.00 → ×1.25</span></button>'), 'after on button', hd); }
     // the run's end card names the boons it held and its longest streak, from two in a row
     want(ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7) === '<div id="arenaRunBoons" class="small">🎁 The run held: ⚔️ Whetstone ×2, 🌊 Momentum</div><div id="arenaRunStreak" class="small">🔥 Longest streak this run: 7 right in a row</div>', 'end both', ArenaBoon.endHtml(['Whetstone', 'Momentum', 'Whetstone'], 7));
+    { const p0 = Ar.pairs; Ar.pairs = ['Bloodtide'];
+      want(ArenaBoon.endHtml(['Leech', 'Momentum'], 0) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🦇 Leech, 🌊 Momentum · 🔗 🌙 Bloodtide</div>', 'end pairs', ArenaBoon.endHtml(['Leech', 'Momentum'], 0));
+      want(ArenaBoon.endHtml([], 0) === '', 'end pairs alone', 'pairs named with no boons');
+      Ar.pairs = []; want(!ArenaBoon.endHtml(['Leech'], 0).includes('🔗'), 'end no pairs', 'a pair named with none made'); Ar.pairs = p0; }
     want(ArenaBoon.endHtml([], 2) === '<div id="arenaRunStreak" class="small">🔥 Longest streak this run: 2 right in a row</div>' && ArenaBoon.endHtml(undefined, 1) === '' && ArenaBoon.endHtml(['Fury'], 1) === '<div id="arenaRunBoons" class="small">🎁 The run held: 🔥 Fury</div>' && ArenaBoon.endHtml([], 0) === '' && ArenaBoon.endHtml(['Nonesuch'], undefined) === '', 'end each', 'the end card says too much or too little');
     { const bodyE = { innerHTML: '' }, Bt = { fell: () => [], runBest: 0, combo: 0 };
       const E = new Function('Game', 'Battle', 'FellRule', 'TOPIC_LABEL', 'document', 'UI', 'ArenaBoon', html.slice(as, ae + 3) + ';return Arena;')(
