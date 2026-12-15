@@ -4539,7 +4539,7 @@ const sphinxNotes = (() => {
   const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('sphinx', key, msg); };
-  const env = { toasts: [], renders: 0, saves: 0, coins: 0, seed: 11 };
+  const env = { toasts: [], renders: 0, saves: 0, coins: 0, seed: 11, eff: {} };
   const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
   R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a; R.pick = a => a[Math.floor(R._r() * a.length)];
   const els = {};
@@ -4555,7 +4555,7 @@ const sphinxNotes = (() => {
     "const Game = {s:{gold:0, items:{}}, save(){ env.saves++; }}; const Sitting = {gold:0, wins:0};" +
     "const ITEMS = {potion:{ic:'🧪', nm:'Healing Draught'}, insight:{ic:'🔮', nm:'Insight Orb'}, rage:{ic:'🔥', nm:'Rage Rune'}};" +
     "const Peddler = {KINDS};" +
-    "const TOPIC_LABEL = {chain:'The chain rule'};" +
+    "const TOPIC_LABEL = {chain:'The chain rule'}; const Mastery = {eff: k => env.eff[k]};" +
     "const MixSlip = {" + quietSrc + "};" +
     "const Wayfarer = {topics: B => (B && B.ks) || []};" + wfSrc +
     cut('const ChainPick = {', "/* ---------- The L'Hôpital workshop") + cut('const ArrowPick = {', '/* ---------- The arrow workshop: adding') + mixSrc + sxSrc +
@@ -4637,12 +4637,55 @@ const sphinxNotes = (() => {
     want(Game.s.items[id] === (miss ? 2 : 3) && env.saves === (miss ? 0 : 1) && el('sphinxAsk').innerHTML === h, key, 'a riddle paid or heard twice');
     asked++;
   }
+  // her second riddle: the shakiest met topic short of solid that turns round, never the first riddle's
+  const shake = (stats, eff, except) => { Game.s.topicStats = stats; env.eff = eff; return G.shaky(except); };
+  const seen = ks => Object.fromEntries(ks.map(k => [k, { seen: 3 }]));
+  want(shake(undefined, {}, a) === null && shake({}, {}, a) === null, 'shaky none', 'a second riddle with nothing met');
+  { const f = shake(seen([a, b]), { [a]: 0.2, [b]: 0.5 }, 'x'); want(f && f.key === a && f.row[1] === W[a].mod, 'shaky lowest', JSON.stringify(f)); }
+  { const f = shake(seen([a, b]), { [a]: 0.2, [b]: 0.5 }, a); want(f && f.key === b, 'shaky except', JSON.stringify(f)); }
+  want(shake(seen([a, b]), { [a]: 0.85, [b]: 0.9 }, 'x') === null, 'shaky solid', 'a second riddle on a solid topic');
+  { const f = shake({ ...seen([b]), [a]: { seen: 0 } }, { [a]: 0.1, [b]: 0.6 }, 'x'); want(f && f.key === b, 'shaky unseen', 'a second riddle on a topic not yet met'); }
+  { const f = shake(seen([n0, b]), { [n0]: 0.1, [b]: 0.6 }, 'x'); want(f && f.key === b, 'shaky no workshop', 'a second riddle on a topic with no workshop that turns round'); }
+  for (let n = 0; n < withPick.length; n++) {
+    const k = withPick[n], o = withPick[(n + 7) % withPick.length], f = shake(seen([k, o]), { [k]: 0.3, [o]: 0.6 }, 'x');
+    want(f && f.key === k && M.LIST.includes(f.row) && f.row[1] === W[k].mod, 'shaky ' + k, JSON.stringify(f));
+  }
+  // asked through her: chain first, then arrow as the shakiest, each paid on its first try only
+  const kOf = mod => keys.find(k => W[k].mod === mod && hasPick(k));
+  const kc = kOf('Chain'), ka = kOf('Arrow');
+  want(kc && ka, 'second keys', `${kc} ${ka}`);
+  let seconds = 0;
+  for (let n = 0; n < 24; n++) {
+    const [k1, n1, k2, n2] = n % 2 ? [ka, 'ArrowPick', kc, 'ChainPick'] : [kc, 'ChainPick', ka, 'ArrowPick'];
+    const key = `second ${n1} ${n}`, firstMiss = n % 6 === 5, secondMiss = n % 4 >= 2;
+    Game.s.items = { potion: 1, insight: 1, rage: 1 }; Game.s.topicStats = seen([k1, k2]); env.eff = { [k1]: 0.1, [k2]: 0.4 }; env.saves = 0; G.played = 0;
+    el('sphinxGo'); G.html({ at: 6, key: k1, row: M.LIST.find(r => r[0] === n1), id: 'potion' }); G.ask();
+    const P1 = M.refs()[n1], r1 = P1.round.opts.findIndex(o => o.k === 'right');
+    G.again(); want(!G.second && G.cur.row[0] === n1, key, 'a second riddle before the first is answered');
+    if (firstMiss) G.pick((r1 + 1) % 4);
+    G.pick(r1); let h = el('sphinxAsk').innerHTML;
+    if (firstMiss) { want(G.more === null && !h.includes('sphinxMore'), key, 'a second riddle offered after a miss'); G.again(); want(!G.second, key, 'a second riddle heard after a miss'); continue; }
+    const tx = txt(h), offer = `🦁 “Another, then, on your shakiest topic: ${k2 === 'chain' ? 'The chain rule' : k2} . Answer it on your first try and take 🔮 Insight Orb too.” 🦁 Hear the second riddle`;
+    want(Game.s.items.potion === 2 && G.more && G.more.key === k2 && G.more.id === 'insight' && tx.endsWith(offer) && h.includes('<button class="btn sm" id="sphinxMore" style="width:auto;margin-top:6px" onclick="Sphinx.again()">'), key, tx.slice(-220));
+    G.again(); h = el('sphinxAsk').innerHTML;
+    const P2 = M.refs()[n2], r2 = P2.round.opts.findIndex(o => o.k === 'right');
+    want(G.second && !G.done && G.cur.row[0] === n2 && G.cur.key === k2 && h.includes(`The second riddle, as the ${G.cur.row[2]} asks it`) && (h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !/That was it/.test(h) && !h.includes('sphinxMore'), key, 'the second riddle is not asked fresh from the shakiest topic’s workshop');
+    if (secondMiss) G.pick((r2 + 1) % 4);
+    G.pick(r2); h = el('sphinxAsk').innerHTML;
+    const said = secondMiss ? '🦁 Right, though not on your first try. The sphinx keeps her hoard.' : '🦁 The sphinx stirs and pushes 🔮 Insight Orb across the road: ×2 in your pack.';
+    want(G.done && txt(h).startsWith(`${said} That was it: `) && !h.includes('sphinxMore') && G.more === null, key, txt(h).slice(0, 200));
+    want(Game.s.items.insight === (secondMiss ? 1 : 2) && Game.s.items.potion === 2 && env.saves === (secondMiss ? 1 : 2), key, JSON.stringify({ items: Game.s.items, saves: env.saves }));
+    G.again(); G.pick(r2);
+    want(G.cur.row[0] === n2 && Game.s.items.insight === (secondMiss ? 1 : 2) && env.saves === (secondMiss ? 1 : 2), key, 'a third riddle, or the second paid twice');
+    seconds++;
+  }
+  Game.s.topicStats = undefined;
   // the wiring, and nothing saved but the ware
   want(script.includes("    const sx=counted && Sphinx.meet(Sitting.wins, this);   // a sphinx: a riddle turned round, for a ware\n"), 'meet', 'the sphinx is not met on a counted victory');
   want(script.includes('Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Sphinx.html(').length === 2, 'card', 'the victory card does not show the sphinx');
   want(script.includes('          ${Forger.soon(this, counted)}\n          ${Sphinx.soon(this, counted)}\n') && script.split('Sphinx.soon(').length === 2, 'soon', 'the victory before does not say the sphinx waits');
   want(![...sxSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].length && [...sxSrc.matchAll(/g\.(\w+)(\[[^\]]+\])?\s*=/g)].every(m => m[1] === 'items') && !/localStorage/.test(sxSrc), 'save', 'the sphinx keeps something besides the ware');
-  return { checks, topics: found, asked };
+  return { checks, topics: found, asked, seconds };
 })();
 
 /* Answers found by place. A fight's answers carry their place as their id,
@@ -53698,7 +53741,7 @@ const mixSlipNotes = (() => {
 })();
 console.log(`  slips hunted mixed        ${pad(mixSlipNotes.listed, 10)}  (find-the-slip modes in the Tome's hunt, every one on the page listed once with the workshop it redraws; ${mixSlipNotes.dealt} stand-in deals with no workshop twice running and every one once a pass, ${mixSlipNotes.real} real cistern and transpose slips played through it)`);
 console.log(`  forger's scrolls          ${pad(forgerNotes.read, 10)}  (real cistern and transpose slips read through a roadside forger, a first-try find paid once and saved once and a later one thanked and not paid; ${forgerNotes.topics} topics with a workshop slip for his scroll, the fight's own first)`);
-console.log(`  sphinx's riddles          ${pad(sphinxNotes.asked, 10)}  (real chain rule and arrow picks asked through a roadside sphinx, a first-try answer giving the ware the pack holds fewest of once and saved once, a later one thanked with nothing; ${sphinxNotes.topics} topics with a workshop that turns round for her riddle, the fight's own first)`);
+console.log(`  sphinx's riddles          ${pad(sphinxNotes.asked, 10)}  (real chain rule and arrow picks asked through a roadside sphinx, a first-try answer giving the ware the pack holds fewest of once and saved once, a later one thanked with nothing; ${sphinxNotes.seconds} second riddles on the shakiest topic, offered only after a first try and asked once; ${sphinxNotes.topics} topics with a workshop that turns round for her riddle, the fight's own first)`);
 
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and

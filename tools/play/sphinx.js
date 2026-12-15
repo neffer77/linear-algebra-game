@@ -3,8 +3,9 @@
  * On the first victory of a sitting, and the sixth, a sphinx waits on the
  * victory card with a riddle turned round on a topic the fight met, asked as
  * that topic's own workshop asks its which-one question. Answer on the first
- * try and she gives the ware the pack holds fewest of; a later answer is
- * thanked and gives nothing. The second victory meets no one, and the fifth,
+ * try and she gives the ware the pack holds fewest of, and offers a second
+ * riddle on the knight's shakiest topic for one more; a later answer is
+ * thanked and gives nothing, and earns no second riddle. The second victory meets no one, and the fifth,
  * a milestone, says she waits after the next. These checks win real fights
  * with real answers on a phone. Nothing new is saved.
  */
@@ -84,14 +85,32 @@ module.exports = {
     c = await card(t);
     t.ok('hearing it shows four answers that point at her, from a named workshop, on the victory card', c.go === null && c.answers === 4 && /^The riddle, as the .+ asks it$/.test(c.from || '') && c.ids && c.screen === 's-result', JSON.stringify(c));
     t.ok('and still fits a phone', c.wide);
+    // a shaky topic met elsewhere, for her second riddle
+    const shaky = await t.ev(() => {
+      const k = Object.keys(WORKSHOP_FOR).find(k => k !== Sphinx.cur.key && !Game.s.topicStats[k] && MixPick.LIST.some(r => r[1] === WORKSHOP_FOR[k].mod));
+      Game.s.topicStats[k] = { c: 1, w: 2, m: 0.01, seen: 3, last: Game.s.qCount, t: Date.now() };
+      return { k, nm: TOPIC_LABEL[k] || k };
+    });
     await pickIt(t, true);
     c = await card(t);
     t.ok('a first-try answer gives the ware', c.first === '1' && c.items.insight === 1 && c.items.potion === 2 && c.items.rage === 1
       && (c.done || '').startsWith('🦁 The sphinx stirs and pushes ') && (c.done || '').includes('across the road: ×1 in your pack.') && /That was it/.test(c.done || '') && !/Here is/.test(c.done || '') && c.screen === 's-result', JSON.stringify([before, c]));
     t.eq('one gift to a meeting', await t.ev(() => { const n = Game.s.items.insight; Sphinx.pick(0); Sphinx.pick(1); Sphinx.pick(2); Sphinx.pick(3); Sphinx.ask(); return Game.s.items.insight - n; }), 0);
+    // the first-try answer earns the offer of a second riddle, on the shakiest topic, for the ware the pack now holds fewest of
+    let more = await t.ev(() => { const s = document.getElementById('sphinxMoreSays'), b = document.getElementById('sphinxMore'); return { says: s ? s.innerText : null, btn: b ? b.innerText : null, id: Sphinx.more && Sphinx.more.id, items: Object.assign({}, Game.s.items) }; });
+    t.ok('a first try earns the offer of a second riddle on the shakiest topic', more.btn === '🦁 Hear the second riddle' && (more.says || '').startsWith(`🦁 “Another, then, on your shakiest topic: ${shaky.nm}. Answer it on your first try and take `)
+      && more.items[more.id] === Math.min(...Object.values(more.items)), JSON.stringify([shaky, more]));
+    await t.tap('sphinxMore');
+    c = await card(t);
+    t.ok('hearing it asks a fresh riddle from that topic’s workshop', c.done === null && c.answers === 4 && /^The second riddle, as the .+ asks it$/.test(c.from || '') && c.ids && c.wide, JSON.stringify(c));
+    await pickIt(t, true);
+    c = await card(t);
+    t.ok('a first-try answer to it gives a second ware', c.first === '1' && c.items[more.id] === more.items[more.id] + 1 && (c.done || '').startsWith('🦁 The sphinx stirs and pushes '), JSON.stringify([more, c]));
+    t.ok('and no third riddle is offered', await t.ev(() => !document.getElementById('sphinxMore') && !Sphinx.more));
+    await t.ev(k => { delete Game.s.topicStats[k]; }, shaky.k);
 
     c = await win(t);
-    t.ok('the second meets no sphinx', c.wins === 2 && c.says === null && c.soon === null, JSON.stringify(c));
+    t.ok('the second victory meets no sphinx', c.wins === 2 && c.says === null && c.soon === null, JSON.stringify(c));
     await t.ev(() => { Sitting.wins = 4; });
     c = await win(t);
     t.ok('the fifth meets no sphinx', c.wins === 5 && c.says === null, JSON.stringify(c));

@@ -15681,11 +15681,13 @@ const Forger = {
    realm's next met topic, as its workshop's which-one question asks it. Name
    the answer on the first try and she gives the ware the pack holds fewest
    of; a miss is shut and explained, and the answer still shown with its
-   working. Asked for, never forced, once to a meeting. A ware buys
-   convenience, never mastery. Nothing is saved but the ware. */
+   working. A first-try answer earns the offer of a second riddle, on the
+   knight's shakiest met topic that turns round, for one more ware. Asked
+   for, never forced, once to a meeting. A ware buys convenience, never
+   mastery. Nothing is saved but the ware. */
 const Sphinx = {
   AT: 1, EVERY: 5,
-  played: 0, cur: null, open: false, done: false, base: 0, first: false,
+  played: 0, cur: null, open: false, done: false, base: 0, first: false, second: false, more: null,
   // the fight's last topic first, then the realm's other met topics, where the topic's workshop turns round
   find(B){
     const ks=Wayfarer.topics(B), k=B && B.cur && B.cur.key;
@@ -15702,6 +15704,17 @@ const Sphinx = {
     const f=this.find(B); if(!f) return null;
     return { at: wins, key: f.key, row: f.row, id: this.ware() };
   },
+  // her second riddle: the met topic with the lowest mastery, short of solid, whose workshop turns round, not the first riddle's
+  shaky(except){
+    const st=(Game.s && Game.s.topicStats) || {};
+    let best=null;
+    for(const key of Object.keys(st)){
+      if(key===except || !(st[key] && st[key].seen>0)) continue;
+      const w=WORKSHOP_FOR[key], row=w && MixPick.LIST.find(r=>r[1]===w.mod), e=Mastery.eff(key);
+      if(row && e<0.85 && (!best || e<best.e)) best={key, row, e};
+    }
+    return best && {key:best.key, row:best.row};
+  },
   mod(){ return MixPick.refs()[this.cur.row[0]]; },
   // on the victory card before the one that meets her, said only where she will have a riddle to ask
   soon(B, counted){
@@ -15709,7 +15722,7 @@ const Sphinx = {
     return `<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>`;
   },
   html(d){
-    this.cur=d||null; this.open=false; this.done=false;
+    this.cur=d||null; this.open=false; this.done=false; this.second=false; this.more=null;
     if(!d) return '';
     const nm=TOPIC_LABEL[d.key]||d.key, it=ITEMS[d.id];
     return `<div class="panel" id="sphinx" style="text-align:left;margin:6px 0;border-color:#e0b0ff">
@@ -15733,16 +15746,31 @@ const Sphinx = {
     if(P.matched>this.base){
       this.done=true; this.first=m0===0;
       if(this.first){ const g=Game.s; g.items=g.items||{}; g.items[d.id]=(g.items[d.id]||0)+1; Sfx.coin(0); Haptic.hit(); Game.save(); }
+      // a first-try answer to the first riddle earns the offer of a second, for the ware the pack now holds fewest of
+      const m=this.first && !this.second && this.shaky(d.key);
+      this.more=m ? {...m, id:this.ware()} : null;
     }
+    this.render();
+  },
+  // the second riddle: asked for, once a meeting
+  again(){
+    const d=this.cur, m=this.more; if(!d || !m || !this.done || this.second) return;
+    this.second=true; this.more=null; d.key=m.key; d.row=m.row; d.id=m.id;
+    this.done=false; this.first=false;
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.matched;
     this.render();
   },
   body(){
     const d=this.cur, B=MixPick.view(d.row[0], 'sx-', 'Sphinx.pick');
-    if(!this.done) return `<div class="small" id="sxFrom" style="margin:6px 0 4px">The riddle, as the ${d.row[2]} asks it</div>${B.h}`;
+    if(!this.done) return `<div class="small" id="sxFrom" style="margin:6px 0 4px">The ${this.second?'second ':''}riddle, as the ${d.row[2]} asks it</div>${B.h}`;
     const read=B.read.replace(/ Here is (a new \w+|another)\.<\/div>/,'</div>'), it=ITEMS[d.id];
     const said=this.first ? `<span style="color:#e0b0ff;font-weight:800">🦁 The sphinx stirs and pushes ${it.ic} ${it.nm} across the road: ×${Game.s.items[d.id]} in your pack.</span>`
       : `🦁 Right, though not on your first try. The sphinx keeps her hoard.`;
-    return `<div id="sphinxDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}</div>`;
+    const m=this.more, mi=m && ITEMS[m.id];
+    const more=m ? `<div class="small" id="sphinxMoreSays" style="margin-top:8px">🦁 “Another, then, on your shakiest topic: <b>${TOPIC_LABEL[m.key]||m.key}</b>. Answer it on your first try and take ${mi.ic} ${mi.nm} too.”</div>
+        <button class="btn sm" id="sphinxMore" style="width:auto;margin-top:6px" onclick="Sphinx.again()">🦁 Hear the second riddle</button>` : '';
+    return `<div id="sphinxDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}</div>${more}`;
   },
   render(){ const el=document.getElementById('sphinxAsk'); if(el) el.innerHTML=this.body(); }
 };
