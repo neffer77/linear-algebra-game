@@ -1,70 +1,58 @@
 {
- "change": "Slip Hunt: a first-try run, and EAGLE EYE at five",
+ "change": "The mix of every workshop: a first-try run, and STEADY HAND at five",
  "mutations": [
   {
-   "name": "run no count",
-   "find": "this.run=this.firstTry ? this.run+1 : 0;",
-   "replace": "this.run=this.firstTry ? this.run : 0;",
+   "name": "mp run no count",
+   "find": "      this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
+   "replace": "      this.run=this.firstTry ? this.run : 0; this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
    "run": "verify"
   },
   {
-   "name": "run counts misses",
-   "find": "this.run=this.firstTry ? this.run+1 : 0;",
-   "replace": "this.run=this.run+1;",
+   "name": "mp best not kept",
+   "find": "this.best=Math.max(this.best, this.run);\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
+   "replace": "this.best=this.run;\n      if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('ROUND THE REALM'",
    "run": "verify"
   },
   {
-   "name": "miss keeps run",
-   "find": "} else if(P.misses>m0) this.run=0;",
-   "replace": "}",
+   "name": "mp miss keeps run",
+   "find": "Celebrate.banner('STEADY HAND', this.run+' in a row solved on the first try','var(--gold)',()=>Sfx.milestone());\n    } else if(P.misses>m0) this.run=0;",
+   "replace": "Celebrate.banner('STEADY HAND', this.run+' in a row solved on the first try','var(--gold)',()=>Sfx.milestone());\n    }",
    "run": "verify"
   },
   {
-   "name": "best not kept",
-   "find": "this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);",
-   "replace": "this.run=this.firstTry ? this.run+1 : 0; this.best=this.run;",
+   "name": "mp skip keeps run",
+   "find": "  skip(){ this.run=0; this.next(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.matched;",
+   "replace": "  skip(){ this.next(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.matched;",
    "run": "verify"
   },
   {
-   "name": "skip keeps run",
-   "find": "skip(){ this.run=0; this.next(); },",
-   "replace": "skip(){ this.next(); },",
+   "name": "mp skip button old",
+   "find": "onclick=\"MixPick.skip()\"",
+   "replace": "onclick=\"MixPick.next()\"",
    "run": "verify"
   },
   {
-   "name": "skip button old",
-   "find": "onclick=\"MixSlip.skip()\"",
-   "replace": "onclick=\"MixSlip.next()\"",
+   "name": "mp no hand at five",
+   "find": "else if(this.run===5||this.run===10||this.run===20)\n        Celebrate.banner('STEADY HAND'",
+   "replace": "else if(this.run===10||this.run===20)\n        Celebrate.banner('STEADY HAND'",
    "run": "verify"
   },
   {
-   "name": "no eye at five",
-   "find": "else if(this.run===5||",
-   "replace": "else if(",
+   "name": "mp no best shown",
+   "find": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
+   "replace": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${false ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
    "run": "verify"
   },
   {
-   "name": "eye before slip hunter",
-   "find": "if(this.solved===10||this.solved===25||this.solved===50)\n        Celebrate.banner('SLIP HUNTER'",
-   "replace": "if(this.run===5)\n        Celebrate.banner('SLIP HUNTER'",
+   "name": "mp run line always",
+   "find": "  runLine(){ return this.best ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
+   "replace": "  runLine(){ return true ? `🎯 First-try run ${this.run}${this.best>this.run ? `, best this visit ${this.best}` : ''}.` : ''; },\n  render(){\n    document.getElementById('mxBox')",
    "run": "verify"
   },
   {
-   "name": "run line always",
-   "find": "return this.best ? `",
-   "replace": "return true ? `",
-   "run": "verify"
-  },
-  {
-   "name": "no best shown",
-   "find": "${this.best>this.run ?",
-   "replace": "${false ?",
-   "run": "verify"
-  },
-  {
-   "name": "skip no warning",
-   "find": "const end=this.run ? ",
-   "replace": "const end=false ? ",
+   "name": "mp skip no warning",
+   "find": "const end=this.run ? `, ending your run of ${this.run}` : '';\n      out+=B.h+`<button class=\"btn sm ghost\" id=\"mxSkip\"",
+   "replace": "const end=false ? `, ending your run of ${this.run}` : '';\n      out+=B.h+`<button class=\"btn sm ghost\" id=\"mxSkip\"",
    "run": "verify"
   }
  ]
