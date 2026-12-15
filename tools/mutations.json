@@ -1,58 +1,34 @@
 {
- "change": "No wind-up on a beaten foe, bonuses on the strike line",
+ "change": "The map's practise chip keeps to the realms reached",
  "mutations": [
   {
-   "name": "wind-up counts kill",
-   "find": "} else if(!staggered && this.ehp>0 && ++this.charge",
-   "replace": "} else if(!staggered && ++this.charge",
+   "name": "pf all realms",
+   "find": "return shakiest([...new Set(REALMS.slice(0, nx.ri+1).flatMap(r=>r.pool))]);",
+   "replace": "return Mastery.weakest(1)[0];",
    "run": "verify"
   },
   {
-   "name": "tag on beaten",
-   "find": "const pips = this.slamNext && this.ehp>0 ? '\u26a1 WIND-UP'",
-   "replace": "const pips = this.slamNext ? '\u26a1 WIND-UP'",
+   "name": "pf only behind",
+   "find": "REALMS.slice(0, nx.ri+1)",
+   "replace": "REALMS.slice(0, nx.ri)",
    "run": "verify"
   },
   {
-   "name": "no perfect",
-   "find": "return [perfect && 'Perfect \u00d73',",
-   "replace": "return [perfect && 'Perfect \u00d72',",
+   "name": "pf one ahead",
+   "find": "REALMS.slice(0, nx.ri+1)",
+   "replace": "REALMS.slice(0, nx.ri+2)",
    "run": "verify"
   },
   {
-   "name": "no reached",
-   "find": "reached && 'Reached \u00d72',",
-   "replace": "false && 'Reached \u00d72',",
+   "name": "pf unmet",
+   "find": "const met=k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0;",
+   "replace": "const met=k=>TOPIC_LABEL[k] && g.topicStats[k];",
    "run": "verify"
   },
   {
-   "name": "rite at one",
-   "find": "finisher>1 && 'Rite \u00d7'",
-   "replace": "finisher>=1 && 'Rite \u00d7'",
-   "run": "verify"
-  },
-  {
-   "name": "keep x1",
-   "find": "return (pace==='Measured strike \u00d71.0' ? 'Measured pace' : pace)+",
-   "replace": "return pace+",
-   "run": "verify"
-  },
-  {
-   "name": "names dropped",
-   "find": "if(!names || !names.length) return pace;",
-   "replace": "return pace;",
-   "run": "verify"
-  },
-  {
-   "name": "no reset",
-   "find": "    this.strikeNames=[];   // last riddle's bonuses",
-   "replace": "    // last riddle's bonuses",
-   "run": "verify"
-  },
-  {
-   "name": "not shown",
-   "find": "'Measured strike \u00d71.0', this.strikeNames)",
-   "replace": "'Measured strike \u00d71.0', [])",
+   "name": "pf weakest first",
+   "find": "keys.filter(met).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0]",
+   "replace": "keys.filter(met).sort((a,b)=>Mastery.eff(b)-Mastery.eff(a))[0]",
    "run": "verify"
   }
  ]
