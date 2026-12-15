@@ -1,94 +1,106 @@
 {
- "change": "Slip Hunt: every workshop's find-the-slip, mixed",
+ "change": "A forger at the roadside: find the slip in his scroll for gold",
  "mutations": [
   {
-   "name": "mxs seen ignored",
-   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));",
-   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.slice();",
+   "name": "fg at the dicer",
+   "find": "  AT: 2, EVERY: 5, PAY: 0.5, MIN: 10,",
+   "replace": "  AT: 4, EVERY: 5, PAY: 0.5, MIN: 10,",
    "run": "verify"
   },
   {
-   "name": "mxs same twice",
-   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }",
-   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all; }",
+   "name": "fg no floor",
+   "find": "Math.max(this.MIN, Math.round((purse||0)*this.PAY))",
+   "replace": "Math.round((purse||0)*this.PAY)",
    "run": "verify"
   },
   {
-   "name": "mxs old readout kept",
-   "find": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base",
-   "replace": "p'); },\n  enter(){ if(this.cur<0) this.next(); else this.render(); },\n  // a workshop not yet dealt in this pass through all of them, and never the one just shown\n  next(){\n    const n=this.LIST.length, all=[...Array(n).keys()];\n    let pool=all.filter(i=>!this.seen.has(i));\n    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }\n    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);\n    const P=this.mod(); P.newRound();\n    this.base",
+   "name": "fg met twice",
+   "find": "    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;\n    const f=this.find(B);",
+   "replace": "    if(!(wins>0 && wins%this.EVERY===this.AT)) return null;\n    const f=this.find(B);",
    "run": "verify"
   },
   {
-   "name": "mxs host redrawn",
-   "find": "    H.render=()=>{}; UI.toast=()=>{};",
-   "replace": "    UI.toast=()=>{};",
+   "name": "fg own topic not first",
+   "find": "for(const key of ks.includes(k) ? [k, ...ks.filter(x=>x!==k)] : ks){",
+   "replace": "for(const key of ks){",
    "run": "verify"
   },
   {
-   "name": "mxs toast raised",
-   "find": "    H.render=()=>{}; UI.toast=()=>{};",
-   "replace": "    H.render=()=>{};",
+   "name": "fg wrong workshop",
+   "find": "MixSlip.LIST.find(r=>r[1]===w.mod);",
+   "replace": "MixSlip.LIST.find(r=>r[1]!==w.mod);",
    "run": "verify"
   },
   {
-   "name": "mxs toast lost",
-   "find": "finally { H.render=real; UI.toast=toast; }",
-   "replace": "finally { H.render=real; }",
+   "name": "fg played not set",
+   "find": "    this.open=true; this.played=d.at;",
+   "replace": "    this.open=true;",
    "run": "verify"
   },
   {
-   "name": "mxs miss counts as find",
-   "find": "    if(P.found>this.base){\n      this.done=true;",
-   "replace": "    if(P.found>=this.base){\n      this.done=true;",
+   "name": "fg read twice",
+   "find": "    const d=this.cur; if(!d || this.open) return;",
+   "replace": "    const d=this.cur; if(!d) return;",
    "run": "verify"
   },
   {
-   "name": "mxs first try always",
-   "find": "1; this.firstTry=m0===0;",
-   "replace": "1; this.firstTry=true;",
+   "name": "fg stale readout",
+   "find": "();\n    const P=this.mod(); P.newRound(); P.last=null;\n    this.base=P.found;",
+   "replace": "();\n    const P=this.mod(); P.newRound();\n    this.base=P.found;",
    "run": "verify"
   },
   {
-   "name": "mxs ids clash",
-   "find": ".replace(/ id=\"([^\"]+)\"/g,' id=\"sh-$1\"')",
-   "replace": "",
+   "name": "fg paid twice",
+   "find": "    const d=this.cur; if(!d || !this.open || this.done) return;",
+   "replace": "    const d=this.cur; if(!d || !this.open) return;",
    "run": "verify"
   },
   {
-   "name": "mxs buttons point home",
-   "find": "      .replace(new RegExp(`onclick=\"${name}\\\\.choose\\\\((\\\\d)\\\\)\"`,'g'),'onclick=\"MixSlip.pick($1)\"');",
-   "replace": ";",
+   "name": "fg picked before read",
+   "find": "    const d=this.cur; if(!d || !this.open || this.done) return;",
+   "replace": "    const d=this.cur; if(!d || this.done) return;",
    "run": "verify"
   },
   {
-   "name": "mxs here-is kept",
-   "find": "const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');",
-   "replace": "const read=B.read;",
+   "name": "fg late find paid",
+   "find": "this.first=m0===0;\n      if(this.first){",
+   "replace": "this.first=m0===0;\n      if(true){",
    "run": "verify"
   },
   {
-   "name": "mxs banner at 5",
-   "find": "1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);\n      if(this.solved===10||this.solved===25",
-   "replace": "1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);\n      if(this.solved===5||this.solved===25",
+   "name": "fg tally kept",
+   "find": "Game.s.gold+=d.pay; Sitting.gold+=d.pay;",
+   "replace": "Game.s.gold+=d.pay;",
    "run": "verify"
   },
   {
-   "name": "mxs workshop dropped",
-   "find": "    ['CisternSlip','Cistern','\ud83d\udca7 Cistern Workshop'],\n",
-   "replace": "",
+   "name": "fg not saved",
+   "find": " Haptic.hit(); Game.save(); }",
+   "replace": " Haptic.hit(); }",
    "run": "verify"
   },
   {
-   "name": "mxs score from wrong",
-   "find": "nd this visit, ${this.first} on the first try, from ${this.from.size} of ${this.LIST.length} workshops",
-   "replace": "nd this visit, ${this.first} on the first try, from ${this.seen.size} of ${this.LIST.length} workshops",
+   "name": "fg workshop redrawn",
+   "find": "MixSlip.quiet(MixSlip.refs()[d.row[1]], ()=>P.choose(i));",
+   "replace": "P.choose(i);",
    "run": "verify"
   },
   {
-   "name": "mxs line off by one",
-   "find": "this.line=i+1;",
-   "replace": "this.line=i;",
+   "name": "fg here-is kept",
+   "find": "    const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');\n    const said=this.first",
+   "replace": "    const read=B.read;\n    const said=this.first",
+   "run": "verify"
+  },
+  {
+   "name": "fg ids clash",
+   "find": "MixSlip.view(d.row[0], 'fg-', 'Forger.pick')",
+   "replace": "MixSlip.view(d.row[0], '', 'Forger.pick')",
+   "run": "verify"
+  },
+  {
+   "name": "fg off the card",
+   "find": ", Dicer.html(dc), Forger.html(fg)])",
+   "replace": ", Dicer.html(dc)])",
    "run": "verify"
   }
  ]

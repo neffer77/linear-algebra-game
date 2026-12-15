@@ -4484,6 +4484,7 @@ const forgerNotes = (() => {
     want(ids.length && ids.every(id => h.includes(` id="fg-${id}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !/^fg/.test(m[1])), key, 'an id is not prefixed');
     want((h.match(/onclick="Forger\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the lines do not point at the forger');
     want(h.includes(P.RULE) && !h.includes('found this visit') && h.includes(`The scroll, in the hand of the ${row[2]}`), key, 'the rule is not shown, or the count line is');
+    want(!/Here is (a new \w+|another)\./.test(h), key, 'the scroll opens on the last find’s working');
     const ri = P.at(P.round.S.slip), wi = (ri + 1) % 4, S0 = P.round.S, r0 = env.renders, t0 = env.toasts.length;
     const miss = n % 4 >= 2;
     if (miss) {
