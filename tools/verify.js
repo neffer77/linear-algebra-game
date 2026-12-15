@@ -9392,7 +9392,7 @@ const deepSlipNotes = (() => {
     T.taught = undefined; want(T.taughtLine() === '', 'line no descent', 'no record named');
     const lv0 = html.indexOf('\n  leave(midFight){', ds), lv1 = html.indexOf('\n  noteTaught(L){', lv0), lv = html.slice(lv0, lv1);
     want(lv0 > 0 && lv.includes("    const u=this.run.unbanked;\n    if(midFight) this.noteTaught(Battle.learned);") && lv.split('noteTaught(').length === 2, 'fled noted', 'a fight fled is not folded into what the descent taught');
-    want(lv.includes("+${ground} gold for new ground.`:''}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
+    want(lv.includes("+${ground} gold for new ground.`:''}${this.cleanToast()}${this.taughtLine()}`);"), 'line in toast', 'walking out does not name what the descent taught');
     const fr0 = html.indexOf('\n  finishRun(outcome){', ds), fr = html.slice(fr0, html.indexOf('\n  fork(outcome){', fr0));
     want(fr0 > 0 && fr.includes("you brought</div>`:''}\n        </div>\n        ${this.cleanBestHtml()}\n        ${this.taughtHtml()}\n        <hr>") && fr.split('taughtHtml()').length === 2, 'cleared card', 'a cleared descent does not name what it taught');
     // a clean stretch: fights in a row with every answer right, named on the fork from two and at the end as the longest
@@ -9402,6 +9402,8 @@ const deepSlipNotes = (() => {
     T.noteClean(true, 0); T.noteClean(true, 1); want(T.clean === 0 && T.cleanLine() === '' && T.cleanBest === 3, 'clean missed', 'a fight with a miss does not end the stretch, or forgets the longest');
     T.noteClean(true, 0); T.noteClean(true, 0); want(T.clean === 2 && T.cleanBest === 3, 'clean best kept', 'a shorter stretch overwrites the longest');
     T.noteClean(false, 0); want(T.clean === 0 && T.cleanBest === 3, 'clean fall', 'a fight lost keeps the stretch');
+    want(T.cleanToast() === ' ✨ Cleanest stretch: 3 fights with every answer right.', 'clean toast', T.cleanToast());
+    T.cleanBest = 1; want(T.cleanToast() === '', 'clean toast one', 'one clean fight is named a stretch on the way out'); T.cleanBest = 3;
     want(T.cleanBestHtml() === '<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: 3 fights running with every answer right</div>', 'clean best said', T.cleanBestHtml());
     want(html.includes("    this.taught = {};   // and nothing taught yet this descent\n    this.clean = 0; this.cleanBest = 0;") && html.includes("unbanked:{ gold:r.gold||0, xp:r.xp||0 } };\n    this.clean = 0; this.cleanBest = 0;"), 'clean fresh', 'a descent starts with the last one\'s stretch');
     const fk0 = html.indexOf('\n  fork(outcome){', ds), fk = html.slice(fk0, html.indexOf('\n  foresightBlock(){', fk0));

@@ -96,11 +96,13 @@ module.exports = {
     const out = await t.ev(() => {
       Dungeon.resolve({ status: 'cleared', quality: 1, topics: [], yield: { gold: 10, xp: 2 } }); Dungeon.nextRoom();
       Dungeon.noteTaught({ vecAdd: { from: 0.3, to: 0.45 } });
+      Dungeon.noteClean(true, 0); Dungeon.noteClean(true, 0);
       Dungeon.leave(false);
       const ts = [...document.querySelectorAll('#toasts .toast')], last = ts[ts.length - 1];
       return { screen: document.querySelector('.screen.on').id, text: last ? last.textContent.trim() : null, active: Dungeon.active };
     });
     t.ok('walking out of the Deep names the topic the descent moved most', out.screen === 's-map' && !out.active && !!out.text && out.text.startsWith('🚪 ') && out.text.endsWith(`📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
+    t.ok('and the cleanest stretch of fights, before the topic', !!out.text && out.text.endsWith(` ✨ Cleanest stretch: 2 fights with every answer right. 📚 ${label.vecAdd} 30% → 45%.`), JSON.stringify(out));
 
     await t.ev(() => { Game.s.hp = Game.s.maxHp; UI.go('s-map'); });
     await sleep(100);

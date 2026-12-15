@@ -24548,7 +24548,7 @@ const Dungeon = {
     Game.save();
     UI.go('s-map');
     const w=this.words();
-    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}: +${ground} gold for new ground.`:''}${this.taughtLine()}`);
+    UI.toast(`🚪 ${midFight?'Fled':w.left} of ${this.set().nm.replace(/^The /,'the ')} at ${w.unit.toLowerCase()} ${this.run.depth} with ${u.gold} gold.${newBest?` 🏅 Your best bank here${prior?`, past ${prior}`:''}: +${ground} gold for new ground.`:''}${this.cleanToast()}${this.taughtLine()}`);
     if(ups) Celebrate.banner('LEVEL '+Game.s.lvl, 'Maximum health now '+Game.s.maxHp, 'var(--gold)', ()=>Sfx.level());
     Titles.check();
   },
@@ -24591,6 +24591,8 @@ const Dungeon = {
     const n=this.clean||0;
     return n>=2 ? `<div class="small" id="deepClean" style="margin-top:4px;color:var(--gold)">✨ ${n} fights running with every answer right</div>` : '';
   },
+  // the same, for a toast with no room for a card
+  cleanToast(){ const n=this.cleanBest||0; return n>=2 ? ` ✨ Cleanest stretch: ${n} fights with every answer right.` : ''; },
   cleanBestHtml(){
     const n=this.cleanBest||0;
     return n>=2 ? `<div class="small" id="deepCleanBest" style="margin-top:6px">✨ Cleanest stretch this descent: ${n} fights running with every answer right</div>` : '';
