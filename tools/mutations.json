@@ -1,52 +1,58 @@
 {
- "change": "Vector addition drawn tip to tail",
+ "change": "A knight is named in the page",
  "mutations": [
   {
-   "name": "slide off",
-   "find": "figAnswer:{kind:'plane', para:true, slide:1,",
-   "replace": "figAnswer:{kind:'plane', para:true,",
+   "name": "kn no trim",
+   "find": "const nm=(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX);",
+   "replace": "const nm=(el ? el.value : n.nm).slice(0, this.NAME_MAX);",
    "run": "verify"
   },
   {
-   "name": "slide all way",
-   "find": "return Object.assign({}, o, {from:[p[0]*t, p[1]*t]});",
-   "replace": "return Object.assign({}, o, {from:[p[0], p[1]]});",
+   "name": "kn no cap",
+   "find": "(el ? el.value : n.nm).trim().slice(0, this.NAME_MAX)",
+   "replace": "(el ? el.value : n.nm).trim()",
    "run": "verify"
   },
   {
-   "name": "slide half y",
-   "find": "{from:[p[0]*t, p[1]*t]}",
-   "replace": "{from:[p[0]*t, p[1]]}",
+   "name": "kn blank rename",
+   "find": "      if(nm) Profiles.rename(n.id, nm);",
+   "replace": "      Profiles.rename(n.id, nm||'Knight');",
    "run": "verify"
   },
   {
-   "name": "slide no ghost",
-   "find": "g.globalAlpha=0.3; this.arrow(g, X(0),Y(0), X(o.v[0]),Y(o.v[1]), o.col||FIG_COL.a, '', 1.6); g.globalAlpha=1;",
-   "replace": "g.globalAlpha=1;",
+   "name": "kn blank new",
+   "find": "const k=Profiles.create(nm||'Knight');",
+   "replace": "const k=Profiles.create(nm);",
    "run": "verify"
   },
   {
-   "name": "slide wrong prev",
-   "find": "t=s._t===undefined ? 1 : s._t, p=s.vecs[i-1].v;",
-   "replace": "t=s._t===undefined ? 1 : s._t, p=s.vecs[i+1] ? s.vecs[i+1].v : s.vecs[i-1].v;",
+   "name": "kn no escape quote",
+   "find": "'&':'&amp;','\"':'&quot;'}[c]",
+   "replace": "'&':'&amp;','\"':'\"'}[c]",
    "run": "verify"
   },
   {
-   "name": "slide not at 0",
-   "find": "try{ draw(slide ? 0 : undefined); }",
-   "replace": "try{ draw(undefined); }",
+   "name": "kn stays open",
+   "find": "    this.naming=null;\n    if(n.mode==='new'){",
+   "replace": "    if(n.mode==='new'){",
    "run": "verify"
   },
   {
-   "name": "slide no fallback",
-   "find": "setTimeout(()=>{ if(!done && cv.isConnected){ done=true; try{ draw(1); }catch(e){} } }, W+D+150);",
-   "replace": "setTimeout(()=>{}, W+D+150);",
+   "name": "kn stale hall",
+   "find": "  open(){ this.naming=null; UI.go('s-knights');",
+   "replace": "  open(){ UI.go('s-knights');",
    "run": "verify"
   },
   {
-   "name": "slide default t",
-   "find": "const t=s._t===undefined ? 1 : s._t,",
-   "replace": "const t=s._t===undefined ? 0 : s._t,",
+   "name": "kn cancel",
+   "find": "  nameClose(){ this.naming=null; this.render(); },",
+   "replace": "  nameClose(){ this.render(); },",
+   "run": "verify"
+  },
+  {
+   "name": "kn submit reload",
+   "find": "onsubmit=\"event.preventDefault();Knights.nameDone()\"",
+   "replace": "onsubmit=\"Knights.nameDone()\"",
    "run": "verify"
   }
  ]
