@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeCastles');
     t.eq('the two castles workshop opens', await t.screen(), 's-castles');
     await t.tapText(/Gain or lose\?/);
-    t.eq('gain or lose is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('gain or lose is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('running the nights by hand steps aside', away);
 

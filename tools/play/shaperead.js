@@ -42,7 +42,7 @@ module.exports = {
     await t.tap('tomeBend');
     t.eq('the bend workshop opens', await t.screen(), 's-bend');
     await t.tapText(/Read the shape/);
-    t.eq('read the shape is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('read the shape is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('sliding by hand steps aside', away);
 
