@@ -4518,6 +4518,15 @@ const forgerNotes = (() => {
   return { checks, topics: found, read };
 })();
 
+/* Answers found by place. A fight's answers carry their place as their id,
+   choice1 to choice4, set where the box is drawn, and no other element on the
+   page is named that way. */
+{
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const r = html.indexOf('  renderStep(){'), body = html.slice(r, html.indexOf('\n  },', r));
+  if (!body.includes("    choices.forEach((c,i)=>{\n      const b=document.createElement('button');\n      b.className='btn choice'; b.innerHTML=c;\n      b.id='choice'+(i+1);")) fail('choice ids', 'render', 'a fight\'s answers do not carry their place as their id');
+  if ((html.match(/id=["']choice\d/g) || []).length || (html.match(/'choice'\+\(i\+1\)/g) || []).length !== 1) fail('choice ids', 'unique', 'another element is named like an answer');
+}
 /* The hearth. A day streak pays the first campaign victory of a sitting a
    tenth more gold for each day in a row, up to seven: every streak, every
    mode, every purse, and the first victory only. What the card and the title

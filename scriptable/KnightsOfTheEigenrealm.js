@@ -17627,9 +17627,10 @@ const Battle = {
     Figure.render(st.fig || (st===this.cur ? this.cur.fig : null), document.getElementById('qfig'));
     const box=document.getElementById('choices'); box.innerHTML='';
     const choices = st===this.cur ? this.cur.choices : buildMote(st);
-    choices.forEach(c=>{
+    choices.forEach((c,i)=>{
       const b=document.createElement('button');
       b.className='btn choice'; b.innerHTML=c;
+      b.id='choice'+(i+1);   // the answer's place, kept however often the box is drawn, for a test or a helper to find it by
       if(c===st.a) b.dataset.correct='1';
       // A wrong answer the generator can diagnose is one the question was built
       // to catch. Marked at render time, while the raw choice string is still

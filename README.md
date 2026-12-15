@@ -1692,6 +1692,10 @@ The game is built so that losing teaches you as much as winning.
   Tabbed onto, never also waves the turn on; a button merely clicked still lets Enter move on,
   the way a picked answer always has. What a turn's verdict says is read out when it lands. Number keys still pick an
   answer, and nothing about it is saved.
+- **🔢 Answers found by place.** The answer area is drawn again as a turn moves on, so a button
+  found a moment before became a different one after, which tripped a play test. Each answer in a fight
+  now carries its place as its id, choice1 to choice4 in the order shown, and the same id holds the same
+  answer however often the box is drawn within the turn, so a test or a helper can always find it.
 - **Wrong answers are diagnosed, not just corrected** — the game names the misconception
   your specific choice came from before explaining the right method.
 - **The same slip twice is called a pattern** — one diagnosis cannot say "again". When a
@@ -5367,6 +5371,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `combochips` | In a real fight on a 320px phone with a bounty on the board and a parry ready, the combo and the streak sit in the pill and the bounty and the parry each get a chip; the line reads the same words with its dots hidden from sight, every chip fits, a hot streak lights the pill, a right answer draws it in chips again, and nothing new is saved |
 | `windwait` | In a real campaign fight a wind shows beside the knight's name, a felling blow is held at 1 health and the wind gives way to a flame, the next right answer is the last stand and the flame goes, the next fight brings it back, and an arena fight never shows it; the nameplate fits a 320px phone and nothing new is saved |
 | `armourcount` | In a real fight with an armoured elite the badge reads 3 to crack, a real right answer takes it to 2, a real miss puts it back to 3, and three real right answers in a row count it down and crack the armour so the badge goes; the nameplate fits a 320px phone and nothing new is saved |
+| `choiceids` | Six real questions in a fight on a phone: each answer is choice1 to choice4 in the order shown, found by its id and no other element shares it, and drawn again the same id holds the same answer; nothing new is saved |
 | `drink` | In a real fight with a vampiric elite at half health a pink stripe sits just past its health, as wide as a miss would take from the knight; a real miss heals it by about that much and the stripe follows the new end; at full health and against a plain foe there is none; the bar fits a 320px phone and nothing new is saved |
 | `slamstakes` | In a real fight a wind-up question says what the slam costs braced and on a miss, the miss always more; a real right answer then loses the knight about the braced figure and a real miss about the other; a turn with no wind-up says nothing of a slam; the warning fits a 320px phone and nothing new is saved |
 | `biteslam` | In a real fight a wind-up turn's bar line reads a miss with the slam, its figure the same as the warning's, and the stripe on the knight's bar as wide; a real miss then loses about that much; a calm turn says nothing of the slam; the bar fits a 320px phone and nothing new is saved |

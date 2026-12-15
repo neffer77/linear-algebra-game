@@ -291,6 +291,7 @@ const SUITES = [
   require('./play/combochips'),    // the combo line drawn as a pill and a chip for each bounty or boon
   require('./play/windwait'),      // the knight's name shows the second wind still to come
   require('./play/armourcount'),   // an armoured elite's badge counts the answers that crack it
+  require('./play/choiceids'),   // every answer in a fight is choice1 to choice4, kept as the box is drawn again
   require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back
   require('./play/slamstakes'),    // a wind-up says what the slam costs braced and on a miss
   require('./play/biteslam'),      // on a wind-up the knight's bar counts the slam a miss lets land
