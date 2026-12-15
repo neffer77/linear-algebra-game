@@ -1,34 +1,40 @@
 {
- "change": "The map's practise chip keeps to the realms reached",
+ "change": "A bracketed fraction never wraps",
  "mutations": [
   {
-   "name": "pf all realms",
-   "find": "return shakiest([...new Set(REALMS.slice(0, nx.ri+1).flatMap(r=>r.pool))]);",
-   "replace": "return Mastery.weakest(1)[0];",
+   "name": "glue unused",
+   "find": "q:Glue.brackets(p.q), a:p.a,",
+   "replace": "q:p.q, a:p.a,",
    "run": "verify"
   },
   {
-   "name": "pf only behind",
-   "find": "REALMS.slice(0, nx.ri+1)",
-   "replace": "REALMS.slice(0, nx.ri)",
+   "name": "glue no css",
+   "find": ".glue{white-space:nowrap}",
+   "replace": ".glue{}",
    "run": "verify"
   },
   {
-   "name": "pf one ahead",
-   "find": "REALMS.slice(0, nx.ri+1)",
-   "replace": "REALMS.slice(0, nx.ri+2)",
+   "name": "glue open only",
+   "find": "(o||'')+f+(c||'')+'</span>'",
+   "replace": "(o||'')+f+'</span>'+(c||'')",
    "run": "verify"
   },
   {
-   "name": "pf unmet",
-   "find": "const met=k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0;",
-   "replace": "const met=k=>TOPIC_LABEL[k] && g.topicStats[k];",
+   "name": "glue close only",
+   "find": "'<span class=\"glue\">'+(o||'')+f",
+   "replace": "(o||'')+'<span class=\"glue\">'+f",
    "run": "verify"
   },
   {
-   "name": "pf weakest first",
-   "find": "keys.filter(met).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0]",
-   "replace": "keys.filter(met).sort((a,b)=>Mastery.eff(b)-Mastery.eff(a))[0]",
+   "name": "glue all fracs",
+   "find": "o||c ? '<span class=\"glue\">'",
+   "replace": "true ? '<span class=\"glue\">'",
+   "run": "verify"
+  },
+  {
+   "name": "glue no angle",
+   "find": "RE: /([(\u27e8\\[])?",
+   "replace": "RE: /([(\\[])?",
    "run": "verify"
   }
  ]
