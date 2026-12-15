@@ -1,40 +1,46 @@
 {
- "change": "Celebration banners sit on the arena",
+ "change": "Curve graphs carry numbers on their axes",
  "mutations": [
   {
-   "name": "bnr unused",
-   "find": "    el.style.top=Celebrate.over();",
-   "replace": "    el.style.top='';",
+   "name": "scale unused",
+   "find": "    this.scale(g, x0, x1, ymin, ymax, X, Y);\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "bnr everywhere",
-   "find": "if(!scr || !scr.classList.contains('on') || !sc) return '';",
-   "replace": "if(!sc) return '';",
+   "name": "scale steps",
+   "find": "  STEPS:[1,2,2.5,5],",
+   "replace": "  STEPS:[1,2,3,5],",
    "run": "verify"
   },
   {
-   "name": "bnr no clamp",
-   "find": "return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';",
-   "replace": "return Math.round(mid)+'px';",
+   "name": "scale off step",
+   "find": "for(let v=Math.ceil(lo/st)*st;",
+   "replace": "for(let v=lo;",
    "run": "verify"
   },
   {
-   "name": "bnr off view",
-   "find": "if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';",
-   "replace": "if(!r.height) return '';",
+   "name": "scale minus",
+   "find": "return (v<0?'\u2212':'')+t;",
+   "replace": "return (v<0?'-':'')+t;",
    "run": "verify"
   },
   {
-   "name": "bnr top",
-   "find": "const mid=r.top+r.height/2-28;",
-   "replace": "const mid=r.top-28;",
+   "name": "scale dust",
+   "find": "String(+Math.abs(v).toFixed(2))",
+   "replace": "String(Math.abs(v))",
    "run": "verify"
   },
   {
-   "name": "float raw",
-   "find": "const y=Math.max(f.y, f.big?38:29);",
-   "replace": "const y=f.y;",
+   "name": "scale no y",
+   "find": "g.strokeText(this.num(v), 20, py); g.fillText(this.num(v), 20, py);",
+   "replace": "g.strokeText(this.num(v), 20, py);",
+   "run": "verify"
+  },
+  {
+   "name": "scale no names",
+   "find": "g.strokeText('y', FIG_W-4, 4); g.fillText('y', FIG_W-4, 4);",
+   "replace": "g.strokeText('y', FIG_W-4, 4);",
    "run": "verify"
   }
  ]
