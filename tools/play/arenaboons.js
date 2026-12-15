@@ -17,6 +17,7 @@
  * The next wave can be taken down the weakest topic for half again the gold.
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  * 📖 Lore opens each wave on the weakest topic, and the first right answer on it strikes double.
+ * Under every draft a folded book lists every boon, the held ones counted, and every pair.
  */
 'use strict';
 
@@ -191,6 +192,20 @@ module.exports = {
     t.ok('taking it says so in its place', road.taken && road.taken.text === `🧭 Wave ${road.w} keeps to ${road.label}: two riddles in three, for half again the gold` && !road.button, JSON.stringify(road));
     t.ok('the wave keeps to that topic', road.keys.length === 4 && road.keys.every(k => k === road.weak), JSON.stringify(road.keys));
     t.ok('and pays half again the gold, said on its card', road.paid === 0 && road.line && road.line.text === '🧭 The hard road paid half again the gold' && road.left === null, JSON.stringify(road));
+
+    // the boon book: folded under the draft, every boon and pair, fitting a phone
+    const book = await t.ev(() => {
+      const odds = R.chance; R.chance = () => false; const bump = Bounty.bump; Bounty.bump = () => {};
+      Arena.start(); Arena.taken = ['Whetstone']; Arena.wave = 3; Battle.missed = 0; Arena.cleared(Battle.foe);
+      const e = document.getElementById('arenaBook'), closed = e && !e.open;
+      if (e) e.open = true;
+      const out = { found: !!e, closed, boons: e ? e.querySelectorAll('[data-boon]').length : 0, pairs: e ? e.querySelectorAll('[data-pair]').length : 0, all: BOONS.length,
+        held: e ? e.querySelector('[data-boon="Whetstone"]').innerText.trim() : '', wide: document.documentElement.scrollWidth <= innerWidth + 1,
+        fits: e ? e.getBoundingClientRect().right <= innerWidth + 1 : false, drawn: [...document.querySelectorAll('#arenaDraft b')].length };
+      R.chance = odds; Bounty.bump = bump; Arena.pending = null;
+      return out;
+    });
+    t.ok('under the draft, a folded book lists every boon and the five pairs, on a phone', book.found && book.closed && book.boons === book.all && book.pairs === 5 && book.held.startsWith('⚔️ Whetstone held:') && book.wide && book.fits && book.drawn === 3, JSON.stringify(book));
 
     // Lore: each wave opens on the weakest topic, and the first right answer on it strikes double
     const lore = await t.ev(() => {

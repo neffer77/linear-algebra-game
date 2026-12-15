@@ -9978,6 +9978,15 @@ const arenaBoonNotes = (() => {
       Bt.learned = null; want(Q.slipRule() === '<details id="winRule"></details>' && JSON.stringify(got) === '[]', 'slip rule none', JSON.stringify(got));
       want(As.includes('        ${this.cleanLine()}\n        ${this.slipRule()}\n        ${ArenaBoon.held(this.taken, this.carry)}\n'), 'slip rule card', 'the cleared card does not fold the rule');
       want(As.split('slipRule()').length === 3, 'slip rule once', 'the rule is folded more than once'); }
+    // the boon book: under every draft, every boon (held ones counted) and every pair (made ones ticked), folded
+    { const h = ArenaBoon.bookHtml(['Whetstone', 'Whetstone', 'Leech'], ['Bloodtide']);
+      want(h.startsWith('<details id="arenaBook" class="small" style="text-align:left;margin-top:8px"><summary>📜 Every boon, and the 5 pairs</summary>') && !/<details[^>]* open/.test(h) && h.endsWith('</div></details>'), 'book folded', h.slice(0, 200));
+      want((h.match(/data-boon="/g) || []).length === BOONS.length && BOONS.every(b => h.includes(`<div data-boon="${b.nm}">${b.ic} <span style="font-weight:800">${b.nm}</span>`) && h.includes(`: ${b.ds}</div>`)), 'book boons', 'a boon is missing from the book');
+      want(h.includes('<span style="font-weight:800">Whetstone</span> <span style="color:var(--gold)">held ×2</span>:') && h.includes('<span style="font-weight:800">Leech</span> <span style="color:var(--gold)">held</span>:') && (h.match(/>held/g) || []).length === 2, 'book held', 'held boons are not marked and counted');
+      want((h.match(/data-pair="/g) || []).length === 5 && h.includes('<div data-pair="Bloodtide">✅ 🌙 <span style="font-weight:800">Bloodtide</span> = 🦇 Leech + 🌊 Momentum: Leech heals 2% more</div>') && h.includes('<div data-pair="Deep Lore">🔗 🦉 <span style="font-weight:800">Deep Lore</span> = 📖 Lore + 🔮 Foresight: Lore strikes triple</div>') && (h.match(/✅/g) || []).length === 1, 'book pairs', 'the pairs are not listed, or the made one not ticked');
+      want(!/<b>|<button/.test(h), 'book plain', 'the book holds bold names or buttons that read as the draft');
+      const e = ArenaBoon.bookHtml(undefined, undefined); want(!e.includes('>held') && !e.includes('✅'), 'book fresh', 'a fresh run is shown holding something');
+      want(html.includes("        ${this.rerolled?'':`<button class=\"btn ghost\" id=\"arenaReroll\"".replace(/\\"/g, '"')) && html.includes("</button>`}\n        ${ArenaBoon.bookHtml(this.taken, this.pairs)}\n      </div>`;") && html.split('ArenaBoon.bookHtml(').length === 2, 'book placed', 'the book is not under the draft'); }
     // Lore: a wave opens on the weakest topic met, and the first right answer on it strikes double
     { const lore = BOONS.find(b => b.nm === 'Lore'), keep = Ar.mods, kt = Ar.roadTopic; let top = 'b';
       Ar.mods = { lore: false }; Ar.roadTopic = () => top;

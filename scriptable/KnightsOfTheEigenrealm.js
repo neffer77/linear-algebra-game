@@ -21375,6 +21375,18 @@ const ArenaBoon = {
   },
   // is the riddle being asked now the one Lore doubles: on its topic, not yet spent?
   loreOn(B){ return !!(B && B.lore && B.lore.live && B.cur && B.cur.key===B.lore.key); },
+  /* The boon book. A draft showed only the three boons drawn, so planning a
+     pair meant remembering the rest. Under every draft a folded list names
+     every boon, the ones held marked and counted, and every pair with its two
+     boons, the ones made ticked. Read off the run; nothing is saved. */
+  bookHtml(taken, made){
+    const t=taken||[], m=made||[], B=n=>BOONS.find(b=>b.nm===n);
+    const boon=b=>{ const k=t.filter(x=>x===b.nm).length;
+      return \`<div data-boon="\${b.nm}">\${b.ic} <span style="font-weight:800">\${b.nm}</span>\${k?\` <span style="color:var(--gold)">held\${k>1?' ×'+k:''}</span>\`:''}: \${b.ds}</div>\`; };
+    const pair=p=>\`<div data-pair="\${p.nm}">\${m.includes(p.nm)?'✅':'🔗'} \${p.ic} <span style="font-weight:800">\${p.nm}</span> = \${B(p.a).ic} \${p.a} + \${B(p.b).ic} \${p.b}: \${p.ds}</div>\`;
+    return \`<details id="arenaBook" class="small" style="text-align:left;margin-top:8px"><summary>📜 Every boon, and the \${this.PAIRS.length} pairs</summary>\`
+      + \`<div style="line-height:1.7;margin-top:4px">\${BOONS.map(boon).join('')}<div style="margin-top:6px;font-weight:800;color:var(--gold)">Pairs</div>\${this.PAIRS.map(pair).join('')}</div></details>\`;
+  },
   // what Lore multiplies by: double, or triple with Deep Lore made
   loreMul(){ return this.LORE + ((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0); },
   loreBonus(B){
@@ -21812,6 +21824,7 @@ const Arena = {
           <span style="font-size:18px">\${b.ic}</span> <b>\${b.golden?'✨ Golden ':''}\${b.nm}</b>
           <span class="small" style="font-weight:400"><br>\${b.golden?'Twice over: ':''}\${b.ds}</span>\${ArenaBoon.afterHtml(b, this.mods)}\${ArenaBoon.pairHtml(b, this.taken, this.pairs)}</button>\`).join('')}
         \${this.rerolled?'':\`<button class="btn ghost" id="arenaReroll" onclick="Arena.reroll()">🎲 Draw three others · once a run</button>\`}
+        \${ArenaBoon.bookHtml(this.taken, this.pairs)}
       </div>\`;
   },
   reroll(){
