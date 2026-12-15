@@ -53243,6 +53243,156 @@ const cisternSlipNotes = (() => {
 })();
 console.log(`  cisterns mended          ${pad(cisternSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cistern workshop, every line read back off its button and worked from scratch; ${cisternSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true total checked by F′ = f)`);
 
+/* Slip Hunt, mixed. The Tome's mix of every workshop's find-the-slip mode.
+   The list is read against the page: every slip mode is in it once, with the
+   workshop it redraws and that workshop's name in the Tome, and each leans
+   only on what the hunt needs (buttons calling its choose, a readout ending
+   on its count line, a worked line ending on "here is a new one"). Then it is
+   dealt with stand-in slips: no workshop twice running, every one once per
+   pass, a line that holds shut and told why without the slip's count line, a
+   find counted with the workshop behind it never redrawn and no toast
+   raised, the slip named and put right without "here is a new one", and the
+   next workshop one tap away. Last, two real slips, the cistern's and the
+   transpose's, are played through it: their buttons point here and every id
+   is prefixed. */
+const mixSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const mixSrc = cut('const MixSlip = {', "/* ---------- Turn It Round: every workshop's pick, mixed");
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const want = (ok, key, msg) => { if (!ok) fail('mixslip', key, msg); };
+  // --- the list, read against the page ---
+  const M0 = new Function('R', 'env', mixSrc + 'return MixSlip;')(R, env);
+  const tome = {};
+  for (const m of html.matchAll(/<h2 style="font-size:16px;color:var\(--gold\)">([^<]+)<\/h2>[\s\S]{0,1500}?onclick="(\w+)\.open\(\)"/g)) if (!(m[2] in tome)) tome[m[2]] = m[1];
+  const slips = [];
+  for (const m of script.matchAll(/const (\w+Slip) = \{/g)) {
+    if (m[1] === 'MixSlip') continue;
+    const b = script.slice(m.index, script.indexOf('\n};', m.index));
+    slips.push({ name: m[1], host: (b.slice(b.indexOf('  choose(')).match(/(\w+)\.render\(\);/) || [])[1], body: b });
+  }
+  const inList = new Map(M0.LIST.map(r => [r[0], r]));
+  want(inList.size === M0.LIST.length, 'list', 'a slip is in the hunt twice');
+  want(slips.length >= 55, 'list', `only ${slips.length} slip modes found on the page`);
+  for (const p of slips) {
+    const r = inList.get(p.name);
+    if (!r) { fail('mixslip', 'list', `${p.name} is not in the hunt`); continue; }
+    want(r[1] === p.host, 'list', `${p.name} is listed with ${r[1]}, but redraws ${p.host}`);
+    want(r[2] === tome[p.host], 'list', `${p.name} is listed as ${r[2]}, but the Tome calls it ${tome[p.host]}`);
+    want(p.body.includes(`onclick="${p.name}.choose(\${i})"`), p.name, 'its buttons do not call its choose');
+    want(p.body.includes('if(i===this.at(r.S.slip)){\n      this.found++;'), p.name, 'a find is not counted in found');
+    const ll = [...p.body.matchAll(/lines\.push\(/g)].pop();
+    want(ll && p.body.slice(ll.index).startsWith('lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);'), p.name, 'its readout does not end on the count line');
+    want(/Here is (a new \w+|another)\.`/.test(p.body), p.name, 'its worked line does not end on a new one being dealt');
+  }
+  for (const r of M0.LIST) want(slips.some(p => p.name === r[0]), 'list', `${r[0]} is in the hunt but not on the page`);
+  const refs = mixSrc.match(/refs\(\)\{ return \{([^}]*)\}; \}/);
+  const named = refs ? refs[1].split(',').map(s => s.trim()) : [];
+  for (const r of M0.LIST) for (const n of [r[0], r[1]]) want(named.includes(n), 'refs', `${n} cannot be reached from the hunt`);
+  want(/<button class="btn sm" id="tomeSlipMix" style="width:auto;margin-top:8px" onclick="MixSlip\.open\(\)">Hunt the slips<\/button>/.test(script), 'tome', 'the Tome has no way into the hunt');
+  { const s = html.indexOf('  renderTome(){'), t = html.slice(s, html.indexOf('\n  }\n', s));
+    want(t.indexOf('MixSlip.open()') > t.indexOf('MixPick.open()') && t.indexOf('MixSlip.open()') < t.indexOf('SkillBook.html()'), 'tome', 'the hunt is not offered beside the mix, before the skills'); }
+  want(script.includes("    if(id==='s-mixslip') MixSlip.enter();\n"), 'go', 'opening the screen does not deal');
+  want((html.match(/ id="s-mixslip"/g) || []).length === 1 && /<div class="panel"><div id="shBox"><\/div><\/div>\n    <div class="center small" id="shScore"><\/div>/.test(html), 'screen', 'the hunt has no screen, box and score');
+  want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(mixSrc), 'save', 'the hunt saves something');
+  // --- dealt with stand-in slips ---
+  const N = 6, hostRenders = [];
+  const fake = j => ({ found: 0, firstTry: 0, misses: 0, round: null, last: null, picked: null, dealt: 0,
+    at(s) { return s; },
+    newRound() { this.dealt++; this.round = { S: { slip: (this.dealt + j) % 4 }, out: new Set() }; this.misses = 0; this.picked = null; },
+    choose(i) { const r = this.round; if (r.out.has(i)) return; this.picked = i;
+      if (i === this.at(r.S.slip)) { this.found++; if (!this.misses) this.firstTry++; F.UI.toast(`fake ${j} found`); this.last = { j }; this.newRound(); } else { r.out.add(i); this.misses++; this.last = null; }
+      F[`H${j}`].render(); },
+    html() { const r = this.round, miss = this.picked !== null && r.out.has(this.picked);
+      return `<div class="small">${this.RULE}</div><div id="q${j}" style="x">Q${j}.${this.dealt}</div><div id="l${j}">` +
+        [0, 1, 2, 3].map(i => `<button ${r.out.has(i) ? 'disabled ' : ''}onclick="F${j}Slip.choose(${i})" aria-label="Line ${i + 1}">${i + 1}</button>`).join('') +
+        `</div><svg><clipPath id="c${j}"></clipPath><g clip-path="url(#c${j})"></g></svg><div id="r${j}" aria-live="polite" style="y">` +
+        (miss ? `<div>Line ${this.picked + 1} holds ${j}.</div>` : this.last ? `<div>Line slip named ${j}. Here is a new one.</div>` : '') +
+        `<div>${this.found} found this visit, ${this.firstTry} on the first try.</div></div>`; },
+    RULE: `Rule ${j}.` });
+  const F = {};
+  for (let j = 0; j < N; j++) { F[`F${j}Slip`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); } }; }
+  const X = new Function('R', 'env', 'F', "const UI = {go(){}, toast:m=>env.toasts.push(m)}; const Sfx = {milestone(){}}; const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" + mixSrc + 'return [MixSlip, UI];')(R, env, F);
+  const [Xm, XUI] = X; F.UI = XUI;
+  Xm.LIST = [...Array(N).keys()].map(j => [`F${j}Slip`, `H${j}`, `🧪 Test Workshop ${j}`]);
+  Xm.refs = () => F; Xm.render = () => {};
+  env.seed = 4242;
+  Xm.enter(); want(Xm.cur >= 0, 'enter', 'opening the hunt does not deal');
+  { const c = Xm.cur, d = F[`F${c}Slip`].dealt; Xm.enter(); want(Xm.cur === c && F[`F${c}Slip`].dealt === d, 'enter', 'coming back deals a new slip instead of keeping the one shown'); }
+  Xm.cur = -1; Xm.seen.clear();
+  const order = [];
+  for (let n = 0; n < N * 5; n++) { Xm.next(); order.push(Xm.cur); }
+  for (let n = 1; n < order.length; n++) want(order[n] !== order[n - 1], 'deal', 'the same workshop comes twice running');
+  for (let p = 0; p < 5; p++) want(new Set(order.slice(p * N, p * N + N)).size === N, 'deal', `pass ${p + 1} does not take every workshop once: ${order.slice(p * N, p * N + N)}`);
+  const visit = new Set();
+  for (let n = 0; n < 24; n++) {
+    Xm.next(); const j = Xm.cur, P = F[`F${j}Slip`], key = `deal ${n}`;
+    want(P.last === null && P.misses === 0 && P.picked === null, key, 'the slip is not dealt fresh');
+    let h = Xm.html();
+    want(h.startsWith(`<div class="small" id="shFrom" style="margin-bottom:4px">From the 🧪 Test Workshop ${j}</div><div class="small">Rule ${j}.</div>`), key, 'the workshop and its rule are not shown first');
+    want((h.match(/onclick="MixSlip\.pick\(\d\)"/g) || []).length === 4 && !h.includes('.choose('), key, 'the lines do not point at the hunt');
+    want(![...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('sh')), key, 'an id is not prefixed');
+    want(h.includes(`clip-path="url(#sh-c${j})"`) && h.includes(`<clipPath id="sh-c${j}">`), key, 'a url(#…) no longer names its prefixed id');
+    want(!h.includes('found this visit'), key, 'the slip’s own count line is shown');
+    want(h.endsWith('<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.next()" aria-label="Skip this one and take a slip from another workshop">Skip to another workshop</button>') && !h.includes('id="shNext"'), key, 'before a find it does not offer a skip');
+    const misses = n % 3, r0 = hostRenders.length, s0 = Xm.solved, f0 = Xm.first, t0 = env.toasts.length, right = P.round.S.slip;
+    const wrong = [0, 1, 2, 3].filter(i => i !== right);
+    for (let q = 0; q < misses; q++) {
+      Xm.pick(wrong[q]); h = Xm.html();
+      want(!Xm.done && Xm.solved === s0, key, 'a line that holds is counted as found');
+      want(txt(h).includes(`Line ${wrong[q] + 1} holds ${j}.`) && !h.includes('found this visit'), key, 'a line that holds is not told why as the workshop tells it');
+      want((h.match(/ disabled /g) || []).length === q + 1, key, 'a line that holds is not shut');
+    }
+    Xm.pick(right); h = Xm.html(); visit.add(j);
+    want(hostRenders.length === r0, key, 'the workshop behind the slip is redrawn');
+    F[`H${j}`].render(); want(hostRenders.length === r0 + 1, key, 'the workshop’s own redraw is not put back'); hostRenders.pop();
+    want(env.toasts.length === t0, key, 'the workshop’s own toast is raised');
+    XUI.toast('put back'); want(env.toasts.pop() === 'put back', key, 'the toast is not put back');
+    want(Xm.done && Xm.solved === s0 + 1 && Xm.first === f0 + (misses ? 0 : 1) && Xm.line === right + 1, key, 'the find is not counted');
+    want(txt(h) === `From the 🧪 Test Workshop ${j} ✓ Line ${right + 1} was the slip${misses ? '' : ', found on the first try'}. Line slip named ${j}. Next workshop →`, key, `after a find: ${txt(h)}`);
+    want(!h.includes('id="shSkip"') && h.endsWith('<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>'), key, 'after a find the next workshop is not one tap away');
+    want(Xm.score() === `${Xm.solved} found this visit, ${Xm.first} on the first try, from ${visit.size} of ${N} workshops.`, key, `the score reads ${Xm.score()}`);
+    if (Xm.solved === 10) want(env.banners[env.banners.length - 1] === 'SLIP HUNTER / 10 slips found, mixed', key, 'no banner at ten');
+  }
+  want(env.banners.length === 1, 'banner', `${env.banners.length} banners in 24 found, not 1`);
+  // --- two real slips through it ---
+  const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
+  const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
+  R2.i = (a, b) => Math.floor(R2._r() * (b - a + 1)) + a;
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const Y = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = {d:'#c33'};" +
+    "const UI = {toast:m=>env.toasts.push(m), go(){}}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)}; const Cistern = {render(){ env.renders++; }}; const Transpose = {render(){ env.renders++; }};" +
+    cutc('CisternPick') + cutc('CisternSlip') + cutc('TransPick') + cutc('TransSlip') + mixSrc +
+    "MixSlip.refs = () => ({CisternSlip, TransSlip, Cistern, Transpose}); MixSlip.render = () => {}; return MixSlip;")(R2, env2);
+  Y.LIST = Y.LIST.filter(r => r[0] === 'CisternSlip' || r[0] === 'TransSlip');
+  want(Y.LIST.length === 2, 'real', 'the cistern and transpose slips are not in the hunt');
+  let real = 0;
+  for (let n = 0; n < 40; n++) {
+    Y.next(); const name = Y.LIST[Y.cur][0], P = Y.mod(), key = `real ${name} ${n}`;
+    let h = Y.html();
+    const own = P.html(), ids = [...own.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    want(ids.length && ids.every(id => h.includes(` id="sh-${id}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('sh')), key, 'an id is not prefixed');
+    want((h.match(/onclick="MixSlip\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the real slip’s lines do not point at the hunt');
+    want(h.includes(P.RULE) && !h.includes('found this visit'), key, 'the real slip’s rule is not shown, or its count line is');
+    const ri = P.at(P.round.S.slip), wi = (ri + 1) % 4, r0 = env2.renders, t0 = env2.toasts.length, S0 = P.round.S;
+    Y.pick(wi); h = Y.html();
+    want(!Y.done && txt(h).includes(txt(P.holds(S0, wi))), key, 'a real line that holds is not told why');
+    Y.pick(ri); h = Y.html();
+    want(env2.renders === r0 && env2.toasts.length === t0, key, 'the real slip’s workshop is redrawn, or its toast raised');
+    const worked = txt(P.worked(S0)).replace(/ Here is a new one\.$/, '');
+    want(Y.done && txt(h) === `From the ${Y.LIST[Y.cur][2]} ✓ Line ${ri + 1} was the slip. ${worked} Next workshop →`, key, `after a real find: ${txt(h).slice(0, 200)}`);
+    real++;
+  }
+  return { listed: M0.LIST.length, dealt: order.length + 24, real };
+})();
+console.log(`  slips hunted mixed        ${pad(mixSlipNotes.listed, 10)}  (find-the-slip modes in the Tome's hunt, every one on the page listed once with the workshop it redraws; ${mixSlipNotes.dealt} stand-in deals with no workshop twice running and every one once a pass, ${mixSlipNotes.real} real cistern and transpose slips played through it)`);
+
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
    the card offers the heroic rematch and the scholar's challenge only from

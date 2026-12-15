@@ -593,6 +593,7 @@ const SUITES = [
   require('./play/arrowturn'), // see four pairs of arrows, call whether u + v or u − v is longer, or they are the same
   require('./play/arrowslip'), // see the length of k·u + v worked out, and find the line where it goes wrong
   require('./play/mixpick'), // the Tome's mix: one question from a different workshop's pick mode each time
+  require('./play/mixslip'), // the Tome's hunt: find the slip from a different workshop each time
   require('./play/composepick'), // see A and B, pick which of four matrices does A first, then B
   require('./play/composeturn'), // see four pairs of matrices, call whether the order makes a difference to each
   require('./play/compslip'), // see two moves worked out together, and find the line where it goes wrong

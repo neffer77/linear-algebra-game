@@ -1270,6 +1270,15 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
     <div style="height:20px"></div>
   </div>
 
+  <!-- ============ SLIP HUNT, MIXED ============ -->
+  <div class="screen" id="s-mixslip">
+    <div class="panel"><h2>🔎 Slip Hunt</h2><div class="sub">A problem worked in four lines, from a different workshop each time, with its rule stated first. One line goes wrong: find it, read why, then move on.</div></div>
+    <div class="panel"><div id="shBox"></div></div>
+    <div class="center small" id="shScore"></div>
+    <button class="btn ghost" onclick="UI.back()">← Back</button>
+    <div style="height:20px"></div>
+  </div>
+
   <!-- ============ AREA WORKSHOP ============ -->
   <div class="screen" id="s-area">
     <div class="panel"><h2>🏺 Area Workshop</h2><div class="sub">An integral is the area rectangles close in on as they get thinner. Pick a curve, choose where each rectangle takes its height, then add more and watch the sum.</div></div>
@@ -25117,6 +25126,7 @@ const UI = {
     if(id==='s-tracer') Tracer.render();
     if(id==='s-arrow') Arrow.render();
     if(id==='s-mixpick') MixPick.enter();
+    if(id==='s-mixslip') MixSlip.enter();
     if(id==='s-horizon') Horizon.render();
     if(id==='s-cross') Cross.render();
     if(id==='s-quot') Quot.render();
@@ -25916,6 +25926,11 @@ const UI = {
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
          <button class="btn sm" id="tomeMix" style="width:auto;margin-top:8px" onclick="MixPick.open()">Mix them up</button>
+       </div>\` +
+      \`<div class="panel" style="border-color:var(--gold-dk)">
+         <h2 style="font-size:16px;color:var(--gold)">🔎 Slip Hunt, Mixed</h2>
+         <div class="sub" style="margin-top:6px;font-size:14px">\${MixSlip.LIST.length} workshops each work a problem in four lines with one slip in it. Here they come mixed: a slip from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
+         <button class="btn sm" id="tomeSlipMix" style="width:auto;margin-top:8px" onclick="MixSlip.open()">Hunt the slips</button>
        </div>\` +
       SkillBook.html() +
       TomeFold.wrap(\`<div class="panel" style="border-color:var(--gold-dk)">
@@ -61521,6 +61536,131 @@ const Train = {
     const say= b>a ? \`📈 \${nm} \${a}% → \${b}%\` : b<a ? \`📉 \${nm} \${a}% → \${b}%\` : \`\${nm} holds at \${b}%\`;
     return \`<div id="tMove" class="small" style="font-weight:800;margin-bottom:6px;color:\${b>a?'var(--green)':b<a?'var(--red)':'var(--dim)'}">\${say}</div>\`;
   },
+};
+
+/* ---------- Slip Hunt: every workshop's find-the-slip, mixed ----------
+   Each workshop has a find-the-slip mode: a problem worked in four lines,
+   one of which goes wrong. This screen deals them mixed, the way the pick
+   modes are mixed in Turn It Round: one from a different workshop each time,
+   never the same one twice running, and every workshop once before any
+   comes back. Each brings its own rule first, its own lines and its own
+   reasons, so a line that holds is shut and told why just as it is in the
+   workshop. Its buttons are pointed here, the workshop behind it is not
+   redrawn while it is away, and its ids are prefixed so nothing on the page
+   is named twice. Once the slip is found, the slip is named and put right,
+   and the next workshop is one tap away. Nothing is saved. */
+const MixSlip = {
+  LIST:[
+    ['SecSlip','Slope','📈 Slope Workshop'],
+    ['DotSlip','Dot','🎯 Dot Product Workshop'],
+    ['EigSlip','Eigen','👑 Eigenvector Hunt'],
+    ['SpanSlip','Span','🧭 Span Workshop'],
+    ['ElimSlip','Elim','⚖️ Elimination Workshop'],
+    ['UndoSlip','Undo','↩️ Undo Workshop'],
+    ['FitSlip','Fit','📏 Best Fit Workshop'],
+    ['CompSlip','Compose','🔁 Order Matters'],
+    ['DescentSlip','Descent','⛰️ Downhill Workshop'],
+    ['CastleSlip','Castles','🏰 Two Castles Workshop'],
+    ['LimSlip','Limit','🌫️ Limit Workshop'],
+    ['SeriesSlip','Taylor','🌀 Taylor Workshop'],
+    ['NewtonSlip','Newton','🔎 Newton\\'s Method Workshop'],
+    ['ChainSlip','Chain','⛓️ Chain Rule Workshop'],
+    ['HopSlip','Hopital','🔬 L\\'Hôpital Workshop'],
+    ['ProductSlip','Product','🌾 Product Rule Workshop'],
+    ['LadSlip','Ladder','🪜 Ladder Workshop'],
+    ['NullSlip','Kernel','🕳️ Null Space Workshop'],
+    ['GramSlip','Gram','📐 Gram–Schmidt Workshop'],
+    ['GeoSlip','Geo','🧮 Geometric Series Workshop'],
+    ['FlipSlip','Bend','〰️ Bend Workshop'],
+    ['AvgSlip','Avg','🌊 Water Level Workshop'],
+    ['TailSlip','Tail','♾️ Endless Area Workshop'],
+    ['LatheSlip','Lathe','🏺 Lathe Workshop'],
+    ['SwapSlip','Swap','🔄 Swap Workshop'],
+    ['ImpSlip','Implicit','⭕ Implicit Slope Workshop'],
+    ['PartsSlip','Parts','✂️ Parts Workshop'],
+    ['LamSlip','Detect','🔍 Eigenvalue Detective'],
+    ['HillSlip','Hill','🗺️ Hillwalker Workshop'],
+    ['CofSlip','Cofactor','♟️ Cofactor Workshop'],
+    ['CoverSlip','Cover','🙈 Cover-up Workshop'],
+    ['SliceSlip','Slice','🍞 Slice Workshop'],
+    ['ArrowSlip','Arrow','➡️ Arrow Workshop'],
+    ['HzSlip','Horizon','🌅 Horizon Workshop'],
+    ['CrossSlip','Cross','✖️ Cross Product Workshop'],
+    ['QuotSlip','Quot','➗ Quotient Rule Workshop'],
+    ['AntiSlip','Anti','🪃 Antiderivative Workshop'],
+    ['TransSlip','Transpose','🪞 Transpose Workshop'],
+    ['DiagSlip','Diag','🔑 Diagonal Workshop'],
+    ['TrigSlip','TrigInt','🎢 Trig Integral Workshop'],
+    ['TanSlip','TanPlane','🪁 Tangent Plane Workshop'],
+    ['InvSlip','InvSlope','🪩 Inverse Slope Workshop'],
+    ['LnSlip','LogDiff','🪵 Log Slope Workshop'],
+    ['PathSlip','PathChain','🛤️ Path Chain Workshop'],
+    ['DoubleSlip','Doubling','⏳ Doubling Workshop'],
+    ['TrapSlip','Trap','🪟 Trapezoid Workshop'],
+    ['SimpSlip','Simp','🌈 Simpson Workshop'],
+    ['LogiSlip','LogiGrow','🐇 Logistic Workshop'],
+    ['ArcSlip','ArcLen','🧵 Arc Length Workshop'],
+    ['EstSlip','TanLine','🪡 Tangent Line Workshop'],
+    ['ChordSlip','MeanValue','📐 Chord Workshop'],
+    ['EulerSlip','EulerWalk','👣 Euler Step Workshop'],
+    ['GrowSlip','ExpInt','🪴 Growth Integral Workshop'],
+    ['CisternSlip','Cistern','💧 Cistern Workshop'],
+    ['OptSlip','Optim','🏗️ Biggest Build Workshop']
+  ],
+  refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
+  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, seen:new Set(), from:new Set(),
+  mod(){ return this.refs()[this.LIST[this.cur][0]]; },
+  host(){ return this.refs()[this.LIST[this.cur][1]]; },
+  open(){ UI.go('s-mixslip'); },
+  enter(){ if(this.cur<0) this.next(); else this.render(); },
+  // a workshop not yet dealt in this pass through all of them, and never the one just shown
+  next(){
+    const n=this.LIST.length, all=[...Array(n).keys()];
+    let pool=all.filter(i=>!this.seen.has(i));
+    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }
+    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);
+    const P=this.mod(); P.newRound(); P.last=null; P.picked=null;
+    this.base=P.found; this.done=false; this.firstTry=false;
+    this.render();
+  },
+  pick(i){
+    const P=this.mod(), H=this.host(), real=H.render, toast=UI.toast, m0=P.misses;
+    // the workshop behind it is off the page, so it is not redrawn, and its "here is another" toast is not raised
+    H.render=()=>{}; UI.toast=()=>{};
+    try { P.choose(i); } finally { H.render=real; UI.toast=toast; }
+    if(P.found>this.base){
+      this.done=true; this.line=i+1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);
+      if(this.solved===10||this.solved===25||this.solved===50)
+        Celebrate.banner('SLIP HUNTER', this.solved+' slips found, mixed','var(--gold)',()=>Sfx.milestone());
+    }
+    this.render();
+  },
+  // the slip's own page, its buttons pointed here and its ids prefixed; the readout loses its own count line
+  body(){
+    const name=this.LIST[this.cur][0];
+    const h=this.mod().html().replace(/ id="([^"]+)"/g,' id="sh-$1"').replace(/url\\(#/g,'url(#sh-')
+      .replace(new RegExp(\`onclick="\${name}\\\\.choose\\\\((\\\\d)\\\\)"\`,'g'),'onclick="MixSlip.pick($1)"');
+    const at=h.lastIndexOf('<div>'), end=h.indexOf('</div>',at);
+    return {h:h.slice(0,at)+h.slice(end+6), read:h.slice(h.indexOf('>',h.indexOf('aria-live="polite"'))+1, at)};
+  },
+  html(){
+    const t=this.LIST[this.cur][2], B=this.body();
+    let out=\`<div class="small" id="shFrom" style="margin-bottom:4px">From the \${t}</div>\`;
+    if(this.done){
+      // the workshop would deal a new one here; in the hunt the next one comes from another workshop
+      const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
+      out+=\`<div id="shDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Line \${this.line} was the slip\${this.firstTry?', found on the first try':''}.</b></div>\${read}</div>\`;
+      out+=\`<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>\`;
+    } else {
+      out+=B.h+\`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.next()" aria-label="Skip this one and take a slip from another workshop">Skip to another workshop</button>\`;
+    }
+    return out;
+  },
+  score(){ return \`\${this.solved} found this visit, \${this.first} on the first try, from \${this.from.size} of \${this.LIST.length} workshops.\`; },
+  render(){
+    document.getElementById('shBox').innerHTML=this.html();
+    document.getElementById('shScore').textContent=this.score();
+  }
 };
 
 /* ---------- Turn It Round: every workshop's pick, mixed ----------
