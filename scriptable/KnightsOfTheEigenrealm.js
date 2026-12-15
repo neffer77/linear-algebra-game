@@ -1891,7 +1891,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ SLICE WORKSHOP ============ -->
   <div class="screen" id="s-slice">
     <div class="panel"><h2>🍞 Slice Workshop</h2><div class="sub">A double integral over a rectangle is done one variable at a time. Hold one still and the solid under f is cut into slices, each an ordinary integral in the other. Sweep the slices from edge to edge and their areas add up to the whole.</div></div>
-    <div id="scTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Sweep the slices by hand, pick the volume, or call whether it holds more than a box"></div>
+    <div id="scTab" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Sweep the slices by hand, pick the volume, call whether it holds more than a box, or find the slip"></div>
     <div class="panel">
       <div id="dqBox"></div>
       <div id="scSets" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Which function"></div>
@@ -25998,7 +25998,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🍞 Slice Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Cut the solid under f(x, y) into slices, one variable held still, and sweep them across a rectangle until their areas add up to the double integral. Then slice it the other way and get the same answer. Then turn it round: see a plane over a rectangle, and pick which of four numbers is the volume under it. Or call four solids: does each hold more than its box, the same, or less?</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Cut the solid under f(x, y) into slices, one variable held still, and sweep them across a rectangle until their areas add up to the double integral. Then slice it the other way and get the same answer. Then turn it round: see a plane over a rectangle, and pick which of four numbers is the volume under it. Or call four solids: does each hold more than its box, the same, or less? Or find the slip: see a volume under a plane worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeSlice" style="width:auto;margin-top:8px" onclick="Slice.open()">Open the slice workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -44891,6 +44891,130 @@ const SlicePick = {
   }
 };
 
+/* ---------- Find the slip: the slice workshop's fourth mode ----------
+   A plane f(x, y) = ax + by + c over the rectangle 0 ≤ x ≤ p, 0 ≤ y ≤ q,
+   and the volume under it worked in four lines, the workshop's own way: hold
+   x still and integrate across y, sweep that slice across x, put in the
+   numbers, and add the two parts. One line holds a slip people make (the
+   ÷ 2 left out integrating y; the ÷ 2 left out integrating x; the steady
+   part of the slice never multiplied by the width it sweeps; p² taken as
+   p × 2; a minus sign dropped when the parts are added) and every line after
+   it follows from that slip correctly, so the volume comes out wrong. Tap
+   the line that goes wrong. A line that holds is shut and says why; the
+   slip, found, is named and put right, and the right volume is checked
+   another way: the base times the plane's height over its middle. Nothing
+   is saved. */
+const SliceSlip = {
+  SLIPS:['noHalfY','noHalfX','steady','dbl','sign'],
+  RULE:'The volume under a plane over a rectangle, worked in four lines: hold x still and integrate across y, sweep that slice across x, put in the numbers, and add the two parts. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  at(s){ return {noHalfY:0, noHalfX:1, steady:1, dbl:2, sign:3}[s]; },
+  sup(n){ return '⁰¹²³⁴'[n]; },
+  h(n){ return SlicePick.fs(SlicePick.frac(n,2)); },   // a number counted in halves, written out
+  hp(n){ return n<0 ? \`(\${this.h(n)})\` : this.h(n); },
+  plus(n){ return \`\${n<0?'−':'+'} \${this.h(Math.abs(n))}\`; },
+  tm(c,w){ return c===1 ? w : c===-1 ? '−'+w : neg(c)+w; },
+  // what the four lines hold, every number past the first counted in halves
+  carry(S){
+    const {a,b,c,p,q}=S, s=S.slip, M=a*q;
+    const N2=(s==='noHalfY' ? 2*b*q*q : b*q*q)+2*c*q;
+    const P2=s==='dbl' ? 2*p : p*p;
+    const X1=s==='noHalfX' ? 2*M*P2 : M*P2, X2=s==='steady' ? N2 : N2*p;
+    const X1s=s==='sign' ? Math.abs(X1) : X1;
+    return {M, N2, P2, X1, X2, X1s, T:X1s+X2};
+  },
+  V(S){ const {a,b,c,p,q}=S; return a*q*p*p+b*q*q*p+2*c*q*p; },   // the volume, in halves
+  // a slip that moves the volume, with no steady part that comes to nothing, right or slipped
+  ok(S){
+    const c=this.carry(S), {b,c:k,q}=S;
+    return c.N2!==0 && b*q*q+2*k*q!==0 && c.T!==this.V(S);
+  },
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let g=0;g<500;g++){
+      const S={a:R.i(1,3)*(R.i(0,1)?1:-1), b:R.i(1,3)*(R.i(0,1)?1:-1), c:R.i(1,9), p:R.i(1,4), q:R.i(1,4), slip:s};
+      // the plane stands above the floor at every corner, so it does everywhere over the rectangle
+      if([[0,0],[S.p,0],[0,S.q],[S.p,S.q]].some(([x,y])=>S.a*x+S.b*y+S.c<1)) continue;
+      if(this.ok(S)) return S;
+    }
+    return {a:-1, b:2, c:6, p:3, q:2, slip:s};
+  },
+  same(A,B){ return ['a','b','c','p','q'].every(k=>A[k]===B[k]); },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let g=0;g<50;g++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ return \`f(x, y) = \${SlicePick.plane(S)} over 0 ≤ x ≤ \${S.p}, 0 ≤ y ≤ \${S.q}. What is the volume under it?\`; },
+  lines(S){
+    const k=this.carry(S), {p,q}=S, s=S.slip;
+    const first=\`\${neg(k.M)} × \${p}²\${s==='noHalfX'?'':'/2'}\`, second=s==='steady' ? this.hp(k.N2) : \`\${this.hp(k.N2)} × \${p}\`;
+    return [
+      \`Hold x still: A(x) = ∫₀\${this.sup(q)} (\${SlicePick.plane(S)}) dy = \${this.tm(k.M,'x')} \${this.plus(k.N2)}\`,
+      \`Sweep x from 0 to \${p}: V = ∫₀\${this.sup(p)} A(x) dx = \${first} + \${second}\`,
+      \`With \${p}² = \${k.P2}, the first part is \${this.h(k.X1)} and the second is \${this.h(k.X2)}\`,
+      \`So V = \${this.h(k.X1s)} \${this.plus(k.X2)} = \${this.h(k.T)}\`
+    ];
+  },
+  holds(S,i){
+    const k=this.carry(S), {a,b,c,p,q}=S, s=S.slip;
+    if(i===0) return \`Line 1 holds: x is held still, so across a width of \${q} in y, \${SlicePick.lin([[a,'x']])} adds up to \${this.tm(k.M,'x')}; \${SlicePick.lin([[b,'y']])} adds up to \${neg(b)} × \${q}²/2 = \${this.h(b*q*q)}; and the steady \${c} adds up to \${c} × \${q} = \${c*q}. Together that is \${this.tm(k.M,'x')} \${this.plus(k.N2)}.\`;
+    if(i===1) return \`Line 2 holds: ∫₀\${this.sup(p)} \${this.tm(k.M,'x')} dx = \${neg(k.M)} × \${p}²/2, the power raised by one and divided by the new power, and the steady \${this.h(k.N2)} across a width of \${p} adds up to \${this.hp(k.N2)} × \${p}.\`;
+    if(i===2) return \`Line 3 holds: \${p}² = \${p} × \${p} = \${k.P2}, so \${neg(k.M)} × \${k.P2}\${s==='noHalfX'?'':'/2'} = \${this.h(k.X1)}, and \${s==='steady' ? \`the second part, as line 2 has it, is \${this.h(k.X2)}\` : \`\${this.hp(k.N2)} × \${p} = \${this.h(k.X2)}\`}.\`;
+    return \`Line 4 holds: it adds the two parts of line 3, \${this.h(k.X1)} and \${this.h(k.X2)}.\`;
+  },
+  named(S){
+    const {b,c,p,q}=S, M=S.a*q, N2=b*q*q+2*c*q;
+    if(S.slip==='noHalfY') return \`Line 1 is the slip: it forgets to divide by 2 when it integrates \${SlicePick.lin([[b,'y']])} across y. ∫₀\${this.sup(q)} \${SlicePick.lin([[b,'y']])} dy = \${neg(b)} × \${q}²/2 = \${this.h(b*q*q)}, so A(x) = \${this.tm(M,'x')} \${this.plus(N2)}.\`;
+    if(S.slip==='noHalfX') return \`Line 2 is the slip: it forgets to divide by 2 when it integrates \${this.tm(M,'x')} across x. ∫₀\${this.sup(p)} \${this.tm(M,'x')} dx = \${neg(M)} × \${p}²/2.\`;
+    if(S.slip==='steady') return \`Line 2 is the slip: it leaves the steady \${this.h(N2)} as it is. Swept across a width of \${p}, a steady \${this.h(N2)} adds up to \${this.hp(N2)} × \${p} = \${this.h(N2*p)}.\`;
+    if(S.slip==='dbl') return \`Line 3 is the slip: it takes \${p}² as \${p} × 2. \${p}² is \${p} × \${p} = \${p*p}.\`;
+    return \`Line 4 is the slip: it drops the minus sign on the first part, \${this.h(M*p*p)}, so it adds where it should take away.\`;
+  },
+  worked(S){
+    const {a,b,c,p,q}=S, V=this.V(S), mid=a*p+b*q+2*c;
+    return \`\${this.named(S)} Done right, V = \${this.h(V)}. Check it another way: a plane rises as much on one side of the middle as it falls on the other, so the volume is the base times the height over the middle. The base is \${p} × \${q} = \${p*q}, the plane stands \${this.h(mid)} over (\${this.h(p)}, \${this.h(q)}), and \${p*q} × \${this.h(mid)} = \${this.h(V)}, not \${this.h(this.carry(S).T)}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SLICE MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Slice.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="scsQ" style="text-align:center;margin-bottom:4px;font-size:15px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="scsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="SliceSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="scsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
+  }
+};
+
 /* ---------- The slice workshop: a double integral, one variable at a time ----------
    Over a rectangle, hold one variable still and the solid under f is cut
    into slices, each an ordinary integral in the other variable. Sweep the
@@ -44995,11 +45119,11 @@ const Slice = {
   tab:'hand',
   setTab(t){ this.tab=t; this.render(); },
   render(){
-    document.getElementById('scTab').innerHTML=[['hand','🍞 Sweep it by hand','Sweep the slices across by hand and watch their areas add up'],['pick','🎯 Which volume?','See a plane over a rectangle, and pick which of four numbers is the volume under it'],['turn','🧱 More than the box?','See four planes over rectangles, and call whether each holds more than its box, the same, or less']]
+    document.getElementById('scTab').innerHTML=[['hand','🍞 Sweep it by hand','Sweep the slices across by hand and watch their areas add up'],['pick','🎯 Which volume?','See a plane over a rectangle, and pick which of four numbers is the volume under it'],['turn','🧱 More than the box?','See four planes over rectangles, and call whether each holds more than its box, the same, or less'],['slip','🔎 Find the slip','See a volume under a plane worked in four lines, and find the line where it goes wrong']]
       .map(([t,b,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.tab===t}" onclick="Slice.setTab('\${t}')" aria-label="\${l}">\${b}</button>\`).join('');
     const pick=this.tab!=='hand';
     for(const id of ['scSets','scHold','scFig','scStep','scRead','scGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('dqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SlicePick.html() : SliceTurn.html();
+    document.getElementById('dqBox').innerHTML=!pick ? '' : this.tab==='pick' ? SlicePick.html() : this.tab==='turn' ? SliceTurn.html() : SliceSlip.html();
     if(pick) return;
     document.getElementById('scSets').innerHTML=this.SETS.map((s,i)=>
       \`<button class="btn sm ghost" aria-pressed="\${i===this.si}" onclick="Slice.pick(\${i})" aria-label="f(x, y) = \${s.fs} over 0 to \${s.a} by 0 to \${s.b}">\${s.btn}</button>\`).join('');

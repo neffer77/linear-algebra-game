@@ -51983,6 +51983,166 @@ const limSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  holes mended             ${pad(limSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the limit workshop, every line read back off its button and checked from scratch; ${limSlipNotes.holds.toLocaleString()} lines that hold shut and told why)`);
+/* Find the slip in the slice workshop. Each round deals a plane
+   f(x, y) = ax + by + c standing above the floor over the rectangle
+   0 ≤ x ≤ p, 0 ≤ y ≤ q, and works the volume under it in four lines: x held
+   still and y integrated, that slice swept across x, the numbers put in, and
+   the two parts added. Every line is read back off its button and checked
+   from scratch here: that it carries the line before it, and whether it
+   holds or makes one of the five named slips. Exactly one line goes wrong,
+   it is the round's slip, and the volume at the end misses the true one,
+   which is checked again as the base times the plane's height over its
+   middle. Lines that hold are tapped, shut and told why; the slip is found,
+   named and put right. */
+const sliceSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Slice = {render(){ env.renders++; }};" +
+    cut('const SlicePick = {', '/* ---------- The slice workshop: a double integral') + '\nreturn SliceSlip;')(R, env);
+  let rounds = 0, holds = 0, fives = 0, fracs = 0;
+  const kinds = {};
+  const want = (ok, key, msg) => { if (!ok) fail('sliceslip', key, msg); };
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const read = () => txt(S.html().split('id="scsRead"')[1].replace(/^[^>]*>/, ''));
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  // a number counted in halves, written as the game writes it, and read back
+  const H = n => (n % 2 === 0 ? ng(n / 2) : ng(n) + '/2');
+  const HP = n => (n < 0 ? `(${H(n)})` : H(n));
+  const RD = s => { const m = s.replace(/^\((.*)\)$/, '$1').match(/^(−?)(\d+)(?:\/(\d+))?$/); if (!m) return NaN; const v = +m[2] * (m[3] ? 2 / +m[3] : 2); return m[1] ? -v : v; };
+  const C = s => (s === '' ? 1 : s === '−' ? -1 : +s.replace('−', '-'));
+  const tm = (c, w) => (c === 1 ? w : c === -1 ? '−' + w : ng(c) + w);
+  const plane = (a, b, c) => `${tm(a, 'x')} ${b < 0 ? '−' : '+'} ${tm(Math.abs(b), 'y')} + ${c}`;
+  const SUP = '⁰¹²³⁴', NUM = '−?\\d+(?:/2)?';
+  const l1 = new RegExp(`^Hold x still: A\\(x\\) = ∫₀([¹²³⁴]) \\((.+)\\) dy = (−?\\d*)x ([+−]) (\\d+(?:/2)?)$`);
+  const l2 = new RegExp(`^Sweep x from 0 to (\\d): V = ∫₀([¹²³⁴]) A\\(x\\) dx = (−?\\d+) × (\\d)²(/2)? \\+ (\\(${NUM}\\)|${NUM})( × (\\d))?$`);
+  const l3 = new RegExp(`^With (\\d)² = (\\d+), the first part is (${NUM}) and the second is (${NUM})$`);
+  const l4 = new RegExp(`^So V = (${NUM}) ([+−]) (\\d+(?:/2)?) = (${NUM})$`);
+  const KIND = ['noHalfY', 'noHalfX', 'steady', 'dbl', 'sign'], AT = { noHalfY: 0, noHalfX: 1, steady: 1, dbl: 2, sign: 3 };
+  want(S.round === null && S.found === 0, 'open', 'a round is dealt before the mode is opened');
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7919; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let r = 0; r < (seed % 10 === 0 ? 6 : 4); r++) {
+      const rd = S.round, Q = rd.S, { a, b, c, p, q } = Q, key = `seed ${seed} round ${r}`;
+      rounds++; kinds[Q.slip] = (kinds[Q.slip] || 0) + 1;
+      const inr = (n, lo, hi) => Number.isInteger(n) && Math.abs(n) >= lo && Math.abs(n) <= hi;
+      want(inr(a, 1, 3) && inr(b, 1, 3) && inr(c, 1, 9) && c > 0 && inr(p, 1, 4) && p > 0 && inr(q, 1, 4) && q > 0, key, `the plane is not as dealt: ${JSON.stringify(Q)}`);
+      want([[0, 0], [p, 0], [0, q], [p, q]].every(([x, y]) => a * x + b * y + c >= 1), key, `the plane dips to the floor over the rectangle: ${JSON.stringify(Q)}`);
+      want(KIND.includes(Q.slip), key, `the slip ${Q.slip} is not one of the five`);
+      if (prev) { want(prev.slip !== Q.slip, key, 'the same slip comes twice in a row'); want(['a', 'b', 'c', 'p', 'q'].some(f => prev[f] !== Q[f]), key, 'the same plane comes twice in a row'); }
+      prev = Q;
+      const h0 = S.html();
+      want(txt(h0).startsWith(S.RULE + ` f(x, y) = ${plane(a, b, c)} over 0 ≤ x ≤ ${p}, 0 ≤ y ≤ ${q}. What is the volume under it? 1 `), key, 'the rule and the plane are not shown first');
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="SliceSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((x, i) => +x[1] !== i + 1 || +x[2] !== i || +x[3] !== i + 1 || +x[5] !== i + 1 || x[4] !== x[6])) { fail('sliceslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(x => x[6]), a1 = L[0].match(l1), a2 = L[1].match(l2), a3 = L[2].match(l3), a4 = L[3].match(l4);
+      if (!a1 || !a2 || !a3 || !a4) { fail('sliceslip', key, `a line does not read: ${L.join(' | ')}`); continue; }
+      const ok = [], kd = [];
+      // line 1: x held still, f integrated across y from 0 to q
+      want(a1[1] === SUP[q] && a1[2] === plane(a, b, c), key, `line 1 does not integrate this plane up to y = ${q}: ${L[0]}`);
+      const M = C(a1[3]), N = (a1[4] === '−' ? -1 : 1) * RD(a1[5]);
+      want(L[0].endsWith(`= ${tm(M, 'x')} ${N < 0 ? '−' : '+'} ${H(Math.abs(N))}`), key, `line 1 is not written plainly: ${L[0]}`);
+      want(M === a * q, key, `line 1 does not carry ax across y as ${a * q}x: ${L[0]}`);
+      if (N === b * q * q + 2 * c * q) { ok[0] = true; kd[0] = null; }
+      else { want(N === 2 * b * q * q + 2 * c * q, key, `line 1 is neither integrated nor a named slip: ${L[0]}`); ok[0] = false; kd[0] = 'noHalfY'; }
+      if (N % 2) fracs++;
+      // line 2: that slice swept across x from 0 to p, from line 1
+      want(+a2[1] === p && a2[2] === SUP[p] && +a2[4] === p, key, `line 2 does not sweep x from 0 to ${p}: ${L[1]}`);
+      want(+a2[3].replace('−', '-') === M && RD(a2[6]) === N && a2[6] === HP(N), key, `line 2 does not carry line 1: ${L[1]}`);
+      const half = !!a2[5], times = a2[7] !== undefined;
+      want(!times || +a2[8] === p, key, `line 2 multiplies the steady part by something other than ${p}: ${L[1]}`);
+      if (half && times) { ok[1] = true; kd[1] = null; }
+      else if (!half && times) { ok[1] = false; kd[1] = 'noHalfX'; }
+      else if (half && !times) { ok[1] = false; kd[1] = 'steady'; }
+      else { ok[1] = false; kd[1] = 'both'; }
+      // line 3: the numbers put in, from line 2
+      const P2 = +a3[2], X1 = RD(a3[3]), X2 = RD(a3[4]);
+      want(+a3[1] === p, key, `line 3 squares something other than ${p}: ${L[2]}`);
+      want(X1 === (half ? M * P2 : 2 * M * P2) && X2 === (times ? N * p : N), key, `line 3 does not carry line 2 with ${p}² as ${P2}: ${L[2]}`);
+      if (P2 === p * p) { ok[2] = true; kd[2] = null; }
+      else { want(P2 === 2 * p, key, `line 3 squares ${p} neither rightly nor as a named slip: ${L[2]}`); ok[2] = false; kd[2] = 'dbl'; }
+      // line 4: the two parts added, from line 3
+      const F4 = RD(a4[1]), S4 = (a4[2] === '−' ? -1 : 1) * RD(a4[3]), T = RD(a4[4]);
+      want(S4 === X2 && T === F4 + S4, key, `line 4 does not add its two parts, the second from line 3: ${L[3]}`);
+      if (F4 === X1) { ok[3] = true; kd[3] = null; }
+      else { want(X1 < 0 && F4 === -X1, key, `line 4 does not carry line 3's first part: ${L[3]}`); ok[3] = false; kd[3] = 'sign'; }
+      const bad = [0, 1, 2, 3].filter(i => !ok[i]);
+      if (bad.length !== 1) { fail('sliceslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const sl = bad[0];
+      want(sl === AT[Q.slip] && sl === S.at(Q.slip) && kd[sl] === Q.slip, key, `line ${sl + 1} goes wrong as ${kd[sl] || 'no named slip'}, but the round is ${Q.slip}`);
+      // the true volume, two ways from scratch: the double integral, and the base times the height over the middle
+      const V = a * p * p * q + b * p * q * q + 2 * c * p * q, mid = a * p + b * q + 2 * c;
+      want(V === p * q * mid && mid > 0, key, 'the volume is not the base times the height over the middle');
+      want(T !== V, key, `the slip's volume ${H(T)} is the true one after all`);
+      if (r === 0) want(read() === '0 found this visit, 0 on the first try.', key, `before a pick the readout says ${read()}`);
+      const fine = [0, 1, 2, 3].filter(i => i !== sl); if (seed % 2) fine.reverse();
+      const missN = (seed + r) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        want(S.found === f0 && S.round.out.has(i) && S.round === rd && env.toasts.length === nt, key, 'a line that holds is counted, or not shut');
+        const got = read(), tl = ` ${S.found} found this visit, ${S.firstTry} on the first try.`;
+        const ax = tm(a, 'x'), by = tm(b, 'y');
+        const wantH = [`Line 1 holds: x is held still, so across a width of ${q} in y, ${ax} adds up to ${tm(M, 'x')}; ${by} adds up to ${ng(b)} × ${q}²/2 = ${H(b * q * q)}; and the steady ${c} adds up to ${c} × ${q} = ${c * q}. Together that is ${tm(M, 'x')} ${N < 0 ? '−' : '+'} ${H(Math.abs(N))}.`,
+          `Line 2 holds: ∫₀${SUP[p]} ${tm(M, 'x')} dx = ${ng(M)} × ${p}²/2, the power raised by one and divided by the new power, and the steady ${H(N)} across a width of ${p} adds up to ${HP(N)} × ${p}.`,
+          `Line 3 holds: ${p}² = ${p} × ${p} = ${P2}, so ${ng(M)} × ${P2}${half ? '/2' : ''} = ${H(X1)}, and ${times ? `${HP(N)} × ${p} = ${H(X2)}` : `the second part, as line 2 has it, is ${H(X2)}`}.`,
+          `Line 4 holds: it adds the two parts of line 3, ${H(X1)} and ${H(X2)}.`][i];
+        want(got === wantH + tl, key, `line ${i + 1} is checked as: ${got} | want ${wantH}`);
+        const hh = S.html();
+        want(new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="SliceSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) && (hh.match(/ disabled /g) || []).length === qq + 1, key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        want(S.misses === qq + 1 && env.renders === r0, key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(sl);
+      want(env.renders === r0 + 1, key, 'a pick does not redraw the workshop');
+      want(S.found === f0 + 1 && S.firstTry === ft + (missN === 0 ? 1 : 0), key, 'the slip found is not counted');
+      want(S.round !== rd && S.misses === 0 && S.picked === null, key, 'no fresh plane after the slip is found');
+      if (S.found === 5) { fives++; want(env.banners.length === nb + 1 && env.banners[nb] === 'SLICE MENDER / 5 slips found', key, 'no banner at five'); }
+      else { const tries = missN + 1, tw = `✓ Line ${sl + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        want(env.toasts.length === nt + 1 && env.toasts[nt] === tw && env.banners.length === nb, key, `the toast is ${env.toasts[nt]}`); }
+      const got = read(), Mr = a * q, Nr = b * q * q + 2 * c * q;
+      const lead = {
+        noHalfY: `Line 1 is the slip: it forgets to divide by 2 when it integrates ${tm(b, 'y')} across y. ∫₀${SUP[q]} ${tm(b, 'y')} dy = ${ng(b)} × ${q}²/2 = ${H(b * q * q)}, so A(x) = ${tm(Mr, 'x')} ${Nr < 0 ? '−' : '+'} ${H(Math.abs(Nr))}.`,
+        noHalfX: `Line 2 is the slip: it forgets to divide by 2 when it integrates ${tm(Mr, 'x')} across x. ∫₀${SUP[p]} ${tm(Mr, 'x')} dx = ${ng(Mr)} × ${p}²/2.`,
+        steady: `Line 2 is the slip: it leaves the steady ${H(Nr)} as it is. Swept across a width of ${p}, a steady ${H(Nr)} adds up to ${HP(Nr)} × ${p} = ${H(Nr * p)}.`,
+        dbl: `Line 3 is the slip: it takes ${p}² as ${p} × 2. ${p}² is ${p} × ${p} = ${p * p}.`,
+        sign: `Line 4 is the slip: it drops the minus sign on the first part, ${H(Mr * p * p)}, so it adds where it should take away.` }[Q.slip];
+      const after = ` Done right, V = ${H(V)}. Check it another way: a plane rises as much on one side of the middle as it falls on the other, so the volume is the base times the height over the middle. The base is ${p} × ${q} = ${p * q}, the plane stands ${H(mid)} over (${H(p)}, ${H(q)}), and ${p * q} × ${H(mid)} = ${H(V)}, not ${H(T)}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      want(got === lead + after, key, `after the find: ${got} | want ${lead + after}`);
+    }
+  }
+  for (const s of KIND) want((kinds[s] || 0) >= rounds * 0.12, 'slips', `the slip ${s} comes ${kinds[s] || 0} times in ${rounds} rounds`);
+  want(fives === 20, 'banner', `five were found ${fives} times, not 20`);
+  want(fracs > rounds * 0.2, 'halves', `the slice's steady part is a half only ${fracs} times in ${rounds}`);
+  // a plane dealt again straight after itself is dealt afresh, field by field
+  { const real = S.build, A = { a: 2, b: -1, c: 5, p: 3, q: 2, slip: 'dbl' }, B = { a: -1, b: 2, c: 6, p: 3, q: 2, slip: 'sign' };
+    let n = 0; S.round = { S: A, out: new Set() };
+    S.build = () => (n++ ? B : Object.assign({}, A, { slip: 'steady' })); S.newRound(); S.build = real;
+    want(S.round.S === B && n === 2, 'same plane', 'the same plane can come twice in a row');
+    for (const f of ['a', 'b', 'c', 'p', 'q']) want(!S.same(A, Object.assign({}, A, { [f]: A[f] + 1 })), 'same plane', `two planes that differ only in ${f} count as the same`); }
+  // the guards: a slip that leaves the volume as it was, or a steady part that comes to nothing, is never dealt
+  const F = { a: -1, b: 2, c: 6, p: 3, q: 2 };
+  want(KIND.every(s => S.ok(Object.assign({}, F, { slip: s }))), 'guard', 'the fallback plane does not hold every slip');
+  want(!S.ok({ a: 1, b: 1, c: 3, p: 2, q: 2, slip: 'dbl' }) && !S.ok({ a: 1, b: 1, c: 3, p: 1, q: 2, slip: 'steady' }) && !S.ok({ a: 1, b: 1, c: 3, p: 2, q: 2, slip: 'sign' })
+    && !S.ok({ a: 1, b: -2, c: 2, p: 1, q: 2, slip: 'noHalfX' }) && !S.ok({ a: 1, b: -1, c: 1, p: 2, q: 2, slip: 'noHalfX' }) && S.ok({ a: -1, b: 2, c: 6, p: 2, q: 2, slip: 'noHalfX' }), 'guard', 'a slip that changes nothing, or a slice with no steady part, is dealt');
+  want(script.includes("['slip','🔎 Find the slip','See a volume under a plane worked in four lines, and find the line where it goes wrong']]"), 'tab', 'the workshop does not offer Find the slip');
+  want(script.includes("this.tab==='pick' ? SlicePick.html() : this.tab==='turn' ? SliceTurn.html() : SliceSlip.html();"), 'tab', 'the slip tab does not open the mode');
+  want(html.includes('aria-label="Sweep the slices by hand, pick the volume, call whether it holds more than a box, or find the slip"'), 'group', 'the modes are not named as four');
+  want(html.includes('Or find the slip: see a volume under a plane worked in four lines, and find the wrong line.'), 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  volumes mended           ${pad(sliceSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the slice workshop, every line read back off its button and checked from scratch; ${sliceSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true volume checked as base times middle height)`);
+
 /* The Perfect Strike keypad answers to a keyboard. Here PadKeys maps each
    key to the pad's own button (digits, a minus sign or ± to flip the sign,
    Backspace to ⌫, Enter to Strike, nothing else), takes a key only while the

@@ -564,6 +564,7 @@ const SUITES = [
   require('./play/optslip'), // see the best paddock worked out, and find the line where it goes wrong
   require('./play/slicepick'), // see a plane over a rectangle, pick which of four numbers is the volume under it
   require('./play/sliceturn'), // see four planes over rectangles, call whether each holds more than its box, the same or less
+  require('./play/sliceslip'), // see a volume under a plane worked in four lines, and find the line where it goes wrong
   require('./play/swappick'), // see an integral to swap, pick which of four numbers goes in front of the answer
   require('./play/swapturn'), // see four integrals with their u, call whether the rest is du exactly, up to a number, or leaves an x over
   require('./play/swapslip'), // see an integral swapped by u and worked in four lines, and find the line where it goes wrong
