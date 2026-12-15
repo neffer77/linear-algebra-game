@@ -18,6 +18,7 @@
  * A stake on the next wave pays twice if it falls clean, is lost on a miss, and comes back on walking out.
  * 📖 Lore opens each wave on the weakest topic, and the first right answer on it strikes double.
  * Under every draft a folded book lists every boon, the held ones counted, and every pair.
+ * 🎓 Tuition pays 8 gold for a right answer on a topic held under half.
  */
 'use strict';
 
@@ -206,6 +207,21 @@ module.exports = {
       return out;
     });
     t.ok('under the draft, a folded book lists every boon and the five pairs, on a phone', book.found && book.closed && book.boons === book.all && book.pairs === 5 && book.held.startsWith('⚔️ Whetstone held:') && book.wide && book.fits && book.drawn === 3, JSON.stringify(book));
+
+    // Tuition: a right answer on a topic held under half pays 8 gold into the run; on a topic held well, nothing
+    const tuit = [];
+    for (const weak of [true, false]) {
+      await t.ev(w => {
+        Arena.start(); BOONS.find(b => b.nm === 'Tuition').go(); Arena.pending = null; Arena.nextWave();
+        const k = Battle.cur.key; Game.s.topicStats[k] = Object.assign(Game.s.topicStats[k] || {}, { seen: 6, c: w ? 0 : 6, w: w ? 6 : 0, last: Game.s.qCount });
+        const r = Mastery.rec(k); r.m = w ? 0.1 : 0.95; r.seen = 6; window.__e0 = Arena.earned; window.__g0 = Game.s.gold;
+      }, weak);
+      await right(t, 50, 100);
+      tuit.push(await t.ev(() => ({ earned: Arena.earned - window.__e0, gold: Game.s.gold - window.__g0 })));
+    }
+    t.ok('with Tuition held, a right answer on a topic held under half pays 8 gold into the run', tuit[0].earned === 8 && tuit[0].gold >= 8, JSON.stringify(tuit));
+    t.ok('and one on a topic held well pays nothing extra', tuit[1].earned === 0, JSON.stringify(tuit));
+    await t.ev(() => { Arena.mods.tuition = 0; });
 
     // Lore: each wave opens on the weakest topic, and the first right answer on it strikes double
     const lore = await t.ev(() => {

@@ -9733,7 +9733,7 @@ const arenaBoonNotes = (() => {
   const K = new Function('Game', 'Arena', 'R', html.slice(bs, be + 4) + html.slice(ks, ke + 3) + ';return {BOONS, ArenaBoon};')(g, Ar, Rk);
   const { BOONS, ArenaBoon } = K;
   const mo = BOONS.filter(b => b.nm === 'Momentum'), le = BOONS.filter(b => b.nm === 'Leech');
-  want(mo.length === 1 && le.length === 1 && BOONS.length === 14, 'listed', BOONS.map(b => b.nm).join());
+  want(mo.length === 1 && le.length === 1 && BOONS.length === 15, 'listed', BOONS.map(b => b.nm).join());
   want(mo[0].once === true && !le[0].once && BOONS.filter(b => b.once).map(b => b.nm).join() === 'Momentum,Lore', 'once', 'only Momentum and Lore are taken once');
   want(mo[0].ic === '🌊' && le[0].ic === '🦇' && le[0].ds === 'each right answer heals 3% of your maximum health' && mo[0].ds === 'your streak carries from wave to wave instead of starting over', 'said', mo[0].ds + ' / ' + le[0].ds);
   want(new Set(BOONS.map(b => b.ic)).size === BOONS.length && new Set(BOONS.map(b => b.nm)).size === BOONS.length, 'unique', 'two boons share an icon or a name');
@@ -9765,8 +9765,8 @@ const arenaBoonNotes = (() => {
   Ar.mods = null; want(ArenaBoon.carry('arena') === 0, 'carry no run', 'carried with no run');
   Ar.mods = { keep: true }; Ar.carry = undefined; want(ArenaBoon.carry('arena') === 0, 'carry none yet', String(ArenaBoon.carry('arena')));
   // the draft offers all but a once-only boon already held
-  want(ArenaBoon.offer([]).length === 14 && ArenaBoon.offer(undefined).length === 14, 'offer fresh', 'a fresh run is not offered every boon');
-  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 13 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
+  want(ArenaBoon.offer([]).length === 15 && ArenaBoon.offer(undefined).length === 15, 'offer fresh', 'a fresh run is not offered every boon');
+  { const o = ArenaBoon.offer(['Momentum', 'Leech', 'Whetstone']); want(o.length === 14 && !o.some(b => b.nm === 'Momentum') && o.some(b => b.nm === 'Leech') && o.some(b => b.nm === 'Whetstone'), 'offer held', o.map(b => b.nm).join()); }
   // the boons held, named in the order first taken, a repeat counted
   want(ArenaBoon.held([], 3) === '' && ArenaBoon.held(undefined, 3) === '' && ArenaBoon.held(['Nonesuch'], 3) === '', 'held none', 'a run with no boons names some');
   want(ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0) === '<div id="arenaBoons" class="small" style="margin-bottom:6px">🎁 Your boons this run: ⚔️ Whetstone ×2, 🔥 Fury</div>', 'held two', ArenaBoon.held(['Whetstone', 'Fury', 'Whetstone'], 0));
@@ -9847,7 +9847,7 @@ const arenaBoonNotes = (() => {
       want(P.length === 5 && P.map(p => p.nm).join() === 'Keen Edge,Bastion,Bloodtide,Patient Purse,Deep Lore' && P.map(p => p.a + '+' + p.b).join() === 'Whetstone+Fury,Bulwark+Vigour,Leech+Momentum,Avarice+Tempo,Lore+Foresight' && P.every(p => B(p.a) && B(p.b) && p.a !== p.b), 'pairs listed', P.map(p => p.a + '+' + p.b).join());
       want(new Set(P.flatMap(p => [p.a, p.b])).size === 10, 'pairs apart', 'a boon is in two pairs');
       want(new Set(P.map(p => p.ic)).size === 5 && P.every(p => !BOONS.some(b => b.ic === p.ic)), 'pairs marked', 'a pair shares a mark');
-      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, lore: false, loreX: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3], 'Deep Lore': ['loreX', 1] };
+      const m0 = () => ({ dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, lore: false, loreX: 0, tuition: 0 }), want0 = { 'Keen Edge': ['crit', .08], Bastion: ['def', 5], Bloodtide: ['leech', .02], 'Patient Purse': ['gold', .3], 'Deep Lore': ['loreX', 1] };
       for (const p of P) { Ar.mods = m0(); const [k, d] = want0[p.nm]; const v0 = Ar.mods[k]; p.go();
         want(Math.abs(Ar.mods[k] - v0 - d) < 1e-9 && Object.keys(Ar.mods).every(x => x === k || Ar.mods[x] === m0()[x]), 'pair go ' + p.nm, JSON.stringify(Ar.mods)); }
       want(ArenaBoon.pairWith(B('Fury'), ['Whetstone'], []) === P[0] && ArenaBoon.pairWith(B('Whetstone'), ['Fury'], []) === P[0], 'pair either way', 'a pair made only one way round');
@@ -9873,8 +9873,8 @@ const arenaBoonNotes = (() => {
       Z.mods = m0(); Z.taken = ['Whetstone']; Z.pairs = []; const hp = Z.draftHtml([B('Fury'), B('Bulwark'), B('Supplies')]); Z.taken = []; Z.mods = undefined; Z.pairs = undefined;
       want((hp.match(/arenaPair/g) || []).length === 1 && hp.indexOf('arenaPair') > hp.indexOf('Fury') && hp.indexOf('arenaPair') < hp.indexOf('Bulwark'), 'pair on button', hp); }
     // where a boon leaves the run: now → after, off the run's own numbers, twice over for a golden one
-    { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0 };
-      const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer' };
+    { const B = n => BOONS.find(b => b.nm === n), m0 = { dmg: 1, def: 0, crit: 0, gold: 1, charge: 0, hpMul: 1, keep: false, leech: 0, tuition: 0 };
+      const said = { Whetstone: 'blade ×1.00 → ×1.25', 'Glass Edge': 'blade ×1.00 → ×1.50', Bulwark: 'defence +0 → +7', Fury: 'critical chance +0% → +12%', Tempo: 'wind-up +0 → +1 turn', Avarice: 'gold ×1.00 → ×1.60', Leech: 'heals 0% → 3% a right answer', Tuition: 'pays +0 → +8 gold a right answer on a weak topic' };
       for (const b of BOONS) want(ArenaBoon.after(b, m0) === (said[b.nm] || ''), 'after ' + b.nm, ArenaBoon.after(b, m0));
       // each line's step is the boon's own effect: take it, and the number lands where the line said
       for (const nm of Object.keys(said)) { const m = Object.assign({}, m0), k = ArenaBoon.AFTER[nm].k; Ar.mods = m; g.s.hp = 50; g.s.maxHp = 100; g.maxHp = () => 100; const v0 = m[k]; B(nm).go(); delete g.maxHp;
@@ -9987,6 +9987,22 @@ const arenaBoonNotes = (() => {
       want(!/<b>|<button/.test(h), 'book plain', 'the book holds bold names or buttons that read as the draft');
       const e = ArenaBoon.bookHtml(undefined, undefined); want(!e.includes('>held') && !e.includes('✅'), 'book fresh', 'a fresh run is shown holding something');
       want(html.includes("        ${this.rerolled?'':`<button class=\"btn ghost\" id=\"arenaReroll\"".replace(/\\"/g, '"')) && html.includes("</button>`}\n        ${ArenaBoon.bookHtml(this.taken, this.pairs)}\n      </div>`;") && html.split('ArenaBoon.bookHtml(').length === 2, 'book placed', 'the book is not under the draft'); }
+    // Tuition: a right answer in the Arena on a topic held under half pays 8 gold a Tuition, into the run's winnings
+    { const tu = BOONS.find(b => b.nm === 'Tuition'), keep = Ar.mods, ke = Ar.earned, gs = g.s.gold, had = globalThis.Mastery; let eff = .3;
+      globalThis.Mastery = { eff: k => (k === 'weak' ? eff : .9) };
+      want(tu && tu.ic === '🎓' && !tu.once && tu.ds === 'each right answer on a topic you hold under half pays 8 gold' && ArenaBoon.TUITION === 8 && ArenaBoon.TUITION_UNDER === .5, 'tuition listed', JSON.stringify(tu));
+      Ar.mods = { tuition: 0 }; Ar.earned = 10; g.s.gold = 100;
+      const B = { mode: 'arena', cur: { key: 'weak' } };
+      want(ArenaBoon.tuition(B) === 0 && g.s.gold === 100, 'tuition not held', 'paid with no Tuition');
+      tu.go(); want(Ar.mods.tuition === 8 && ArenaBoon.tuition(B) === 8 && g.s.gold === 108 && Ar.earned === 18, 'tuition paid', JSON.stringify([g.s.gold, Ar.earned]));
+      tu.go(); want(ArenaBoon.tuition(B) === 16 && g.s.gold === 124 && Ar.earned === 34, 'tuition stacks', JSON.stringify([g.s.gold, Ar.earned]));
+      eff = .5; want(ArenaBoon.tuition(B) === 0 && g.s.gold === 124, 'tuition half held', 'paid on a topic held at half');
+      eff = .49; want(ArenaBoon.tuition(B) === 16, 'tuition just under', 'unpaid just under half'); g.s.gold = 124; Ar.earned = 34;
+      want(ArenaBoon.tuition({ mode: 'arena', cur: { key: 'strong' } }) === 0 && ArenaBoon.tuition({ mode: 'campaign', cur: { key: 'weak' } }) === 0 && ArenaBoon.tuition({ mode: 'arena' }) === 0 && ArenaBoon.tuition(null) === 0 && g.s.gold === 124, 'tuition arena weak only', 'paid outside the Arena or on a strong topic');
+      Ar.mods = null; want(ArenaBoon.tuition(B) === 0, 'tuition no run', 'paid with no run');
+      Ar.mods = keep; Ar.earned = ke; g.s.gold = gs; globalThis.Mastery = had;
+      want(html.includes("      const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share\n      if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');\n      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half\n      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');\n") && html.split('ArenaBoon.tuition(').length === 2, 'tuition wired', 'a right answer does not pay Tuition, or pays it twice');
+      want(html.includes('tuition:0};'), 'tuition fresh run', 'Tuition outlives its run'); }
     // Lore: a wave opens on the weakest topic met, and the first right answer on it strikes double
     { const lore = BOONS.find(b => b.nm === 'Lore'), keep = Ar.mods, kt = Ar.roadTopic; let top = 'b';
       Ar.mods = { lore: false }; Ar.roadTopic = () => top;
@@ -10020,7 +10036,7 @@ const arenaBoonNotes = (() => {
         const C = { cur: { key: 'b' }, lore: { key: 'b', live: true } };
         want(ArenaBoon.loreMul() === 3 && ArenaBoon.loreChip(C) === ' <span class="rev lore">📖 Lore ×3</span>' && ArenaBoon.loreBonus(C) === 3 && ArenaBoon.loreBonus(C) === 1, 'deep lore triple', ArenaBoon.loreChip(C));
         Ar.mods = null; want(ArenaBoon.loreMul() === 2, 'deep lore no run', String(ArenaBoon.loreMul())); Ar.mods = keep2; }
-      want(html.includes('keep:false, leech:0, lore:false, loreX:0};'), 'lore fresh run', 'Lore outlives its run'); }
+      want(html.includes('keep:false, leech:0, lore:false, loreX:0, tuition:0};'), 'lore fresh run', 'Lore outlives its run'); }
     // a stake on a clean wave: five gold a wave, from the run's winnings only, paid twice on a clean wave
     { const As = html.slice(as, ae), gs = { gold: 0, titles: {} }; let saved = 0;
       const S = new Function('Game', 'Battle', html.slice(as, ae + 3) + ';return Arena;')({ s: gs, save: () => { saved++; } }, { missed: 0, combo: 0, runBest: 0, fell: () => [] });
@@ -10068,7 +10084,7 @@ const arenaBoonNotes = (() => {
     want(AA.includes("      ${draft?this.draftHtml(draft)\n      :`<button class=\"btn gold\" onclick=\"Arena.nextWave()\">"), 'reroll card', 'the cleared card does not draw the draft'); }
   // the wiring
   const A = html.slice(html.indexOf('\nconst Arena = {'), html.indexOf('\n};\n', html.indexOf('\nconst Arena = {')));
-  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
+  want(A.includes("this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};\n    this.carry=0; this.taken=[];"), 'start', 'a run does not start with no boons held');
   want(A.includes('const draft = this.wave%3===0 ? ArenaBoon.gild(R.shuffle(ArenaBoon.offer(this.taken)).slice(0,3)) : null;'), 'draft', 'the draft offers a held once-only boon, or is never gilded');
   want(A.includes('    this.rerolled=true; this.pending=ArenaBoon.gild(pick);'), 'gild reroll', 'a draft drawn again is never gilded');
   want(A.includes('    this.carry=Battle.combo||0;') && A.indexOf('this.carry=Battle.combo||0;') < A.indexOf('Game.s.gold += gold'), 'carry kept', 'the wave does not keep its streak');

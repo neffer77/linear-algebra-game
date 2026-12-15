@@ -17659,6 +17659,8 @@ const Battle = {
       Familiar.add(this);   // the egg's count, or the familiar's mending
       const leech=ArenaBoon.heal(this);   // and Leech, held in the Arena, heals a share
       if(leech) Anim.float(220, H-210, '+'+leech+' LEECHED', '#7ee08a');
+      const fee=ArenaBoon.tuition(this);   // and Tuition pays for a right answer on a topic held under half
+      if(fee) Anim.float(610, H-240, '🎓 +'+fee+' GOLD', '#ffd479');
       if(owed && this.cur.redo){
         this.recovered=Recover.heal(owed);
         if(this.recovered) Anim.float(220, H-250, '+'+this.recovered+' WON BACK', '#7ee08a', true);
@@ -21346,6 +21348,8 @@ const BOONS = [
    go(){ Arena.mods.leech += ArenaBoon.LEECH; }},
   {ic:'💎', nm:'Glass Edge', ds:'+50% weapon damage, but −20% maximum health',
    go(){ Arena.mods.dmg += .5; Arena.mods.hpMul*=.8; Game.s.maxHp=Game.maxHp(); Game.s.hp=Math.min(Game.s.hp, Game.s.maxHp); }},
+  {ic:'🎓', nm:'Tuition',    ds:'each right answer on a topic you hold under half pays 8 gold',
+   go(){ Arena.mods.tuition += ArenaBoon.TUITION; }},
   {ic:'📖', nm:'Lore',       ds:'each wave opens on your weakest topic, and the first right answer on it strikes double', once:true,
    go(){ Arena.mods.lore = true; }}
 ];
@@ -21360,6 +21364,18 @@ const BOONS = [
    the run only; nothing new is saved. */
 const ArenaBoon = {
   LEECH:.03,
+  /* Tuition. Gold for the topics that need it: with Tuition held, a right
+     answer in the Arena on a topic held under half pays 8 gold a Tuition
+     taken, into the run's winnings, and says so on the scene. The topic is
+     weighed as the answer lands. Nothing new is saved. */
+  TUITION:8, TUITION_UNDER:.5,
+  tuition(B){
+    if(!B || B.mode!=='arena' || !B.cur || typeof Arena==='undefined' || !Arena.mods || !(Arena.mods.tuition>0) || !Game.s) return 0;
+    if(Mastery.eff(B.cur.key)>=this.TUITION_UNDER) return 0;
+    const n=Arena.mods.tuition;
+    Game.s.gold+=n; Arena.earned=(Arena.earned||0)+n;
+    return n;
+  },
   /* Lore. A boon that sends the run to the topic it needs: with Lore held,
      each wave's opening riddle comes from the weakest topic met in the
      realm, the one the hard road would take, and the first right answer on
@@ -21455,7 +21471,7 @@ const ArenaBoon = {
      fill a pouch or the health bar say nothing more. Nothing is saved. */
   AFTER:{
     Whetstone:{k:'dmg', d:.25}, 'Glass Edge':{k:'dmg', d:.5}, Bulwark:{k:'def', d:7}, Fury:{k:'crit', d:.12},
-    Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}
+    Tempo:{k:'charge', d:1}, Avarice:{k:'gold', d:.6}, Leech:{k:'leech', d:.03}, Tuition:{k:'tuition', d:8}
   },
   after(b, mods){
     const a=b && this.AFTER[b.nm];
@@ -21468,6 +21484,7 @@ const ArenaBoon = {
       case 'crit': return \`critical chance +\${pc(now)} → +\${pc(then)}\`;
       case 'charge': return \`wind-up +\${now} → +\${then} \${then===1?'turn':'turns'}\`;
       case 'leech': return \`heals \${pc(now)} → \${pc(then)} a right answer\`;
+      case 'tuition': return \`pays +\${now} → +\${then} gold a right answer on a weak topic\`;
     }
     return '';
   },
@@ -21529,7 +21546,7 @@ const Arena = {
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
-    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0};
+    this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
     this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null;
     this.realm.pool = this.pool();
     Game.s.maxHp = Game.maxHp();
