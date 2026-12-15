@@ -250,7 +250,7 @@ module.exports = {
       Game.s.topicStats.dot = Game.s.topicStats.dot || { c: 4, w: 0, seen: 4 }; Game.s.topicStats.dot.seen = Math.max(4, Game.s.topicStats.dot.seen || 0);
       Arena.start(); Arena.realm.pool = ['dot', weak]; BOONS.find(b => b.nm === 'Lore').go(); Arena.pending = null; Arena.nextWave();
       const chip = document.querySelector('#qtopic .rev.lore');
-      const out = { weak, key: Battle.cur.key, live: !!(Battle.lore && Battle.lore.live), held: Arena.mods.lore, chip: chip ? chip.innerText.trim() : null, bonus: ArenaBoon.loreBonus({ cur: { key: weak }, lore: { key: weak, live: true } }) };
+      const out = { weak, key: Battle.cur.key, live: !!(Battle.lore && Battle.lore.live), held: Arena.mods.lore, chip: chip ? chip.textContent.trim() : null, bonus: ArenaBoon.loreBonus({ cur: { key: weak }, lore: { key: weak, live: true } }) };
       R.chance = odds; Bounty.bump = bump;
       return out;
     });
