@@ -1,46 +1,64 @@
 {
-  "change": "Lore and Foresight make Deep Lore",
+  "change": "A folded boon book under each draft",
   "mutations": [
     {
-      "name": "deep lore nothing",
-      "find": "nm:'Deep Lore',   ds:'Lore strikes triple', go(){ Arena.mods.loreX += 1; }}",
-      "replace": "nm:'Deep Lore',   ds:'Lore strikes triple', go(){ }}",
+      "name": "book off draft",
+      "find": "        ${ArenaBoon.bookHtml(this.taken, this.pairs)}\n      </div>`;",
+      "replace": "      </div>`;",
       "run": "verify"
     },
     {
-      "name": "deep lore ignored",
-      "find": "  loreMul(){ return this.LORE + ((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0); },",
-      "replace": "  loreMul(){ return this.LORE; },",
+      "name": "book open",
+      "find": "<details id=\"arenaBook\" class=\"small\"",
+      "replace": "<details id=\"arenaBook\" open class=\"small\"",
       "run": "verify"
     },
     {
-      "name": "deep lore no guard",
-      "find": "((typeof Arena!=='undefined' && Arena.mods && Arena.mods.loreX) || 0)",
-      "replace": "((typeof Arena!=='undefined' && Arena.mods.loreX) || 0)",
+      "name": "book held not counted",
+      "find": "held${k>1?' ×'+k:''}",
+      "replace": "held",
       "run": "verify"
     },
     {
-      "name": "deep lore bonus plain",
-      "find": "    B.lore.live=false;\n    return this.loreMul();",
-      "replace": "    B.lore.live=false;\n    return this.LORE;",
+      "name": "book held never",
+      "find": "${k?` <span style=\"color:var(--gold)\">held",
+      "replace": "${false?` <span style=\"color:var(--gold)\">held",
       "run": "verify"
     },
     {
-      "name": "deep lore chip plain",
-      "find": "📖 Lore ×${this.loreMul()}</span>",
-      "replace": "📖 Lore ×${this.LORE}</span>",
+      "name": "book made never ticked",
+      "find": "${m.includes(p.nm)?'✅':'🔗'}",
+      "replace": "${'🔗'}",
       "run": "verify"
     },
     {
-      "name": "deep lore wrong partner",
-      "find": "{a:'Lore',      b:'Foresight',",
-      "replace": "{a:'Lore',      b:'Supplies',",
+      "name": "book first boons only",
+      "find": "${BOONS.map(boon).join('')}",
+      "replace": "${BOONS.slice(0,13).map(boon).join('')}",
       "run": "verify"
     },
     {
-      "name": "deep lore run start",
-      "find": "lore:false, loreX:0};",
-      "replace": "lore:false, loreX:1};",
+      "name": "book pairs dropped",
+      "find": "${this.PAIRS.map(pair).join('')}</div></details>",
+      "replace": "</div></details>",
+      "run": "verify"
+    },
+    {
+      "name": "book partners swapped",
+      "find": "= ${B(p.a).ic} ${p.a} + ${B(p.b).ic} ${p.b}:",
+      "replace": "= ${B(p.a).ic} ${p.a} + ${B(p.a).ic} ${p.a}:",
+      "run": "verify"
+    },
+    {
+      "name": "book bold names",
+      "find": "${b.ic} <span style=\"font-weight:800\">${b.nm}</span>${k?",
+      "replace": "${b.ic} <b>${b.nm}</b>${k?",
+      "run": "verify"
+    },
+    {
+      "name": "book pair count",
+      "find": "and the ${this.PAIRS.length} pairs",
+      "replace": "and the 4 pairs",
       "run": "verify"
     }
   ]
