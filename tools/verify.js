@@ -2778,7 +2778,7 @@ const warPathNotes = (() => {
   const flee = B.slice(B.indexOf('\n  flee(){'), B.indexOf('\n  }', B.indexOf('\n  flee(){')) + 4);
   const wp = win.indexOf("const wp=this.mode==='campaign' ? WarPath.won() : 1;");
   want(wp > win.indexOf("if(this.mode==='dungeon')") && wp < win.indexOf('const gold='), 'win', 'a victory is not counted once, for the campaign alone, before its gold');
-  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
+  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\*Fair\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
   want(!/const xp=[^\n]*wp/.test(win), 'win', 'the war path pays experience too, not gold alone');
   want(win.includes('${WarPath.line()}') && win.indexOf('${WarPath.line()}') < win.indexOf('<hr>'), 'win', 'the victory does not say how long the path runs');
   want(win.includes("else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH'"), 'win', 'six in a row has no banner, or one on top of a level-up');
@@ -15337,7 +15337,7 @@ const skyNotes = (() => {
   Math.random = real;
   // the wiring
   want(html.includes("      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));\n    Sky.greet(this);"), 'begin', 'a fight under an omen does not say so');
-  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));'), 'goldwire', 'a gold moon does not pay');
+  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));'), 'goldwire', 'a gold moon does not pay');
   want(html.includes('(this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)') && html.split('Sky.deal(').length === 2, 'blow', 'a fair wind does not carry the blow');
   want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
   want(html.includes('${Treasure.tag(ri)}${Sky.tag(ri)}'), 'map', 'the map does not show the sky');
@@ -15525,7 +15525,7 @@ const honourNotes = (() => {
   want(html.includes("    this.plumeCol = me ? col_(me) : null;\n    this.honours  = Honours.of(Game.s);"), 'worn', 'a fight does not wear the honours');
   want(html.indexOf('const hon0=Honours.of(g);') > 0 && html.indexOf('const hon0=Honours.of(g);') < html.indexOf('g.cleared[key]=true; g.stats.wins++;'), 'before', 'the honours before the win are read after it');
   want(html.includes('const hon=Honours.gain(hon0, this.honours=Honours.of(g));') && html.indexOf('const hon=Honours.gain(') > html.indexOf('g.cleared[key]=Grade.keep('), 'after', 'the win\'s honours are not read after it');
-  want(html.includes('          ${Sky.line(this)}\n          ${Honours.line(hon)}\n'), 'card', 'the card does not say what the win added');
+  want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n          ${Honours.line(hon)}\n'), 'card', 'the card does not say what the win added');
   const dk = html.slice(html.indexOf('function drawKnight('), html.indexOf('/* --- enemies --- */'));
   want(dk.includes('Honours.circlet(hon.crowns);') && dk.includes("fillText('λ',0,2);\n  Honours.stars(hon.stars);\n  cx.restore();") && dk.includes("if(hon.glow){ cx.shadowColor='#ffd479'; cx.shadowBlur=12; }"), 'drawn', 'the knight does not wear the honours');
   return checks;
@@ -49065,6 +49065,51 @@ const tickNotes = (() => {
   return { figs, nums, contours };
 })();
 console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures and ${tickNotes.contours} downhill contour maps drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
+/* The weekend fair: on a Saturday and a Sunday every campaign victory pays a
+   fifth more gold, and no other day or mode does; from Thursday the hero card
+   says how soon it opens, while it is on it says so, and the victory card
+   says what it paid. Worked from the date alone, checked here day by day
+   over four weeks with the clock stood in, and switched off for the play
+   suites that count gold. */
+const fairNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const F = new Function(html.slice(html.indexOf('const Fair = {'), html.indexOf('/* A peddler. On the third victory')) + ';return Fair;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('weekend fair', key, msg); };
+  const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const camp = { mode: 'campaign' };
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(2026, 11, 13 + i, (i * 5) % 24, 30), day = d.getDay(), key = `${NAMES[day]} ${d.getDate()}`;
+    F.now = () => d;
+    const weekend = day === 0 || day === 6;
+    want(F.on() === weekend, key, `the fair is ${F.on() ? 'on' : 'off'}`);
+    want(F.gold(camp) === (weekend ? 1.2 : 1), key, `a campaign victory pays ×${F.gold(camp)}`);
+    for (const mode of ['arena', 'dungeon', 'daily', 'train', 'gauntlet']) want(F.gold({ mode }) === 1, key + ' ' + mode, `a ${mode} victory is paid by the fair`);
+    want(F.gold(null) === 1, key, 'no fight is paid by the fair');
+    want(Math.round(34 * F.gold(camp)) === (weekend ? 41 : 34), key, 'a 34-gold foe does not pay 41 at the fair and 34 off it');
+    const want_until = weekend ? 0 : day === 5 ? 1 : day === 4 ? 2 : null;
+    want(F.until() === want_until, key, `opens in ${F.until()}`);
+    const h = F.ahead();
+    if (weekend) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair is on: every campaign victory pays a fifth more gold, until Sunday midnight.'), key, h);
+    else if (day === 5) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair opens tomorrow: every campaign victory will pay a fifth more gold.'), key, h);
+    else if (day === 4) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair opens in 2 days: every campaign victory will pay a fifth more gold.'), key, h);
+    else want(h === '', key, `Monday to Wednesday say nothing of the fair: ${h}`);
+    const l = F.line(camp);
+    want(weekend ? l.includes('id="fairLine"') && l.includes('🎪 The weekend fair: a fifth more gold.') : l === '', key, `the victory card says ${l || 'nothing'}`);
+    want(F.line({ mode: 'arena' }) === '', key, 'an arena victory card names the fair');
+  }
+  // switched off, as the play suites switch it
+  F.DAYS = []; F.now = () => new Date(2026, 11, 19);
+  want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
+  // the wiring
+  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
+  const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
+  want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
+  return checks;
+})();
+console.log(`  weekend fair             ${pad(fairNotes.toLocaleString(), 10)}  (four weeks of days with the clock stood in: a Saturday and a Sunday pay a campaign victory a fifth more gold and nothing else, Thursday and Friday say how soon it opens, the victory card says what it paid; off for the play suites)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width

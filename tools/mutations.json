@@ -1,5 +1,5 @@
 {
- "change": "Find the slip in the area workshop; the install hint keeps out of a fight; vector figures and the downhill map are numbered",
+ "change": "Find the slip in the area workshop; the install hint keeps out of a fight; vector figures and the downhill map are numbered; the weekend fair",
  "mutations": [
   {
    "name": "width right not flipped",
@@ -232,6 +232,66 @@
   {
    "name": "contour not numbered",
    "find": "    // numbered as the plane is, so a step's landing point is read off the map\n    this.planeTicks(g, span, X, Y);\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "fair Saturday only",
+   "find": "  DAYS: [6, 0], RATE: 1.2,",
+   "replace": "  DAYS: [6], RATE: 1.2,",
+   "run": "verify"
+  },
+  {
+   "name": "fair pays a quarter",
+   "find": "  DAYS: [6, 0], RATE: 1.2,",
+   "replace": "  DAYS: [6, 0], RATE: 1.25,",
+   "run": "verify"
+  },
+  {
+   "name": "fair pays every mode",
+   "find": "  gold(B){ return B && B.mode==='campaign' && this.on() ? this.RATE : 1; },",
+   "replace": "  gold(B){ return B && this.on() ? this.RATE : 1; },",
+   "run": "verify"
+  },
+  {
+   "name": "fair said from Wednesday",
+   "find": "    return n>=1 && n<=2 ? n : null;",
+   "replace": "    return n>=1 && n<=3 ? n : null;",
+   "run": "verify"
+  },
+  {
+   "name": "fair tomorrow on Thursday",
+   "find": "`opens ${n===1 ? 'tomorrow' : 'in 2 days'}",
+   "replace": "`opens ${n===2 ? 'tomorrow' : 'in 2 days'}",
+   "run": "verify"
+  },
+  {
+   "name": "fair end not said",
+   "find": "pays a fifth more gold, until Sunday midnight'",
+   "replace": "pays a fifth more gold'",
+   "run": "verify"
+  },
+  {
+   "name": "fair line always",
+   "find": "  line(B){ return this.gold(B)>1 ? `<div id=\"fairLine\"",
+   "replace": "  line(B){ return 1 ? `<div id=\"fairLine\"",
+   "run": "verify"
+  },
+  {
+   "name": "fair not paid",
+   "find": "*wp*Sky.gold(this)*Fair.gold(this));",
+   "replace": "*wp*Sky.gold(this));",
+   "run": "verify"
+  },
+  {
+   "name": "fair not on hero card",
+   "find": "${Reckon.line(nx.f, g)}</div>${Fair.ahead()}`;",
+   "replace": "${Reckon.line(nx.f, g)}</div>`;",
+   "run": "verify"
+  },
+  {
+   "name": "fair not on victory card",
+   "find": "          ${Fair.line(this)}\n",
    "replace": "",
    "run": "verify"
   }

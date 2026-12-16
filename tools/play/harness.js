@@ -196,11 +196,12 @@ async function runSuite(browser, suite) {
     if (!opts.wayfarer && typeof Wayfarer !== 'undefined') Wayfarer.CHANCE = 0;
     if (!opts.familiar && typeof Familiar !== 'undefined') Familiar.can = () => false;
     if (!opts.sky && typeof Sky !== 'undefined') Sky.CHANCE = 0;
+    if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];
     if (!opts.old && typeof OldRiddle !== 'undefined') OldRiddle.CHANCE = 0;
     if (!opts.hearth && typeof Hearth !== 'undefined') Hearth.STEP = 0;
     if (!opts.letters && typeof Letters !== 'undefined') Letters.EVERY = Infinity;
     if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;
-  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
+  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
   let crash = null;
   try {
     await page.goto(URL);

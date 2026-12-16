@@ -15487,6 +15487,35 @@ const Sky = {
   line(B){ const k=this.on(B); return k && k.gold>1 ? \`<div id="skyLine" style="color:#ffe08a;font-weight:800;margin-top:6px">\${k.ic} Under a gold moon: a quarter more gold.</div>\` : ''; }
 };
 
+/* The weekend fair. On a Saturday and a Sunday, by the knight's own clock,
+   a fair is on in every realm, and every campaign victory pays a fifth more
+   gold, on top of any gold moon. From Thursday the map's hero card says how
+   soon it opens, and while it is on it says so, so the week has a shape and
+   a reason to come back at its end. It pays gold, never a short cut past a
+   lesson, and it is worked out from the date: nothing is saved. */
+const Fair = {
+  DAYS: [6, 0], RATE: 1.2,
+  now(){ return new Date(); },
+  on(d){ return this.DAYS.includes((d||this.now()).getDay()); },
+  // days until it opens, said from Thursday; 0 while it is on, null otherwise
+  until(d){
+    d=d||this.now();
+    if(!this.DAYS.length) return null;
+    if(this.on(d)) return 0;
+    const n=(6-d.getDay()+7)%7;
+    return n>=1 && n<=2 ? n : null;
+  },
+  gold(B){ return B && B.mode==='campaign' && this.on() ? this.RATE : 1; },
+  ahead(){
+    const n=this.until();
+    if(n===null) return '';
+    const say=n===0 ? 'is on: every campaign victory pays a fifth more gold, until Sunday midnight'
+      : \`opens \${n===1 ? 'tomorrow' : 'in 2 days'}: every campaign victory will pay a fifth more gold\`;
+    return \`<div class="hd" id="heroFair" style="color:#ffb3d9\${n===0 ? ';font-weight:800' : ''}">🎪 The weekend fair \${say}.</div>\`;
+  },
+  line(B){ return this.gold(B)>1 ? \`<div id="fairLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">🎪 The weekend fair: a fifth more gold.</div>\` : ''; }
+};
+
 /* A peddler. On the third victory of a sitting, and every fifth after it,
    midway between the sitting's milestones, a peddler waits on the road with
    one thing to sell at half its price in the shop: whichever of a draught, an
@@ -18501,7 +18530,7 @@ const Battle = {
     // A second phase got through without a miss pays a quarter more gold.
     // Victories in a row this sitting pay a tenth more each, up to half again.
     const wp=this.mode==='campaign' ? WarPath.won() : 1;
-    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
+    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));
     const xp=Math.round(this.foe.xp*(full?1:0.4));
     g.gold+=gold;
     // graded on the health left as the foe falls, before a level-up restores it
@@ -18656,6 +18685,7 @@ const Battle = {
           \${Treasure.line(tr)}
           \${Gauntlet.line(gnt)}
           \${Sky.line(this)}
+          \${Fair.line(this)}
           \${Honours.line(hon)}
           \${this.foe.elite?\`<div id="eliteWon" style="color:var(--gold);font-weight:800;margin-top:6px">⭐ An elite felled: the full reward and a sure chest.</div>\`:''}
           </div>
@@ -25676,7 +25706,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Fair.ahead()}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
