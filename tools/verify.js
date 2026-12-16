@@ -3989,7 +3989,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4321,7 +4321,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4403,7 +4403,7 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
@@ -4512,7 +4512,7 @@ const forgerNotes = (() => {
   }
   // the wiring, and nothing saved but the gold
   want(script.includes("    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll\n"), 'meet', 'the forger is not met on a counted victory, with the purse the card counts');
-  want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
+  want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
   want(script.includes('          ${Sitting.road(counted)}\n          ${Forger.soon(this, counted)}\n') && script.split('Forger.soon(').length === 2, 'soon', 'the victory before does not say the forger waits');
   want([...fgSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].every(m => m[1] === 'gold') && !/localStorage/.test(fgSrc), 'save', 'the forger keeps something besides gold');
   return { checks, topics: found, read };
@@ -4682,10 +4682,121 @@ const sphinxNotes = (() => {
   Game.s.topicStats = undefined;
   // the wiring, and nothing saved but the ware
   want(script.includes("    const sx=counted && Sphinx.meet(Sitting.wins, this);   // a sphinx: a riddle turned round, for a ware\n"), 'meet', 'the sphinx is not met on a counted victory');
-  want(script.includes('Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Sphinx.html(').length === 2, 'card', 'the victory card does not show the sphinx');
+  want(script.includes('Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])') && script.split('Sphinx.html(').length === 2, 'card', 'the victory card does not show the sphinx');
   want(script.includes('          ${Forger.soon(this, counted)}\n          ${Sphinx.soon(this, counted)}\n') && script.split('Sphinx.soon(').length === 2, 'soon', 'the victory before does not say the sphinx waits');
   want(![...sxSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].length && [...sxSrc.matchAll(/g\.(\w+)(\[[^\]]+\])?\s*=/g)].every(m => m[1] === 'items') && !/localStorage/.test(sxSrc), 'save', 'the sphinx keeps something besides the ware');
   return { checks, topics: found, asked, seconds };
+})();
+
+/* The juggler. On every milestone victory of a sitting a juggler deals sums
+   on the realm's met topics; the knight calls the next higher or lower. Every
+   card is a real question of its topic whose answer is a whole number, never
+   the same as the card in the air; every right call doubles the pot from a
+   tenth of the purse; cashing in pays once; a wrong call loses it all and
+   shows the card worked; five right calls clear the deck. Nothing is saved
+   but the gold. */
+const jugglerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return a < 0 ? '' : script.slice(a, b); };
+  const jgSrc = cutc('Juggler');
+  let checks = 0, dealt = 0, calls = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('juggler', key, msg); };
+  want(jgSrc.length > 0, 'found', 'no juggler');
+  if (!jgSrc) return { checks, dealt, calls };
+  const env = { saves: 0, coins: 0, bad: 0, seed: 7 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.pick = a => a[Math.floor(R._r() * a.length)];
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', gone: false, remove() { this.gone = true; delete els[id]; } });
+  const plain = a => String(a).replace(/<[^>]*>/g, ' ').replace(/−/g, '-').trim();
+  const F = new Function('R', 'env', 'el', 'buildQuestion',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const document = {getElementById: id => el(id)};" +
+    "const Sfx = {coin(){ env.coins++; }, bad(){ env.bad++; }}; const Haptic = {hit(){}, hurt(){}};" +
+    "const Game = {s:{gold:100}, save(){ env.saves++; }}; const Sitting = {gold:0, wins:0};" +
+    "const TOPIC_LABEL = {dot:'Dot Product', det2:'2×2 Determinant', evalDeriv:'Derivative at a Point', defPoly:'Definite Integrals'};" +
+    "const Wayfarer = {topics: B => (B && B.ks) || []}; const Fair = {on: () => !!env.fair};" + jgSrc +
+    "return {Juggler, Game, Sitting};")(R, env, el, buildQuestion);
+  const { Juggler: J, Game, Sitting } = F;
+  const num = k => +script.slice(script.indexOf('const ' + k + ' = {')).match(/\bAT:\s*(\d+)/)[1];
+  want(J.AT === 0 && J.EVERY === 5 && J.MAX === 5 && J.PAY === 0.1 && J.MIN === 5, 'counts', JSON.stringify([J.AT, J.EVERY, J.MAX, J.PAY, J.MIN]));
+  want(!['Peddler', 'Dicer', 'Forger', 'Sphinx'].some(k => num(k) === J.AT), 'counts', 'the juggler shares a victory with another at the roadside');
+  // every deck topic is a real topic whose questions answer in a whole number
+  for (const k of J.QUICK) {
+    want(typeof GEN[k] === 'function', 'quick ' + k, 'not a topic');
+    const vs = new Set(); let whole = 0;
+    for (let i = 0; i < 200; i++) { const q = buildQuestion(k, J.DIFF), v = J.num(q.a); if (v !== null) { whole++; vs.add(v); want(String(v) === plain(q.a).replace(/^-0$/, '0'), 'quick ' + k, 'misread ' + q.a); } else want(!/^-?\d+$/.test(plain(q.a)), 'quick ' + k, 'a whole number refused: ' + q.a); }
+    want(whole >= 50 && vs.size >= 5, 'quick ' + k, `only ${whole} of 200 answers whole, ${vs.size} values: too few to deal from`);
+  }
+  want(J.num('<b>−12</b>') === -12 && J.num('7') === 7 && J.num('<span class="frac"><span>1</span><span>2</span></span>') === null && J.num('3/4') === null, 'num', 'reads numbers wrong');
+  // meetings: milestones only, met topics in the deck only, once a meeting
+  const B = { ks: ['dot', 'vecAdd', 'det2', 'evalDeriv'] };
+  for (let w = 0; w <= 20; w++) {
+    const d = J.meet(w, 120, B);
+    want(!!d === (w > 0 && w % 5 === 0), 'meet ' + w, JSON.stringify(d));
+    if (d) want(d.at === w && d.base === 12 && d.keys.join() === 'dot,det2,evalDeriv', 'meet ' + w, JSON.stringify(d));
+  }
+  want(J.meet(5, 0, B).base === 5 && J.meet(5, 30, B).base === 5 && J.meet(5, 77, B).base === 8, 'base', 'the pot does not start at a tenth of the purse, 5 at the least');
+  env.fair = true;
+  { const d = J.meet(5, 120, B), h = J.html(d); want(d.fair === true && d.base === 24 && J.meet(5, 30, B).base === 6 && J.meet(5, 10, B).base === 5 && h.includes('🪙 24.') && h.includes('🎪 At the weekend fair his pot starts at a fifth of the win’s gold.'), 'fair', JSON.stringify(d)); }
+  env.fair = false;
+  { const d = J.meet(5, 120, B), h = J.html(d); want(d.fair === false && d.base === 12 && !h.includes('🎪'), 'no fair', JSON.stringify(d)); }
+  want(J.meet(5, 100, { ks: ['vecAdd', 'cross'] }) === null && J.meet(5, 100, null) === null, 'none', 'a realm with no sums still meets a juggler');
+  // soon: the victory before a milestone, only with a deck
+  for (const w of [3, 4, 5, 9]) { Sitting.wins = w; const s = J.soon(B, true); want(!!s === (w === 4 || w === 9) && (!s || s.includes('id="jugglerSoon"') && s.includes('🤹 After your next victory, a juggler waits at the roadside with five cards: higher or lower.')), 'soon ' + w, s); }
+  Sitting.wins = 4; want(J.soon(B, false) === '' && J.soon({ ks: ['vecAdd'] }, true) === '', 'soon', 'said when not counted or with no deck');
+  // play: many meetings, calling right, cashing at every point, calling wrong at every point
+  const play = (stopAt, wrongAt) => {
+    els.jugglerAsk = el('jugglerAsk'); el('jugglerGo');
+    J.played = 0; const d = J.meet(5, 120, B), h0 = J.html(d);
+    want(h0.includes('id="juggler"') && h0.includes('🪙 12') && h0.includes('<button class="btn" id="jugglerGo"') && h0.includes('Dot Product, 2×2 Determinant, Derivative at a Point'), 'html', h0);
+    const g0 = Game.s.gold, t0 = Sitting.gold;
+    J.start();
+    want(J.played === 5 && !els.jugglerGo && J.cur.air && J.cur.next, 'start', 'the first toss did not deal');
+    J.start(); // a second toss changes nothing
+    for (let n = 0; n < 5; n++) {
+      const c = J.cur; if (c.done) break;
+      const air = c.air, nx = c.next;
+      dealt++;
+      want(B.ks.includes(nx.key) && J.QUICK.includes(nx.key) && nx.v !== air.v && nx.v === +plain(nx.a), 'deal', JSON.stringify([air.v, nx]));
+      const h = el('jugglerAsk').innerHTML;
+      want(h.includes(nx.q) && !h.slice(h.indexOf('id="jgNext"'), h.indexOf('</div>', h.indexOf('id="jgNext"'))).includes('color:#ffb37f">=') && h.includes(`higher or lower than ${air.v < 0 ? '−' + -air.v : air.v}?`) && h.includes('id="jgHi"') && h.includes('id="jgLo"') && h.includes(`🪙 Pot ${J.pot(n)} · call ${n + 1} of 5`), 'face', h);
+      want(h.includes('id="jgCash"') === (n > 0), 'cash button', h);
+      if (n === stopAt) { J.cash(); break; }
+      const up = nx.v > air.v, wrong = n === wrongAt;
+      calls++;
+      J.call(wrong ? !up : up);
+      if (wrong) {
+        const hd = el('jugglerAsk').innerHTML;
+        want(J.cur.done && J.cur.lost === J.pot(n) && Game.s.gold === g0 && hd.includes('id="jgMissed"') && hd.includes(`= ${nx.a}`) && hd.includes(nx.ex) && hd.includes('✗ ') && (n > 0 ? hd.includes(`the pot of 🪙 ${J.pot(n)} with them`) : !hd.includes('the pot of'))
+          && hd.includes(`id="jgDrill" style="width:auto;margin-top:6px" onclick="Train.startPool('${nx.key}')">🎯 Practise ${{dot:'Dot Product', det2:'2×2 Determinant', evalDeriv:'Derivative at a Point'}[nx.key]}</button>`), 'wrong', hd);
+        break;
+      }
+      want(J.cur.n === n + 1 && J.cur.air === nx, 'right', JSON.stringify(J.cur.n));
+    }
+    // calls after the end change nothing
+    const g1 = Game.s.gold; J.call(true); J.call(false); J.cash(); J.cash();
+    want(Game.s.gold === g1, 'once', 'paid twice');
+    return { paid: Game.s.gold - g0, tally: Sitting.gold - t0, n: J.cur.n, html: el('jugglerAsk').innerHTML };
+  };
+  for (let rep = 0; rep < 30; rep++) {
+    for (let stop = 1; stop <= 4; stop++) {
+      const r = play(stop, -1);
+      want(r.n === stop && r.paid === 12 * 2 ** (stop - 1) && r.tally === r.paid && r.html.includes(`${stop} right call${stop > 1 ? 's' : ''}, cashed in: +🪙 ${r.paid}.`), 'cash ' + stop, JSON.stringify(r));
+    }
+    const all = play(-1, -1);
+    want(all.n === 5 && all.paid === 192 && all.html.includes('Five right calls clear the deck: +🪙 192.'), 'clear', JSON.stringify(all));
+    for (let w = 0; w < 5; w++) { const r = play(-1, w); want(r.paid === 0 && r.n === w, 'lose ' + w, JSON.stringify(r)); }
+  }
+  // cashing before any right call pays nothing
+  J.played = 0; J.html(J.meet(5, 120, B)); J.start(); const g2 = Game.s.gold; J.cash(); want(Game.s.gold === g2 && !J.cur.done, 'early', 'cashed with nothing won');
+  // the wiring, and nothing saved but the gold
+  want(script.includes("    const jg=counted && Juggler.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a juggler: higher or lower, at a milestone\n"), 'meet', 'the juggler is not met on a counted victory');
+  want(script.includes('Sphinx.html(sx), Juggler.html(jg)])') && script.split('Juggler.html(').length === 2, 'card', 'the victory card does not show the juggler');
+  want(script.includes('          ${Sphinx.soon(this, counted)}\n          ${Juggler.soon(this, counted)}\n') && script.split('Juggler.soon(').length === 2, 'soon', 'the victory before does not say he waits');
+  want([...jgSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].every(m => m[1] === 'gold') && !/localStorage/.test(jgSrc), 'save', 'the juggler keeps more than gold');
+  return { checks, dealt, calls };
 })();
 
 /* Answers found by place. A fight's answers carry their place as their id,
@@ -5132,7 +5243,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -15724,7 +15835,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -15787,7 +15898,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -46053,7 +46164,7 @@ const thiefEliteNotes = (() => {
   // wired into the fight: noted with the answer, kept off the win, reset as a fight starts, said above riddles and on the card
   want(html.includes("    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not take or win back handfuls');
   want(html.includes("    const tKept=Elite.kept(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold), tGold=-tKept;\n    g.gold=Math.max(0, g.gold+tGold);\n    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold);\n"), 'kept off', 'what it holds is not taken off the win');
-  want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 5 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
+  want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 6 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
   want(html.includes("    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n"), 'reset', 'a fight starts with handfuls held');
   want(html.includes("    const th=Elite.thiefTele(this);\n    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }\n"), 'tele wired', 'its grip is not said above its riddles');
   want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green' && k!=='wary'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
@@ -54052,6 +54163,7 @@ const mixSlipNotes = (() => {
 console.log(`  slips hunted mixed        ${pad(mixSlipNotes.listed, 10)}  (find-the-slip modes in the Tome's hunt, every one on the page listed once with the workshop it redraws; ${mixSlipNotes.dealt} stand-in deals with no workshop twice running and every one once a pass, ${mixSlipNotes.real} real cistern and transpose slips played through it)`);
 console.log(`  forger's scrolls          ${pad(forgerNotes.read, 10)}  (real cistern and transpose slips read through a roadside forger, a first-try find paid once and saved once and a later one thanked and not paid; ${forgerNotes.topics} topics with a workshop slip for his scroll, the fight's own first)`);
 console.log(`  sphinx's riddles          ${pad(sphinxNotes.asked, 10)}  (real chain rule and arrow picks asked through a roadside sphinx, a first-try answer giving the ware the pack holds fewest of once and saved once, a later one thanked with nothing; ${sphinxNotes.seconds} second riddles on the shakiest topic, offered only after a first try and asked once; ${sphinxNotes.topics} topics with a workshop that turns round for her riddle, the fight's own first)`);
+console.log(`  juggler's calls           ${pad(jugglerNotes.calls, 10)}  (higher-or-lower calls through a roadside juggler at every milestone, ${jugglerNotes.dealt} cards dealt from met topics with whole-number answers, never the card in the air; the pot doubled from a tenth of the purse, paid once on cashing in or clearing the deck, lost on a wrong call with the card worked)`);
 
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and

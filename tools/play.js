@@ -192,6 +192,7 @@ const SUITES = [
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/forger'),      // the second victory of a sitting offers gold for the slip in a forger's scroll
   require('./play/sphinx'),      // the first victory of a sitting offers a ware for a sphinx's riddle turned round
+  require('./play/juggler'),     // every milestone victory of a sitting offers higher or lower for a doubling pot
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
   require('./play/herald'),      // a realm's boss arrives announced, its name across the screen
