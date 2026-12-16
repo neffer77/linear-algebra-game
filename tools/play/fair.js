@@ -51,14 +51,15 @@ const finish = async (t) => {
 module.exports = {
   name: 'fair',
   fair: true,
+  sky: true,
   title: 'The weekend fair · a Saturday and a Sunday pay every campaign victory a fifth more gold',
   viewport: { width: 390, height: 844 },
   async run(t) {
     await t.newKnight('Ada');
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
     await t.ev(() => {
-      window.__keep = [Bounty.bump, Bounty.claim, Quarry.of];
-      Bounty.bump = () => {}; Bounty.claim = () => {}; Quarry.of = () => null; Campfire.slips = [];
+      window.__keep = [Bounty.bump, Bounty.claim, Quarry.of, Treasure.won];
+      Bounty.bump = () => {}; Bounty.claim = () => {}; Quarry.of = () => null; Treasure.won = () => null; Campfire.slips = [];
       Game.s.cleared['0:0'] = 'A';
     });
 
@@ -93,6 +94,6 @@ module.exports = {
     t.ok('on a Sunday under a gold moon the two stack', Math.abs(w.paid - plain * 1.25 * 1.2) <= 1 && w.line !== null, JSON.stringify({ plain, w }));
 
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
-    await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of] = window.__keep; Battle.flee(); UI.go('s-title'); });
+    await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of, Treasure.won] = window.__keep; Battle.flee(); UI.go('s-title'); });
   }
 };

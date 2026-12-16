@@ -19,7 +19,7 @@ module.exports = {
   async run(t) {
     await t.newKnight('Lunete');
     // a knight with a win, in a game served over the web and not yet installed
-    await t.ev(() => { Game.s.stats.wins = 1; Keep.d.hintSeen = 0; Keep.d.dismissed = 0; Keep.served = () => true; UI.go('s-map'); Keep.maybeHint(); });
+    await t.ev(() => { Game.s.stats.wins = 1; Game.s.cleared['0:0'] = 1; Keep.d.hintSeen = 0; Keep.d.dismissed = 0; Keep.served = () => true; UI.go('s-map'); Keep.maybeHint(); });
     let b = await bar(t);
     t.ok('the hint shows on the map', b.on && b.hint && b.text.startsWith('🛡️ Keep your knights safe.'), JSON.stringify(b));
 
