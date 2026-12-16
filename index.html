@@ -11728,6 +11728,30 @@ const Figure = {
   },
 
   /* ---- 1. plane: vectors on axes ---- */
+  /* Numbers on the axes. The grid has a line at every whole number but
+     nothing said which, so a vector ⟨1, 5⟩ was read by counting squares from
+     the middle, and a long one looked the same as a short one at a smaller
+     scale. Each axis is now numbered at a step that keeps five or fewer
+     numbers to a side (1, 2, 5, 10, …), with a small tick at each and x and
+     y named at their ends, so a tip can be read off the figure. */
+  TICK_STEPS:[1,2,5,10,20,50,100],
+  tickStep(span){ return this.TICK_STEPS.find(t=>span/t<=5) || 100; },
+  planeTicks(g, span, X, Y){
+    const st=this.tickStep(span);
+    g.save();
+    g.strokeStyle=FIG_COL.axis; g.lineWidth=1.4;
+    g.fillStyle=FIG_COL.dim; g.font='10px system-ui,sans-serif';
+    for(let i=st; i<=span; i+=st) for(const v of [i,-i]){
+      g.beginPath(); g.moveTo(X(v),Y(0)-3); g.lineTo(X(v),Y(0)+3); g.stroke();
+      g.beginPath(); g.moveTo(X(0)-3,Y(v)); g.lineTo(X(0)+3,Y(v)); g.stroke();
+      g.textAlign='center'; g.textBaseline='top'; g.fillText(neg(v), X(v), Y(0)+5);
+      g.textAlign='right'; g.textBaseline='middle'; g.fillText(neg(v), X(0)-6, Y(v));
+    }
+    g.font='italic 12px system-ui,sans-serif';
+    g.textAlign='right'; g.textBaseline='bottom'; g.fillText('x', FIG_W-4, Y(0)-3);
+    g.textAlign='left'; g.textBaseline='top'; g.fillText('y', X(0)+5, 3);
+    g.restore();
+  },
   plane(g, s){
     this.frame(g);
     const span = s.span || Math.max(4, Math.ceil(Math.max(
@@ -11743,6 +11767,7 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.6;
     g.beginPath(); g.moveTo(0,Y(0)); g.lineTo(FIG_W,Y(0)); g.stroke();
     g.beginPath(); g.moveTo(X(0),0); g.lineTo(X(0),FIG_H); g.stroke();
+    this.planeTicks(g, span, X, Y);
 
     // optional parallelogram spanned by the first two vectors
     if(s.para && s.vecs && s.vecs.length>=2){

@@ -5048,6 +5048,11 @@ Every curve, shaded region and Riemann graph carries a scale: round numbers
 along the foot for x and down the left edge for y, and the axes named, so a
 slope of 58 no longer looks almost flat on a graph with no numbers.
 
+Vector figures are numbered too. Each axis carries a number on its grid lines
+at a step of 1, 2, 5 or 10, five or fewer to a side, with a small tick at each
+and x and y named at their ends, so a vector ⟨3, −2⟩ is read off the picture
+rather than counted square by square from the middle.
+
 Vector addition's answer is drawn tip to tail. Where the figure used to draw
 u, v and the sum all from the origin, v now waits a moment there and then
 slides to u's tip, landing on u + v, so the walk the caption describes is the

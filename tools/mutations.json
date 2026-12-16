@@ -1,5 +1,5 @@
 {
- "change": "Find the slip in the area workshop; the install hint keeps out of a fight",
+ "change": "Find the slip in the area workshop; the install hint keeps out of a fight; vector figures are numbered",
  "mutations": [
   {
    "name": "width right not flipped",
@@ -167,6 +167,66 @@
    "name": "hide dismisses",
    "find": "if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }",
    "replace": "if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; this.d.dismissed=1; }",
+   "run": "verify"
+  },
+  {
+   "name": "no ticks drawn",
+   "find": "    this.planeTicks(g, span, X, Y);\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "step allows six a side",
+   "find": "find(t=>span/t<=5) || 100;",
+   "replace": "find(t=>span/t<=6) || 100;",
+   "run": "verify"
+  },
+  {
+   "name": "0 written",
+   "find": "    for(let i=st; i<=span; i+=st) for(const v of [i,-i]){",
+   "replace": "    for(let i=0; i<=span; i+=st) for(const v of [i,-i]){",
+   "run": "verify"
+  },
+  {
+   "name": "only positive side",
+   "find": "    for(let i=st; i<=span; i+=st) for(const v of [i,-i]){",
+   "replace": "    for(let i=st; i<=span; i+=st) for(const v of [i]){",
+   "run": "verify"
+  },
+  {
+   "name": "x number above axis",
+   "find": "g.fillText(neg(v), X(v), Y(0)+5);",
+   "replace": "g.fillText(neg(v), X(v), Y(0)-5);",
+   "run": "verify"
+  },
+  {
+   "name": "y number right of axis",
+   "find": "g.fillText(neg(v), X(0)-6, Y(v));",
+   "replace": "g.fillText(neg(v), X(0)+6, Y(v));",
+   "run": "verify"
+  },
+  {
+   "name": "y number on wrong line",
+   "find": "g.fillText(neg(v), X(0)-6, Y(v));",
+   "replace": "g.fillText(neg(v), X(0)-6, Y(-v));",
+   "run": "verify"
+  },
+  {
+   "name": "minus dropped",
+   "find": "g.fillText(neg(v), X(v), Y(0)+5);",
+   "replace": "g.fillText(String(Math.abs(v)), X(v), Y(0)+5);",
+   "run": "verify"
+  },
+  {
+   "name": "x not named",
+   "find": "g.fillText('x', FIG_W-4, Y(0)-3);",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "y not named",
+   "find": "g.fillText('y', X(0)+5, 3);",
+   "replace": "",
    "run": "verify"
   }
  ]

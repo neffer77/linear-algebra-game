@@ -48996,6 +48996,67 @@ const installHintNotes = (() => {
   return { n };
 })();
 console.log(`  install hints kept clear      ${pad(installHintNotes.n, 6)}  (stand-in pages where the hint to install shows only once served and won, is put away by a fight without counting as a dismissal, and never takes the update bar with it)`);
+/* Numbers on the axes of a vector figure. Every plane figure a question can
+   draw is drawn against a stand-in canvas that keeps its text: each axis is
+   numbered at a step of 1, 2, 5, 10, … with five or fewer numbers a side,
+   every number sits on its own grid line (under the x axis, left of the y
+   axis), reads the value of that line, lies inside the figure, and 0 is not
+   written; x and y are named. A vector's tip can then be read off the
+   numbers: its x lies between the two numbered lines either side of it. */
+const tickNotes = (() => {
+  let figs = 0, nums = 0;
+  const T = (ok, key, msg) => { if (!ok) fail('axis numbers', key, msg); };
+  const neg = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const rec = () => { const t = [], st = {}; return { t, g: new Proxy(st, { get: (o, k) => k === 'fillText' ? (s, x, y) => t.push({ s, x, y, al: o.textAlign, font: o.font }) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } }) }; };
+  // Drawn the way the game draws it: Figure.render sizes the canvas for its
+  // kind, so the figure's own width and height are read back off the canvas.
+  const realArrow = Figure.arrow, tips = [], hadDoc = 'document' in globalThis, hadWin = 'window' in globalThis;
+  let cur = null;
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.document = { createElement: () => { const cv = { style: {}, getContext: () => cur.g }; return cv; } };
+  Figure.arrow = (g, x0, y0, x1, y1) => tips.push([x1, y1]);
+  try {
+    const seen = new Set();
+    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
+      let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
+      for (const spec of [q.fig, q.figAnswer]) {
+        if (!spec || spec.kind !== 'plane') continue;
+        tips.length = 0; cur = rec();
+        const host = { innerHTML: '', appendChild: c => { if (!host.cv) host.cv = c; } };
+        if (!Figure.render(spec, host)) { fail('axis numbers', `${topic} d${d}`, 'the plane figure would not draw'); continue; }
+        figs++;
+        const { t } = cur, FIG_W = host.cv.width, FIG_H = host.cv.height;
+        const span = spec.span || Math.max(4, Math.ceil(Math.max(...(spec.vecs || [{ v: [1, 1] }]).flatMap(o => o.v.map(Math.abs))) * 1.25));
+        const k = Math.min(FIG_W, FIG_H) / (2.2 * span), X = x => FIG_W / 2 + x * k, Y = y => FIG_H / 2 - y * k;
+        const st = Figure.tickStep(span), key = `${topic} d${d} span ${span}`;
+        seen.add(st);
+        T(st === [1, 2, 5, 10, 20, 50, 100].find(s => span / s <= 5), key, `the step ${st} is not the smallest of 1, 2, 5, 10 … giving five numbers a side`);
+        const xs = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'center'), ys = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'right');
+        const want = []; for (let i = st; i <= span; i += st) want.push(i, -i);
+        T(want.length <= 10 && want.length >= 2, key, `${want.length} numbers to the axis`);
+        T(xs.length === want.length && ys.length === want.length, key, `${xs.length} x numbers and ${ys.length} y numbers for ${want.length} lines`);
+        for (const v of want) {
+          const a = xs.find(o => o.s === neg(v)), b = ys.find(o => o.s === neg(v)); nums += 2;
+          T(a && Math.abs(a.x - X(v)) < 1e-9 && a.y > Y(0), key, `the x number ${neg(v)} is not under its own line`);
+          T(b && Math.abs(b.y - Y(v)) < 1e-9 && b.x < X(0), key, `the y number ${neg(v)} is not left of the axis on its own line`);
+          for (const o of [a, b]) if (o) T(o.x >= 0 && o.x <= FIG_W && o.y >= 0 && o.y <= FIG_H - 8, key, `the number ${o.s} is drawn off the figure`);
+        }
+        T(!t.some(o => o.s === '0'), key, '0 is written on an axis');
+        T(t.some(o => o.s === 'x') && t.some(o => o.s === 'y'), key, 'the axes are not named x and y');
+        for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
+      }
+    }
+    T(seen.has(1) && seen.has(2), 'steps', `the figures met only steps ${[...seen].join(', ')}`);
+    T(Figure.tickStep(4) === 1 && Figure.tickStep(5) === 1 && Figure.tickStep(6) === 2 && Figure.tickStep(10) === 2 && Figure.tickStep(11) === 5 && Figure.tickStep(26) === 10, 'steps', 'the step does not keep five numbers a side');
+  } finally {
+    // render sized the figure for a plane; the blocks after this one draw
+    // straight into Figure at its usual height, so leave it at that height.
+    cur = rec(); Figure.render({ kind: 'curve' }, { innerHTML: '', appendChild() {} });
+    Figure.arrow = realArrow; if (!hadDoc) delete globalThis.document; if (!hadWin) delete globalThis.window; }
+  T(figs > 200, 'count', `only ${figs} plane figures drawn`);
+  return { figs, nums };
+})();
+console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width
