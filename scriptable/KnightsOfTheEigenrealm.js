@@ -14824,6 +14824,20 @@ const Road = {
     if(p.length-this.SHOW<2) return p.join('\\n');   // one more is shown, not folded
     return p.slice(0,this.SHOW).join('\\n')+
       \`<details class="road" id="roadMore"\${this.open?' open':''} ontoggle="Road.open=this.open"><summary>＋ \${p.length-this.SHOW} more on the road</summary>\${p.slice(this.SHOW).join('\\n')}</details>\`;
+  },
+  /* On the map's hero card: who waits at the roadside after the next victory
+     of this sitting, so the next fight has something on the far side of it.
+     Each stranger is named only where the realm gives them something to bring. */
+  ahead(r){
+    if(!r) return '';
+    const B={realm:r, mode:'campaign'}, n=Sitting.wins+1, at=(o)=>n%o.EVERY===o.AT, say=[];
+    if(at(Sphinx) && Sphinx.find(B)) say.push('🦁 a sphinx, with a riddle turned round');
+    if(at(Forger) && Forger.find(B)) say.push('🖋️ a forger, with one false line in a scroll');
+    if(at(Peddler)) say.push('🧳 a peddler, with one thing at half price');
+    if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
+    if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower');
+    if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
+    return say.length ? \`<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: \${say.join(' · ')}</div>\` : '';
   }
 };
 
@@ -25813,7 +25827,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Fair.ahead()}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Fair.ahead()}\${Road.ahead(nx.r)}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');

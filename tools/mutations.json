@@ -1,5 +1,5 @@
 {
- "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair",
+ "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory",
  "mutations": [
   {
    "name": "juggler on the first victory after a milestone",
@@ -113,6 +113,48 @@
    "name": "juggler no drill",
    "find": "\n          <button class=\"btn sm\" id=\"jgDrill\" style=\"width:auto;margin-top:6px\" onclick=\"Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>`;",
    "replace": "`;",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead counts this victory, not the next",
+   "find": "n=Sitting.wins+1, at=",
+   "replace": "n=Sitting.wins, at=",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead names the sphinx with no riddle",
+   "find": "if(at(Sphinx) && Sphinx.find(B)) say",
+   "replace": "if(at(Sphinx)) say",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead names the forger with no scroll",
+   "find": "if(at(Forger) && Forger.find(B)) say",
+   "replace": "if(at(Forger)) say",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead names the juggler with no sums",
+   "find": "if(at(Juggler) && Juggler.keys(B).length) say",
+   "replace": "if(at(Juggler)) say",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead forgets the milestone chest",
+   "find": "if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead leaves the dicer out",
+   "find": "if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead off the hero card",
+   "find": "${Fair.ahead()}${Road.ahead(nx.r)}`;",
+   "replace": "${Fair.ahead()}`;",
    "run": "verify"
   }
  ]

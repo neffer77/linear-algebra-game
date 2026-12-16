@@ -49175,6 +49175,37 @@ const tickNotes = (() => {
   T(figs - contours > 200, 'count', `only ${figs - contours} plane figures drawn`);
   return { figs, nums, contours };
 })();
+/* The road ahead: the map's hero card names who waits at the roadside after
+   the next victory of the sitting, each stranger only where the realm gives
+   them something to bring, and the sure chest at a milestone. Checked here
+   over twenty victories with the strangers stood in. */
+const roadAheadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road ahead', key, msg); };
+  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Letters from home.'));
+  const S = { wins: 0, EVERY: 5 }, has = { sphinx: true, forger: true, juggler: true };
+  const Sphinx = { AT: 1, EVERY: 5, find: () => has.sphinx ? {} : null }, Forger = { AT: 2, EVERY: 5, find: () => has.forger ? {} : null },
+    Peddler = { AT: 3, EVERY: 5 }, Dicer = { AT: 4, EVERY: 5 }, Juggler = { AT: 0, EVERY: 5, keys: () => has.juggler ? ['dot'] : [] };
+  const R = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', src + ';return Road;')(S, Sphinx, Forger, Peddler, Dicer, Juggler);
+  const real = (o, k) => { const m = html.match(new RegExp('const ' + o + ' = \\{[\\s\\S]{0,400}?' + k + ': (\\d+)')); return m ? +m[1] : null; };
+  for (const [o, st] of [['Sphinx', Sphinx], ['Forger', Forger], ['Peddler', Peddler], ['Dicer', Dicer], ['Juggler', Juggler]])
+    want(real(o, 'AT') === st.AT && real(o, 'EVERY') === st.EVERY, o, `the ${o} meets at ${real(o, 'AT')} of ${real(o, 'EVERY')}, not as stood in here`);
+  const WHO = ['🤹 a juggler, with five cards: higher or lower · 🎖️ a sure chest', '🦁 a sphinx, with a riddle turned round', '🖋️ a forger, with one false line in a scroll', '🧳 a peddler, with one thing at half price', '🎲 a dicer: double or nothing on the purse'];
+  const realm = { nm: 'X', pool: ['dot'] };
+  for (let w = 0; w < 20; w++) {
+    S.wins = w; has.sphinx = has.forger = has.juggler = true;
+    const n = w + 1, h = R.ahead(realm);
+    want(h === `<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: ${WHO[n % 5]}</div>`, `win ${w}`, h);
+    has.sphinx = has.forger = has.juggler = false;
+    const e = R.ahead(realm);
+    const left = n % 5 === 0 ? '🎖️ a sure chest' : n % 5 === 3 ? WHO[3] : n % 5 === 4 ? WHO[4] : null;
+    want(left ? e.includes(`After your next victory: ${left}</div>`) : e === '', `win ${w} bare`, `a realm with nothing to bring says ${e || 'nothing'}`);
+  }
+  want(R.ahead(null) === '' && R.ahead(undefined) === '', 'none', 'a card with no next realm names the road');
+  want(html.split('Road.ahead(').length === 2 && html.split('id="heroRoad"').length === 2, 'once', 'the hero card names the road twice, or not at all');
+  return checks;
+})();
 console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures and ${tickNotes.contours} downhill contour maps drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
 /* The weekend fair: on a Saturday and a Sunday every campaign victory pays a
    fifth more gold, and no other day or mode does; from Thursday the hero card
@@ -49214,13 +49245,14 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
   return checks;
 })();
 console.log(`  weekend fair             ${pad(fairNotes.toLocaleString(), 10)}  (four weeks of days with the clock stood in: a Saturday and a Sunday pay a campaign victory a fifth more gold and nothing else, Thursday and Friday say how soon it opens, the victory card says what it paid; off for the play suites)`);
+console.log(`  road ahead               ${pad(roadAheadNotes.toLocaleString(), 10)}  (twenty victories of a sitting: the map's card names the stranger at the roadside after the next one, each only where the realm gives them something to bring, and the sure chest at a milestone)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width
