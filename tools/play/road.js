@@ -72,6 +72,8 @@ module.exports = {
     await t.ev(() => {
       window.__road = [Scout.html, Wayfarer.html, Campfire.html, Peddler.html, Dicer.html];
       [Scout, Wayfarer, Campfire, Peddler, Dicer].forEach((m, i) => { m.html = () => `<div class="panel" id="road${i + 1}">A card on the road, number ${i + 1}</div>`; });
+      // the forger and the sphinx, met on their own victories, are kept off this road so its count is the five above
+      window.__road2 = [Forger.html, Sphinx.html]; Forger.html = () => ''; Sphinx.html = () => '';
     });
     await win(t);
     t.ok('a victory card', await t.screen() === 's-result', await t.screen());
@@ -104,7 +106,7 @@ module.exports = {
     r = await read(t);
     t.ok('a new win folds the road again', r.open === false && r.summary === '＋ 3 more on the road', JSON.stringify([r.open, r.summary]));
 
-    await t.ev(() => { [Scout, Wayfarer, Campfire, Peddler, Dicer].forEach((m, i) => { m.html = window.__road[i]; }); });
+    await t.ev(() => { [Scout, Wayfarer, Campfire, Peddler, Dicer].forEach((m, i) => { m.html = window.__road[i]; }); [Forger.html, Sphinx.html] = window.__road2; });
     t.ok('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()) === keys, 'a key was added to the save');
   }
 };

@@ -82,12 +82,15 @@ module.exports = {
     t.eq('and counted as one', await score(t), `2 solved this visit, 1 on the first try, from 2 of ${n} workshops.`);
 
     // --- a skip ---
+    t.eq('a first try starts a first-try run', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 1.');
     await t.tap('mxNext');
     const before3 = await t.ev(() => MixPick.cur);
+    t.ok('the skip says it ends the run', await t.ev(() => document.getElementById('mxSkip').innerText.includes('ending your run of 1')));
     await t.tap('mxSkip');
     const after3 = await t.ev(() => MixPick.cur);
     t.ok('a skip deals from another workshop', after3 !== before3 && !seen.includes(after3));
     t.ok('and a skip is not counted', (await score(t)).startsWith('2 solved'));
+    t.eq('and it ends the run, keeping the best', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 0, best this visit 1.');
 
     // --- ten solved brings a banner ---
     const banners = await t.ev(() => {
@@ -101,6 +104,8 @@ module.exports = {
       Celebrate.banner = real; return out;
     });
     t.eq('the tenth solved brings a banner', banners.filter(x => x.startsWith('ROUND THE REALM')).join(), 'ROUND THE REALM / 10 turned round, mixed');
+    t.ok('five in a row on the first try brings STEADY HAND', banners.includes('STEADY HAND / 5 in a row solved on the first try'), banners.join());
+    t.eq('and the run reads eight', await t.ev(() => document.getElementById('mxRun').textContent), '🎯 First-try run 8.');
     t.ok('ten different workshops so far', /from 10 of/.test(await score(t)), await score(t));
 
     // --- named, fits, keeps its place, saves nothing ---
@@ -112,6 +117,15 @@ module.exports = {
     await t.ev(() => UI.back());
     await t.tap('tomeMix');
     t.eq('coming back keeps the same question', await from(t), f);
+    // --- found after a miss: its own workshop to practise that kind in, and back to a new one ---
+    const prac = await t.ev(() => { const P=MixPick.mod(), i=P.round.opts.findIndex(o=>o.k==='right'); MixPick.pick((i+1)%4); MixPick.pick(i); const b=document.getElementById('mxPractise'); return { t:MixPick.LIST[MixPick.cur][2], label:b ? b.innerText : '' }; });
+    t.eq('after a miss, its own workshop is offered to practise in', prac.label, 'Practise this kind in the ' + prac.t);
+    f = await from(t);
+    await t.tap('mxPractise');
+    t.ok('the button opens that workshop', !['s-mixslip', 's-mixpick', 's-title'].includes(await t.screen()), await t.screen());
+    await t.ev(() => UI.back());
+    t.eq('back from it lands in the mix again', await t.screen(), 's-mixpick');
+    t.ok('with a new one from another workshop', (await from(t)) !== f, await from(t));
     t.ok('the mix changes nothing in the save', await t.ev(b => JSON.stringify(Game.s) === b, before));
     await t.ev(() => { R.unseed(); UI.go('s-title'); });
   }

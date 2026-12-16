@@ -190,6 +190,8 @@ const SUITES = [
   require('./play/grademark'),   // a grade mark won or lost in a fight, told with the grade it leaves
   require('./play/fightrow'),    // the strike's speed keeps one line beside or under the combo pill
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
+  require('./play/forger'),      // the second victory of a sitting offers gold for the slip in a forger's scroll
+  require('./play/sphinx'),      // the first victory of a sitting offers a ware for a sphinx's riddle turned round
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
   require('./play/herald'),      // a realm's boss arrives announced, its name across the screen
@@ -290,6 +292,7 @@ const SUITES = [
   require('./play/combochips'),    // the combo line drawn as a pill and a chip for each bounty or boon
   require('./play/windwait'),      // the knight's name shows the second wind still to come
   require('./play/armourcount'),   // an armoured elite's badge counts the answers that crack it
+  require('./play/choiceids'),   // every answer in a fight is choice1 to choice4, kept as the box is drawn again
   require('./play/drink'),         // a vampiric elite's bar shows what a miss lets it drink back
   require('./play/slamstakes'),    // a wind-up says what the slam costs braced and on a miss
   require('./play/biteslam'),      // on a wind-up the knight's bar counts the slam a miss lets land
@@ -593,6 +596,7 @@ const SUITES = [
   require('./play/arrowturn'), // see four pairs of arrows, call whether u + v or u − v is longer, or they are the same
   require('./play/arrowslip'), // see the length of k·u + v worked out, and find the line where it goes wrong
   require('./play/mixpick'), // the Tome's mix: one question from a different workshop's pick mode each time
+  require('./play/mixslip'), // the Tome's hunt: find the slip from a different workshop each time
   require('./play/composepick'), // see A and B, pick which of four matrices does A first, then B
   require('./play/composeturn'), // see four pairs of matrices, call whether the order makes a difference to each
   require('./play/compslip'), // see two moves worked out together, and find the line where it goes wrong

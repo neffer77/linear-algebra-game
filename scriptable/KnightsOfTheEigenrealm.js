@@ -1266,6 +1266,17 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
     <div class="panel"><h2>🎲 Turn It Round</h2><div class="sub">One question from a different workshop each time, with its rule stated first. Work it out, read why, then move on: mixing the kinds is what makes each one stick.</div></div>
     <div class="panel"><div id="mxBox"></div></div>
     <div class="center small" id="mxScore"></div>
+    <div class="center small" id="mxRun" aria-live="polite" style="color:var(--gold)"></div>
+    <button class="btn ghost" onclick="UI.back()">← Back</button>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ============ SLIP HUNT, MIXED ============ -->
+  <div class="screen" id="s-mixslip">
+    <div class="panel"><h2>🔎 Slip Hunt</h2><div class="sub">A problem worked in four lines, from a different workshop each time, with its rule stated first. One line goes wrong: find it, read why, then move on.</div></div>
+    <div class="panel"><div id="shBox"></div></div>
+    <div class="center small" id="shScore"></div>
+    <div class="center small" id="shRun" aria-live="polite" style="color:var(--gold)"></div>
     <button class="btn ghost" onclick="UI.back()">← Back</button>
     <div style="height:20px"></div>
   </div>
@@ -15614,6 +15625,175 @@ const Dicer = {
   }
 };
 
+/* A forger at the roadside. Two victories after each milestone of a sitting
+   a forger unrolls a scroll of working on a topic the realm has asked: the
+   topic the fight ended on where it can, worked in four lines with one slip
+   in it, dealt by that topic's own workshop. Name the slip on the first try
+   and he pays half the win's gold for the scroll, ten at least; a later find
+   is thanked and not paid, and walking past costs nothing. A line that holds
+   is shut and told why, as in the workshop. Nothing is saved but the gold. */
+const Forger = {
+  AT: 2, EVERY: 5, PAY: 0.5, MIN: 10,
+  played: 0, cur: null, open: false, done: false, base: 0, line: 0, first: false,
+  // the topic and its slip: the fight's last topic first, then the realm's other met topics
+  find(B){
+    const ks=Wayfarer.topics(B), k=B && B.cur && B.cur.key;
+    for(const key of ks.includes(k) ? [k, ...ks.filter(x=>x!==k)] : ks){
+      const w=WORKSHOP_FOR[key], row=w && MixSlip.LIST.find(r=>r[1]===w.mod);
+      if(row) return {key, row};
+    }
+    return null;
+  },
+  meet(wins, purse, B){
+    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;
+    const f=this.find(B); if(!f) return null;
+    return { at: wins, pay: Math.max(this.MIN, Math.round((purse||0)*this.PAY)), key: f.key, row: f.row };
+  },
+  mod(){ return MixSlip.refs()[this.cur.row[0]]; },
+  // on the victory card before the one that meets him, said only where he will have a scroll to show
+  soon(B, counted){
+    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';
+    return \`<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>\`;
+  },
+  html(d){
+    this.cur=d||null; this.open=false; this.done=false;
+    if(!d) return '';
+    const nm=TOPIC_LABEL[d.key]||d.key;
+    return \`<div class="panel" id="forger" style="text-align:left;margin:6px 0;border-color:#7fd1c7">
+        <div class="small" id="forgerSays">🖋️ A forger at the roadside unrolls a scroll of working on <b>\${nm}</b>. “One line of it is false, and no knight has caught it yet. Name it on your first try and I pay 🪙 \${d.pay} for the scroll.”</div>
+        <button class="btn" id="forgerGo" style="margin-top:6px" onclick="Forger.ask()">🖋️ Read the scroll</button>
+        <div id="forgerAsk"></div>
+      </div>\`;
+  },
+  ask(){
+    const d=this.cur; if(!d || this.open) return;
+    this.open=true; this.played=d.at;   // the scroll is read: this meeting is over whatever comes of it
+    const go=document.getElementById('forgerGo'); if(go) go.remove();
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.found;
+    this.render();
+  },
+  pick(i){
+    const d=this.cur; if(!d || !this.open || this.done) return;
+    const P=this.mod(), m0=P.misses;
+    MixSlip.quiet(MixSlip.refs()[d.row[1]], ()=>P.choose(i));
+    if(P.found>this.base){
+      this.done=true; this.line=i+1; this.first=m0===0;
+      if(this.first){ Game.s.gold+=d.pay; Sitting.gold+=d.pay; Sfx.coin(0); Sfx.coin(1); Haptic.hit(); Game.save(); }
+    }
+    this.render();
+  },
+  body(){
+    const d=this.cur, B=MixSlip.view(d.row[0], 'fg-', 'Forger.pick');
+    if(!this.done) return \`<div class="small" id="fgFrom" style="margin:6px 0 4px">The scroll, in the hand of the \${d.row[2]}</div>\${B.h}\`;
+    const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
+    const said=this.first ? \`<span style="color:#7fd1c7;font-weight:800">🖋️ Line \${this.line} it is. The forger pays up with a scowl: +🪙 \${d.pay}.</span>\`
+      : \`🖋️ Line \${this.line} it is, though not on your first try. The forger tips his hat and keeps his coin.\`;
+    return \`<div id="forgerDone" class="small" data-first="\${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>\${said}</div>\${read}</div>\`;
+  },
+  render(){ const el=document.getElementById('forgerAsk'); if(el) el.innerHTML=this.body(); }
+};
+
+/* A sphinx at the roadside. On the first victory after each milestone of a
+   sitting, where neither the peddler, the forger nor the dicer stands, a
+   sphinx asks a riddle turned round: the topic the fight ended on, or the
+   realm's next met topic, as its workshop's which-one question asks it. Name
+   the answer on the first try and she gives the ware the pack holds fewest
+   of; a miss is shut and explained, and the answer still shown with its
+   working. A first-try answer earns the offer of a second riddle, on the
+   knight's shakiest met topic that turns round, for one more ware. Asked
+   for, never forced, once to a meeting. A ware buys convenience, never
+   mastery. Nothing is saved but the ware. */
+const Sphinx = {
+  AT: 1, EVERY: 5,
+  played: 0, cur: null, open: false, done: false, base: 0, first: false, second: false, more: null,
+  // the fight's last topic first, then the realm's other met topics, where the topic's workshop turns round
+  find(B){
+    const ks=Wayfarer.topics(B), k=B && B.cur && B.cur.key;
+    for(const key of ks.includes(k) ? [k, ...ks.filter(x=>x!==k)] : ks){
+      const w=WORKSHOP_FOR[key], row=w && MixPick.LIST.find(r=>r[1]===w.mod);
+      if(row) return {key, row};
+    }
+    return null;
+  },
+  // the ware the pack holds fewest of, as the peddler brings
+  ware(){ const it=(Game.s && Game.s.items) || {}; return Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0]; },
+  meet(wins, B){
+    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;
+    const f=this.find(B); if(!f) return null;
+    return { at: wins, key: f.key, row: f.row, id: this.ware() };
+  },
+  // her second riddle: the met topic with the lowest mastery, short of solid, whose workshop turns round, not the first riddle's
+  shaky(except){
+    const st=(Game.s && Game.s.topicStats) || {};
+    let best=null;
+    for(const key of Object.keys(st)){
+      if(key===except || !(st[key] && st[key].seen>0)) continue;
+      const w=WORKSHOP_FOR[key], row=w && MixPick.LIST.find(r=>r[1]===w.mod), e=Mastery.eff(key);
+      if(row && e<0.85 && (!best || e<best.e)) best={key, row, e};
+    }
+    return best && {key:best.key, row:best.row};
+  },
+  mod(){ return MixPick.refs()[this.cur.row[0]]; },
+  // on the victory card before the one that meets her, said only where she will have a riddle to ask
+  soon(B, counted){
+    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';
+    return \`<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>\`;
+  },
+  html(d){
+    this.cur=d||null; this.open=false; this.done=false; this.second=false; this.more=null;
+    if(!d) return '';
+    const nm=TOPIC_LABEL[d.key]||d.key, it=ITEMS[d.id];
+    return \`<div class="panel" id="sphinx" style="text-align:left;margin:6px 0;border-color:#e0b0ff">
+        <div class="small" id="sphinxSays">🦁 A sphinx lies across the road. “A riddle on <b>\${nm}</b>, turned round. Answer it on your first try and take \${it.ic} \${it.nm} from my hoard.”</div>
+        <button class="btn" id="sphinxGo" style="margin-top:6px" onclick="Sphinx.ask()">🦁 Hear the riddle</button>
+        <div id="sphinxAsk"></div>
+      </div>\`;
+  },
+  ask(){
+    const d=this.cur; if(!d || this.open) return;
+    this.open=true; this.played=d.at;   // the riddle is heard: this meeting is over whatever comes of it
+    const go=document.getElementById('sphinxGo'); if(go) go.remove();
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.matched;
+    this.render();
+  },
+  pick(i){
+    const d=this.cur; if(!d || !this.open || this.done) return;
+    const P=this.mod(), m0=P.misses;
+    MixSlip.quiet(MixPick.refs()[d.row[1]], ()=>P.choose(i));
+    if(P.matched>this.base){
+      this.done=true; this.first=m0===0;
+      if(this.first){ const g=Game.s; g.items=g.items||{}; g.items[d.id]=(g.items[d.id]||0)+1; Sfx.coin(0); Haptic.hit(); Game.save(); }
+      // a first-try answer to the first riddle earns the offer of a second, for the ware the pack now holds fewest of
+      const m=this.first && !this.second && this.shaky(d.key);
+      this.more=m ? {...m, id:this.ware()} : null;
+    }
+    this.render();
+  },
+  // the second riddle: asked for, once a meeting
+  again(){
+    const d=this.cur, m=this.more; if(!d || !m || this.second) return;
+    this.second=true; this.more=null; d.key=m.key; d.row=m.row; d.id=m.id;
+    this.done=false; this.first=false;
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.matched;
+    this.render();
+  },
+  body(){
+    const d=this.cur, B=MixPick.view(d.row[0], 'sx-', 'Sphinx.pick');
+    if(!this.done) return \`<div class="small" id="sxFrom" style="margin:6px 0 4px">The \${this.second?'second ':''}riddle, as the \${d.row[2]} asks it</div>\${B.h}\`;
+    const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>'), it=ITEMS[d.id];
+    const said=this.first ? \`<span style="color:#e0b0ff;font-weight:800">🦁 The sphinx stirs and pushes \${it.ic} \${it.nm} across the road: ×\${Game.s.items[d.id]} in your pack.</span>\`
+      : \`🦁 Right, though not on your first try. The sphinx keeps her hoard.\`;
+    const m=this.more, mi=m && ITEMS[m.id];
+    const more=m ? \`<div class="small" id="sphinxMoreSays" style="margin-top:8px">🦁 “Another, then, on your shakiest topic: <b>\${TOPIC_LABEL[m.key]||m.key}</b>. Answer it on your first try and take \${mi.ic} \${mi.nm} too.”</div>
+        <button class="btn sm" id="sphinxMore" style="width:auto;margin-top:6px" onclick="Sphinx.again()">🦁 Hear the second riddle</button>\` : '';
+    return \`<div id="sphinxDone" class="small" data-first="\${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>\${said}</div>\${read}</div>\${more}\`;
+  },
+  render(){ const el=document.getElementById('sphinxAsk'); if(el) el.innerHTML=this.body(); }
+};
+
 /* A stance. Before the first answer of a campaign fight the power bar lets
    the knight choose how to fight it, one tap at a time round three stances:
    even, as ever; bold, every blow landing a third harder but the foe's landing
@@ -17549,9 +17729,10 @@ const Battle = {
     Figure.render(st.fig || (st===this.cur ? this.cur.fig : null), document.getElementById('qfig'));
     const box=document.getElementById('choices'); box.innerHTML='';
     const choices = st===this.cur ? this.cur.choices : buildMote(st);
-    choices.forEach(c=>{
+    choices.forEach((c,i)=>{
       const b=document.createElement('button');
       b.className='btn choice'; b.innerHTML=c;
+      b.id='choice'+(i+1);   // the answer's place, kept however often the box is drawn, for a test or a helper to find it by
       if(c===st.a) b.dataset.correct='1';
       // A wrong answer the generator can diagnose is one the question was built
       // to catch. Marked at render time, while the raw choice string is still
@@ -18328,6 +18509,8 @@ const Battle = {
     const mile=counted && Sitting.mile();
     const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones
     const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a dicer: double or nothing on the purse
+    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll
+    const sx=counted && Sphinx.meet(Sitting.wins, this);   // a sphinx: a riddle turned round, for a ware
     const hb0=Heaviest.won(this, counted);   // the sitting's heaviest blow before this fight
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
@@ -18462,6 +18645,8 @@ const Battle = {
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
           \${Sitting.road(counted)}
+          \${Forger.soon(this, counted)}
+          \${Sphinx.soon(this, counted)}
           \${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           \${this.learnedHtml()}
           \${SkillBook.wonHtml(this.learned)}
@@ -18471,7 +18656,7 @@ const Battle = {
         \${Letters.card(letter)}
         \${Gauntlet.button(gnt)}
         \${NextFight.html(nx)}
-        \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}
+        \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
         \${Newcomer.line(this, g, first)}
         \${Newcomer.ready(g) ? Heroic.button(this) : ''}
@@ -25117,6 +25302,7 @@ const UI = {
     if(id==='s-tracer') Tracer.render();
     if(id==='s-arrow') Arrow.render();
     if(id==='s-mixpick') MixPick.enter();
+    if(id==='s-mixslip') MixSlip.enter();
     if(id==='s-horizon') Horizon.render();
     if(id==='s-cross') Cross.render();
     if(id==='s-quot') Quot.render();
@@ -25916,6 +26102,11 @@ const UI = {
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
          <button class="btn sm" id="tomeMix" style="width:auto;margin-top:8px" onclick="MixPick.open()">Mix them up</button>
+       </div>\` +
+      \`<div class="panel" style="border-color:var(--gold-dk)">
+         <h2 style="font-size:16px;color:var(--gold)">🔎 Slip Hunt, Mixed</h2>
+         <div class="sub" style="margin-top:6px;font-size:14px">\${MixSlip.LIST.length} workshops each work a problem in four lines with one slip in it. Here they come mixed: a slip from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
+         <button class="btn sm" id="tomeSlipMix" style="width:auto;margin-top:8px" onclick="MixSlip.open()">Hunt the slips</button>
        </div>\` +
       SkillBook.html() +
       TomeFold.wrap(\`<div class="panel" style="border-color:var(--gold-dk)">
@@ -61523,6 +61714,147 @@ const Train = {
   },
 };
 
+/* ---------- Slip Hunt: every workshop's find-the-slip, mixed ----------
+   Each workshop has a find-the-slip mode: a problem worked in four lines,
+   one of which goes wrong. This screen deals them mixed, the way the pick
+   modes are mixed in Turn It Round: one from a different workshop each time,
+   never the same one twice running, and every workshop once before any
+   comes back. Each brings its own rule first, its own lines and its own
+   reasons, so a line that holds is shut and told why just as it is in the
+   workshop. Its buttons are pointed here, the workshop behind it is not
+   redrawn while it is away, and its ids are prefixed so nothing on the page
+   is named twice. Once the slip is found, the slip is named and put right,
+   and the next workshop is one tap away. Nothing is saved. */
+const MixSlip = {
+  LIST:[
+    ['SecSlip','Slope','📈 Slope Workshop'],
+    ['DotSlip','Dot','🎯 Dot Product Workshop'],
+    ['EigSlip','Eigen','👑 Eigenvector Hunt'],
+    ['SpanSlip','Span','🧭 Span Workshop'],
+    ['ElimSlip','Elim','⚖️ Elimination Workshop'],
+    ['UndoSlip','Undo','↩️ Undo Workshop'],
+    ['FitSlip','Fit','📏 Best Fit Workshop'],
+    ['CompSlip','Compose','🔁 Order Matters'],
+    ['DescentSlip','Descent','⛰️ Downhill Workshop'],
+    ['CastleSlip','Castles','🏰 Two Castles Workshop'],
+    ['LimSlip','Limit','🌫️ Limit Workshop'],
+    ['SeriesSlip','Taylor','🌀 Taylor Workshop'],
+    ['NewtonSlip','Newton','🔎 Newton\\'s Method Workshop'],
+    ['ChainSlip','Chain','⛓️ Chain Rule Workshop'],
+    ['HopSlip','Hopital','🔬 L\\'Hôpital Workshop'],
+    ['ProductSlip','Product','🌾 Product Rule Workshop'],
+    ['LadSlip','Ladder','🪜 Ladder Workshop'],
+    ['NullSlip','Kernel','🕳️ Null Space Workshop'],
+    ['GramSlip','Gram','📐 Gram–Schmidt Workshop'],
+    ['GeoSlip','Geo','🧮 Geometric Series Workshop'],
+    ['FlipSlip','Bend','〰️ Bend Workshop'],
+    ['AvgSlip','Avg','🌊 Water Level Workshop'],
+    ['TailSlip','Tail','♾️ Endless Area Workshop'],
+    ['LatheSlip','Lathe','🏺 Lathe Workshop'],
+    ['SwapSlip','Swap','🔄 Swap Workshop'],
+    ['ImpSlip','Implicit','⭕ Implicit Slope Workshop'],
+    ['PartsSlip','Parts','✂️ Parts Workshop'],
+    ['LamSlip','Detect','🔍 Eigenvalue Detective'],
+    ['HillSlip','Hill','🗺️ Hillwalker Workshop'],
+    ['CofSlip','Cofactor','♟️ Cofactor Workshop'],
+    ['CoverSlip','Cover','🙈 Cover-up Workshop'],
+    ['SliceSlip','Slice','🍞 Slice Workshop'],
+    ['ArrowSlip','Arrow','➡️ Arrow Workshop'],
+    ['HzSlip','Horizon','🌅 Horizon Workshop'],
+    ['CrossSlip','Cross','✖️ Cross Product Workshop'],
+    ['QuotSlip','Quot','➗ Quotient Rule Workshop'],
+    ['AntiSlip','Anti','🪃 Antiderivative Workshop'],
+    ['TransSlip','Transpose','🪞 Transpose Workshop'],
+    ['DiagSlip','Diag','🔑 Diagonal Workshop'],
+    ['TrigSlip','TrigInt','🎢 Trig Integral Workshop'],
+    ['TanSlip','TanPlane','🪁 Tangent Plane Workshop'],
+    ['InvSlip','InvSlope','🪩 Inverse Slope Workshop'],
+    ['LnSlip','LogDiff','🪵 Log Slope Workshop'],
+    ['PathSlip','PathChain','🛤️ Path Chain Workshop'],
+    ['DoubleSlip','Doubling','⏳ Doubling Workshop'],
+    ['TrapSlip','Trap','🪟 Trapezoid Workshop'],
+    ['SimpSlip','Simp','🌈 Simpson Workshop'],
+    ['LogiSlip','LogiGrow','🐇 Logistic Workshop'],
+    ['ArcSlip','ArcLen','🧵 Arc Length Workshop'],
+    ['EstSlip','TanLine','🪡 Tangent Line Workshop'],
+    ['ChordSlip','MeanValue','📐 Chord Workshop'],
+    ['EulerSlip','EulerWalk','👣 Euler Step Workshop'],
+    ['GrowSlip','ExpInt','🪴 Growth Integral Workshop'],
+    ['CisternSlip','Cistern','💧 Cistern Workshop'],
+    ['OptSlip','Optim','🏗️ Biggest Build Workshop']
+  ],
+  refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
+  cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, run:0, best:0, away:false, seen:new Set(), from:new Set(),
+  mod(){ return this.refs()[this.LIST[this.cur][0]]; },
+  host(){ return this.refs()[this.LIST[this.cur][1]]; },
+  open(){ UI.go('s-mixslip'); },
+  // back from the workshop it came from, the one just solved is done with, so a new one is dealt
+  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },
+  // after a miss, the workshop it came from is one tap away, to practise that kind on its own
+  visit(){ this.away=true; this.host().open(); },
+  // a workshop not yet dealt in this pass through all of them, and never the one just shown
+  skip(){ this.run=0; this.next(); },
+  next(){
+    const n=this.LIST.length, all=[...Array(n).keys()];
+    let pool=all.filter(i=>!this.seen.has(i));
+    if(!pool.length){ this.seen.clear(); pool=all.filter(i=>i!==this.cur); }
+    this.cur=pool[R.i(0,pool.length-1)]; this.seen.add(this.cur);
+    const P=this.mod(); P.newRound(); P.last=null;
+    this.base=P.found; this.done=false; this.firstTry=false;
+    this.render();
+  },
+  // the workshop behind a slip is off the page, so it is not redrawn, and its "here is another" toast is not raised
+  quiet(H, fn){
+    const real=H.render, toast=UI.toast;
+    H.render=()=>{}; UI.toast=()=>{};
+    try { fn(); } finally { H.render=real; UI.toast=toast; }
+  },
+  pick(i){
+    const P=this.mod(), m0=P.misses;
+    this.quiet(this.host(), ()=>P.choose(i));
+    if(P.found>this.base){
+      this.done=true; this.line=i+1; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);
+      // slips found on the first try one after another: a miss or a skip ends the run
+      this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);
+      if(this.solved===10||this.solved===25||this.solved===50)
+        Celebrate.banner('SLIP HUNTER', this.solved+' slips found, mixed','var(--gold)',()=>Sfx.milestone());
+      else if(this.run===5||this.run===10||this.run===20)
+        Celebrate.banner('EAGLE EYE', this.run+' slips in a row found on the first try','var(--gold)',()=>Sfx.milestone());
+    } else if(P.misses>m0) this.run=0;
+    this.render();
+  },
+  body(){ return this.view(this.LIST[this.cur][0], 'sh-', 'MixSlip.pick'); },
+  // a slip's own page, its ids prefixed and its buttons pointed at call; the readout loses its own count line
+  view(name, pre, call){
+    const h=this.refs()[name].html().replace(/ id="([^"]+)"/g,\` id="\${pre}$1"\`).replace(/url\\(#/g,\`url(#\${pre}\`)
+      .replace(new RegExp(\`onclick="\${name}\\\\.choose\\\\((\\\\d)\\\\)"\`,'g'),\`onclick="\${call}($1)"\`);
+    const at=h.lastIndexOf('<div>'), end=h.indexOf('</div>',at);
+    return {h:h.slice(0,at)+h.slice(end+6), read:h.slice(h.indexOf('>',h.indexOf('aria-live="polite"'))+1, at)};
+  },
+  html(){
+    const t=this.LIST[this.cur][2], B=this.body();
+    let out=\`<div class="small" id="shFrom" style="margin-bottom:4px">From the \${t}</div>\`;
+    if(this.done){
+      // the workshop would deal a new one here; in the hunt the next one comes from another workshop
+      const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
+      out+=\`<div id="shDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Line \${this.line} was the slip\${this.firstTry?', found on the first try':''}.</b></div>\${read}</div>\`;
+      out+=\`<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>\`;
+      if(!this.firstTry) out+=\`<button class="btn sm ghost" id="shPractise" style="width:auto;margin-top:8px" onclick="MixSlip.visit()">Practise this kind in the \${t}</button>\`;
+    } else {
+      const end=this.run ? \`, ending your run of \${this.run}\` : '';
+      out+=B.h+\`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.skip()" aria-label="Skip this one and take a slip from another workshop\${end}">Skip to another workshop\${end}</button>\`;
+    }
+    return out;
+  },
+  score(){ return \`\${this.solved} found this visit, \${this.first} on the first try, from \${this.from.size} of \${this.LIST.length} workshops.\`; },
+  runLine(){ return this.best ? \`🎯 First-try run \${this.run}\${this.best>this.run ? \`, best this visit \${this.best}\` : ''}.\` : ''; },
+  render(){
+    document.getElementById('shBox').innerHTML=this.html();
+    document.getElementById('shScore').textContent=this.score();
+    document.getElementById('shRun').textContent=this.runLine();
+  }
+};
+
 /* ---------- Turn It Round: every workshop's pick, mixed ----------
    Each workshop can be turned round into a pick of four. This screen deals
    them mixed: one question from a different workshop each time, never the
@@ -61593,11 +61925,15 @@ const MixPick = {
     ['SimpPick','Simp','🌈 Simpson Workshop']
   ],
   refs(){ return {Anti, AntiPick, ArcLen, ArcPick, Area, LogiGrow, LogiPick, Arrow, ArrowPick, Avg, AvgPick, Bend, BuildPick, Castles, Chain, ChainPick, ChordPick, Cistern, CisternPick, CofPick, Cofactor, Compose, ComposePick, CovPick, Cover, Cross, CrossPick, Descent, DescentPick, Detect, Diag, Dot, DotPick, Doubling, Elim, ElimPick, EstPick, EulerPick, EulerWalk, ExpInt, Fit, FitPick, FlipPick, Geo, GeoPick, Gram, GramPick, GrowPick, Hill, HillPick, HopPick, Hopital, Horizon, HzPick, ImpPick, Implicit, IntPick, InvPick, InvSlope, Kernel, LadPick, Ladder, LamPick, LimPick, Limit, Lathe, LathePick, LnPick, LogDiff, MeanValue, Newton, NewtonPick, NullPick, Optim, Parts, PartsPick, PathChain, PathPick, PowPick, Product, ProductPick, Quot, QuotPick, SecantPick, SeriesPick, Slice, SlicePick, Simp, SimpPick, Slope, Span, SpanPick, SplitPick, StretchPick, Swap, SwapPick, Tail, TailPick, TanLine, TanPick, TanPlane, Taylor, Trap, TrapPick, TransPick, Transpose, TrigInt, TrigPick, Undo, UndoPick}; },
-  cur:-1, base:0, done:false, firstTry:false, solved:0, first:0, seen:new Set(), from:new Set(),
+  cur:-1, base:0, done:false, firstTry:false, solved:0, first:0, run:0, best:0, away:false, seen:new Set(), from:new Set(),
   mod(){ return this.refs()[this.LIST[this.cur][0]]; },
   host(){ return this.refs()[this.LIST[this.cur][1]]; },
   open(){ UI.go('s-mixpick'); },
-  enter(){ if(this.cur<0) this.next(); else this.render(); },
+  // back from the workshop it came from, the one just solved is done with, so a new one is dealt
+  enter(){ if(this.cur<0||this.away){ this.away=false; this.next(); } else this.render(); },
+  // after a miss, the workshop it came from is one tap away, to practise that kind on its own
+  visit(){ this.away=true; this.host().open(); },
+  skip(){ this.run=0; this.next(); },
   // a workshop not yet dealt in this pass through all of them, and never the one just shown
   next(){
     const n=this.LIST.length, all=[...Array(n).keys()];
@@ -61615,16 +61951,20 @@ const MixPick = {
     try { P.choose(i); } finally { H.render=real; }
     if(P.matched>this.base){
       this.done=true; this.firstTry=m0===0; this.solved++; if(this.firstTry) this.first++; this.from.add(this.cur);
+      // questions solved on the first try one after another: a miss or a skip ends the run
+      this.run=this.firstTry ? this.run+1 : 0; this.best=Math.max(this.best, this.run);
       if(this.solved===10||this.solved===25||this.solved===50)
         Celebrate.banner('ROUND THE REALM', this.solved+' turned round, mixed','var(--gold)',()=>Sfx.milestone());
-    }
+      else if(this.run===5||this.run===10||this.run===20)
+        Celebrate.banner('STEADY HAND', this.run+' in a row solved on the first try','var(--gold)',()=>Sfx.milestone());
+    } else if(P.misses>m0) this.run=0;
     this.render();
   },
   // the pick's own page, its buttons pointed here and its ids prefixed; the readout loses its own count line
-  body(){
-    const name=this.LIST[this.cur][0];
-    const h=this.mod().html().replace(/ id="([^"]+)"/g,' id="mx-$1"').replace(/url\\(#/g,'url(#mx-')
-      .replace(new RegExp(\`onclick="\${name}\\\\.choose\\\\((\\\\d)\\\\)"\`,'g'),'onclick="MixPick.pick($1)"');
+  body(){ return this.view(this.LIST[this.cur][0], 'mx-', 'MixPick.pick'); },
+  view(name, pre, call){
+    const h=this.refs()[name].html().replace(/ id="([^"]+)"/g,\` id="\${pre}$1"\`).replace(/url\\(#/g,\`url(#\${pre}\`)
+      .replace(new RegExp(\`onclick="\${name}\\\\.choose\\\\((\\\\d)\\\\)"\`,'g'),\`onclick="\${call}($1)"\`);
     const at=h.lastIndexOf('<div>'), end=h.indexOf('</div>',at);
     return {h:h.slice(0,at)+h.slice(end+6), read:h.slice(h.indexOf('>',h.indexOf('aria-live="polite"'))+1, at)};
   },
@@ -61632,17 +61972,23 @@ const MixPick = {
     const t=this.LIST[this.cur][2], B=this.body();
     let out=\`<div class="small" id="mxFrom" style="margin-bottom:4px">From the \${t}</div>\`;
     if(this.done){
-      out+=\`<div id="mxDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Solved\${this.firstTry?' on the first try':''}.</b></div>\${B.read}</div>\`;
+      // the workshop would deal a new one here; in the mix the next one comes from another workshop
+      const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
+      out+=\`<div id="mxDone" aria-live="polite" style="font-size:14px;line-height:1.6"><div><b>✓ Solved\${this.firstTry?' on the first try':''}.</b></div>\${read}</div>\`;
       out+=\`<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>\`;
+      if(!this.firstTry) out+=\`<button class="btn sm ghost" id="mxPractise" style="width:auto;margin-top:8px" onclick="MixPick.visit()">Practise this kind in the \${t}</button>\`;
     } else {
-      out+=B.h+\`<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.next()" aria-label="Skip this one and take a question from another workshop">Skip to another workshop</button>\`;
+      const end=this.run ? \`, ending your run of \${this.run}\` : '';
+      out+=B.h+\`<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.skip()" aria-label="Skip this one and take a question from another workshop\${end}">Skip to another workshop\${end}</button>\`;
     }
     return out;
   },
   score(){ return \`\${this.solved} solved this visit, \${this.first} on the first try, from \${this.from.size} of \${this.LIST.length} workshops.\`; },
+  runLine(){ return this.best ? \`🎯 First-try run \${this.run}\${this.best>this.run ? \`, best this visit \${this.best}\` : ''}.\` : ''; },
   render(){
     document.getElementById('mxBox').innerHTML=this.html();
     document.getElementById('mxScore').textContent=this.score();
+    document.getElementById('mxRun').textContent=this.runLine();
   }
 };
 

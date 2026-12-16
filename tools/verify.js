@@ -3989,7 +3989,7 @@ const campNotes = (() => {
   }
   // the wiring
   want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
-  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'card', 'the card does not offer the camp');
+  want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
     && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
@@ -4321,7 +4321,7 @@ const peddlerNotes = (() => {
   want(P.buy(null, 'nonsense', 1, 3) === false && P.html(null) === '', 'none', 'the peddler sells what the shop does not');
   // the wiring
   want(html.includes("    const mile=counted && Sitting.mile();\n    const pd=counted && Peddler.meet(Sitting.wins);"), 'meet', 'the peddler is not met on a counted victory');
-  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
+  want(html.includes('Campfire.html(this), Peddler.html(pd)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Peddler.html(').length === 2, 'card', 'the victory card does not show the peddler');
   return checks;
 })();
 
@@ -4403,10 +4403,300 @@ const dicerNotes = (() => {
   }
   // the wiring
   want(html.includes("    const pd=counted && Peddler.meet(Sitting.wins);   // a peddler midway between milestones\n    const dc=counted && Dicer.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);"), 'meet', 'the dicer is not met on a counted victory, with the purse the card counts');
-  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
+  want(html.includes('Peddler.html(pd), Dicer.html(dc)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && html.split('Dicer.html(').length === 2, 'card', 'the victory card does not show the dicer');
   return checks;
 })();
 
+/* A forger at the roadside. Met two victories after each milestone of a
+   sitting, never beside the peddler, the dicer or the milestone itself, and
+   once to a meeting. His scroll is the slip of the topic the fight ended on
+   where that topic has a workshop with one, else the realm's next met topic
+   that does, read off every workshop on the page. Then real cistern and
+   transpose slips are read through his card: the lines point at him with
+   their ids prefixed, a line that holds is shut and told why, a first-try
+   find is paid once and saved once, a later find is thanked and not paid,
+   and the workshop behind it is never redrawn nor its toast raised. */
+const forgerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const wfSrc = script.slice(script.indexOf('const WORKSHOP_FOR = (() => {'), script.indexOf('})();', script.indexOf('const WORKSHOP_FOR = (() => {')) + 5);
+  const fgSrc = cutc('Forger'), mixSrc = cutc('MixSlip');
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('forger', key, msg); };
+  const env = { toasts: [], renders: 0, saves: 0, coins: 0, seed: 7 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', gone: false, remove() { this.gone = true; delete els[id]; } });
+  const F = new Function('R', 'env', 'el',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = {d:'#c33'};" +
+    "const document = {getElementById: id => el(id)};" +
+    "const UI = {toast:m=>env.toasts.push(m), go(){}}; const Sfx = {good(){}, bad(){}, milestone(){}, coin(){ env.coins++; }}; const Haptic = {hit(){}};" +
+    "const Celebrate = {banner(){}}; const Cistern = {render(){ env.renders++; }}; const Transpose = {render(){ env.renders++; }};" +
+    "const Game = {s:{gold:0}, save(){ env.saves++; }}; const Sitting = {gold:0, wins:0};" +
+    "const TOPIC_LABEL = {defPoly:'Definite integrals', transpose:'Transposes'};" +
+    "const Wayfarer = {topics: B => (B && B.ks) || []};" + wfSrc +
+    cutc('CisternPick') + cutc('CisternSlip') + cutc('TransPick') + cutc('TransSlip') + mixSrc + fgSrc +
+    "MixSlip.refs = () => ({CisternSlip, TransSlip, Cistern, Transpose}); return {Forger, MixSlip, WORKSHOP_FOR, Game, Sitting};")(R, env, el);
+  const { Forger: G, MixSlip: M, WORKSHOP_FOR: W, Game, Sitting } = F;
+  const num = (obj, k) => +script.slice(script.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
+  want(G.AT === 2 && G.EVERY === 5 && G.PAY === 0.5 && G.MIN === 10, 'counts', JSON.stringify([G.AT, G.EVERY, G.PAY, G.MIN]));
+  want(G.EVERY === num('Peddler', 'EVERY') && G.EVERY === num('Dicer', 'EVERY') && ![0, num('Peddler', 'AT'), num('Dicer', 'AT')].includes(G.AT), 'counts', 'the forger shares a victory with the milestone, the peddler or the dicer');
+  // the scroll's topic, for every topic with a workshop
+  const hasSlip = k => !!(W[k] && M.LIST.some(r => r[1] === W[k].mod));
+  const keys = Object.keys(W), withSlip = keys.filter(hasSlip), without = keys.filter(k => !hasSlip(k));
+  want(withSlip.length > 80 && without.length > 0, 'topics', `${withSlip.length} topics with a slip, ${without.length} without`);
+  const B = (ks, k) => ({ ks, cur: k ? { key: k } : null });
+  let found = 0;
+  for (const k of keys) {
+    const f = G.find(B([k], k));
+    if (hasSlip(k)) { found++; want(f && f.key === k && f.row[1] === W[k].mod && M.LIST.includes(f.row), 'find ' + k, JSON.stringify(f)); }
+    else want(f === null, 'none ' + k, JSON.stringify(f));
+  }
+  const a = withSlip[0], b = withSlip[withSlip.length - 1], n0 = without[0];
+  want(G.find(B([a, b], b)).key === b && G.find(B([a, b], 'nope')).key === a && G.find(B([n0, b], n0)).key === b && G.find(B([], a)) === null && G.find(null) === null, 'order', 'the scroll is not on the fight’s own topic first, then the realm’s');
+  // when he is met, and what he pays
+  for (let w = 0; w <= 40; w++) for (const purse of [0, 3, 19, 20, 21, 87]) {
+    G.played = 0;
+    const d = G.meet(w, purse, B([a], a)), on = w > 0 && w % 5 === 2;
+    want(on ? d && d.at === w && d.key === a && d.pay === Math.max(10, Math.round(purse / 2)) : d === null, `meet ${w} ${purse}`, JSON.stringify(d));
+    if (on) { G.played = w; want(G.meet(w, purse, B([a], a)) === null, 'met ' + w, 'the forger is met twice at one victory'); }
+  }
+  G.played = 0; want(G.meet(7, 50, B([n0], n0)) === null, 'no scroll', 'a forger with no slip to show');
+  // the line the victory before says, only where he will have a scroll and is met on the next
+  for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
+    Sitting.wins = w; G.played = 0;
+    const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 2;
+    want(on ? line === '<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    if (on) want(!!G.meet(w + 1, 10, B(ks, ks[0])), 'kept ' + w, 'the line says a forger waits, but none is met');
+  }
+  Sitting.wins = 0;
+  // the card
+  want(G.html(null) === '' && G.cur === null, 'none', 'a card with no forger');
+  const card = G.html({ at: 7, pay: 25, key: 'defPoly', row: M.LIST.find(r => r[0] === 'CisternSlip') });
+  want(card.includes('id="forger"') && card.includes('id="forgerGo"') && card.includes('<b>Definite integrals</b>') && card.includes('Name it on your first try and I pay 🪙 25 for the scroll.') && card.includes('<div id="forgerAsk"></div>'), 'card', card);
+  // real slips read through him
+  let read = 0;
+  for (let n = 0; n < 40; n++) {
+    const name = n % 2 ? 'TransSlip' : 'CisternSlip', row = M.LIST.find(r => r[0] === name), key = `real ${name} ${n}`;
+    Game.s.gold = 100; Sitting.gold = 40; env.saves = 0; env.coins = 0; G.played = 0;
+    el('forgerGo'); G.html({ at: 7, pay: 30, key: 'k', row });
+    const P = M.refs()[name];
+    G.pick(0); want(!G.done && env.saves === 0, key, 'a line is picked before the scroll is read');
+    G.ask();
+    want(G.open && G.played === 7 && els.forgerGo === undefined, key, 'reading the scroll does not end the meeting or take its button away');
+    let h = el('forgerAsk').innerHTML;
+    const own = P.html(), ids = [...own.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    want(ids.length && ids.every(id => h.includes(` id="fg-${id}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !/^fg/.test(m[1])), key, 'an id is not prefixed');
+    want((h.match(/onclick="Forger\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the lines do not point at the forger');
+    want(h.includes(P.RULE) && !h.includes('found this visit') && h.includes(`The scroll, in the hand of the ${row[2]}`), key, 'the rule is not shown, or the count line is');
+    want(!/Here is (a new \w+|another)\./.test(h), key, 'the scroll opens on the last find’s working');
+    const ri = P.at(P.round.S.slip), wi = (ri + 1) % 4, S0 = P.round.S, r0 = env.renders, t0 = env.toasts.length;
+    const miss = n % 4 >= 2;
+    if (miss) {
+      G.pick(wi); h = el('forgerAsk').innerHTML;
+      want(!G.done && txt(h).includes(txt(P.holds(S0, wi))) && Game.s.gold === 100, key, 'a line that holds is not shut and told why');
+    }
+    G.pick(ri); h = el('forgerAsk').innerHTML;
+    want(env.renders === r0 && env.toasts.length === t0, key, 'the workshop behind the scroll is redrawn, or its toast raised');
+    const worked = txt(P.worked(S0)).replace(/ Here is a new one\.$/, '');
+    const said = miss ? `🖋️ Line ${ri + 1} it is, though not on your first try. The forger tips his hat and keeps his coin.`
+                      : `🖋️ Line ${ri + 1} it is. The forger pays up with a scowl: +🪙 30.`;
+    want(G.done && txt(h) === `${said} ${worked}` && h.includes(`data-first="${miss ? 0 : 1}"`), key, txt(h).slice(0, 240));
+    want(Game.s.gold === (miss ? 100 : 130) && Sitting.gold === (miss ? 40 : 70) && env.saves === (miss ? 0 : 1) && env.coins === (miss ? 0 : 2), key, JSON.stringify({ g: Game.s.gold, s: Sitting.gold, saves: env.saves }));
+    G.pick(ri); G.ask();
+    want(Game.s.gold === (miss ? 100 : 130) && env.saves === (miss ? 0 : 1) && el('forgerAsk').innerHTML === h, key, 'a scroll paid or read twice');
+    read++;
+  }
+  // the wiring, and nothing saved but the gold
+  want(script.includes("    const fg=counted && Forger.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a forger: find the slip in his scroll\n"), 'meet', 'the forger is not met on a counted victory, with the purse the card counts');
+  want(script.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Forger.html(').length === 2, 'card', 'the victory card does not show the forger');
+  want(script.includes('          ${Sitting.road(counted)}\n          ${Forger.soon(this, counted)}\n') && script.split('Forger.soon(').length === 2, 'soon', 'the victory before does not say the forger waits');
+  want([...fgSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].every(m => m[1] === 'gold') && !/localStorage/.test(fgSrc), 'save', 'the forger keeps something besides gold');
+  return { checks, topics: found, read };
+})();
+
+/* A sphinx at the roadside. Met one victory after each milestone of a
+   sitting, never beside the peddler, the forger, the dicer or the milestone
+   itself, and once to a meeting. Her riddle is the which-one question of the
+   topic the fight ended on where that topic's workshop turns round, else the
+   realm's next met topic whose does, read off every workshop on the page.
+   She offers the ware the pack holds fewest of. Then real chain rule and
+   arrow picks are asked through her card: the answers point at her with
+   their ids prefixed, a miss is shut and explained, a first-try answer gives
+   the ware once and saves once, a later one is thanked and gives nothing,
+   and the workshop behind it is never redrawn nor its toast raised. */
+const sphinxNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const wfSrc = script.slice(script.indexOf('const WORKSHOP_FOR = (() => {'), script.indexOf('})();', script.indexOf('const WORKSHOP_FOR = (() => {')) + 5);
+  const sxSrc = cutc('Sphinx'), mixSrc = cutc('MixPick');
+  const slipSrc = cutc('MixSlip'), q0 = slipSrc.indexOf('  quiet(H, fn){'), quietSrc = slipSrc.slice(q0, slipSrc.indexOf('\n  },', q0) + 4);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sphinx', key, msg); };
+  const env = { toasts: [], renders: 0, saves: 0, coins: 0, seed: 11, eff: {} };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a; R.pick = a => a[Math.floor(R._r() * a.length)];
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', gone: false, remove() { this.gone = true; delete els[id]; } });
+  const peddlerKinds = JSON.parse(script.match(/const Peddler = \{\n  AT: \d+, EVERY: \d+, OFF: [\d.]+, KINDS: (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  const F = new Function('R', 'env', 'el', 'KINDS',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺'}; const sup = n => String(n).split('').map(c=>SUP[c]||c).join('');" +
+    "const FIG_COL = {grid:'#2c2547', axis:'#6b5f92', dim:'#a99ccb', d:'#e5484d', ink:'#e8e2f5'};" +
+    "const document = {getElementById: id => el(id)};" +
+    "const UI = {toast:m=>env.toasts.push(m), go(){}}; const Sfx = {good(){}, bad(){}, milestone(){}, coin(){ env.coins++; }}; const Haptic = {hit(){}};" +
+    "const Celebrate = {banner(){}}; const Chain = {render(){ env.renders++; }}; const Arrow = {render(){ env.renders++; }};" +
+    "const Game = {s:{gold:0, items:{}}, save(){ env.saves++; }}; const Sitting = {gold:0, wins:0};" +
+    "const ITEMS = {potion:{ic:'🧪', nm:'Healing Draught'}, insight:{ic:'🔮', nm:'Insight Orb'}, rage:{ic:'🔥', nm:'Rage Rune'}};" +
+    "const Peddler = {KINDS};" +
+    "const TOPIC_LABEL = {chain:'The chain rule'}; const Mastery = {eff: k => env.eff[k]};" +
+    "const MixSlip = {" + quietSrc + "};" +
+    "const Wayfarer = {topics: B => (B && B.ks) || []};" + wfSrc +
+    cut('const ChainPick = {', "/* ---------- The L'Hôpital workshop") + cut('const ArrowPick = {', '/* ---------- The arrow workshop: adding') + mixSrc + sxSrc +
+    "MixPick.refs = () => ({ChainPick, ArrowPick, Chain, Arrow}); return {Sphinx, MixPick, WORKSHOP_FOR, Game, Sitting};")(R, env, el, peddlerKinds);
+  const { Sphinx: G, MixPick: M, WORKSHOP_FOR: W, Game, Sitting } = F;
+  want(q0 > 0, 'quiet', 'the hunt has no way to hold back a workshop’s redraw and toast');
+  const num = (obj, k) => +script.slice(script.indexOf('const ' + obj + ' = {')).match(new RegExp('\\b' + k + ':\\s*(\\d+)'))[1];
+  want(G.AT === 1 && G.EVERY === 5, 'counts', JSON.stringify([G.AT, G.EVERY]));
+  want(G.EVERY === num('Peddler', 'EVERY') && G.EVERY === num('Dicer', 'EVERY') && G.EVERY === num('Forger', 'EVERY') && ![0, num('Peddler', 'AT'), num('Dicer', 'AT'), num('Forger', 'AT')].includes(G.AT), 'counts', 'the sphinx shares a victory with the milestone, the peddler, the forger or the dicer');
+  // the riddle's topic, for every topic with a workshop
+  const hasPick = k => !!(W[k] && M.LIST.some(r => r[1] === W[k].mod));
+  const keys = Object.keys(W), withPick = keys.filter(hasPick), without = keys.filter(k => !hasPick(k));
+  want(withPick.length > 60 && without.length > 0, 'topics', `${withPick.length} topics with a pick, ${without.length} without`);
+  const B = (ks, k) => ({ ks, cur: k ? { key: k } : null });
+  let found = 0;
+  for (const k of keys) {
+    const f = G.find(B([k], k));
+    if (hasPick(k)) { found++; want(f && f.key === k && f.row[1] === W[k].mod && M.LIST.includes(f.row), 'find ' + k, JSON.stringify(f)); }
+    else want(f === null, 'none ' + k, JSON.stringify(f));
+  }
+  const a = withPick[0], b = withPick[withPick.length - 1], n0 = without[0];
+  want(G.find(B([a, b], b)).key === b && G.find(B([a, b], 'nope')).key === a && G.find(B([n0, b], n0)).key === b && G.find(B([], a)) === null && G.find(null) === null, 'order', 'the riddle is not on the fight’s own topic first, then the realm’s');
+  // the ware: the one the pack holds fewest of
+  for (const items of [{}, { potion: 2 }, { potion: 2, insight: 1 }, { potion: 0, insight: 3, rage: 0 }, { potion: 5, insight: 5, rage: 4 }]) {
+    Game.s.items = items; const least = Math.min(...peddlerKinds.map(k => items[k] || 0));
+    const w = G.ware(); want(peddlerKinds.includes(w) && (items[w] || 0) === least && w === peddlerKinds.find(k => (items[k] || 0) === least), 'ware ' + JSON.stringify(items), w);
+  }
+  // when she is met
+  for (let w = 0; w <= 40; w++) {
+    G.played = 0; Game.s.items = { potion: 1, insight: 0, rage: 1 };
+    const d = G.meet(w, B([a], a)), on = w > 0 && w % 5 === 1;
+    want(on ? d && d.at === w && d.key === a && d.id === 'insight' : d === null, `meet ${w}`, JSON.stringify(d));
+    if (on) { G.played = w; want(G.meet(w, B([a], a)) === null, 'met ' + w, 'the sphinx is met twice at one victory'); }
+  }
+  G.played = 0; want(G.meet(6, B([n0], n0)) === null, 'no riddle', 'a sphinx with no riddle to ask');
+  // the line the victory before says, only where she will have a riddle and is met on the next
+  for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
+    Sitting.wins = w; G.played = 0;
+    const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 1;
+    want(on ? line === '<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    if (on) want(!!G.meet(w + 1, B(ks, ks[0])), 'kept ' + w, 'the line says a sphinx waits, but none is met');
+  }
+  Sitting.wins = 0;
+  // the card
+  want(G.html(null) === '' && G.cur === null, 'none', 'a card with no sphinx');
+  const card = G.html({ at: 6, key: 'chain', row: M.LIST.find(r => r[0] === 'ChainPick'), id: 'rage' });
+  want(card.includes('id="sphinx"') && card.includes('id="sphinxGo"') && card.includes('<b>The chain rule</b>') && card.includes('Answer it on your first try and take 🔥 Rage Rune from my hoard.”') && card.includes('<div id="sphinxAsk"></div>'), 'card', card);
+  // real picks asked through her
+  let asked = 0;
+  for (let n = 0; n < 40; n++) {
+    const name = n % 2 ? 'ArrowPick' : 'ChainPick', row = M.LIST.find(r => r[0] === name), key = `real ${name} ${n}`, id = peddlerKinds[n % 3];
+    Game.s.items = { [id]: 2 }; env.saves = 0; env.coins = 0; G.played = 0;
+    el('sphinxGo'); G.html({ at: 6, key: 'k', row, id });
+    const P = M.refs()[name];
+    G.pick(0); want(!G.done && env.saves === 0, key, 'an answer is picked before the riddle is heard');
+    G.ask();
+    want(G.open && G.played === 6 && els.sphinxGo === undefined, key, 'hearing the riddle does not end the meeting or take its button away');
+    let h = el('sphinxAsk').innerHTML;
+    const own = P.html(), ids = [...own.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    want(ids.length && ids.every(i => h.includes(` id="sx-${i}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !/^sx/.test(m[1])), key, 'an id is not prefixed');
+    for (const m of own.matchAll(/url\(#([^)]+)\)/g)) want(h.includes(`url(#sx-${m[1]})`), key, `url(#${m[1]}) does not follow its id`);
+    want((h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the answers do not point at the sphinx');
+    want(h.includes(P.RULE) && !h.includes('picked this visit') && h.includes(`The riddle, as the ${row[2]} asks it`), key, 'the rule is not shown, or the count line is');
+    want(!/That was it/.test(h), key, 'the riddle opens on the last answer’s working');
+    const ri = P.round.opts.findIndex(o => o.k === 'right'), wi = (ri + 1) % 4, r0 = env.renders, t0 = env.toasts.length;
+    const miss = n % 4 >= 2;
+    if (miss) {
+      const why = txt(P.slip(P.round.S || P.round.c, P.round.opts[wi].k, 'ABCD'[wi])).slice(0, 40);
+      G.pick(wi); h = el('sphinxAsk').innerHTML;
+      want(!G.done && txt(h).includes(why) && Game.s.items[id] === 2, key, 'a miss is not shut and explained');
+    }
+    G.pick(ri); h = el('sphinxAsk').innerHTML;
+    want(env.renders === r0 && env.toasts.length === t0, key, 'the workshop behind the riddle is redrawn, or its toast raised');
+    const said = miss ? '🦁 Right, though not on your first try. The sphinx keeps her hoard.'
+      : `🦁 The sphinx stirs and pushes ${{ potion: '🧪 Healing Draught', insight: '🔮 Insight Orb', rage: '🔥 Rage Rune' }[id]} across the road: ×3 in your pack.`;
+    want(G.done && txt(h).startsWith(`${said} That was it: `) && !/Here is (a new \w+|another)\./.test(h) && h.includes(`data-first="${miss ? 0 : 1}"`), key, txt(h).slice(0, 240));
+    want(Game.s.items[id] === (miss ? 2 : 3) && Object.keys(Game.s.items).length === 1 && env.saves === (miss ? 0 : 1) && env.coins === (miss ? 0 : 1), key, JSON.stringify({ items: Game.s.items, saves: env.saves }));
+    G.pick(ri); G.ask();
+    want(Game.s.items[id] === (miss ? 2 : 3) && env.saves === (miss ? 0 : 1) && el('sphinxAsk').innerHTML === h, key, 'a riddle paid or heard twice');
+    asked++;
+  }
+  // her second riddle: the shakiest met topic short of solid that turns round, never the first riddle's
+  const shake = (stats, eff, except) => { Game.s.topicStats = stats; env.eff = eff; return G.shaky(except); };
+  const seen = ks => Object.fromEntries(ks.map(k => [k, { seen: 3 }]));
+  want(shake(undefined, {}, a) === null && shake({}, {}, a) === null, 'shaky none', 'a second riddle with nothing met');
+  { const f = shake(seen([a, b]), { [a]: 0.2, [b]: 0.5 }, 'x'); want(f && f.key === a && f.row[1] === W[a].mod, 'shaky lowest', JSON.stringify(f)); }
+  { const f = shake(seen([a, b]), { [a]: 0.2, [b]: 0.5 }, a); want(f && f.key === b, 'shaky except', JSON.stringify(f)); }
+  want(shake(seen([a, b]), { [a]: 0.85, [b]: 0.9 }, 'x') === null, 'shaky solid', 'a second riddle on a solid topic');
+  { const f = shake({ ...seen([b]), [a]: { seen: 0 } }, { [a]: 0.1, [b]: 0.6 }, 'x'); want(f && f.key === b, 'shaky unseen', 'a second riddle on a topic not yet met'); }
+  { const f = shake(seen([n0, b]), { [n0]: 0.1, [b]: 0.6 }, 'x'); want(f && f.key === b, 'shaky no workshop', 'a second riddle on a topic with no workshop that turns round'); }
+  for (let n = 0; n < withPick.length; n++) {
+    const k = withPick[n], o = withPick[(n + 7) % withPick.length], f = shake(seen([k, o]), { [k]: 0.3, [o]: 0.6 }, 'x');
+    want(f && f.key === k && M.LIST.includes(f.row) && f.row[1] === W[k].mod, 'shaky ' + k, JSON.stringify(f));
+  }
+  // asked through her: chain first, then arrow as the shakiest, each paid on its first try only
+  const kOf = mod => keys.find(k => W[k].mod === mod && hasPick(k));
+  const kc = kOf('Chain'), ka = kOf('Arrow');
+  want(kc && ka, 'second keys', `${kc} ${ka}`);
+  let seconds = 0;
+  for (let n = 0; n < 24; n++) {
+    const [k1, n1, k2, n2] = n % 2 ? [ka, 'ArrowPick', kc, 'ChainPick'] : [kc, 'ChainPick', ka, 'ArrowPick'];
+    const key = `second ${n1} ${n}`, firstMiss = n % 6 === 5, secondMiss = n % 4 >= 2;
+    Game.s.items = { potion: 1, insight: 1, rage: 1 }; Game.s.topicStats = seen([k1, k2]); env.eff = { [k1]: 0.1, [k2]: 0.4 }; env.saves = 0; G.played = 0;
+    el('sphinxGo'); G.html({ at: 6, key: k1, row: M.LIST.find(r => r[0] === n1), id: 'potion' }); G.ask();
+    const P1 = M.refs()[n1], r1 = P1.round.opts.findIndex(o => o.k === 'right');
+    G.again(); want(!G.second && G.cur.row[0] === n1, key, 'a second riddle before the first is answered');
+    if (firstMiss) G.pick((r1 + 1) % 4);
+    G.pick(r1); let h = el('sphinxAsk').innerHTML;
+    if (firstMiss) { want(G.more === null && !h.includes('sphinxMore'), key, 'a second riddle offered after a miss'); G.again(); want(!G.second, key, 'a second riddle heard after a miss'); continue; }
+    const tx = txt(h), offer = `🦁 “Another, then, on your shakiest topic: ${k2 === 'chain' ? 'The chain rule' : k2} . Answer it on your first try and take 🔮 Insight Orb too.” 🦁 Hear the second riddle`;
+    want(Game.s.items.potion === 2 && G.more && G.more.key === k2 && G.more.id === 'insight' && tx.endsWith(offer) && h.includes('<button class="btn sm" id="sphinxMore" style="width:auto;margin-top:6px" onclick="Sphinx.again()">'), key, tx.slice(-220));
+    G.again(); h = el('sphinxAsk').innerHTML;
+    const P2 = M.refs()[n2], r2 = P2.round.opts.findIndex(o => o.k === 'right');
+    want(G.second && !G.done && G.more === null && G.cur.row[0] === n2 && G.cur.key === k2 && h.includes(`The second riddle, as the ${G.cur.row[2]} asks it`) && (h.match(/onclick="Sphinx\.pick\(\d\)"/g) || []).length === 4 && !/That was it/.test(h) && !h.includes('sphinxMore'), key, 'the second riddle is not asked fresh from the shakiest topic’s workshop');
+    if (secondMiss) G.pick((r2 + 1) % 4);
+    G.pick(r2); h = el('sphinxAsk').innerHTML;
+    const said = secondMiss ? '🦁 Right, though not on your first try. The sphinx keeps her hoard.' : '🦁 The sphinx stirs and pushes 🔮 Insight Orb across the road: ×2 in your pack.';
+    want(G.done && txt(h).startsWith(`${said} That was it: `) && !h.includes('sphinxMore') && G.more === null, key, txt(h).slice(0, 200));
+    want(Game.s.items.insight === (secondMiss ? 1 : 2) && Game.s.items.potion === 2 && env.saves === (secondMiss ? 1 : 2), key, JSON.stringify({ items: Game.s.items, saves: env.saves }));
+    G.again(); G.pick(r2);
+    want(G.cur.row[0] === n2 && Game.s.items.insight === (secondMiss ? 1 : 2) && env.saves === (secondMiss ? 1 : 2), key, 'a third riddle, or the second paid twice');
+    seconds++;
+  }
+  Game.s.topicStats = undefined;
+  // the wiring, and nothing saved but the ware
+  want(script.includes("    const sx=counted && Sphinx.meet(Sitting.wins, this);   // a sphinx: a riddle turned round, for a ware\n"), 'meet', 'the sphinx is not met on a counted victory');
+  want(script.includes('Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])') && script.split('Sphinx.html(').length === 2, 'card', 'the victory card does not show the sphinx');
+  want(script.includes('          ${Forger.soon(this, counted)}\n          ${Sphinx.soon(this, counted)}\n') && script.split('Sphinx.soon(').length === 2, 'soon', 'the victory before does not say the sphinx waits');
+  want(![...sxSrc.matchAll(/Game\.s\.(\w+)\s*[+-]?=/g)].length && [...sxSrc.matchAll(/g\.(\w+)(\[[^\]]+\])?\s*=/g)].every(m => m[1] === 'items') && !/localStorage/.test(sxSrc), 'save', 'the sphinx keeps something besides the ware');
+  return { checks, topics: found, asked, seconds };
+})();
+
+/* Answers found by place. A fight's answers carry their place as their id,
+   choice1 to choice4, set where the box is drawn, and no other element on the
+   page is named that way. */
+{
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const r = html.indexOf('  renderStep(){'), body = html.slice(r, html.indexOf('\n  },', r));
+  if (!body.includes("    choices.forEach((c,i)=>{\n      const b=document.createElement('button');\n      b.className='btn choice'; b.innerHTML=c;\n      b.id='choice'+(i+1);")) fail('choice ids', 'render', 'a fight\'s answers do not carry their place as their id');
+  if ((html.match(/id=["']choice\d/g) || []).length || (html.match(/'choice'\+\(i\+1\)/g) || []).length !== 1) fail('choice ids', 'unique', 'another element is named like an answer');
+}
 /* The hearth. A day streak pays the first campaign victory of a sitting a
    tenth more gold for each day in a row, up to seven: every streak, every
    mode, every purse, and the first victory only. What the card and the title
@@ -4842,7 +5132,7 @@ const roadNotes = (() => {
   }
   want(R.group() === '' && R.group([]) === '', 'none', 'a road with no one on it draws something');
   R.open = false;
-  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])}')
+  want(html.includes('${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])}')
     && !/\n\s*\$\{Scout\.html\(nx\)\}\n/.test(html), 'wired', 'the victory card stacks its road offers unfolded');
   want(/begin\(ri, fi, heroic, rival\)\{\n\s*if\(typeof Road!=='undefined'\) Road\.open=false;/.test(html), 'reset', 'a new fight keeps the last road opened');
   want(html.includes('id="winRow">${map}<button class="btn" id="againBtn"') && html.includes('id="smithyBtn" onclick="UI.go(\'s-shop\')">🏪 Smithy</button></div>')
@@ -7937,7 +8227,7 @@ const heroWelcomeNotes = (() => {
   }
   S.wins = 0; want(Hh.ahead(null) === '', 'none', 'a welcome with no knight');
   want(html.split('${WarPath.ahead()}${Hearth.ahead(g)}').length === 2 && html.split('Hearth.ahead(').length === 2, 'place', 'the hero card does not say the welcome under what the fight pays');
-  const win = html.slice(html.indexOf('const counted=Sitting.won(this,'), html.indexOf('const counted=Sitting.won(this,') + 800);
+  const win = html.slice(html.indexOf('const counted=Sitting.won(this,'), html.indexOf('const counted=Sitting.won(this,') + 1000);
   want(win.indexOf('const fXp=counted && Sitting.fresh() ? xp : 0;') > 0, 'double', 'the first victory of a sitting no longer pays double experience');
   return checks;
 })();
@@ -14561,7 +14851,7 @@ const rowBountyNotes = (() => {
   B.bump('row', 3); want(paid === 1 && !g.bounties.length, 'paid', 'a run of three does not pay the hunt');
   const w0 = html.indexOf('\n  win(){\n    if(this.over) return;'), wsrc = html.slice(w0, html.indexOf('\n  },', w0));
   const c = wsrc.indexOf('const counted=Sitting.won(this,'), b = wsrc.indexOf("    if(counted) Bounty.bump('row', Sitting.sRun);");
-  want(c > 0 && b > c && b - c < 900 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
+  want(c > 0 && b > c && b - c < 1000 && wsrc.split("Bounty.bump('row'").length === 2, 'bumped', 'a counted win does not move the run hunt by the sitting\'s run, once');
   return { checks };
 })();
 /* A hunt for the top grade. The board can ask for wins at S; it is the last
@@ -15434,7 +15724,7 @@ const wayNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'wired', 'a victory does not roll or show a wayfarer');
+  want(html.includes("    const way=Wayfarer.roll(this);") && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'wired', 'a victory does not roll or show a wayfarer');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one prize') && ans.includes('Game.recordAnswer(q.key, ok, 1);') && ans.includes('if(ok){ w.kind.give(w);') && !/else[^;]*give/.test(ans), 'answer', 'a meeting pays twice, is not counted, or pays a miss');
   const ask = src.slice(src.indexOf('  ask('), src.indexOf('  answer('));
@@ -15497,7 +15787,7 @@ const scoutNotes = (() => {
   want(S.intro({ nm: 'Imp' }).includes('scouted Imp') && S.intro({ nm: 'Imp' }).includes('×2'), 'intro', S.intro({ nm: 'Imp' }));
   // the wiring
   want(html.includes('this.prepared=Scout.spend(this); // a foe scouted first is fought prepared'), 'start', 'a fight does not spend the scouting');
-  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc)])'), 'said', 'the scouting is not offered or told');
+  want(html.includes('else if(this.prepared) UI.toast(Scout.intro(f));') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])'), 'said', 'the scouting is not offered or told');
   const ans = src.slice(src.indexOf('  answer('), src.indexOf('  spend('));
   want(ans.includes('Game.recordAnswer(q.key, ok, 1);') && /if\(ok\)\{\s*this\.at=\{ri:this\.ri, fi:this\.fi\};/.test(ans) && !/else[\s\S]*this\.at=/.test(ans), 'answer', 'scouting is not counted, or a miss prepares the knight');
   const op = src.slice(src.indexOf('  open('), src.indexOf('  ask('));
@@ -28726,7 +29016,8 @@ const mixPickNotes = (() => {
         `<div>${this.matched} picked this visit, ${this.firstTry} on the first try.</div></div>`; },
     RULE: `Rule ${j}.` });
   const F = {};
-  for (let j = 0; j < N; j++) { F[`F${j}Pick`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); } }; }
+  const opened = [];
+  for (let j = 0; j < N; j++) { F[`F${j}Pick`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); }, open() { opened.push(j); } }; }
   const X = new Function('R', 'env', 'F', "const UI = {go(){}}; const Sfx = {milestone(){}}; const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" + mixSrc + 'return MixPick;')(R, env, F);
   X.LIST = [...Array(N).keys()].map(j => [`F${j}Pick`, `H${j}`, `🧪 Test Workshop ${j}`]);
   X.refs = () => F; X.render = () => {};
@@ -28739,6 +29030,8 @@ const mixPickNotes = (() => {
   for (let n = 1; n < order.length; n++) if (order[n] === order[n - 1]) fail('mixpick', 'deal', 'the same workshop comes twice running');
   for (let p = 0; p < 5; p++) if (new Set(order.slice(p * N, p * N + N)).size !== N) fail('mixpick', 'deal', `pass ${p + 1} does not take every workshop once: ${order.slice(p * N, p * N + N)}`);
   const visit = new Set();
+  let run = 0, best = 0;
+  if (X.runLine() !== '') fail('mixpick', 'run', 'a run line shows before any pick');
   for (let n = 0; n < 24; n++) {
     X.next(); const j = X.cur, P = F[`F${j}Pick`], key = `deal ${n}`;
     if (P.last !== null || P.misses !== 0) fail('mixpick', key, 'the pick is not dealt fresh');
@@ -28748,7 +29041,8 @@ const mixPickNotes = (() => {
     if ([...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('mx'))) fail('mixpick', key, 'an id is not prefixed');
     if (!h.includes(`clip-path="url(#mx-c${j})"`) || !h.includes(`<clipPath id="mx-c${j}">`)) fail('mixpick', key, 'a url(#…) no longer names its prefixed id');
     if (h.includes('picked this visit')) fail('mixpick', key, 'the pick’s own count line is shown');
-    if (!h.endsWith('<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.next()" aria-label="Skip this one and take a question from another workshop">Skip to another workshop</button>') || h.includes('id="mxNext"')) fail('mixpick', key, 'before a pick it does not offer a skip');
+    const end = run ? `, ending your run of ${run}` : '';
+    if (!h.endsWith(`<button class="btn sm ghost" id="mxSkip" style="width:auto;margin-top:8px" onclick="MixPick.skip()" aria-label="Skip this one and take a question from another workshop${end}">Skip to another workshop${end}</button>`) || h.includes('id="mxNext"')) fail('mixpick', key, 'before a pick it does not offer a skip that names the run it ends');
     const misses = n % 3, r0 = hostRenders.length, s0 = X.solved, f0 = X.first;
     const wrong = [0, 1, 2, 3].filter(i => i !== P.round.right);
     for (let q = 0; q < misses; q++) {
@@ -28756,19 +29050,44 @@ const mixPickNotes = (() => {
       if (X.done || X.solved !== s0) fail('mixpick', key, 'a miss is counted as solved');
       if (!txt(h).includes(`slip ${wrong[q]} check ${wrong[q]}`) || h.includes('picked this visit')) fail('mixpick', key, 'a miss is not explained as the pick explains it');
       if ((h.match(/ disabled /g) || []).length !== q + 1) fail('mixpick', key, 'a missed button is not shut');
+      if (X.run !== 0 || X.best !== best) fail('mixpick', key, 'a miss does not end the first-try run, or it touches the best');
     }
     X.pick(P.round.right); h = X.html(); visit.add(j);
+    run = misses ? 0 : run + 1; best = Math.max(best, run);
+    if (X.run !== run || X.best !== best || X.runLine() !== `🎯 First-try run ${run}${best > run ? `, best this visit ${best}` : ''}.`) fail('mixpick', key, `the run reads ${X.run}/${X.best}: ${X.runLine()}`);
     if (hostRenders.length !== r0) fail('mixpick', key, 'the workshop behind the pick is redrawn');
     if (F[`H${j}`].render === undefined || hostRenders.length !== r0) fail('mixpick', key, 'the workshop’s own redraw is not put back');
     F[`H${j}`].render(); if (hostRenders.length !== r0 + 1) fail('mixpick', key, 'the workshop’s own redraw is not put back');
     hostRenders.pop();
     if (!X.done || X.solved !== s0 + 1 || X.first !== f0 + (misses ? 0 : 1)) fail('mixpick', key, 'the right pick is not counted');
-    if (txt(h) !== `From the 🧪 Test Workshop ${j} ✓ Solved${misses ? '' : ' on the first try'}. That was it ${j}. Next workshop →`) fail('mixpick', key, `after a pick: ${txt(h)}`);
-    if (h.includes('id="mxSkip"') || !h.endsWith('<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>')) fail('mixpick', key, 'after a pick the next workshop is not one tap away');
+    if (txt(h) !== `From the 🧪 Test Workshop ${j} ✓ Solved${misses ? '' : ' on the first try'}. That was it ${j}. Next workshop →${misses ? ` Practise this kind in the 🧪 Test Workshop ${j}` : ''}`) fail('mixpick', key, `after a pick: ${txt(h)}`);
+    const nextBtn = '<button class="btn" id="mxNext" style="margin-top:8px" onclick="MixPick.next()">Next workshop →</button>';
+    const practise = `<button class="btn sm ghost" id="mxPractise" style="width:auto;margin-top:8px" onclick="MixPick.visit()">Practise this kind in the 🧪 Test Workshop ${j}</button>`;
+    if (h.includes('id="mxSkip"') || !h.endsWith(misses ? nextBtn + practise : nextBtn)) fail('mixpick', key, 'after a pick the next workshop is not one tap away, or the workshop to practise in is offered after a first try or missing after a miss');
     if (X.score() !== `${X.solved} solved this visit, ${X.first} on the first try, from ${visit.size} of ${N} workshops.`) fail('mixpick', key, `the score reads ${X.score()}`);
     if (X.solved === 10 && env.banners[env.banners.length - 1] !== 'ROUND THE REALM / 10 turned round, mixed') fail('mixpick', key, 'no banner at ten');
   }
   if (env.banners.length !== 1) fail('mixpick', 'banner', `${env.banners.length} banners in 24 solved, not 1`);
+  // --- a first-try run: STEADY HAND at five and at ten, and a skip ends it ---
+  if (run !== 0) fail('mixpick', 'run', 'the 24 deals do not end on a miss');
+  for (let n = 0; n < 10; n++) {
+    X.next(); X.pick(F[`F${X.cur}Pick`].round.right);
+    if (X.run !== n + 1 || X.best !== Math.max(best, n + 1)) fail('mixpick', `run ${n}`, `ten first-try picks do not count up: ${X.run}`);
+  }
+  if (env.banners.slice(1).join(' | ') !== 'ROUND THE REALM / 25 turned round, mixed | STEADY HAND / 5 in a row solved on the first try | STEADY HAND / 10 in a row solved on the first try') fail('mixpick', 'run', `banners: ${env.banners.slice(1).join(' | ')}`);
+  X.next();
+  if (!X.html().endsWith('aria-label="Skip this one and take a question from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>')) fail('mixpick', 'run', 'the skip does not warn it ends the run');
+  X.skip();
+  if (X.run !== 0 || X.best !== 10 || X.done || X.runLine() !== '🎯 First-try run 0, best this visit 10.') fail('mixpick', 'run', `a skip leaves ${X.run}/${X.best}: ${X.runLine()}`);
+  // --- after a miss, its own workshop to practise in; coming back deals a new one ---
+  { const j = X.cur, P = F[`F${j}Pick`];
+    X.pick([0, 1, 2, 3].find(i => i !== P.round.right)); X.pick(P.round.right);
+    if (!X.html().includes('onclick="MixPick.visit()"')) fail('mixpick', 'visit', 'a pick solved after a miss offers no workshop to practise in');
+    const n0 = X.solved; X.visit();
+    if (opened.join() !== String(j) || !X.away) fail('mixpick', 'visit', `practising opens ${opened.join()}, not the pick's own workshop ${j}`);
+    X.enter();
+    if (X.away || X.done || X.cur === j || X.solved !== n0) fail('mixpick', 'visit', 'coming back from the workshop does not deal a new question from another one');
+    const c = X.cur; X.enter(); if (X.cur !== c) fail('mixpick', 'visit', 'coming back a second time deals again'); }
   // --- two real picks through it ---
   const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
   const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
@@ -28797,7 +29116,7 @@ const mixPickNotes = (() => {
     if (Y.done || !txt(h).includes(txt(P.slip(P.round.S || P.round.c, P.round.opts[wi].k, 'ABCD'[wi])).slice(0, 40))) fail('mixpick', key, 'a real miss is not explained by its slip');
     Y.pick(ri); h = Y.html();
     if (env2.renders !== r0) fail('mixpick', key, 'the real pick’s workshop is redrawn');
-    if (!Y.done || !/^From the \S+ (Chain Rule|Arrow) Workshop ✓ Solved\. That was it: .+ Here is a new \w+\. Next workshop →$/.test(txt(h))) fail('mixpick', key, `after a real pick: ${txt(h)}`);
+    if (!Y.done || !/^From the \S+ (Chain Rule|Arrow) Workshop ✓ Solved\. That was it: .+[^.]\. Next workshop → Practise this kind in the \S+ (Chain Rule|Arrow) Workshop$/.test(txt(h)) || /Here is/.test(h)) fail('mixpick', key, `after a real pick: ${txt(h)}`);
     real++;
   }
   return { listed: M0.LIST.length, dealt: order.length + 24, real };
@@ -45734,7 +46053,7 @@ const thiefEliteNotes = (() => {
   // wired into the fight: noted with the answer, kept off the win, reset as a fight starts, said above riddles and on the card
   want(html.includes("    Elite.thiefNote(this, ok, this.lessonIs('meet'));   // and a thieving elite takes a handful on a miss, won back by two right in a row\n    Elite.sealNote(this, ok, this.lessonIs('meet'));   // and a sealing elite's seal breaks on two right in a row, set again by a miss\n    Elite.brittleNote(this, ok, this.lessonIs('meet'));   // and a brittle elite cracks on every three right in a row\n    Elite.gloatNote(this, ok, this.lessonIs('meet'));   // and a gloating elite is caught off its guard by a right answer after a miss\n    Reach.note(this, ok);"), 'noted', 'the fight does not take or win back handfuls');
   want(html.includes("    const tKept=Elite.kept(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold), tGold=-tKept;\n    g.gold=Math.max(0, g.gold+tGold);\n    const counted=Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold);\n"), 'kept off', 'what it holds is not taken off the win');
-  want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 4 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
+  want((html.match(/gold\+sGold\+oGold\+rGold\+bGold\+cGold\+vGold\+eGold\+tGold/g) || []).length === 5 && (html.match(/vGold\+eGold[^+]/g) || []).length === 1, 'sums', 'a sum of the win\'s gold leaves out what it kept');
   want(html.includes("    this.hands=0; this.handsIn=0; this.handsBack=0; this.handRun=0;   // nor any handful in a thief's grip\n"), 'reset', 'a fight starts with handfuls held');
   want(html.includes("    const th=Elite.thiefTele(this);\n    if(th){ tg.innerHTML=(tg.style.display==='block' ? tg.innerHTML+'<br>' : '')+th; tg.style.display='block'; }\n"), 'tele wired', 'its grip is not said above its riddles');
   want(html.includes("k!=='regrowing' && k!=='barbed' && k!=='thieving' && k!=='brittle' && k!=='gloating' && k!=='seething' && k!=='stubborn' && k!=='waning' && k!=='bleeding' && k!=='reeling' && k!=='knowing' && k!=='cornered' && k!=='drowsy' && k!=='patient' && k!=='haunted' && k!=='doubting' && k!=='dusty' && k!=='flitting' && k!=='hoarding' && k!=='superstitious' && k!=='mocking' && k!=='proud' && k!=='weary' && k!=='green' && k!=='wary'); },"), 'arena', 'the Arena or the Deep can send a thieving elite');
@@ -53242,6 +53561,187 @@ const cisternSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  cisterns mended          ${pad(cisternSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the cistern workshop, every line read back off its button and worked from scratch; ${cisternSlipNotes.holds.toLocaleString()} lines that hold shut and told why, every true total checked by F′ = f)`);
+
+/* Slip Hunt, mixed. The Tome's mix of every workshop's find-the-slip mode.
+   The list is read against the page: every slip mode is in it once, with the
+   workshop it redraws and that workshop's name in the Tome, and each leans
+   only on what the hunt needs (buttons calling its choose, a readout ending
+   on its count line, a worked line ending on "here is a new one"). Then it is
+   dealt with stand-in slips: no workshop twice running, every one once per
+   pass, a line that holds shut and told why without the slip's count line, a
+   find counted with the workshop behind it never redrawn and no toast
+   raised, the slip named and put right without "here is a new one", and the
+   next workshop one tap away. Last, two real slips, the cistern's and the
+   transpose's, are played through it: their buttons point here and every id
+   is prefixed. */
+const mixSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const mixSrc = cut('const MixSlip = {', "/* ---------- Turn It Round: every workshop's pick, mixed");
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const want = (ok, key, msg) => { if (!ok) fail('mixslip', key, msg); };
+  // --- the list, read against the page ---
+  const M0 = new Function('R', 'env', mixSrc + 'return MixSlip;')(R, env);
+  const tome = {};
+  for (const m of html.matchAll(/<h2 style="font-size:16px;color:var\(--gold\)">([^<]+)<\/h2>[\s\S]{0,1500}?onclick="(\w+)\.open\(\)"/g)) if (!(m[2] in tome)) tome[m[2]] = m[1];
+  const slips = [];
+  for (const m of script.matchAll(/const (\w+Slip) = \{/g)) {
+    if (m[1] === 'MixSlip') continue;
+    const b = script.slice(m.index, script.indexOf('\n};', m.index));
+    slips.push({ name: m[1], host: (b.slice(b.indexOf('  choose(')).match(/(\w+)\.render\(\);/) || [])[1], body: b });
+  }
+  const inList = new Map(M0.LIST.map(r => [r[0], r]));
+  want(inList.size === M0.LIST.length, 'list', 'a slip is in the hunt twice');
+  want(slips.length >= 55, 'list', `only ${slips.length} slip modes found on the page`);
+  for (const p of slips) {
+    const r = inList.get(p.name);
+    if (!r) { fail('mixslip', 'list', `${p.name} is not in the hunt`); continue; }
+    want(r[1] === p.host, 'list', `${p.name} is listed with ${r[1]}, but redraws ${p.host}`);
+    want(r[2] === tome[p.host], 'list', `${p.name} is listed as ${r[2]}, but the Tome calls it ${tome[p.host]}`);
+    want(p.body.includes(`onclick="${p.name}.choose(\${i})"`), p.name, 'its buttons do not call its choose');
+    want(p.body.includes('if(i===this.at(r.S.slip)){\n      this.found++;'), p.name, 'a find is not counted in found');
+    const ll = [...p.body.matchAll(/lines\.push\(/g)].pop();
+    want(ll && p.body.slice(ll.index).startsWith('lines.push(`${this.found} found this visit, ${this.firstTry} on the first try.`);'), p.name, 'its readout does not end on the count line');
+    want(/Here is (a new \w+|another)\.`/.test(p.body), p.name, 'its worked line does not end on a new one being dealt');
+  }
+  for (const r of M0.LIST) want(slips.some(p => p.name === r[0]), 'list', `${r[0]} is in the hunt but not on the page`);
+  const refs = mixSrc.match(/refs\(\)\{ return \{([^}]*)\}; \}/);
+  const named = refs ? refs[1].split(',').map(s => s.trim()) : [];
+  for (const r of M0.LIST) for (const n of [r[0], r[1]]) want(named.includes(n), 'refs', `${n} cannot be reached from the hunt`);
+  want(/<button class="btn sm" id="tomeSlipMix" style="width:auto;margin-top:8px" onclick="MixSlip\.open\(\)">Hunt the slips<\/button>/.test(script), 'tome', 'the Tome has no way into the hunt');
+  { const s = html.indexOf('  renderTome(){'), t = html.slice(s, html.indexOf('\n  }\n', s));
+    want(t.indexOf('MixSlip.open()') > t.indexOf('MixPick.open()') && t.indexOf('MixSlip.open()') < t.indexOf('SkillBook.html()'), 'tome', 'the hunt is not offered beside the mix, before the skills'); }
+  want(script.includes("    if(id==='s-mixslip') MixSlip.enter();\n"), 'go', 'opening the screen does not deal');
+  want((html.match(/ id="s-mixslip"/g) || []).length === 1 && /<div class="panel"><div id="shBox"><\/div><\/div>\n    <div class="center small" id="shScore"><\/div>/.test(html), 'screen', 'the hunt has no screen, box and score');
+  want(!/Game\.s\.\w+\s*=|save\(|localStorage/.test(mixSrc), 'save', 'the hunt saves something');
+  // --- dealt with stand-in slips ---
+  const N = 6, hostRenders = [];
+  const fake = j => ({ found: 0, firstTry: 0, misses: 0, round: null, last: null, picked: null, dealt: 0,
+    at(s) { return s; },
+    newRound() { this.dealt++; this.round = { S: { slip: (this.dealt + j) % 4 }, out: new Set() }; this.misses = 0; this.picked = null; },
+    choose(i) { const r = this.round; if (r.out.has(i)) return; this.picked = i;
+      if (i === this.at(r.S.slip)) { this.found++; if (!this.misses) this.firstTry++; F.UI.toast(`fake ${j} found`); this.last = { j }; this.newRound(); } else { r.out.add(i); this.misses++; this.last = null; }
+      F[`H${j}`].render(); },
+    html() { const r = this.round, miss = this.picked !== null && r.out.has(this.picked);
+      return `<div class="small">${this.RULE}</div><div id="q${j}" style="x">Q${j}.${this.dealt}</div><div id="l${j}">` +
+        [0, 1, 2, 3].map(i => `<button ${r.out.has(i) ? 'disabled ' : ''}onclick="F${j}Slip.choose(${i})" aria-label="Line ${i + 1}">${i + 1}</button>`).join('') +
+        `</div><svg><clipPath id="c${j}"></clipPath><g clip-path="url(#c${j})"></g></svg><div id="r${j}" aria-live="polite" style="y">` +
+        (miss ? `<div>Line ${this.picked + 1} holds ${j}.</div>` : this.last ? `<div>Line slip named ${j}. Here is a new one.</div>` : '') +
+        `<div>${this.found} found this visit, ${this.firstTry} on the first try.</div></div>`; },
+    RULE: `Rule ${j}.` });
+  const F = {};
+  const opened = [];
+  for (let j = 0; j < N; j++) { F[`F${j}Slip`] = fake(j); F[`H${j}`] = { render() { hostRenders.push(j); }, open() { opened.push(j); } }; }
+  const X = new Function('R', 'env', 'F', "const UI = {go(){}, toast:m=>env.toasts.push(m)}; const Sfx = {milestone(){}}; const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" + mixSrc + 'return [MixSlip, UI];')(R, env, F);
+  const [Xm, XUI] = X; F.UI = XUI;
+  Xm.LIST = [...Array(N).keys()].map(j => [`F${j}Slip`, `H${j}`, `🧪 Test Workshop ${j}`]);
+  Xm.refs = () => F; Xm.render = () => {};
+  env.seed = 4242;
+  Xm.enter(); want(Xm.cur >= 0, 'enter', 'opening the hunt does not deal');
+  { const c = Xm.cur, d = F[`F${c}Slip`].dealt; Xm.enter(); want(Xm.cur === c && F[`F${c}Slip`].dealt === d, 'enter', 'coming back deals a new slip instead of keeping the one shown'); }
+  Xm.cur = -1; Xm.seen.clear();
+  const order = [];
+  for (let n = 0; n < N * 5; n++) { Xm.next(); order.push(Xm.cur); }
+  for (let n = 1; n < order.length; n++) want(order[n] !== order[n - 1], 'deal', 'the same workshop comes twice running');
+  for (let p = 0; p < 5; p++) want(new Set(order.slice(p * N, p * N + N)).size === N, 'deal', `pass ${p + 1} does not take every workshop once: ${order.slice(p * N, p * N + N)}`);
+  const visit = new Set();
+  let run = 0, best = 0;
+  want(Xm.runLine() === '', 'run', 'a run line shows before any find');
+  for (let n = 0; n < 24; n++) {
+    Xm.next(); const j = Xm.cur, P = F[`F${j}Slip`], key = `deal ${n}`;
+    want(P.last === null && P.misses === 0 && P.picked === null, key, 'the slip is not dealt fresh');
+    let h = Xm.html();
+    want(h.startsWith(`<div class="small" id="shFrom" style="margin-bottom:4px">From the 🧪 Test Workshop ${j}</div><div class="small">Rule ${j}.</div>`), key, 'the workshop and its rule are not shown first');
+    want((h.match(/onclick="MixSlip\.pick\(\d\)"/g) || []).length === 4 && !h.includes('.choose('), key, 'the lines do not point at the hunt');
+    want(![...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('sh')), key, 'an id is not prefixed');
+    want(h.includes(`clip-path="url(#sh-c${j})"`) && h.includes(`<clipPath id="sh-c${j}">`), key, 'a url(#…) no longer names its prefixed id');
+    want(!h.includes('found this visit'), key, 'the slip’s own count line is shown');
+    const end = run ? `, ending your run of ${run}` : '';
+    want(h.endsWith(`<button class="btn sm ghost" id="shSkip" style="width:auto;margin-top:8px" onclick="MixSlip.skip()" aria-label="Skip this one and take a slip from another workshop${end}">Skip to another workshop${end}</button>`) && !h.includes('id="shNext"'), key, 'before a find it does not offer a skip that names the run it ends');
+    const misses = n % 3, r0 = hostRenders.length, s0 = Xm.solved, f0 = Xm.first, t0 = env.toasts.length, right = P.round.S.slip;
+    const wrong = [0, 1, 2, 3].filter(i => i !== right);
+    for (let q = 0; q < misses; q++) {
+      Xm.pick(wrong[q]); h = Xm.html();
+      want(!Xm.done && Xm.solved === s0, key, 'a line that holds is counted as found');
+      want(txt(h).includes(`Line ${wrong[q] + 1} holds ${j}.`) && !h.includes('found this visit'), key, 'a line that holds is not told why as the workshop tells it');
+      want((h.match(/ disabled /g) || []).length === q + 1, key, 'a line that holds is not shut');
+      want(Xm.run === 0 && Xm.best === best, key, 'a miss does not end the first-try run, or it touches the best');
+    }
+    Xm.pick(right); h = Xm.html(); visit.add(j);
+    run = misses ? 0 : run + 1; best = Math.max(best, run);
+    want(Xm.run === run && Xm.best === best && Xm.runLine() === `🎯 First-try run ${run}${best > run ? `, best this visit ${best}` : ''}.`, key, `the run reads ${Xm.run}/${Xm.best}: ${Xm.runLine()}`);
+    want(hostRenders.length === r0, key, 'the workshop behind the slip is redrawn');
+    F[`H${j}`].render(); want(hostRenders.length === r0 + 1, key, 'the workshop’s own redraw is not put back'); hostRenders.pop();
+    want(env.toasts.length === t0, key, 'the workshop’s own toast is raised');
+    XUI.toast('put back'); want(env.toasts.pop() === 'put back', key, 'the toast is not put back');
+    want(Xm.done && Xm.solved === s0 + 1 && Xm.first === f0 + (misses ? 0 : 1) && Xm.line === right + 1, key, 'the find is not counted');
+    want(txt(h) === `From the 🧪 Test Workshop ${j} ✓ Line ${right + 1} was the slip${misses ? '' : ', found on the first try'}. Line slip named ${j}. Next workshop →${misses ? ` Practise this kind in the 🧪 Test Workshop ${j}` : ''}`, key, `after a find: ${txt(h)}`);
+    const nextBtn = '<button class="btn" id="shNext" style="margin-top:8px" onclick="MixSlip.next()">Next workshop →</button>';
+    const practise = `<button class="btn sm ghost" id="shPractise" style="width:auto;margin-top:8px" onclick="MixSlip.visit()">Practise this kind in the 🧪 Test Workshop ${j}</button>`;
+    want(!h.includes('id="shSkip"') && h.endsWith(misses ? nextBtn + practise : nextBtn), key, 'after a find the next workshop is not one tap away, or the workshop to practise in is offered after a first try or missing after a miss');
+    want(Xm.score() === `${Xm.solved} found this visit, ${Xm.first} on the first try, from ${visit.size} of ${N} workshops.`, key, `the score reads ${Xm.score()}`);
+    if (Xm.solved === 10) want(env.banners[env.banners.length - 1] === 'SLIP HUNTER / 10 slips found, mixed', key, 'no banner at ten');
+  }
+  want(env.banners.length === 1, 'banner', `${env.banners.length} banners in 24 found, not 1`);
+  // --- a first-try run: EAGLE EYE at five and at ten, and a skip ends it ---
+  want(run === 0, 'run', 'the 24 deals do not end on a miss');
+  for (let n = 0; n < 10; n++) {
+    Xm.next(); const P = F[`F${Xm.cur}Slip`]; Xm.pick(P.round.S.slip);
+    want(Xm.run === n + 1 && Xm.best === Math.max(best, n + 1), `run ${n}`, `ten first-try finds do not count up: ${Xm.run}`);
+  }
+  want(env.banners.slice(1).join(' | ') === 'SLIP HUNTER / 25 slips found, mixed | EAGLE EYE / 5 slips in a row found on the first try | EAGLE EYE / 10 slips in a row found on the first try', 'run', `banners: ${env.banners.slice(1).join(' | ')}`);
+  Xm.next();
+  want(Xm.html().endsWith('aria-label="Skip this one and take a slip from another workshop, ending your run of 10">Skip to another workshop, ending your run of 10</button>'), 'run', 'the skip does not warn it ends the run');
+  Xm.skip();
+  want(Xm.run === 0 && Xm.best === 10 && !Xm.done && Xm.runLine() === '🎯 First-try run 0, best this visit 10.', 'run', `a skip leaves ${Xm.run}/${Xm.best}: ${Xm.runLine()}`);
+  // --- after a miss, its own workshop to practise in; coming back deals a new one ---
+  { const j = Xm.cur, P = F[`F${j}Slip`], right = P.round.S.slip;
+    Xm.pick((right + 1) % 4); Xm.pick(right);
+    want(Xm.done && Xm.html().includes('onclick="MixSlip.visit()"'), 'visit', 'a slip found after a miss offers no workshop to practise in');
+    const n0 = Xm.solved; Xm.visit();
+    want(opened.join() === String(j) && Xm.away, 'visit', `practising opens ${opened.join()}, not the slip's own workshop ${j}`);
+    Xm.enter();
+    want(!Xm.away && !Xm.done && Xm.cur !== j && Xm.solved === n0, 'visit', 'coming back from the workshop does not deal a new slip from another one');
+    const c = Xm.cur; Xm.enter(); want(Xm.cur === c, 'visit', 'coming back a second time deals again'); }
+  // --- two real slips through it ---
+  const env2 = { toasts: [], banners: [], renders: 0, seed: 99 };
+  const R2 = { _r: () => { env2.seed = (env2.seed * 1664525 + 1013904223) >>> 0; return env2.seed / 4294967296; } };
+  R2.i = (a, b) => Math.floor(R2._r() * (b - a + 1)) + a;
+  const cutc = n => { const a = script.indexOf(`const ${n} = {`), b = script.indexOf('\n};\n', a) + 4; return script.slice(a, b); };
+  const Y = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n)); const FIG_COL = {d:'#c33'};" +
+    "const UI = {toast:m=>env.toasts.push(m), go(){}}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)}; const Cistern = {render(){ env.renders++; }}; const Transpose = {render(){ env.renders++; }};" +
+    cutc('CisternPick') + cutc('CisternSlip') + cutc('TransPick') + cutc('TransSlip') + mixSrc +
+    "MixSlip.refs = () => ({CisternSlip, TransSlip, Cistern, Transpose}); MixSlip.render = () => {}; return MixSlip;")(R2, env2);
+  Y.LIST = Y.LIST.filter(r => r[0] === 'CisternSlip' || r[0] === 'TransSlip');
+  want(Y.LIST.length === 2, 'real', 'the cistern and transpose slips are not in the hunt');
+  let real = 0;
+  for (let n = 0; n < 40; n++) {
+    Y.next(); const name = Y.LIST[Y.cur][0], P = Y.mod(), key = `real ${name} ${n}`;
+    let h = Y.html();
+    const own = P.html(), ids = [...own.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    want(ids.length && ids.every(id => h.includes(` id="sh-${id}"`)) && ![...h.matchAll(/ id="([^"]+)"/g)].some(m => !m[1].startsWith('sh')), key, 'an id is not prefixed');
+    want((h.match(/onclick="MixSlip\.pick\(\d\)"/g) || []).length === 4 && !h.includes(`${name}.choose(`), key, 'the real slip’s lines do not point at the hunt');
+    want(h.includes(P.RULE) && !h.includes('found this visit'), key, 'the real slip’s rule is not shown, or its count line is');
+    const ri = P.at(P.round.S.slip), wi = (ri + 1) % 4, r0 = env2.renders, t0 = env2.toasts.length, S0 = P.round.S;
+    Y.pick(wi); h = Y.html();
+    want(!Y.done && txt(h).includes(txt(P.holds(S0, wi))), key, 'a real line that holds is not told why');
+    Y.pick(ri); h = Y.html();
+    want(env2.renders === r0 && env2.toasts.length === t0, key, 'the real slip’s workshop is redrawn, or its toast raised');
+    const worked = txt(P.worked(S0)).replace(/ Here is a new one\.$/, '');
+    want(Y.done && txt(h) === `From the ${Y.LIST[Y.cur][2]} ✓ Line ${ri + 1} was the slip. ${worked} Next workshop → Practise this kind in the ${Y.LIST[Y.cur][2]}`, key, `after a real find: ${txt(h).slice(0, 200)}`);
+    real++;
+  }
+  return { listed: M0.LIST.length, dealt: order.length + 24, real };
+})();
+console.log(`  slips hunted mixed        ${pad(mixSlipNotes.listed, 10)}  (find-the-slip modes in the Tome's hunt, every one on the page listed once with the workshop it redraws; ${mixSlipNotes.dealt} stand-in deals with no workshop twice running and every one once a pass, ${mixSlipNotes.real} real cistern and transpose slips played through it)`);
+console.log(`  forger's scrolls          ${pad(forgerNotes.read, 10)}  (real cistern and transpose slips read through a roadside forger, a first-try find paid once and saved once and a later one thanked and not paid; ${forgerNotes.topics} topics with a workshop slip for his scroll, the fight's own first)`);
+console.log(`  sphinx's riddles          ${pad(sphinxNotes.asked, 10)}  (real chain rule and arrow picks asked through a roadside sphinx, a first-try answer giving the ware the pack holds fewest of once and saved once, a later one thanked with nothing; ${sphinxNotes.seconds} second riddles on the shakiest topic, offered only after a first try and asked once; ${sphinxNotes.topics} topics with a workshop that turns round for her riddle, the fight's own first)`);
 
 /* A new knight's victory card stays short. Newcomer counts the different
    campaign foes beaten (keys "realm:foe", graded or not, nothing else), and
