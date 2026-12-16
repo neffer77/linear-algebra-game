@@ -93,8 +93,8 @@ module.exports = {
     });
     await pickIt(t, true);
     c = await card(t);
-    t.ok('a first-try answer gives the ware', c.first === '1' && c.items.insight === 1 && c.items.potion === 2 && c.items.rage === 1
-      && (c.done || '').startsWith('🦁 The sphinx stirs and pushes ') && (c.done || '').includes('across the road: ×1 in your pack.') && /That was it/.test(c.done || '') && !/Here is/.test(c.done || '') && c.screen === 's-result', JSON.stringify([before, c]));
+    t.ok('a first-try answer gives the ware', c.first === '1' && c.items.insight === before.items.insight + 1 && c.items.potion === before.items.potion && c.items.rage === before.items.rage
+      && (c.done || '').startsWith('🦁 The sphinx stirs and pushes ') && (c.done || '').includes(`across the road: ×${before.items.insight + 1} in your pack.`) && /That was it/.test(c.done || '') && !/Here is/.test(c.done || '') && c.screen === 's-result', JSON.stringify([before, c]));
     t.eq('one gift to a meeting', await t.ev(() => { const n = Game.s.items.insight; Sphinx.pick(0); Sphinx.pick(1); Sphinx.pick(2); Sphinx.pick(3); Sphinx.ask(); return Game.s.items.insight - n; }), 0);
     // the first-try answer earns the offer of a second riddle, on the shakiest topic, for the ware the pack now holds fewest of
     let more = await t.ev(() => { const s = document.getElementById('sphinxMoreSays'), b = document.getElementById('sphinxMore'); return { says: s ? s.innerText : null, btn: b ? b.innerText : null, id: Sphinx.more && Sphinx.more.id, items: Object.assign({}, Game.s.items) }; });

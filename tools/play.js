@@ -467,6 +467,9 @@ const SUITES = [
   require('./play/eigslip'), // find the line where an eigenvector worked out from λ goes wrong
   require('./play/intpick'), // see a shaded curve, pick which of four numbers is its integral
   require('./play/areaturn'), // see four curves cut into rectangles, call each sum over, exact or under
+  require('./play/areaslip'), // see a Riemann sum worked in four lines, and find the line where it goes wrong
+  require('./play/installhint'), // the install hint is put away when a fight starts, and the update bar is not
+  require('./play/fair'), // a Saturday and a Sunday pay every campaign victory a fifth more gold, said on the map from Thursday
   require('./play/chainpick'), // see y = f(g(x)), pick which of four formulas is its slope
   require('./play/chaincurve'), // step t along a curve and read dy/dx as dy/dt over dx/dt
   require('./play/chainslip'), // see dy/dx worked by the chain rule, find the line that goes wrong

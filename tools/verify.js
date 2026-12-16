@@ -2778,7 +2778,7 @@ const warPathNotes = (() => {
   const flee = B.slice(B.indexOf('\n  flee(){'), B.indexOf('\n  }', B.indexOf('\n  flee(){')) + 4);
   const wp = win.indexOf("const wp=this.mode==='campaign' ? WarPath.won() : 1;");
   want(wp > win.indexOf("if(this.mode==='dungeon')") && wp < win.indexOf('const gold='), 'win', 'a victory is not counted once, for the campaign alone, before its gold');
-  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
+  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\*Fair\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
   want(!/const xp=[^\n]*wp/.test(win), 'win', 'the war path pays experience too, not gold alone');
   want(win.includes('${WarPath.line()}') && win.indexOf('${WarPath.line()}') < win.indexOf('<hr>'), 'win', 'the victory does not say how long the path runs');
   want(win.includes("else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH'"), 'win', 'six in a row has no banner, or one on top of a level-up');
@@ -15337,7 +15337,7 @@ const skyNotes = (() => {
   Math.random = real;
   // the wiring
   want(html.includes("      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));\n    Sky.greet(this);"), 'begin', 'a fight under an omen does not say so');
-  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));'), 'goldwire', 'a gold moon does not pay');
+  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));'), 'goldwire', 'a gold moon does not pay');
   want(html.includes('(this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)') && html.split('Sky.deal(').length === 2, 'blow', 'a fair wind does not carry the blow');
   want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
   want(html.includes('${Treasure.tag(ri)}${Sky.tag(ri)}'), 'map', 'the map does not show the sky');
@@ -15525,7 +15525,7 @@ const honourNotes = (() => {
   want(html.includes("    this.plumeCol = me ? col_(me) : null;\n    this.honours  = Honours.of(Game.s);"), 'worn', 'a fight does not wear the honours');
   want(html.indexOf('const hon0=Honours.of(g);') > 0 && html.indexOf('const hon0=Honours.of(g);') < html.indexOf('g.cleared[key]=true; g.stats.wins++;'), 'before', 'the honours before the win are read after it');
   want(html.includes('const hon=Honours.gain(hon0, this.honours=Honours.of(g));') && html.indexOf('const hon=Honours.gain(') > html.indexOf('g.cleared[key]=Grade.keep('), 'after', 'the win\'s honours are not read after it');
-  want(html.includes('          ${Sky.line(this)}\n          ${Honours.line(hon)}\n'), 'card', 'the card does not say what the win added');
+  want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n          ${Honours.line(hon)}\n'), 'card', 'the card does not say what the win added');
   const dk = html.slice(html.indexOf('function drawKnight('), html.indexOf('/* --- enemies --- */'));
   want(dk.includes('Honours.circlet(hon.crowns);') && dk.includes("fillText('λ',0,2);\n  Honours.stars(hon.stars);\n  cx.restore();") && dk.includes("if(hon.glow){ cx.shadowColor='#ffd479'; cx.shadowBlur=12; }"), 'drawn', 'the knight does not wear the honours');
   return checks;
@@ -48800,6 +48800,316 @@ const trapSlipNotes = (() => {
   return { rounds, holds };
 })();
 console.log(`  strips mended            ${pad(trapSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the trapezoid workshop, every line read back off its button and worked again from the curve, its interval and its strips alone, exactly one going wrong at its slip's own line, the right T over the exact area by c·(b − a)·h²/6; ${trapSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* Find the slip in the area workshop. Every round's four lines are read back
+   off their buttons and worked again from the curve, its interval, its count
+   of rectangles and its rule alone, as the page shows them above: line 1
+   against (b − a)/n, line 2 against the rule's own points stepped by line 1's
+   width, line 3 against the curve at line 2's points, line 4 against line 1's
+   width times line 3's total. Exactly one line must go wrong, at its slip's
+   own line, each line after it following from it correctly, and the sum must
+   come out wrong. The right sum, the exact area and the gap are worked from
+   the curve, and the lines that hold, the find, the toast and the banner are
+   each checked word for word. */
+const areaSlipNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const env = { toasts: [], banners: [], renders: 0, seed: 1 };
+  const R = { _r: () => { env.seed = (env.seed * 1664525 + 1013904223) >>> 0; return env.seed / 4294967296; } };
+  R.i = (a, b) => Math.floor(R._r() * (b - a + 1)) + a;
+  const S = new Function('R', 'env',
+    "const neg = n => (n<0? '−'+Math.abs(n) : String(n));" +
+    "const UI = {toast:m=>env.toasts.push(m)}; const Sfx = {good(){}, milestone(){}};" +
+    "const Celebrate = {banner:(t,s)=>env.banners.push(t+' / '+s)};" +
+    "const Area = {render(){ env.renders++; }};" +
+    cut('const TrapPick = {', '/* -------------------- find the slip (trapezoid workshop)') +
+    cut('const AreaSlip = {', '/* -------------------- which integral? (area workshop)') + 'return AreaSlip;')(R, env);
+  const txt = h => h.replace(/<\/div>|<br>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; return [p / g, q / g]; };
+  const add = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const sub = (a, b) => add(a, [-b[0], b[1]]);
+  const mul = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
+  const dv = (a, b) => Q(a[0] * b[1], a[1] * b[0]);
+  const ng = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const fs2 = f => (f[1] === 1 ? ng(f[0]) : `${ng(f[0])}/${f[1]}`);
+  const pb = f => (f[1] === 1 ? fs2(f) : `(${fs2(f)})`);
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const num = t => { const m = String(t).match(/^(−?)(\d+)(?:\/(\d+))?$/); if (!m) return null; const v = Q((m[1] ? -1 : 1) * +m[2], m[3] ? +m[3] : 1); return fs2(v) === t ? v : null; };
+  const read = () => txt(S.html().split('id="arsRead"')[1].replace(/^[^>]*>/, ''));
+  const LINE = ['width', 'edge', 'sq', 'dx'];
+  const RULES = { 'left edge': ['left', [0, 1], 'left edges'], 'right edge': ['right', [1, 1], 'right edges'], middle: ['mid', [1, 2], 'middles'] };
+  if (S.round !== null || S.found !== 0) fail('areaslip', 'open', 'a round is dealt before the mode is opened');
+  let rounds = 0, holds = 0, fives = 0;
+  const kinds = {}, rules = {}, sides = {};
+  for (let seed = 1; seed <= 200; seed++) {
+    env.seed = seed * 7907; S.round = null; S.last = null; S.found = 0; S.firstTry = 0;
+    S.start();
+    let prev = null;
+    for (let k = 0; k < (seed % 10 === 0 ? 6 : 4); k++) {
+      const r = S.round, D = r.S, key = `seed ${seed} round ${k}`;
+      rounds++; kinds[D.slip] = (kinds[D.slip] || 0) + 1;
+      if (!LINE.includes(D.slip)) fail('areaslip', key, `the slip ${D.slip} is not one of the four`);
+      if (prev && prev.slip === D.slip) fail('areaslip', key, 'the same slip comes twice in a row');
+      prev = D;
+      const h0 = S.html();
+      const im = txt(h0).slice(S.RULE.length).trim().match(/^f\(x\) = (\d?)x²(?: \+ (\d))? on \[(−?\d+), (\d+(?:\/\d+)?)\], (\d) rectangles, each as tall as f at its (left edge|right edge|middle) 1 /);
+      if (!txt(h0).startsWith(S.RULE + ' ') || !im) { fail('areaslip', key, 'the rule and the curve are not shown first'); continue; }
+      const c = im[1] === '' ? 1 : +im[1], kk = im[2] ? +im[2] : 0, A = num(im[3]), B = num(im[4]), n = +im[5], [rule, off, edges] = RULES[im[6]];
+      rules[rule] = (rules[rule] || 0) + 1;
+      if (!A || !B || c < 1 || c > 3 || kk > 3 || n < 2 || n > 4 || A[1] !== 1 || A[0] < 0 || A[0] > 1) { fail('areaslip', key, `the curve is not as dealt: ${im[0]}`); continue; }
+      const W = sub(B, A);
+      if (W[0] <= 0 || W[0] > 4 * W[1]) fail('areaslip', key, `the interval is ${fs2(W)} wide`);
+      const btns = [...h0.matchAll(/<button class="btn sm ghost smOpt" data-line="(\d)" onclick="AreaSlip\.choose\((\d)\)" aria-label="Line (\d): ([^"]+)" style="margin:0;text-align:left"><b>(\d)<\/b> ([^<]+)<\/button>/g)];
+      if (btns.length !== 4 || btns.some((m, i) => +m[1] !== i + 1 || +m[2] !== i || +m[3] !== i + 1 || +m[5] !== i + 1 || m[4] !== m[6])) { fail('areaslip', key, 'the four lines are not offered as they are, 1 to 4'); continue; }
+      const L = btns.map(m => m[6]), bad = [], kind = [];
+      const f = x => add(mul([c, 1], mul(x, x)), [kk, 1]);
+      // line 1: the interval shared out over n, or n over the interval
+      const m1 = L[0].match(/^Width: Δx = (?:\((\d+(?:\/\d+)?) − (\d)\)\/(\d)|(\d)\/\((\d+(?:\/\d+)?) − (\d)\)) = (\d+(?:\/\d+)?)$/);
+      if (!m1) { fail('areaslip', key, `line 1 does not read back: ${L[0]}`); continue; }
+      const H = num(m1[7]), flip = !!m1[4];
+      if (fs2(B) !== (flip ? m1[5] : m1[1]) || fs2(A) !== (flip ? m1[6] : m1[2]) || +(flip ? m1[4] : m1[3]) !== n) { fail('areaslip', key, `line 1 does not take the curve's interval and count: ${L[0]}`); continue; }
+      if (!H || !eq(H, flip ? dv([n, 1], W) : dv(W, [n, 1]))) { fail('areaslip', key, `line 1 divides wrongly: ${L[0]}`); continue; }
+      if (flip) { bad.push(0); kind[0] = 'width'; }
+      // line 2: the rule's points stepped by line 1's width, or the other edge's
+      const m2 = L[1].match(/^The (left edges|right edges|middles): x = (.+)$/), X = m2 && m2[2].split(', ').map(num);
+      if (!m2 || m2[1] !== edges || X.length !== n || X.some(v => !v)) { fail('areaslip', key, `line 2 does not read back: ${L[1]}`); continue; }
+      const at2 = o => [...Array(n)].map((_, i) => add(A, mul(add([i, 1], o), H)));
+      const wrongEdge = rule === 'left' ? [1, 1] : [0, 1];
+      if (X.every((x, i) => eq(x, at2(off)[i]))) { /* holds */ } else if (X.every((x, i) => eq(x, at2(wrongEdge)[i]))) { bad.push(1); kind[1] = 'edge'; } else { fail('areaslip', key, `line 2 is neither the rule's points nor the other edge's: ${L[1]}`); continue; }
+      // line 3: the curve at line 2's points, or c·x squared whole
+      const m3 = L[2].match(/^Heights: f = (.+)$/), Y = m3 && m3[1].split(', ').map(num);
+      if (!m3 || Y.length !== n || Y.some(v => !v)) { fail('areaslip', key, `line 3 does not read back: ${L[2]}`); continue; }
+      const Ys = X.map(x => add(mul(mul([c, 1], x), mul([c, 1], x)), [kk, 1]));
+      if (Y.every((y, i) => eq(y, f(X[i])))) { /* holds */ } else if (c > 1 && Y.every((y, i) => eq(y, Ys[i]))) { bad.push(2); kind[2] = 'sq'; } else { fail('areaslip', key, `line 3 is neither right nor a known slip: ${L[2]}`); continue; }
+      // line 4: line 1's width times line 3's heights added, or the heights added alone
+      const tot = Y.reduce((s, y) => add(s, y), [0, 1]);
+      const m4 = L[3].match(/^Sum: (?:(.+) × )?\((.+)\) = (−?\d+(?:\/\d+)?)$/), Sm = m4 && num(m4[3]);
+      if (!m4 || m4[2] !== Y.map(fs2).join(' + ') || !Sm) { fail('areaslip', key, `line 4 does not take line 3's heights: ${L[3]}`); continue; }
+      if (m4[1] === undefined) { if (!eq(Sm, tot)) { fail('areaslip', key, `line 4 adds wrongly: ${L[3]}`); continue; } bad.push(3); kind[3] = 'dx'; }
+      else if (m4[1] !== pb(H) || !eq(Sm, mul(H, tot))) { fail('areaslip', key, `line 4 multiplies wrongly: ${L[3]}`); continue; }
+      if (bad.length !== 1) { fail('areaslip', key, `${bad.length} lines go wrong, not one: ${L.join(' | ')}`); continue; }
+      const at = bad[0];
+      if (at !== S.at(D.slip) || kind[at] !== D.slip) fail('areaslip', key, `line ${at + 1} goes wrong as ${kind[at]}, but the round is ${D.slip}`);
+      // done right, from the curve alone
+      const Hr = dv(W, [n, 1]), Xr = [...Array(n)].map((_, i) => add(A, mul(add([i, 1], off), Hr))), Fr = Xr.map(f);
+      const Tr = mul(Hr, Fr.reduce((s, y) => add(s, y), [0, 1]));
+      const cube = x => mul(x, mul(x, x)), anti = x => add(mul(Q(c, 3), cube(x)), mul([kk, 1], x)), Ex = sub(anti(B), anti(A)), gap = sub(Tr, Ex);
+      sides[Math.sign(gap[0])] = (sides[Math.sign(gap[0])] || 0) + 1;
+      if (eq(Sm, Tr)) fail('areaslip', key, 'the slip leaves the sum right');
+      if ([H, ...X, ...Y, Sm, Hr, ...Xr, ...Fr, Tr].some(v => Math.abs(v[0]) > 999 || v[1] > 32)) fail('areaslip', key, 'a number is too big to work by hand');
+      if (k === 0 && read() !== '0 found this visit, 0 on the first try.') fail('areaslip', key, `before a pick the readout says ${read()}`);
+      const fw = `${c === 1 ? '' : c}x²${kk ? ` + ${kk}` : ''}`, edge = im[6];
+      const fine = [0, 1, 2, 3].filter(i => i !== at); if (seed % 2) fine.reverse();
+      const missN = (seed + k) % 4;
+      for (let qq = 0; qq < missN; qq++) {
+        const i = fine[qq], f0 = S.found, nt = env.toasts.length;
+        S.choose(i); holds++;
+        if (S.found !== f0 || !S.round.out.has(i) || S.round !== r || env.toasts.length !== nt) fail('areaslip', key, 'a line that holds is counted, or not shut');
+        const want = [
+          `Line 1 holds: ${n} rectangles share the ${fs2(W)} from ${fs2(A)} to ${fs2(B)} equally, so each is ${pb(W)}/${n} = ${fs2(H)} wide.`,
+          `Line 2 holds: the first rectangle runs from ${fs2(A)} to ${fs2(add(A, H))}, and its ${edge} is ${fs2(X[0])}; each next point is Δx = ${fs2(H)} along.`,
+          `Line 3 holds: each height is ${fw} at its point, x squared first: at x = ${fs2(X[0])}, ${c === 1 ? '' : `${c} × `}${pb(X[0])}²${kk ? ` + ${kk}` : ''} = ${fs2(Y[0])}.`,
+          `Line 4 holds: each rectangle is Δx wide and its height tall, so the sum is Δx times the heights added: ${pb(H)} × ${pb(tot)} = ${fs2(Sm)}.`][i];
+        if (i === 2 && !eq(Y[0], f(X[0]))) fail('areaslip', key, 'a line 3 that holds is not the right height');
+        if (i === 1 && !eq(X[0], add(A, mul(off, H)))) fail('areaslip', key, 'a line 2 that holds is not the rule\'s first point');
+        const rt = read();
+        if (rt !== `${want} ${S.found} found this visit, ${S.firstTry} on the first try.`) fail('areaslip', key, `line ${i + 1} is checked as: ${rt} | want ${want}`);
+        const hh = S.html();
+        if (!new RegExp(`smOpt miss" data-line="${i + 1}" disabled onclick="AreaSlip\\.choose\\(${i}\\)" aria-label="Line ${i + 1}: [^"]+\\. Holds"`).test(hh) || (hh.match(/ disabled /g) || []).length !== qq + 1) fail('areaslip', key, 'the lines that hold are not shut and told as holding');
+        const r0 = env.renders; S.choose(i);
+        if (S.misses !== qq + 1 || env.renders !== r0) fail('areaslip', key, 'tapping a shut line again does something');
+      }
+      const f0 = S.found, ft = S.firstTry, nt = env.toasts.length, nb = env.banners.length, r0 = env.renders;
+      S.choose(at);
+      if (env.renders !== r0 + 1) fail('areaslip', key, 'a pick does not redraw the workshop');
+      if (S.found !== f0 + 1 || S.firstTry !== ft + (missN === 0 ? 1 : 0)) fail('areaslip', key, 'the slip found is not counted');
+      if (S.round === r || S.misses !== 0 || S.picked !== null) fail('areaslip', key, 'no fresh curve after the slip is found');
+      if (S.found === 5) { fives++; if (env.banners.length !== nb + 1 || env.banners[nb] !== 'SLAB MENDER / 5 slips found') fail('areaslip', key, 'no banner at five'); }
+      else { const tries = missN + 1, w = `✓ Line ${at + 1} is the slip, found ${tries === 1 ? 'on the first try' : 'in ' + tries + ' tries'}. Here is another.`;
+        if (env.toasts.length !== nt + 1 || env.toasts[nt] !== w || env.banners.length !== nb) fail('areaslip', key, `the toast is ${env.toasts[nt]}`); }
+      const cx = mul([c, 1], Xr[0]);
+      const named = {
+        width: `Line 1 is the slip: it takes ${n}/(b − a), the rectangles over the width, where Δx is the width shared out: (b − a)/${n} = ${pb(W)}/${n} = ${fs2(Hr)}.`,
+        edge: `Line 2 is the slip: it takes the ${rule === 'left' ? 'right edges' : 'left edges'}, where the sum asks for the ${edges}: x = ${Xr.map(fs2).join(', ')}.`,
+        sq: `Line 3 is the slip: it squares ${c}x as a whole, (${c}x)², where ${c}x² squares x alone and then multiplies by ${c}. At x = ${fs2(Xr[0])} that is ${c} × ${pb(Xr[0])}²${kk ? ` + ${kk}` : ''} = ${fs2(Fr[0])}, not ${pb(cx)}²${kk ? ` + ${kk}` : ''} = ${fs2(add(mul(cx, cx), [kk, 1]))}.`,
+        dx: `Line 4 is the slip: it adds the heights and stops. Each rectangle is Δx = ${fs2(Hr)} wide, so the total of ${fs2(Fr.reduce((s, y) => add(s, y), [0, 1]))} is multiplied by ${fs2(Hr)}.`
+      }[D.slip];
+      const said = gap[0] === 0 ? 'exactly the area' : gap[0] > 0 ? `over by ${fs2(gap)}` : `short by ${fs2([-gap[0], gap[1]])}`;
+      const after = `${named} Done right, the sum is ${fs2(Tr)}. The exact area is ${fs2(Ex)}, so the sum is ${said}. Here is a new one. ${S.found} found this visit, ${S.firstTry} on the first try.`;
+      if (read() !== after) fail('areaslip', key, `after the find: ${read()} | want ${after}`);
+    }
+  }
+  for (const k of LINE) if ((kinds[k] || 0) < rounds * 0.12) fail('areaslip', 'slips', `the slip ${k} comes ${kinds[k] || 0} times in ${rounds} rounds`);
+  for (const k of ['left', 'right', 'mid']) if ((rules[k] || 0) < rounds * 0.2) fail('areaslip', 'deal', `the ${k} rule comes ${rules[k] || 0} times in ${rounds} rounds`);
+  if ((sides[1] || 0) < rounds * 0.2 || (sides[-1] || 0) < rounds * 0.2) fail('areaslip', 'deal', `the right sum is over the area in ${sides[1] || 0} and short in ${sides[-1] || 0} of ${rounds} rounds`);
+  if (fives !== 20) fail('areaslip', 'banner', `five were found ${fives} times, not 20`);
+  if (!script.includes(",['slip','🔎 Find the slip','See a Riemann sum worked in four lines, and find the line where it goes wrong']]")) fail('areaslip', 'mode', 'the workshop does not offer Find the slip');
+  if (!script.includes("this.mode==='slip' ? AreaSlip.html() : AreaTurn.html();")) fail('areaslip', 'mode', 'the slip mode does not open');
+  if (!html.includes('Or find the slip: see a Riemann sum worked in four lines, and find the wrong line.</div>')) fail('areaslip', 'tome', 'the Tome does not say the slip can be found');
+  return { rounds, holds };
+})();
+console.log(`  sums mended              ${pad(areaSlipNotes.rounds.toLocaleString(), 10)}  (rounds of find-the-slip in the area workshop, every line read back off its button and worked again from the curve, its interval, its rectangles and its rule alone, exactly one going wrong at its slip's own line; ${areaSlipNotes.holds.toLocaleString()} lines that hold checked)`);
+/* The install hint keeps out of a fight. Keep is run against a stand-in page:
+   the hint shows only once there is a win and the game is served, marks the
+   bar as the hint's, and is put away by hideHint without counting as a
+   dismissal; the update bar is never taken for the hint; and a fight that
+   starts calls hideHint. */
+const installHintNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cut = (a, b) => script.slice(script.indexOf(a), script.indexOf(b, script.indexOf(a)));
+  const mk = () => {
+    const cls = new Set(), el = { dataset: {}, innerHTML: '', classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } };
+    const no = { onclick: null }, go = { onclick: null };
+    const doc = { getElementById: id => (id === 'updateBar' ? el : id === 'hintNo' ? no : go) };
+    const store = {};
+    const win = { matchMedia: () => ({ matches: false }), navigator: { standalone: false } };
+    const loc = { protocol: 'file:' };
+    const G = { s: { stats: { wins: 0 } } };
+    const K = new Function('document', 'window', 'location', 'navigator', 'localStorage', 'Game', 'UI',
+      cut('const Keep = {', '/* ------------------------------ knight roster') + 'return Keep;')(
+      doc, win, loc, { userAgent: 'x', platform: 'x', maxTouchPoints: 0 },
+      { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, G, { toast() {} });
+    K.d = { hintSeen: 0, lastBackup: 0, dismissed: 0 };
+    return { K, el, loc, G, no };
+  };
+  let n = 0;
+  { const { K, el, G } = mk(); G.s.stats.wins = 3; K.maybeHint(); n++;
+    if (el.classList.contains('on') || K.d.hintSeen) fail('installhint', 'disk', 'a game opened from disk is told to install'); }
+  { const { K, el, loc } = mk(); loc.protocol = 'https:'; K.maybeHint(); n++;
+    if (el.classList.contains('on')) fail('installhint', 'nowin', 'the hint shows before a win'); }
+  { const { K, el, loc, G, no } = mk(); loc.protocol = 'https:'; G.s.stats.wins = 1; K.maybeHint(); n++;
+    if (!el.classList.contains('on') || el.dataset.hint !== '1' || !/Keep your knights safe/.test(el.innerHTML)) fail('installhint', 'show', 'the hint does not show, marked as the hint');
+    K.hideHint();
+    if (el.classList.contains('on') || el.dataset.hint) fail('installhint', 'hide', 'hideHint leaves the hint up');
+    if (K.d.hintSeen !== 1 || K.d.dismissed) fail('installhint', 'hide', 'putting the hint away counts as a dismissal');
+    K.maybeHint(); K.maybeHint();
+    if (K.d.hintSeen !== 3 || !el.classList.contains('on')) fail('installhint', 'again', 'the hint does not come again');
+    no.onclick(); if (!K.d.dismissed || el.classList.contains('on')) fail('installhint', 'third', 'Not now a third time does not let it go');
+    K.offerUpdate({ postMessage() {} }); K.hideHint(); n++;
+    if (!el.classList.contains('on') || el.dataset.hint) fail('installhint', 'update', 'a fight puts away the offer of a new version');
+  }
+  { const { K, el, loc, G } = mk(); loc.protocol = 'https:'; G.s.stats.wins = 1; K.maybeHint(); K.offerUpdate({ postMessage() {} }); K.hideHint(); n++;
+    if (!el.classList.contains('on') || !/A new version is ready/.test(el.innerHTML)) fail('installhint', 'update', 'the update bar, shown over the hint, is taken for the hint'); }
+  if (!script.includes("    if(id!=='s-battle') Anim.stop();\n    else Keep.hideHint();")) fail('installhint', 'go', 'a fight that starts does not put the hint away');
+  return { n };
+})();
+console.log(`  install hints kept clear      ${pad(installHintNotes.n, 6)}  (stand-in pages where the hint to install shows only once served and won, is put away by a fight without counting as a dismissal, and never takes the update bar with it)`);
+/* Numbers on the axes of a vector figure. Every plane figure a question can
+   draw is drawn against a stand-in canvas that keeps its text: each axis is
+   numbered at a step of 1, 2, 5, 10, … with five or fewer numbers a side,
+   every number sits on its own grid line (under the x axis, left of the y
+   axis), reads the value of that line, lies inside the figure, and 0 is not
+   written; x and y are named. A vector's tip can then be read off the
+   numbers: its x lies between the two numbered lines either side of it. */
+const tickNotes = (() => {
+  let figs = 0, nums = 0, contours = 0;
+  const T = (ok, key, msg) => { if (!ok) fail('axis numbers', key, msg); };
+  const neg = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+  const rec = () => { const t = [], st = {}; return { t, g: new Proxy(st, { get: (o, k) => k === 'fillText' ? (s, x, y) => t.push({ s, x, y, al: o.textAlign, font: o.font }) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } }) }; };
+  // Drawn the way the game draws it: Figure.render sizes the canvas for its
+  // kind, so the figure's own width and height are read back off the canvas.
+  const realArrow = Figure.arrow, tips = [], hadDoc = 'document' in globalThis, hadWin = 'window' in globalThis;
+  let cur = null;
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.document = { createElement: () => { const cv = { style: {}, getContext: () => cur.g }; return cv; } };
+  Figure.arrow = (g, x0, y0, x1, y1) => tips.push([x1, y1]);
+  try {
+    const seen = new Set();
+    const check = (spec, span, where) => {
+        tips.length = 0; cur = rec();
+        const host = { innerHTML: '', appendChild: c => { if (!host.cv) host.cv = c; } };
+        if (!Figure.render(spec, host)) return fail('axis numbers', where, `the ${spec.kind} figure would not draw`);
+        figs++;
+        const { t } = cur, FIG_W = host.cv.width, FIG_H = host.cv.height;
+        const k = Math.min(FIG_W, FIG_H) / (2.2 * span), X = x => FIG_W / 2 + x * k, Y = y => FIG_H / 2 - y * k;
+        const st = Figure.tickStep(span), key = `${where} span ${span}`;
+        seen.add(st);
+        T(st === [1, 2, 5, 10, 20, 50, 100].find(s => span / s <= 5), key, `the step ${st} is not the smallest of 1, 2, 5, 10 … giving five numbers a side`);
+        const xs = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'center'), ys = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'right');
+        const want = []; for (let i = st; i <= span; i += st) want.push(i, -i);
+        T(want.length <= 10 && want.length >= 2, key, `${want.length} numbers to the axis`);
+        T(xs.length === want.length && ys.length === want.length, key, `${xs.length} x numbers and ${ys.length} y numbers for ${want.length} lines`);
+        for (const v of want) {
+          const a = xs.find(o => o.s === neg(v)), b = ys.find(o => o.s === neg(v)); nums += 2;
+          T(a && Math.abs(a.x - X(v)) < 1e-9 && a.y > Y(0), key, `the x number ${neg(v)} is not under its own line`);
+          T(b && Math.abs(b.y - Y(v)) < 1e-9 && b.x < X(0), key, `the y number ${neg(v)} is not left of the axis on its own line`);
+          for (const o of [a, b]) if (o) T(o.x >= 0 && o.x <= FIG_W && o.y >= 0 && o.y <= FIG_H - 8, key, `the number ${o.s} is drawn off the figure`);
+        }
+        T(!t.some(o => o.s === '0'), key, '0 is written on an axis');
+        T(t.some(o => o.s === 'x') && t.some(o => o.s === 'y'), key, 'the axes are not named x and y');
+        if (spec.kind === 'plane') for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
+    };
+    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
+      let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
+      for (const spec of [q.fig, q.figAnswer]) {
+        if (!spec || spec.kind !== 'plane') continue;
+        check(spec, spec.span || Math.max(4, Math.ceil(Math.max(...(spec.vecs || [{ v: [1, 1] }]).flatMap(o => o.v.map(Math.abs))) * 1.25)), `${topic} d${d}`);
+      }
+    }
+    // The downhill workshop's contour map, numbered the same way, at the span
+    // it is drawn at and at wider ones a map could be given.
+    for (const span of [undefined, 3, 4, 7, 12, 30]) {
+      check({ kind: 'contour', min: [1, -1], w: [1, 2], levels: [0.5, 2, 4.5, 8], span, path: [[-2, 1], [-0.5, 0]] }, span || 4, 'contour');
+      contours++;
+    }
+    T(seen.has(1) && seen.has(2), 'steps', `the figures met only steps ${[...seen].join(', ')}`);
+    T(Figure.tickStep(4) === 1 && Figure.tickStep(5) === 1 && Figure.tickStep(6) === 2 && Figure.tickStep(10) === 2 && Figure.tickStep(11) === 5 && Figure.tickStep(26) === 10, 'steps', 'the step does not keep five numbers a side');
+  } finally {
+    // render sized the figure for a plane; the blocks after this one draw
+    // straight into Figure at its usual height, so leave it at that height.
+    cur = rec(); Figure.render({ kind: 'curve' }, { innerHTML: '', appendChild() {} });
+    Figure.arrow = realArrow; if (!hadDoc) delete globalThis.document; if (!hadWin) delete globalThis.window; }
+  T(figs - contours > 200, 'count', `only ${figs - contours} plane figures drawn`);
+  return { figs, nums, contours };
+})();
+console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures and ${tickNotes.contours} downhill contour maps drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
+/* The weekend fair: on a Saturday and a Sunday every campaign victory pays a
+   fifth more gold, and no other day or mode does; from Thursday the hero card
+   says how soon it opens, while it is on it says so, and the victory card
+   says what it paid. Worked from the date alone, checked here day by day
+   over four weeks with the clock stood in, and switched off for the play
+   suites that count gold. */
+const fairNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const F = new Function(html.slice(html.indexOf('const Fair = {'), html.indexOf('/* A peddler. On the third victory')) + ';return Fair;')();
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('weekend fair', key, msg); };
+  const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const camp = { mode: 'campaign' };
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(2026, 11, 13 + i, (i * 5) % 24, 30), day = d.getDay(), key = `${NAMES[day]} ${d.getDate()}`;
+    F.now = () => d;
+    const weekend = day === 0 || day === 6;
+    want(F.on() === weekend, key, `the fair is ${F.on() ? 'on' : 'off'}`);
+    want(F.gold(camp) === (weekend ? 1.2 : 1), key, `a campaign victory pays ×${F.gold(camp)}`);
+    for (const mode of ['arena', 'dungeon', 'daily', 'train', 'gauntlet']) want(F.gold({ mode }) === 1, key + ' ' + mode, `a ${mode} victory is paid by the fair`);
+    want(F.gold(null) === 1, key, 'no fight is paid by the fair');
+    want(Math.round(34 * F.gold(camp)) === (weekend ? 41 : 34), key, 'a 34-gold foe does not pay 41 at the fair and 34 off it');
+    const want_until = weekend ? 0 : day === 5 ? 1 : day === 4 ? 2 : null;
+    want(F.until() === want_until, key, `opens in ${F.until()}`);
+    const h = F.ahead();
+    if (weekend) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair is on: every campaign victory pays a fifth more gold, until Sunday midnight.'), key, h);
+    else if (day === 5) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair opens tomorrow: every campaign victory will pay a fifth more gold.'), key, h);
+    else if (day === 4) want(h.includes('id="heroFair"') && h.includes('🎪 The weekend fair opens in 2 days: every campaign victory will pay a fifth more gold.'), key, h);
+    else want(h === '', key, `Monday to Wednesday say nothing of the fair: ${h}`);
+    const l = F.line(camp);
+    want(weekend ? l.includes('id="fairLine"') && l.includes('🎪 The weekend fair: a fifth more gold.') : l === '', key, `the victory card says ${l || 'nothing'}`);
+    want(F.line({ mode: 'arena' }) === '', key, 'an arena victory card names the fair');
+  }
+  // switched off, as the play suites switch it
+  F.DAYS = []; F.now = () => new Date(2026, 11, 19);
+  want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
+  // the wiring
+  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
+  const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
+  want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
+  return checks;
+})();
+console.log(`  weekend fair             ${pad(fairNotes.toLocaleString(), 10)}  (four weeks of days with the clock stood in: a Saturday and a Sunday pay a campaign victory a fifth more gold and nothing else, Thursday and Friday say how soon it opens, the victory card says what it paid; off for the play suites)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width

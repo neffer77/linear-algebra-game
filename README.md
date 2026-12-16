@@ -261,7 +261,9 @@ than presenting a fresh start as if nothing happened.
 standalone web app and is not subject to that sweep — which is the real reason to install,
 ahead of the full-screen chrome and offline play that come with it. The game offers the
 hint once you have won a fight, drops it after three refusals, and never shows it if you
-have already installed.
+have already installed. It sits at the foot of the screen, which in a fight is where the
+answers are, so a fight that starts puts it away for now without counting it as a refusal;
+the bar offering a new version is left where it is.
 
 Saves live in this browser's local storage and nothing is sent anywhere; the game has no
 server and no accounts. That also means one person's progress does not follow them between
@@ -1588,6 +1590,10 @@ The game is built so that losing teaches you as much as winning.
   fight there starts: a gold moon pays a quarter more gold for every victory, a fair wind lands your blows a
   fifth harder, a mist has foes strike a fifth lighter, and now and then the sky is plain. It is kept for the
   sitting, so each sitting gives a reason to pick one road over another. Campaign fights only; nothing is saved.
+- **🎪 The weekend fair.** On a Saturday and a Sunday, by your own clock, every campaign victory pays a
+  fifth more gold, on top of a gold moon, and the victory card says so. From Thursday the map's hero card
+  says how soon the fair opens, and while it is on it says so until Sunday midnight. It is worked out from
+  the date, so nothing is saved.
 - **🎶 A ballad.** Every victory card sings the fight in a line of verse under the foe's fall: a win from
   the brink, a fight with no miss, a killing blow far past need, a long streak, a bold or guarded stance, an
   omen overhead, or a win that was hard work, whichever is most worth remembering. The words turn with the
@@ -1777,7 +1783,7 @@ The game is built so that losing teaches you as much as winning.
   Nothing is saved, and there is no clock. `npm test` reads the list against the page, so a new pick mode with
   no place in the mix fails, and plays real picks through it.
 - **🔎 Slip Hunt, Mixed** — beside the mix, one button deals a find-the-slip
-  from a different workshop each time: all fifty-five of them. Each comes with
+  from a different workshop each time: all fifty-six of them. Each comes with
   its workshop's name and its rule first, and is played as in that workshop: a
   problem worked in four lines, a line that holds shut and told why, and the
   slip, found, named and put right, with the next workshop one tap away (a skip
@@ -2212,6 +2218,21 @@ The game is built so that losing teaches you as much as winning.
   strip, calls every sum wrong both other ways, finds each round's falling,
   flat and below-the-axis curves afresh, and reads every curve, dot and
   rectangle back off the drawing.
+
+  **🔎 Find the slip** shows a Riemann sum worked in four lines and asks for
+  the line that goes wrong: a curve c·x² + k on an interval, cut into n
+  rectangles that take their heights at their left edges, right edges or
+  middles, then the width Δx = (b − a)/n, the points, the heights there, and
+  Δx times their total. One line holds a slip people make (the width taken as
+  n/(b − a), the heights taken at the wrong edge, c·x² squared whole as
+  (c·x)², or the heights added with no Δx), and every line after it follows
+  from that slip, so the sum comes out wrong. A line that holds is shut and
+  says why; the slip, found, is named and put right, and the right sum is set
+  beside the exact area, over or short. Every number is a whole number or a
+  small fraction. Nothing is saved, and there is no clock. `npm test` reads
+  every line back off its button and works it again from the curve, its
+  interval, its count and its rule alone, so exactly one line goes wrong, at
+  its slip's own line.
 - **🌀 Taylor Workshop** — a function rebuilt from powers of x. Pick eˣ, sin x or cos x,
   raise the highest power from x⁰ to x⁹, and move x from −3 to 3. The figure draws the
   function in gold and the polynomial P in blue, both marked at x, and the readout names
@@ -5031,6 +5052,12 @@ Every curve, shaded region and Riemann graph carries a scale: round numbers
 along the foot for x and down the left edge for y, and the axes named, so a
 slope of 58 no longer looks almost flat on a graph with no numbers.
 
+Vector figures are numbered too. Each axis carries a number on its grid lines
+at a step of 1, 2, 5 or 10, five or fewer to a side, with a small tick at each
+and x and y named at their ends, so a vector ⟨3, −2⟩ is read off the picture
+rather than counted square by square from the middle. The downhill workshop's
+contour map is numbered the same way, so each step's landing point can be read.
+
 Vector addition's answer is drawn tip to tail. Where the figure used to draw
 u, v and the sum all from the origin, v now waits a moment there and then
 slides to u's tip, landing on u + v, so the walk the caption describes is the
@@ -5188,6 +5215,7 @@ Inside `index.html` the code is organised as:
 | `Scars` | a crack for each quarter of the foe's health lost, none on an unhurt foe and none once a fight is over; each crack across the body in the sprite's own frame, lower on the short slime; a sway from the feet in the last quarter only, both ways and never a fall; drawn dark with a light edge, the canvas state kept; the wiring in the foe's drawing |
 | `Waymark` | every realm greeted with a line of its own, none alike; only campaign fights in a realm with no foe yet beaten, never a boss, never the daily, an arena or a dungeon; the name in capitals and the realm's colour; once, as the fight opens, after the herald; the wiring |
 | `Sky` | each realm's sky rolled once and kept for the sitting, plain with no chance of an omen; a gold moon, a fair wind and a mist, each one plain help of its own kind and none a cost; only in the campaign and its own realm; the foe's blow never under one health; a thousand sittings roll every omen and plain skies; what the map, the fight and the card say; the wiring |
+| `Fair` | four weeks of days with the clock stood in: a Saturday and a Sunday pay a campaign victory a fifth more gold and no other mode or day does; Thursday and Friday say how soon it opens and Monday to Wednesday say nothing; the victory card says what it paid; switched off for the play suites that count gold; the wiring |
 | `WarPath` | campaign victories in a row this sitting: a tenth more gold each after the first, up to half again; said on the victory screen, ended by a fall or a flight from a live fight; never saved |
 | `Recover` | half a missed blow, rounded up, owed to the question like it that comes straight after; won back by landing it, never past full health; offered under the miss, named on the second go, let go by a second miss or the working shown; never saved |
 | `Riposte` | a right answer while the foe winds up lands ×1.5, said as RIPOSTE on the scene and in the explanation, told once a fight; the wind-up warning names it; a miss earns none; never saved |
@@ -5629,6 +5657,7 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `eigslip` | the Tome says the slip can be found; the mode is pressed and the hand-hunt steps aside; the rule comes first, with A and λ written out and four lines named by number and what they say, the last a failing check; a line that holds is told so, checked, shut and not counted; the slip after a miss is named and put right with Av on λv, counted but not as a first try, with a toast and a new round; a first find is counted as one; the fifth find brings EIGEN MENDER; every button is named; nothing runs off a phone; the hand-hunt comes back and the lines go; nothing is saved |
 | `intpick` | the Tome says the area workshop can be turned round; the workshop opens on closing in with rectangles, and switching to which integral puts away the curves, the figure, the stepper, the rules, the readout and the goals and states the rule first; the curve is named with its ends and the picture is read out, saying where it crosses and that part is under the axis; four numbers are offered two by two, each named; a wrong pick is shut, told which slip it is and not counted; the right pick shows F worked at both ends, counts (not as a first try after a miss), toasts and deals a new curve with all four open; a first try counts as one, and the fifth brings INTEGRAL READER; every button is named, nothing runs off a phone, closing in comes back, and the save is unchanged |
 | `areaturn` | the Tome says each sum can be called; the mode is pressed and closing in steps aside; the task and the rule come first, with four lettered panes giving each curve, its strip and its edges, a dot for each rectangle, no rectangle drawn and the check shut until all four are called; a set of calls with a slip rings only that pane and works the sum and the area through, giving no rectangle away; changing it clears its ring, and the fix is explained with a left sum on a falling curve, a flat line and a curve under the axis, draws every rectangle with each pane marked, shuts the calls and is not a first check; another flat line and an over sum under the axis are explained; three first checks in a row are counted; every goal can be found and the last brings a banner; every button and the drawing are named, it fits a phone, closing in comes back, and nothing is saved |
+| `areaslip` | the Tome says the slip can be found; the mode is pressed and closing in steps aside; the rule comes first, then the curve, its interval, its rectangles and where each takes its height, and four numbered lines each named by what it says; a line that holds is shut and told as holding; the slip after a miss is named, put right, set beside the exact area, counted, toasted and followed by a new curve; a first find is counted apart; the fifth find brings SLAB MENDER; every button is named, it fits a phone, closing in comes back, and nothing is saved |
 | `chainpick` | the Tome says the chain rule workshop can be turned round; the workshop opens on the two links, and switching to which dy/dx puts away the pairs, the figure, the rules, the x stepper, the readout and the goals and states the rule first; y is written and drawn with a point on it, and the picture is read out; four formulas are offered two by two, each named as dy/dx; a wrong pick is named as its slip, set against a nudge of the curve, drawn as a red line through the point that the picture names, shut and not counted; the right pick works f′(u) and g′(x) out, counts (not as a first try after a miss), toasts and deals a new curve with all four open and no red line; a first try counts as one, and the fifth brings CHAIN READER; every button is named, the eigenvalue detective still draws into its own panel while a curve is up, nothing runs off a phone, the two links come back, and the save is unchanged |
 | `chaincurve` | the Tome says the chain rule workshop can let x and y both move with t; switching to along a curve puts the two links away; x = t² − 1, y = t³ − t opens at t = −2 with the point (3, −6), both rates and the slope 11 ÷ (−4) = −11/4, checked with a nudge; t = −1 is (0, 0) with slope −1 and says the curve comes back with slope 1, but one pass is not counted, and the red dot moves; t = −1/2 runs x backwards with slope 1/4, which is found with a toast; t = 0 has dx/dt = 0, a tangent drawn straight up and no nudge, which is found; t = 1 is (0, 0) with slope 1, which finds the crossing; the stepper stops at t = 2; on x = t³ − 3t, y = t² the tangent is flat at t = 0; on x = t³, y = t² both rates are 0 at t = 0, with no tangent drawn, which brings MASTER OF THE MOVING POINT; every button is named, the drawing is read out, nothing runs off a phone, the two links come back, and the save is unchanged |
 | `chainslip` | the Tome says the slip can be found; switching to find the slip puts the two links away and states the rule first; y is shown, and four lines are offered, each named by its number and what it says; a line that holds is shut, told as holding and not counted; the slip after a miss is named, put right and checked with a nudge, counted but not as a first try, toasted, and a new y follows with all four lines open; a first find counts as one, and the fifth brings LINK MENDER; every button is named, nothing runs off a phone, the two links come back, and the save is unchanged |
@@ -5775,6 +5804,8 @@ loop only exists once the page is running. A hundred and seventy-three suites, a
 | `lesson` | a topic climbs meet → true-or-false → choose → build one rung an answer, the rung is derived and never stored, a first meeting draws no blood, and a fight ends by saying what it taught, under a heading that calls it a fight; a rite's trail draws each rung's matrices as the matrices that were asked |
 | `keep` | every craft has a room that says what can be done in it, the forge is struck three times, the quarters sell nothing, and a potion is a mix that can always be made in exactly one way and teaches the mastery model nothing |
 | `ios` | the iPhone app's bridge carries the game's haptics and knight code to native code, and leaves the web version untouched |
+| `installhint` | the install hint shows on the map after a win; a fight started from the map puts it away and leaves the foot of the screen clear, without counting it as a refusal; it comes again on a later visit; the bar offering a new version stays through a fight |
+| `fair` | on a Wednesday the hero card says nothing of the fair and a victory pays plain gold; on a Thursday it says the fair opens in 2 days, on a Friday tomorrow, and a Friday victory still pays plain gold; on a Saturday it says the fair is on, on a phone, and a victory pays a fifth more gold, said on the card; on a Sunday under a gold moon the two stack; nothing new is saved |
 | `pwa` | served over HTTP like the live site, a player who tapped Later, left the game open, or met a stale HTTP cache still lands on the newest build, and only it stays cached |
 | `map` | the places you can go are above the campaign, one card at the top says what to do next (the cellar only for a knight who has beaten nothing), the campaign is a road with one realm open, the rules of play show only for a knight who has beaten nothing, and the hall has a door for each knight; below half health the card gives the cost of a miss and offers a priced rest first, and after a fall resting and trying again comes first when affordable; the next unlock beats what is owned and, once affordable, goes to the Smithy; a topic bounty names only a topic met or one from a realm reached, and an untouched one beyond that is rolled again; the board as rolled is saved, so a reload leaves it as it was; the daily's bar is the mark to beat (a par, then your best ever, then today's best), drains by each answer's points and not by a miss, says when it is passed and how many are left without ending the run, fits a 320px phone, a short run is told by how much, and nothing of it is saved; a daily run's misses are named on its result screen, each once, with a drill on exactly those topics ahead of running it again, a new run starts with none, a clean run says so and leads with running it again, and nothing about the misses is saved; the daily's counter names the riddle on screen from the first to the last, a miss moves it on too, and it carries the points so far; the mastery recap after a run is headed as a run, not a fight |
 | `cheat` | the testing door opens for nobody who has not typed it |

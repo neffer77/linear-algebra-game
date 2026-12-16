@@ -43,7 +43,7 @@ module.exports = {
     await t.tap('tomeArea');
     t.eq('the area workshop opens', await t.screen(), 's-area');
     await t.tapText(/High or low\?/);
-    t.eq('high or low is now the pressed mode', await pressed(t), 'false,false,true');
+    t.eq('high or low is now the pressed mode', await pressed(t), 'false,false,true,false');
     let away = true; for (const id of AWAY) away = away && await hidden(t, id);
     t.ok('closing in steps aside', away);
 
