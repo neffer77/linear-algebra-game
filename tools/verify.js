@@ -3720,6 +3720,9 @@ const sittingNotes = (() => {
     want(h.includes(`<b>${wins}</b> ${wins === 1 ? 'victory' : 'victories'}`) && h.includes(`<b>${gold}</b> gold`) && h.includes(`best streak <b>${best}</b>`), `html ${step}`, h);
   }
   want(S.won(null, 10) === false && S.wins === wins, 'none', 'a win with no fight counts');
+  // the juggler's best pot is told only once one is cashed in
+  want(!S.html().includes('🤹'), 'jBest none', 'the tally names a juggler\'s pot before one is cashed');
+  S.jBest = 48; want(S.html().includes(' · 🤹 best pot <b>🪙 48</b>'), 'jBest', S.html()); S.jBest = 0;
   want(html.includes('Sitting.won(this, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold)'), 'fed', 'the tally is not fed the gold the card counts');
   want(html.includes('let realms=Sitting.html()+Quarry.node(quarry)'), 'shown', 'the map does not show the tally');
   return checks;
@@ -4789,6 +4792,9 @@ const jugglerNotes = (() => {
     want(all.n === 5 && all.paid === 192 && all.html.includes('Five right calls clear the deck: +🪙 192.'), 'clear', JSON.stringify(all));
     for (let w = 0; w < 5; w++) { const r = play(-1, w); want(r.paid === 0 && r.n === w, 'lose ' + w, JSON.stringify(r)); }
   }
+  // the sitting's tally keeps the best pot cashed in, a cleared deck's
+  want(Sitting.jBest === 192, 'best', `the sitting keeps a best pot of ${Sitting.jBest}`);
+  { const r = play(1, -1); want(r.paid === 12 && Sitting.jBest === 192, 'best', `a smaller pot after it leaves a best pot of ${Sitting.jBest}`); }
   // cashing before any right call pays nothing
   J.played = 0; J.html(J.meet(5, 120, B)); J.start(); const g2 = Game.s.gold; J.cash(); want(Game.s.gold === g2 && !J.cur.done, 'early', 'cashed with nothing won');
   // the wiring, and nothing saved but the gold

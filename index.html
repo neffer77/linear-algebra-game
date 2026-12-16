@@ -15918,7 +15918,7 @@ const Juggler = {
     const d=this.cur; if(!d || d.cashed || d.lost!==null || !(d.n>0)) return;
     const p=this.pot(d.n);
     d.cashed=true; d.done=true; d.next=null;
-    Game.s.gold+=p; Sitting.gold+=p; Sfx.coin(1); Haptic.hit(); Game.save();
+    Game.s.gold+=p; Sitting.gold+=p; Sitting.jBest=Math.max(Sitting.jBest||0, p); Sfx.coin(1); Haptic.hit(); Game.save();   // and the sitting's tally keeps his best pot
     this.render();
   },
   card(c, id, open){
@@ -16971,6 +16971,7 @@ const Revenge = {
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  jBest: 0,   // the best pot cashed in at the juggler's stall this sitting
   /* The twists felled. Each elite twist felled this sitting is kept, in the
      order it first fell, so a sitting can set out to collect them: the
      victory card says when a twist is new to the sitting and how many of
@@ -17080,7 +17081,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 

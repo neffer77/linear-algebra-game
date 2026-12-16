@@ -111,6 +111,7 @@ module.exports = {
     c = await card(t);
     t.ok('cashing in pays the pot, counted in the sitting', c.n === '2' && c.gold === before.gold + before.base * 2 && c.tally === before.tally + before.base * 2
       && (c.done || '').includes(`🤹 2 right calls, cashed in: +🪙 ${before.base * 2}.`) && c.hi === null && c.screen === 's-result', JSON.stringify([before, c]));
+    t.ok('and the map\'s tally of the sitting keeps it as the best pot', await t.ev(b => { const h = document.createElement('div'); h.innerHTML = Sitting.html(); return h.textContent.includes(`🤹 best pot 🪙 ${b}`); }, before.base * 2));
     t.eq('one payment to a meeting', await t.ev(() => { const g = Game.s.gold; Juggler.call(true); Juggler.call(false); Juggler.cash(); Juggler.start(); return Game.s.gold - g; }), 0);
 
     await meet(t);
