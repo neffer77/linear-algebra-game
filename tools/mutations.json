@@ -1,5 +1,5 @@
 {
- "change": "Find the slip in the area workshop; the install hint keeps out of a fight; vector figures are numbered",
+ "change": "Find the slip in the area workshop; the install hint keeps out of a fight; vector figures and the downhill map are numbered",
  "mutations": [
   {
    "name": "width right not flipped",
@@ -171,8 +171,8 @@
   },
   {
    "name": "no ticks drawn",
-   "find": "    this.planeTicks(g, span, X, Y);\n",
-   "replace": "",
+   "find": "    this.planeTicks(g, span, X, Y);\n\n    // optional parallelogram",
+   "replace": "\n    // optional parallelogram",
    "run": "verify"
   },
   {
@@ -226,6 +226,12 @@
   {
    "name": "y not named",
    "find": "g.fillText('y', X(0)+5, 3);",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "contour not numbered",
+   "find": "    // numbered as the plane is, so a step's landing point is read off the map\n    this.planeTicks(g, span, X, Y);\n",
    "replace": "",
    "run": "verify"
   }

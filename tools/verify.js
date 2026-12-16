@@ -49004,7 +49004,7 @@ console.log(`  install hints kept clear      ${pad(installHintNotes.n, 6)}  (sta
    written; x and y are named. A vector's tip can then be read off the
    numbers: its x lies between the two numbered lines either side of it. */
 const tickNotes = (() => {
-  let figs = 0, nums = 0;
+  let figs = 0, nums = 0, contours = 0;
   const T = (ok, key, msg) => { if (!ok) fail('axis numbers', key, msg); };
   const neg = n => (n < 0 ? '−' + Math.abs(n) : String(n));
   const rec = () => { const t = [], st = {}; return { t, g: new Proxy(st, { get: (o, k) => k === 'fillText' ? (s, x, y) => t.push({ s, x, y, al: o.textAlign, font: o.font }) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } }) }; };
@@ -49017,18 +49017,14 @@ const tickNotes = (() => {
   Figure.arrow = (g, x0, y0, x1, y1) => tips.push([x1, y1]);
   try {
     const seen = new Set();
-    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
-      let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
-      for (const spec of [q.fig, q.figAnswer]) {
-        if (!spec || spec.kind !== 'plane') continue;
+    const check = (spec, span, where) => {
         tips.length = 0; cur = rec();
         const host = { innerHTML: '', appendChild: c => { if (!host.cv) host.cv = c; } };
-        if (!Figure.render(spec, host)) { fail('axis numbers', `${topic} d${d}`, 'the plane figure would not draw'); continue; }
+        if (!Figure.render(spec, host)) return fail('axis numbers', where, `the ${spec.kind} figure would not draw`);
         figs++;
         const { t } = cur, FIG_W = host.cv.width, FIG_H = host.cv.height;
-        const span = spec.span || Math.max(4, Math.ceil(Math.max(...(spec.vecs || [{ v: [1, 1] }]).flatMap(o => o.v.map(Math.abs))) * 1.25));
         const k = Math.min(FIG_W, FIG_H) / (2.2 * span), X = x => FIG_W / 2 + x * k, Y = y => FIG_H / 2 - y * k;
-        const st = Figure.tickStep(span), key = `${topic} d${d} span ${span}`;
+        const st = Figure.tickStep(span), key = `${where} span ${span}`;
         seen.add(st);
         T(st === [1, 2, 5, 10, 20, 50, 100].find(s => span / s <= 5), key, `the step ${st} is not the smallest of 1, 2, 5, 10 … giving five numbers a side`);
         const xs = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'center'), ys = t.filter(o => o.font && /^10px/.test(o.font) && o.al === 'right');
@@ -49043,8 +49039,20 @@ const tickNotes = (() => {
         }
         T(!t.some(o => o.s === '0'), key, '0 is written on an axis');
         T(t.some(o => o.s === 'x') && t.some(o => o.s === 'y'), key, 'the axes are not named x and y');
-        for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
+        if (spec.kind === 'plane') for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
+    };
+    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
+      let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
+      for (const spec of [q.fig, q.figAnswer]) {
+        if (!spec || spec.kind !== 'plane') continue;
+        check(spec, spec.span || Math.max(4, Math.ceil(Math.max(...(spec.vecs || [{ v: [1, 1] }]).flatMap(o => o.v.map(Math.abs))) * 1.25)), `${topic} d${d}`);
       }
+    }
+    // The downhill workshop's contour map, numbered the same way, at the span
+    // it is drawn at and at wider ones a map could be given.
+    for (const span of [undefined, 3, 4, 7, 12, 30]) {
+      check({ kind: 'contour', min: [1, -1], w: [1, 2], levels: [0.5, 2, 4.5, 8], span, path: [[-2, 1], [-0.5, 0]] }, span || 4, 'contour');
+      contours++;
     }
     T(seen.has(1) && seen.has(2), 'steps', `the figures met only steps ${[...seen].join(', ')}`);
     T(Figure.tickStep(4) === 1 && Figure.tickStep(5) === 1 && Figure.tickStep(6) === 2 && Figure.tickStep(10) === 2 && Figure.tickStep(11) === 5 && Figure.tickStep(26) === 10, 'steps', 'the step does not keep five numbers a side');
@@ -49053,10 +49061,10 @@ const tickNotes = (() => {
     // straight into Figure at its usual height, so leave it at that height.
     cur = rec(); Figure.render({ kind: 'curve' }, { innerHTML: '', appendChild() {} });
     Figure.arrow = realArrow; if (!hadDoc) delete globalThis.document; if (!hadWin) delete globalThis.window; }
-  T(figs > 200, 'count', `only ${figs} plane figures drawn`);
-  return { figs, nums };
+  T(figs - contours > 200, 'count', `only ${figs - contours} plane figures drawn`);
+  return { figs, nums, contours };
 })();
-console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
+console.log(`  axes numbered            ${pad(tickNotes.figs.toLocaleString(), 10)}  (plane figures and ${tickNotes.contours} downhill contour maps drawn with their axes numbered at a step of 1, 2, 5 or 10, five or fewer a side, each of ${tickNotes.nums.toLocaleString()} numbers on its own grid line and inside the figure, 0 left unwritten, x and y named)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
    strip count alone, as the page shows them above: line 1 against the width

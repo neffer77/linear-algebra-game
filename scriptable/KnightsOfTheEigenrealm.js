@@ -12155,6 +12155,8 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.4;
     g.beginPath(); g.moveTo(0,Y(0)); g.lineTo(FIG_W,Y(0)); g.stroke();
     g.beginPath(); g.moveTo(X(0),0); g.lineTo(X(0),FIG_H); g.stroke();
+    // numbered as the plane is, so a step's landing point is read off the map
+    this.planeTicks(g, span, X, Y);
     // the levels, faint far out and brighter towards the bottom
     const lv=s.levels||[1,4,9];
     lv.forEach((c,i)=>{

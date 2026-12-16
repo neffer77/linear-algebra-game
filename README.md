@@ -5051,7 +5051,8 @@ slope of 58 no longer looks almost flat on a graph with no numbers.
 Vector figures are numbered too. Each axis carries a number on its grid lines
 at a step of 1, 2, 5 or 10, five or fewer to a side, with a small tick at each
 and x and y named at their ends, so a vector ⟨3, −2⟩ is read off the picture
-rather than counted square by square from the middle.
+rather than counted square by square from the middle. The downhill workshop's
+contour map is numbered the same way, so each step's landing point can be read.
 
 Vector addition's answer is drawn tip to tail. Where the figure used to draw
 u, v and the sum all from the origin, v now waits a moment there and then
