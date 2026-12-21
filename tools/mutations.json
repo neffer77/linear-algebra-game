@@ -57,8 +57,8 @@
   },
   {
    "name": "juggler not in the tally",
-   "find": "Game.s.gold+=p; Sitting.gold+=p; Sfx.coin(1);",
-   "replace": "Game.s.gold+=p; Sfx.coin(1);",
+   "find": "Game.s.gold+=p; Sitting.gold+=p; Sitting.jBest",
+   "replace": "Game.s.gold+=p; Sitting.jBest",
    "run": "verify"
   },
   {
@@ -105,13 +105,13 @@
   },
   {
    "name": "juggler drills the card in the air",
-   "find": "onclick=\"Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>",
-   "replace": "onclick=\"Train.startPool('${d.air.key}')\">🎯 Practise ${nm}</button>",
+   "find": "Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>",
+   "replace": "Train.startPool('${d.air.key}')\">🎯 Practise ${nm}</button>",
    "run": "verify"
   },
   {
    "name": "juggler no drill",
-   "find": "\n          <button class=\"btn sm\" id=\"jgDrill\" style=\"width:auto;margin-top:6px\" onclick=\"Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>`;",
+   "find": "\n          <button class=\"btn sm\" id=\"jgDrill\" style=\"width:auto;margin-top:6px\" onclick=\"UI.go('s-train');Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>`;",
    "replace": "`;",
    "run": "verify"
   },
