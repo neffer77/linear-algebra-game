@@ -54539,7 +54539,7 @@ const bannerNotes = (() => {
   };
   for (const ih of [480, 568, 667, 740, 844, 932]) for (let top = -300; top <= ih; top += 37) for (const h of [160, 200, 240]) {
     const r = { top, height: h, bottom: top + h }, t = make(true, r, ih).over();
-    if (r.bottom <= 0 || r.top >= ih) { W(t === '', 'off ' + top, `an arena scrolled out of view at ${top} still places the banner at ${t}`); continue; }
+    if (r.bottom <= 0 || r.top >= ih || top + h / 2 - 28 < 8) { W(t === 'aside', 'off ' + top, `an arena scrolled out of view, or its middle off the top, at ${top} still places the banner at ${t}`); continue; }
     const px = parseInt(t, 10);
     W(/^-?\d+px$/.test(t), 'px', `the banner's place "${t}" is not in pixels`);
     W(px >= 8 && px <= Math.max(8, ih - 120), 'inside ' + ih, `on a ${ih}px screen with the arena at ${top}, the banner sits at ${px}px, off the screen`);
@@ -54550,7 +54550,18 @@ const bannerNotes = (() => {
   W(make(false, { top: 100, height: 200, bottom: 300 }, 700).over() === '', 'elsewhere', 'a banner off the battle screen is moved from the stylesheet\'s place');
   W(make(true, null, 700).over() === '', 'no arena', 'a battle screen with no arena breaks the banner');
   W(make(true, { top: 0, height: 0, bottom: 0 }, 700).over() === '', 'hidden', 'a hidden arena still places the banner');
-  W(script.includes("el.style.top=Celebrate.over();"), 'used', 'a banner does not ask where it sits');
+  W(script.includes("const el=document.getElementById('bigBanner'), at=Celebrate.over();") && script.includes("el.style.top=at==='aside' ? '8px' : at;"), 'used', 'a banner does not ask where it sits');
+  // set aside: a cheer keeps its sound and is not drawn; news told nowhere else still shows, at the top
+  {
+    const shown = [], played = [], el = { style: {}, classList: { add() { shown.push(el.style.top); }, remove() {} }, innerHTML: '' };
+    const document = { getElementById: id => id === 'bigBanner' ? el : id === 's-battle' ? { classList: { contains: c => c === 'on' } } : id === 'sceneWrap' ? { getBoundingClientRect: () => ({ top: -200, height: 200, bottom: 0 }) } : null };
+    const C = new Function('document', 'window', 'clamp', 'Prefs', 'setTimeout', script.slice(a, b) + 'return Celebrate;')(
+      document, { innerHeight: 700 }, (v, lo, hi) => Math.max(lo, Math.min(hi, v)), { d: { motion: true } }, () => {});
+    C.banner('NICE!', 'three in a row', null, () => played.push('nice'));
+    W(shown.length === 0 && played.join() === 'nice' && C.showing === false, 'aside cheer', JSON.stringify({ shown, played }));
+    C.banner('📜 Bounty paid', '+🪙 40', null, () => played.push('paid'), true);
+    W(shown.join() === '8px' && played.join() === 'nice,paid', 'aside news', JSON.stringify({ shown, played }));
+  }
   W(/#bigBanner\{position:fixed;left:0;right:0;top:34%;/.test(html), 'css', 'the stylesheet no longer gives a banner its place off the battle screen');
   const fsrc = script.slice(script.indexOf('    Anim.floats.forEach(f=>{\n      cx.globalAlpha'), script.indexOf('    cx.globalAlpha=1;\n    cx.restore();'));
   W(fsrc.includes('const y=Math.max(f.y, f.big?38:29);') && fsrc.includes('cx.strokeText(f.txt,f.x,y); cx.fillStyle=f.col; cx.fillText(f.txt,f.x,y);'), 'edge', 'a callout near the top of the arena can still be cut off');

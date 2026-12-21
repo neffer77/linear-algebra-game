@@ -7757,8 +7757,10 @@ const Celebrate = {
     const item=this.q.shift();
     if(!item){ this.showing=false; return; }
     this.showing=true;
-    const el=document.getElementById('bigBanner');
-    el.style.top=Celebrate.over();   // in a fight, over the arena rather than the riddle
+    const el=document.getElementById('bigBanner'), at=Celebrate.over();
+    // a fight scrolled down to its riddle keeps the cheer to its sound; news that is told nowhere else still shows, at the top
+    if(at==='aside' && !item.keep){ if(item.sound) item.sound(); this._next(); return; }
+    el.style.top=at==='aside' ? '8px' : at;   // in a fight, over the arena rather than the riddle
     el.innerHTML=`<div class="bnr" style="--bc:${item.colour||'var(--gold)'}">
         <div class="bt">${item.text}</div>${item.sub?`<div class="bs">${item.sub}</div>`:''}</div>`;
     el.classList.add('on');
@@ -7770,13 +7772,16 @@ const Celebrate = {
      way down the screen sat over the riddle and its graph, the one thing a
      knight is reading. In a fight it sits on the middle of the arena instead,
      held a little inside the screen if the arena is scrolled half out of
-     view; anywhere else, where the stylesheet puts it. */
+     view; anywhere else, where the stylesheet puts it. With the arena's
+     middle scrolled off the top of a phone it could only sit on the riddle,
+     so it is set aside: a cheer keeps its sound alone. */
   over(){
     const scr=document.getElementById('s-battle'), sc=document.getElementById('sceneWrap');
     if(!scr || !scr.classList.contains('on') || !sc) return '';
     const r=sc.getBoundingClientRect();
-    if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';
+    if(!r.height) return '';
     const mid=r.top+r.height/2-28;   // the banner's own height, about half of it, above the middle
+    if(r.bottom<=0 || r.top>=window.innerHeight || mid<8) return 'aside';
     return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';
   }
 };

@@ -1,5 +1,5 @@
 {
- "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory; the juggler's best pot in the sitting's tally; the dicer's miss and the forger's late find drilled, and every roadside drill opening training",
+ "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory; the juggler's best pot in the sitting's tally; the dicer's miss and the forger's late find drilled, and every roadside drill opening training; a cheer set aside when the fight is scrolled down to the riddle",
  "mutations": [
   {
    "name": "juggler on the first victory after a milestone",
@@ -197,6 +197,30 @@
    "name": "juggler drill stays on the victory card",
    "find": "onclick=\"UI.go('s-train');Train.startPool('${L.card.key}')\"",
    "replace": "onclick=\"Train.startPool('${L.card.key}')\"",
+   "run": "verify"
+  },
+  {
+   "name": "banner aside never",
+   "find": "if(r.bottom<=0 || r.top>=window.innerHeight || mid<8) return 'aside';",
+   "replace": "if(r.bottom<=0 || r.top>=window.innerHeight) return '';",
+   "run": "verify"
+  },
+  {
+   "name": "banner aside drops news too",
+   "find": "if(at==='aside' && !item.keep){",
+   "replace": "if(at==='aside'){",
+   "run": "verify"
+  },
+  {
+   "name": "banner aside still drawn",
+   "find": "if(at==='aside' && !item.keep){ if(item.sound) item.sound(); this._next(); return; }",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "banner aside news at stylesheet place",
+   "find": "el.style.top=at==='aside' ? '8px' : at;",
+   "replace": "el.style.top=at==='aside' ? '' : at;",
    "run": "verify"
   }
  ]
