@@ -103,8 +103,10 @@ jobs:
     # check and every mutation was cut off at sixty minutes, seconds from the
     # end. Without a ceiling a hung step sits for GitHub's default six hours,
     # and because the pages group never cancels a deploy in progress, every
-    # later merge queues behind it undeployed.
-    timeout-minutes: 120
+    # later merge queues behind it undeployed. A change with forty-nine guards
+    # passed every check and every mutation it reached and was cut off at 120
+    # minutes, so the ceiling is three hours.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
