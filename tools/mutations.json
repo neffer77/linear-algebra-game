@@ -1,5 +1,5 @@
 {
- "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory; the juggler's best pot in the sitting's tally",
+ "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory; the juggler's best pot in the sitting's tally; the dicer's miss and the forger's late find drilled, and every roadside drill opening training",
  "mutations": [
   {
    "name": "juggler on the first victory after a milestone",
@@ -173,6 +173,30 @@
    "name": "tally always names the juggler",
    "find": "${this.jBest>0 ? ` · 🤹 best pot",
    "replace": "${this.jBest>=0 ? ` · 🤹 best pot",
+   "run": "verify"
+  },
+  {
+   "name": "dicer miss offers no drill",
+   "find": "${RoadRule.html(q, 'dicer')}<button class=\"btn sm\" id=\"dicerDrill\"",
+   "replace": "${RoadRule.html(q, 'dicer')}<button class=\"btn sm\" hidden id=\"dicerDrillX\"",
+   "run": "verify"
+  },
+  {
+   "name": "forger drill on a first-try find too",
+   "find": "const drill=this.first ? '' : `",
+   "replace": "const drill=`",
+   "run": "verify"
+  },
+  {
+   "name": "forger drill never offered",
+   "find": "const drill=this.first ? '' : `",
+   "replace": "const drill=1 ? '' : `",
+   "run": "verify"
+  },
+  {
+   "name": "juggler drill stays on the victory card",
+   "find": "onclick=\"UI.go('s-train');Train.startPool('${L.card.key}')\"",
+   "replace": "onclick=\"Train.startPool('${L.card.key}')\"",
    "run": "verify"
   }
  ]

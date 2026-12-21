@@ -129,6 +129,9 @@ module.exports = {
       && /^✗ (⬆️ Higher|⬇️ Lower): it came out −?\d+, against −?\d+\./.test(c.done || '') && /= −?\d+$/.test(c.missed || '') && (c.work || '').length > 10
       && (c.done || '').includes('🤹 The cards scatter.') && c.hi === null && c.cash === null && /^🎯 Practise .+/.test(c.drill || ''), JSON.stringify(c));
 
+    t.ok('pressing the drill opens training on the topic of the missed card', await t.ev(() => { const b = document.getElementById('jgDrill'); if (!b) return false; const k = (b.getAttribute('onclick').match(/startPool\('([^']+)'\)/) || [])[1]; b.click();
+      return document.querySelector('.screen.on').id === 's-train' && Train.mode === k; }));
+    await t.ev(() => UI.go('s-result'));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
     await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of] = window.__keep; Road.open = false; Battle.flee(); UI.go('s-title'); });
   }

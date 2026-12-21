@@ -103,6 +103,9 @@ module.exports = {
     t.ok('a miss loses the purse and shows the answer', c.ok === '0' && c.gold === b9.gold - b9.purse && c.tally === b9.tally - b9.purse
       && /The answer was/.test(c.done || '') && (c.done || '').includes(`−🪙 ${b9.purse}`), JSON.stringify([b9, c]));
 
+    t.ok('a miss offers a drill that opens training on its topic', await t.ev(() => { const b = document.getElementById('dicerDrill'); if (!b) return false; const k = (b.getAttribute('onclick').match(/startPool\('([^']+)'\)/) || [])[1]; b.click();
+      return document.querySelector('.screen.on').id === 's-train' && Train.mode === k; }));
+    await t.ev(() => UI.go('s-result'));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
     await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of] = window.__keep; Battle.flee(); UI.go('s-title'); });
   }

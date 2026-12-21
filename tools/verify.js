@@ -4401,6 +4401,7 @@ const dicerNotes = (() => {
     want(Game.s.gold === (ok ? 85 : 35) && Sitting.gold === (ok ? 85 : 35), 'gold ' + ok, JSON.stringify({ g: Game.s.gold, s: Sitting.gold }));
     const out = els.dicerOut.innerHTML;
     want(out.includes(`data-ok="${ok ? 1 : 0}"`) && (ok ? out.includes('+🪙 25') : out.includes('−🪙 25') && out.includes('<b>right</b>') && out.includes('Because.') && out.includes('Not so.')), 'said ' + ok, out);
+    want(ok ? !out.includes('dicerDrill') : out.includes(`<button class="btn sm" id="dicerDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('dot')">🎯 Practise Dot products</button>`), 'drill ' + ok, out);
     D.answer(btn, 'right');
     want(Game.said.length === 1 && Game.saves === 1 && Game.s.gold === (ok ? 85 : 35), 'once ' + ok, 'a second throw at one meeting');
   }
@@ -4507,7 +4508,8 @@ const forgerNotes = (() => {
     const worked = txt(P.worked(S0)).replace(/ Here is a new one\.$/, '');
     const said = miss ? `🖋️ Line ${ri + 1} it is, though not on your first try. The forger tips his hat and keeps his coin.`
                       : `🖋️ Line ${ri + 1} it is. The forger pays up with a scowl: +🪙 30.`;
-    want(G.done && txt(h) === `${said} ${worked}` && h.includes(`data-first="${miss ? 0 : 1}"`), key, txt(h).slice(0, 240));
+    want(G.done && txt(h) === (miss ? `${said} ${worked} 🎯 Practise k` : `${said} ${worked}`) && h.includes(`data-first="${miss ? 0 : 1}"`), key, txt(h).slice(0, 240));
+    want(h.includes(`id="fgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('k')">`) === miss, key, `a scroll ${miss ? 'missed' : 'caught'} on the first try ${miss ? 'offers no' : 'offers a'} drill`);
     want(Game.s.gold === (miss ? 100 : 130) && Sitting.gold === (miss ? 40 : 70) && env.saves === (miss ? 0 : 1) && env.coins === (miss ? 0 : 2), key, JSON.stringify({ g: Game.s.gold, s: Sitting.gold, saves: env.saves }));
     G.pick(ri); G.ask();
     want(Game.s.gold === (miss ? 100 : 130) && env.saves === (miss ? 0 : 1) && el('forgerAsk').innerHTML === h, key, 'a scroll paid or read twice');
@@ -4773,7 +4775,7 @@ const jugglerNotes = (() => {
       if (wrong) {
         const hd = el('jugglerAsk').innerHTML;
         want(J.cur.done && J.cur.lost === J.pot(n) && Game.s.gold === g0 && hd.includes('id="jgMissed"') && hd.includes(`= ${nx.a}`) && hd.includes(nx.ex) && hd.includes('✗ ') && (n > 0 ? hd.includes(`the pot of 🪙 ${J.pot(n)} with them`) : !hd.includes('the pot of'))
-          && hd.includes(`id="jgDrill" style="width:auto;margin-top:6px" onclick="Train.startPool('${nx.key}')">🎯 Practise ${{dot:'Dot Product', det2:'2×2 Determinant', evalDeriv:'Derivative at a Point'}[nx.key]}</button>`), 'wrong', hd);
+          && hd.includes(`id="jgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${nx.key}')">🎯 Practise ${{dot:'Dot Product', det2:'2×2 Determinant', evalDeriv:'Derivative at a Point'}[nx.key]}</button>`), 'wrong', hd);
         break;
       }
       want(J.cur.n === n + 1 && J.cur.air === nx, 'right', JSON.stringify(J.cur.n));

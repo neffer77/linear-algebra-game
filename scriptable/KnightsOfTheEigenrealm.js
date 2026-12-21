@@ -15688,7 +15688,7 @@ const Dicer = {
       said=\`<span style="color:#d7b8ff;font-weight:800">🎲 Right! The dicer pays up with a grumble: +🪙 \${n}.</span>\`;
     } else {
       Sfx.bad();
-      said=\`🎲 The dice go his way, −🪙 \${n}. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${RoadRule.html(q, 'dicer')}\`;
+      said=\`🎲 The dice go his way, −🪙 \${n}. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${RoadRule.html(q, 'dicer')}<button class="btn sm" id="dicerDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${q.key}')">🎯 Practise \${TOPIC_LABEL[q.key]||q.key}</button>\`;
     }
     Game.save();
     document.getElementById('dicerOut').innerHTML=\`<div id="dicerDone" class="small" data-ok="\${ok?1:0}" style="margin-top:6px">\${said}</div>\`;
@@ -15759,7 +15759,9 @@ const Forger = {
     const read=B.read.replace(/ Here is (a new \\w+|another)\\.<\\/div>/,'</div>');
     const said=this.first ? \`<span style="color:#7fd1c7;font-weight:800">🖋️ Line \${this.line} it is. The forger pays up with a scowl: +🪙 \${d.pay}.</span>\`
       : \`🖋️ Line \${this.line} it is, though not on your first try. The forger tips his hat and keeps his coin.\`;
-    return \`<div id="forgerDone" class="small" data-first="\${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>\${said}</div>\${read}</div>\`;
+    // a scroll not caught on the first try is a topic worth a drill
+    const drill=this.first ? '' : \`<button class="btn sm" id="fgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${d.key}')">🎯 Practise \${TOPIC_LABEL[d.key]||d.key}</button>\`;
+    return \`<div id="forgerDone" class="small" data-first="\${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>\${said}</div>\${read}\${drill}</div>\`;
   },
   render(){ const el=document.getElementById('forgerAsk'); if(el) el.innerHTML=this.body(); }
 };
@@ -15950,7 +15952,7 @@ const Juggler = {
       const nm=L && (TOPIC_LABEL[L.card.key]||L.card.key);
       const said=d.cashed ? \`\${hl?\`<div>✓ \${hl}</div>\`:''}<span style="color:#ffb37f;font-weight:800">🤹 \${d.n>=this.MAX ? 'Five right calls clear the deck' : \`\${d.n} right call\${d.n>1?'s':''}, cashed in\`}: +🪙 \${this.pot(d.n)}.</span>\`
         : \`<div>✗ \${hl}</div>\${this.card(L.card, 'jgMissed', true)}<div id="jgWork">\${L.card.ex||''}</div><div style="margin-top:4px">🤹 The cards scatter\${d.lost>0 ? \` and the pot of 🪙 \${d.lost} with them\` : ''}.</div>
-          <button class="btn sm" id="jgDrill" style="width:auto;margin-top:6px" onclick="Train.startPool('\${L.card.key}')">🎯 Practise \${nm}</button>\`;
+          <button class="btn sm" id="jgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${L.card.key}')">🎯 Practise \${nm}</button>\`;
       return \`<div id="jgDone" class="small" data-n="\${d.n}" aria-live="polite" style="margin-top:6px;line-height:1.6">\${said}</div>\`;
     }
     const pot=this.pot(d.n);
