@@ -1284,7 +1284,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
   <!-- ============ AREA WORKSHOP ============ -->
   <div class="screen" id="s-area">
     <div class="panel"><h2>🏺 Area Workshop</h2><div class="sub">An integral is the area rectangles close in on as they get thinner. Pick a curve, choose where each rectangle takes its height, then add more and watch the sum.</div></div>
-    <div id="arMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in with rectangles, pick the integral, or call each sum high or low"></div>
+    <div id="arMode" class="wsModes" style="flex-wrap:wrap" role="group" aria-label="Close in with rectangles, pick the integral, call each sum high or low, or find the slip"></div>
     <div class="panel">
       <div id="arPick"></div>
       <div id="arCurves" class="wsModes" role="group" aria-label="Curve"></div>
@@ -11747,6 +11747,30 @@ const Figure = {
   },
 
   /* ---- 1. plane: vectors on axes ---- */
+  /* Numbers on the axes. The grid has a line at every whole number but
+     nothing said which, so a vector ⟨1, 5⟩ was read by counting squares from
+     the middle, and a long one looked the same as a short one at a smaller
+     scale. Each axis is now numbered at a step that keeps five or fewer
+     numbers to a side (1, 2, 5, 10, …), with a small tick at each and x and
+     y named at their ends, so a tip can be read off the figure. */
+  TICK_STEPS:[1,2,5,10,20,50,100],
+  tickStep(span){ return this.TICK_STEPS.find(t=>span/t<=5) || 100; },
+  planeTicks(g, span, X, Y){
+    const st=this.tickStep(span);
+    g.save();
+    g.strokeStyle=FIG_COL.axis; g.lineWidth=1.4;
+    g.fillStyle=FIG_COL.dim; g.font='10px system-ui,sans-serif';
+    for(let i=st; i<=span; i+=st) for(const v of [i,-i]){
+      g.beginPath(); g.moveTo(X(v),Y(0)-3); g.lineTo(X(v),Y(0)+3); g.stroke();
+      g.beginPath(); g.moveTo(X(0)-3,Y(v)); g.lineTo(X(0)+3,Y(v)); g.stroke();
+      g.textAlign='center'; g.textBaseline='top'; g.fillText(neg(v), X(v), Y(0)+5);
+      g.textAlign='right'; g.textBaseline='middle'; g.fillText(neg(v), X(0)-6, Y(v));
+    }
+    g.font='italic 12px system-ui,sans-serif';
+    g.textAlign='right'; g.textBaseline='bottom'; g.fillText('x', FIG_W-4, Y(0)-3);
+    g.textAlign='left'; g.textBaseline='top'; g.fillText('y', X(0)+5, 3);
+    g.restore();
+  },
   plane(g, s){
     this.frame(g);
     const span = s.span || Math.max(4, Math.ceil(Math.max(
@@ -11762,6 +11786,7 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.6;
     g.beginPath(); g.moveTo(0,Y(0)); g.lineTo(FIG_W,Y(0)); g.stroke();
     g.beginPath(); g.moveTo(X(0),0); g.lineTo(X(0),FIG_H); g.stroke();
+    this.planeTicks(g, span, X, Y);
 
     // optional parallelogram spanned by the first two vectors
     if(s.para && s.vecs && s.vecs.length>=2){
@@ -12130,6 +12155,8 @@ const Figure = {
     g.strokeStyle=FIG_COL.axis; g.lineWidth=1.4;
     g.beginPath(); g.moveTo(0,Y(0)); g.lineTo(FIG_W,Y(0)); g.stroke();
     g.beginPath(); g.moveTo(X(0),0); g.lineTo(X(0),FIG_H); g.stroke();
+    // numbered as the plane is, so a step's landing point is read off the map
+    this.planeTicks(g, span, X, Y);
     // the levels, faint far out and brighter towards the bottom
     const lv=s.levels||[1,4,9];
     lv.forEach((c,i)=>{
@@ -15460,6 +15487,35 @@ const Sky = {
   line(B){ const k=this.on(B); return k && k.gold>1 ? \`<div id="skyLine" style="color:#ffe08a;font-weight:800;margin-top:6px">\${k.ic} Under a gold moon: a quarter more gold.</div>\` : ''; }
 };
 
+/* The weekend fair. On a Saturday and a Sunday, by the knight's own clock,
+   a fair is on in every realm, and every campaign victory pays a fifth more
+   gold, on top of any gold moon. From Thursday the map's hero card says how
+   soon it opens, and while it is on it says so, so the week has a shape and
+   a reason to come back at its end. It pays gold, never a short cut past a
+   lesson, and it is worked out from the date: nothing is saved. */
+const Fair = {
+  DAYS: [6, 0], RATE: 1.2,
+  now(){ return new Date(); },
+  on(d){ return this.DAYS.includes((d||this.now()).getDay()); },
+  // days until it opens, said from Thursday; 0 while it is on, null otherwise
+  until(d){
+    d=d||this.now();
+    if(!this.DAYS.length) return null;
+    if(this.on(d)) return 0;
+    const n=(6-d.getDay()+7)%7;
+    return n>=1 && n<=2 ? n : null;
+  },
+  gold(B){ return B && B.mode==='campaign' && this.on() ? this.RATE : 1; },
+  ahead(){
+    const n=this.until();
+    if(n===null) return '';
+    const say=n===0 ? 'is on: every campaign victory pays a fifth more gold, until Sunday midnight'
+      : \`opens \${n===1 ? 'tomorrow' : 'in 2 days'}: every campaign victory will pay a fifth more gold\`;
+    return \`<div class="hd" id="heroFair" style="color:#ffb3d9\${n===0 ? ';font-weight:800' : ''}">🎪 The weekend fair \${say}.</div>\`;
+  },
+  line(B){ return this.gold(B)>1 ? \`<div id="fairLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">🎪 The weekend fair: a fifth more gold.</div>\` : ''; }
+};
+
 /* A peddler. On the third victory of a sitting, and every fifth after it,
    midway between the sitting's milestones, a peddler waits on the road with
    one thing to sell at half its price in the shop: whichever of a draught, an
@@ -18474,7 +18530,7 @@ const Battle = {
     // A second phase got through without a miss pays a quarter more gold.
     // Victories in a row this sitting pay a tenth more each, up to half again.
     const wp=this.mode==='campaign' ? WarPath.won() : 1;
-    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this));
+    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));
     const xp=Math.round(this.foe.xp*(full?1:0.4));
     g.gold+=gold;
     // graded on the health left as the foe falls, before a level-up restores it
@@ -18629,6 +18685,7 @@ const Battle = {
           \${Treasure.line(tr)}
           \${Gauntlet.line(gnt)}
           \${Sky.line(this)}
+          \${Fair.line(this)}
           \${Honours.line(hon)}
           \${this.foe.elite?\`<div id="eliteWon" style="color:var(--gold);font-weight:800;margin-top:6px">⭐ An elite felled: the full reward and a sure chest.</div>\`:''}
           </div>
@@ -25259,6 +25316,7 @@ const UI = {
     document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
     window.scrollTo(0,0);
     if(id!=='s-battle') Anim.stop();
+    else Keep.hideHint();   // the install hint would sit over the answers
     /* The title was drawn when the game opened and when a knight was picked,
        and not when it was come back to, so its level, gold, next foe and
        fading drill could be an hour old. It is drawn each time it is shown. */
@@ -25648,7 +25706,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Fair.ahead()}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
@@ -26201,7 +26259,7 @@ const UI = {
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🏺 Area Workshop</h2>
-         <div class="sub" style="margin-top:6px;font-size:14px">Fill the area under a curve with rectangles, make them thinner, and watch their sum close in on the integral. Then turn it round: see a shaded curve, and pick which of four numbers is its integral. Or call it: see four curves cut into rectangles, and say whether each sum is over the area, exact or under.</div>
+         <div class="sub" style="margin-top:6px;font-size:14px">Fill the area under a curve with rectangles, make them thinner, and watch their sum close in on the integral. Then turn it round: see a shaded curve, and pick which of four numbers is its integral. Or call it: see four curves cut into rectangles, and say whether each sum is over the area, exact or under. Or find the slip: see a Riemann sum worked in four lines, and find the wrong line.</div>
          <button class="btn sm" id="tomeArea" style="width:auto;margin-top:8px" onclick="Area.open()">Open the area workshop</button>
        </div>\` +
       \`<div class="panel" style="border-color:var(--gold-dk)">
@@ -28771,11 +28829,11 @@ const Area = {
   moveN(by){ const v=this.ni+by; if(v<0||v>=this.NS.length) return; this.ni=v; this.touched=true; this.render(); },
   setRule(i){ this.ri=i; this.touched=true; this.render(); },
   render(){
-    document.getElementById('arMode').innerHTML=[['bars','🏺 Close in','Close in on the area with rectangles'],['pick','🎯 Which integral?','See a shaded curve and pick which of four numbers is its integral'],['turn','📊 High or low?','See four curves cut into rectangles, and call whether each sum is over the area, exact or under']]
+    document.getElementById('arMode').innerHTML=[['bars','🏺 Close in','Close in on the area with rectangles'],['pick','🎯 Which integral?','See a shaded curve and pick which of four numbers is its integral'],['turn','📊 High or low?','See four curves cut into rectangles, and call whether each sum is over the area, exact or under'],['slip','🔎 Find the slip','See a Riemann sum worked in four lines, and find the line where it goes wrong']]
       .map(([m,t,l])=>\`<button class="btn sm ghost" aria-pressed="\${this.mode===m}" onclick="Area.setMode('\${m}')" aria-label="\${l}">\${t}</button>\`).join('');
     const pick=this.mode!=='bars';
     for(const id of ['arCurves','arFig','arNs','arRules','arRead','arGoalPanel']) document.getElementById(id).style.display=pick?'none':'';
-    document.getElementById('arPick').innerHTML=!pick ? '' : this.mode==='pick' ? IntPick.html() : AreaTurn.html();
+    document.getElementById('arPick').innerHTML=!pick ? '' : this.mode==='pick' ? IntPick.html() : this.mode==='slip' ? AreaSlip.html() : AreaTurn.html();
     if(pick) return;
     const C=this.curve(), n=this.n(), w=this.dx(), xs=this.xs(), hs=this.heights(), S=this.sum(), e=this.err();
     const edge=this.RULES[this.ri][1];
@@ -28813,6 +28871,134 @@ const Area = {
         Celebrate.banner('AREA READER','every area found','var(--gold)',()=>Sfx.mastered());
       else { UI.toast('✓ '+fresh.map(g=>g.t.replace(/(\\.(?!\\d)|[:,]).*$/,'')).join(' · ')); Sfx.good(); }
     }
+  }
+};
+
+/* -------------------- find the slip (area workshop) -------------------- */
+/* Find the slip. A curve c·x² + k on [a, b], cut into n rectangles, and the
+   left, right or middle sum worked in four lines: the width Δx, the points
+   the heights are taken at, the heights there, and Δx times their total.
+   One line holds a slip people make (the width taken as n/(b − a), the
+   heights taken at the wrong edge, c·x² taken as (c·x)², or the heights
+   added with no Δx) and every line after it follows from that slip
+   correctly, so the sum comes out wrong. Tap the line that goes wrong. A
+   line that holds is shut and says why; the slip, found, is named and put
+   right, and the sum is set beside the exact area. Nothing is saved. */
+const AreaSlip = {
+  SLIPS:['width','edge','sq','dx'],
+  RULE:'A Riemann sum is worked line by line: the width Δx = (b − a)/n, then the points where each rectangle takes its height, then the heights f(x) there, then Δx times their total. One line has a slip, and every line after it follows from that slip correctly, so check each line. Which line goes wrong?',
+  P:()=>TrapPick,
+  EDGE:{left:'left edges', right:'right edges', mid:'middles'},
+  OFF:{left:[0,1], right:[1,1], mid:[1,2]},
+  at(s){ return {width:0, edge:1, sq:2, dx:3}[s]; },
+  // where the heights are taken: the rule's own points, or the wrong edge's
+  off(S){ return S.slip==='edge' ? (S.rule==='left' ? [1,1] : [0,1]) : this.OFF[S.rule]; },
+  // what the four lines hold, with the slip made at its line and followed after it
+  carry(S){
+    const F=this.P(), s=S.slip, n=S.n, W=F.add(F.b(S),[-S.a,1]);
+    const h = s==='width' ? F.frac(n*W[1], W[0]) : S.h;                    // (b − a)/n, or n/(b − a)
+    const o=this.off(S), xs=[...Array(n)].map((_,i)=>F.add([S.a,1],F.mul(F.add([i,1],o),h)));
+    const ys=xs.map(x=>{ const cx=F.mul([S.c,1],x);                          // c·x², or (c·x)²
+      return s==='sq' ? F.add(F.mul(cx,cx),[S.k,1]) : F.f(S,x); });
+    const tot=F.sum(ys);
+    return {h, xs, ys, tot, R: s==='dx' ? tot : F.mul(h,tot)};
+  },
+  right(S){ return Object.assign({}, S, {slip:''}); },
+  // the exact area under c·x² + k from a to b
+  exact(S){ return this.P().v(S,'exact'); },
+  small(f){ return Math.abs(f[0])<=999 && f[1]<=32; },
+  ok(S){
+    const F=this.P(), v=this.carry(S), r=this.carry(this.right(S));
+    if(![v,r].every(c=>[c.h, ...c.xs, ...c.ys, c.tot, c.R].every(f=>this.small(f)))) return false;
+    if(S.slip==='sq' && v.xs.every(x=>x[0]===0)) return false;
+    return F.fs(v.R)!==F.fs(r.R);
+  },
+  HS:[[1,2],[1,1],[1,1],[2,1]],
+  RULES:['left','right','mid'],
+  build(skip){
+    const kinds=this.SLIPS.filter(s=>s!==skip), s=kinds[R.i(0,kinds.length-1)];
+    for(let t=0;t<500;t++){
+      const n=R.i(2,4), h=this.HS[R.i(0,3)];
+      if(n*h[0]/h[1]>4) continue;
+      const S={c:(s==='sq' ? [2,3] : [1,1,2,3])[R.i(0,s==='sq' ? 1 : 3)], k:R.i(0,3), a:R.i(0,1), n, h,
+        rule:this.RULES[R.i(0,2)], slip:s};
+      if(this.ok(S)) return S;
+    }
+    return {c:2, k:1, a:0, n:2, h:[1,1], rule:'left', slip:'dx'};
+  },
+  same(A,B){ return A.c===B.c && A.k===B.k && A.a===B.a && A.n===B.n && A.rule===B.rule && A.h[0]===B.h[0] && A.h[1]===B.h[1]; },
+  round:null, found:0, firstTry:0, misses:0, picked:null, last:null,
+  newRound(){
+    const prev=this.round && this.round.S;
+    let S;
+    for(let t=0;t<50;t++){ S=this.build(prev && prev.slip); if(!prev || !this.same(S,prev)) break; }
+    this.round={S, out:new Set()}; this.misses=0; this.picked=null;
+  },
+  start(){ if(!this.round) this.newRound(); },
+  shown(S){ const F=this.P(); return \`f(x) = \${F.fw(S)} on [\${neg(S.a)}, \${F.fs(F.b(S))}], \${S.n} rectangles, each as tall as f at its \${{left:'left edge', right:'right edge', mid:'middle'}[S.rule]}\`; },
+  lines(S){
+    const F=this.P(), v=this.carry(S), n=S.n, b=F.fs(F.b(S)), A=neg(S.a);
+    return [
+      \`Width: Δx = \${S.slip==='width' ? \`\${n}/(\${b} − \${A})\` : \`(\${b} − \${A})/\${n}\`} = \${F.fs(v.h)}\`,
+      \`The \${this.EDGE[S.rule]}: x = \${v.xs.map(x=>F.fs(x)).join(', ')}\`,
+      \`Heights: f = \${v.ys.map(y=>F.fs(y)).join(', ')}\`,
+      \`Sum: \${S.slip==='dx' ? '' : \`\${F.pb(v.h)} × \`}(\${v.ys.map(y=>F.fs(y)).join(' + ')}) = \${F.fs(v.R)}\`
+    ];
+  },
+  holds(S,i){
+    const F=this.P(), v=this.carry(S), n=S.n, W=F.add(F.b(S),[-S.a,1]), x0=v.xs[0];
+    if(i===0) return \`Line 1 holds: \${n} rectangles share the \${F.fs(W)} from \${neg(S.a)} to \${F.fs(F.b(S))} equally, so each is \${F.pb(W)}/\${n} = \${F.fs(v.h)} wide.\`;
+    if(i===1) return \`Line 2 holds: the first rectangle runs from \${neg(S.a)} to \${F.fs(F.add([S.a,1],v.h))}, and its \${{left:'left edge', right:'right edge', mid:'middle'}[S.rule]} is \${F.fs(x0)}; each next point is Δx = \${F.fs(v.h)} along.\`;
+    if(i===2) return \`Line 3 holds: each height is \${F.fw(S)} at its point, x squared first: at x = \${F.fs(x0)}, \${S.c===1 ? '' : \`\${S.c} × \`}\${F.pb(x0)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(v.ys[0])}.\`;
+    return \`Line 4 holds: each rectangle is Δx wide and its height tall, so the sum is Δx times the heights added: \${F.pb(v.h)} × \${F.pb(v.tot)} = \${F.fs(v.R)}.\`;
+  },
+  named(S){
+    const F=this.P(), T=this.carry(this.right(S)), n=S.n, W=F.add(F.b(S),[-S.a,1]), x0=T.xs[0], c=S.c, E=this.EDGE[S.rule];
+    if(S.slip==='width') return \`Line 1 is the slip: it takes \${n}/(b − a), the rectangles over the width, where Δx is the width shared out: (b − a)/\${n} = \${F.pb(W)}/\${n} = \${F.fs(T.h)}.\`;
+    if(S.slip==='edge') return \`Line 2 is the slip: it takes the \${S.rule==='left' ? 'right edges' : 'left edges'}, where the sum asks for the \${E}: x = \${T.xs.map(x=>F.fs(x)).join(', ')}.\`;
+    if(S.slip==='sq') { const w=F.mul([c,1],x0); return \`Line 3 is the slip: it squares \${c}x as a whole, (\${c}x)², where \${c}x² squares x alone and then multiplies by \${c}. At x = \${F.fs(x0)} that is \${c} × \${F.pb(x0)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(T.ys[0])}, not \${F.pb(w)}²\${S.k ? \` + \${S.k}\` : ''} = \${F.fs(F.add(F.mul(w,w),[S.k,1]))}.\`; }
+    return \`Line 4 is the slip: it adds the heights and stops. Each rectangle is Δx = \${F.fs(T.h)} wide, so the total of \${F.fs(T.tot)} is multiplied by \${F.fs(T.h)}.\`;
+  },
+  worked(S){
+    const F=this.P(), T=this.carry(this.right(S)), A=this.exact(S), gap=F.add(T.R,[-A[0],A[1]]);
+    const said = gap[0]===0 ? 'exactly the area' : gap[0]>0 ? \`over by \${F.fs(gap)}\` : \`short by \${F.fs([-gap[0],gap[1]])}\`;
+    return \`\${this.named(S)} Done right, the sum is \${F.fs(T.R)}. The exact area is \${F.fs(A)}, so the sum is \${said}. Here is a new one.\`;
+  },
+  choose(i){
+    const r=this.round;
+    if(!r || r.out.has(i)) return;
+    this.picked=i;
+    if(i===this.at(r.S.slip)){
+      this.found++;
+      if(this.misses===0) this.firstTry++;
+      const tries=this.misses+1;
+      Sfx.good();
+      if(this.found===5||this.found===10||this.found===25)
+        Celebrate.banner('SLAB MENDER', this.found+' slips found','var(--gold)',()=>Sfx.milestone());
+      else UI.toast(\`✓ Line \${i+1} is the slip, found \${tries===1?'on the first try':'in '+tries+' tries'}. Here is another.\`);
+      this.last={S:r.S};
+      this.newRound();
+    } else {
+      r.out.add(i); this.misses++; this.last=null;
+    }
+    Area.render();
+  },
+  miss(){ const r=this.round; return this.picked!==null && r.out.has(this.picked) ? this.picked : null; },
+  html(){
+    this.start();
+    const r=this.round, S=r.S, m=this.miss(), L=this.lines(S);
+    let out=\`<div class="small" style="margin:2px 0 6px">\${this.RULE}</div>\`;
+    out+=\`<div id="arsQ" style="text-align:center;margin-bottom:4px;font-size:16px;font-weight:700">\${this.shown(S)}</div>\`;
+    out+=\`<div id="arsLines" style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">\`+L.map((t,i)=>{
+      const gone=r.out.has(i);
+      return \`<button class="btn sm ghost smOpt\${gone?' miss':''}" data-line="\${i+1}" \${gone?'disabled ':''}onclick="AreaSlip.choose(\${i})" aria-label="Line \${i+1}: \${t}\${gone?'. Holds':''}" style="margin:0;text-align:left"><b>\${i+1}</b> \${t}</button>\`;
+    }).join('')+\`</div>\`;
+    const lines=[];
+    if(m!==null) lines.push(this.holds(S,m));
+    else if(this.last) lines.push(this.worked(this.last.S));
+    lines.push(\`\${this.found} found this visit, \${this.firstTry} on the first try.\`);
+    out+=\`<div id="arsRead" aria-live="polite" style="font-size:14px;line-height:1.6;margin-top:6px">\${lines.map(l=>\`<div>\${l}</div>\`).join('')}</div>\`;
+    return out;
   }
 };
 
@@ -61773,6 +61959,7 @@ const MixSlip = {
     ['PathSlip','PathChain','🛤️ Path Chain Workshop'],
     ['DoubleSlip','Doubling','⏳ Doubling Workshop'],
     ['TrapSlip','Trap','🪟 Trapezoid Workshop'],
+    ['AreaSlip','Area','🏺 Area Workshop'],
     ['SimpSlip','Simp','🌈 Simpson Workshop'],
     ['LogiSlip','LogiGrow','🐇 Logistic Workshop'],
     ['ArcSlip','ArcLen','🧵 Arc Length Workshop'],
@@ -61783,7 +61970,7 @@ const MixSlip = {
     ['CisternSlip','Cistern','💧 Cistern Workshop'],
     ['OptSlip','Optim','🏗️ Biggest Build Workshop']
   ],
-  refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
+  refs(){ return {Anti, AntiSlip, ArcLen, ArcSlip, Area, AreaSlip, Arrow, ArrowSlip, Avg, AvgSlip, Bend, CastleSlip, Castles, Chain, ChainSlip, ChordSlip, Cistern, CisternSlip, CofSlip, Cofactor, CompSlip, Compose, Cover, CoverSlip, Cross, CrossSlip, Descent, DescentSlip, Detect, Diag, DiagSlip, Dot, DotSlip, DoubleSlip, Doubling, EigSlip, Eigen, Elim, ElimSlip, EstSlip, EulerSlip, EulerWalk, ExpInt, Fit, FitSlip, FlipSlip, Geo, GeoSlip, Gram, GramSlip, GrowSlip, Hill, HillSlip, HopSlip, Hopital, Horizon, HzSlip, ImpSlip, Implicit, InvSlip, InvSlope, Kernel, LadSlip, Ladder, LamSlip, Lathe, LatheSlip, LimSlip, Limit, LnSlip, LogDiff, LogiGrow, LogiSlip, MeanValue, Newton, NewtonSlip, NullSlip, OptSlip, Optim, Parts, PartsSlip, PathChain, PathSlip, Product, ProductSlip, Quot, QuotSlip, SecSlip, SeriesSlip, Simp, SimpSlip, Slice, SliceSlip, Slope, Span, SpanSlip, Swap, SwapSlip, Tail, TailSlip, TanLine, TanPlane, TanSlip, Taylor, TransSlip, Transpose, Trap, TrapSlip, TrigInt, TrigSlip, Undo, UndoSlip}; },
   cur:-1, base:0, done:false, firstTry:false, line:0, solved:0, first:0, run:0, best:0, away:false, seen:new Set(), from:new Set(),
   mod(){ return this.refs()[this.LIST[this.cur][0]]; },
   host(){ return this.refs()[this.LIST[this.cur][1]]; },
@@ -62205,6 +62392,8 @@ const Keep = {
     return window.matchMedia('(display-mode: standalone)').matches
         || window.navigator.standalone === true;
   },
+  // a game opened from disk can't be installed, so it is never told to be
+  served(){ return location.protocol==='http:' || location.protocol==='https:'; },
   isIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent)
         || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); },
 
@@ -62245,6 +62434,7 @@ const Keep = {
   },
   offerUpdate(worker){
     const el=document.getElementById('updateBar');
+    delete el.dataset.hint;
     el.innerHTML=\`<span>A new version is ready.</span>
       <button class="btn sm gold" style="width:auto;margin:0;padding:8px 14px" id="updGo">Reload</button>
       <span class="kbd" id="updNo">Later</span>\`;
@@ -62258,7 +62448,7 @@ const Keep = {
      an app they have not decided they like. */
   maybeHint(){
     if(this.installed() || this.d.dismissed) return;
-    if(location.protocol!=='http:' && location.protocol!=='https:') return;
+    if(!this.served()) return;
     const g=Game.s;
     if(!g || g.stats.wins<1) return;
     this.d.hintSeen++; this.save();
@@ -62267,6 +62457,7 @@ const Keep = {
       ? 'Tap <b>Share</b> below, then <b>Add to Home Screen</b>.'
       : 'Use your browser menu, then <b>Install</b> or <b>Add to Home screen</b>.';
     const el=document.getElementById('updateBar');
+    el.dataset.hint='1';
     el.innerHTML=\`<span style="flex:1">🛡️ <b>Keep your knights safe.</b> \${how}
       <br><span class="small">Browsers clear the storage of sites they think are unused. An installed game is exempt.</span></span>
       <span class="kbd" id="hintNo">Not now</span>\`;
@@ -62278,6 +62469,16 @@ const Keep = {
   },
 
   /** After a boss falls — the natural pause, and the moment progress is worth keeping. */
+  /* Out of the way of a fight. The hint sits fixed at the foot of the screen,
+     and in a fight that is where the answers are: it covered two of the four
+     on a phone. A fight that starts puts it away for now, as Not now would,
+     without counting as a dismissal; the update bar, which asks for a
+     reload, is left where it is. */
+  hideHint(){
+    const el=document.getElementById('updateBar');
+    if(el && el.dataset.hint){ el.classList.remove('on'); delete el.dataset.hint; }
+  },
+
   maybeBackup(){
     if(!Game.s || Game.s.stats.wins<4) return;
     const days=(Date.now()-(this.d.lastBackup||0))/86400000;
