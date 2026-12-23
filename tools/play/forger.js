@@ -107,6 +107,9 @@ module.exports = {
     t.ok('a later find is thanked and not paid', c.first === '0' && c.gold === b7.gold && c.tally === b7.tally
       && (c.done || '').startsWith(`🖋️ Line ${l7} it is, though not on your first try. The forger tips his hat and keeps his coin.`), JSON.stringify([b7, c]));
 
+    t.ok('a scroll missed on the first try offers a drill that opens training on its topic', await t.ev(() => { const b = document.getElementById('fgDrill'); if (!b) return false; const k = (b.getAttribute('onclick').match(/startPool\('([^']+)'\)/) || [])[1]; b.click();
+      return document.querySelector('.screen.on').id === 's-train' && Train.mode === k; }));
+    await t.ev(() => UI.go('s-result'));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
     await t.ev(() => { [Bounty.bump, Bounty.claim, Quarry.of] = window.__keep; Battle.flee(); UI.go('s-title'); });
   }

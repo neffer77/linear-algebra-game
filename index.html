@@ -7757,8 +7757,10 @@ const Celebrate = {
     const item=this.q.shift();
     if(!item){ this.showing=false; return; }
     this.showing=true;
-    const el=document.getElementById('bigBanner');
-    el.style.top=Celebrate.over();   // in a fight, over the arena rather than the riddle
+    const el=document.getElementById('bigBanner'), at=Celebrate.over();
+    // a fight scrolled down to its riddle keeps the cheer to its sound; news that is told nowhere else still shows, at the top
+    if(at==='aside' && !item.keep){ if(item.sound) item.sound(); this._next(); return; }
+    el.style.top=at==='aside' ? '8px' : at;   // in a fight, over the arena rather than the riddle
     el.innerHTML=`<div class="bnr" style="--bc:${item.colour||'var(--gold)'}">
         <div class="bt">${item.text}</div>${item.sub?`<div class="bs">${item.sub}</div>`:''}</div>`;
     el.classList.add('on');
@@ -7770,13 +7772,16 @@ const Celebrate = {
      way down the screen sat over the riddle and its graph, the one thing a
      knight is reading. In a fight it sits on the middle of the arena instead,
      held a little inside the screen if the arena is scrolled half out of
-     view; anywhere else, where the stylesheet puts it. */
+     view; anywhere else, where the stylesheet puts it. With the arena's
+     middle scrolled off the top of a phone it could only sit on the riddle,
+     so it is set aside: a cheer keeps its sound alone. */
   over(){
     const scr=document.getElementById('s-battle'), sc=document.getElementById('sceneWrap');
     if(!scr || !scr.classList.contains('on') || !sc) return '';
     const r=sc.getBoundingClientRect();
-    if(!r.height || r.bottom<=0 || r.top>=window.innerHeight) return '';
+    if(!r.height) return '';
     const mid=r.top+r.height/2-28;   // the banner's own height, about half of it, above the middle
+    if(r.bottom<=0 || r.top>=window.innerHeight || mid<8) return 'aside';
     return Math.round(clamp(mid, 8, Math.max(8, window.innerHeight-120)))+'px';
   }
 };
@@ -14805,6 +14810,20 @@ const Road = {
     if(p.length-this.SHOW<2) return p.join('\n');   // one more is shown, not folded
     return p.slice(0,this.SHOW).join('\n')+
       `<details class="road" id="roadMore"${this.open?' open':''} ontoggle="Road.open=this.open"><summary>＋ ${p.length-this.SHOW} more on the road</summary>${p.slice(this.SHOW).join('\n')}</details>`;
+  },
+  /* On the map's hero card: who waits at the roadside after the next victory
+     of this sitting, so the next fight has something on the far side of it.
+     Each stranger is named only where the realm gives them something to bring. */
+  ahead(r){
+    if(!r) return '';
+    const B={realm:r, mode:'campaign'}, n=Sitting.wins+1, at=(o)=>n%o.EVERY===o.AT, say=[];
+    if(at(Sphinx) && Sphinx.find(B)) say.push('🦁 a sphinx, with a riddle turned round');
+    if(at(Forger) && Forger.find(B)) say.push('🖋️ a forger, with one false line in a scroll');
+    if(at(Peddler)) say.push('🧳 a peddler, with one thing at half price');
+    if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
+    if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower');
+    if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
+    return say.length ? `<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: ${say.join(' · ')}</div>` : '';
   }
 };
 
@@ -15655,7 +15674,7 @@ const Dicer = {
       said=`<span style="color:#d7b8ff;font-weight:800">🎲 Right! The dicer pays up with a grumble: +🪙 ${n}.</span>`;
     } else {
       Sfx.bad();
-      said=`🎲 The dice go his way, −🪙 ${n}. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'dicer')}`;
+      said=`🎲 The dice go his way, −🪙 ${n}. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'dicer')}<button class="btn sm" id="dicerDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${q.key}')">🎯 Practise ${TOPIC_LABEL[q.key]||q.key}</button>`;
     }
     Game.save();
     document.getElementById('dicerOut').innerHTML=`<div id="dicerDone" class="small" data-ok="${ok?1:0}" style="margin-top:6px">${said}</div>`;
@@ -15726,7 +15745,9 @@ const Forger = {
     const read=B.read.replace(/ Here is (a new \w+|another)\.<\/div>/,'</div>');
     const said=this.first ? `<span style="color:#7fd1c7;font-weight:800">🖋️ Line ${this.line} it is. The forger pays up with a scowl: +🪙 ${d.pay}.</span>`
       : `🖋️ Line ${this.line} it is, though not on your first try. The forger tips his hat and keeps his coin.`;
-    return `<div id="forgerDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}</div>`;
+    // a scroll not caught on the first try is a topic worth a drill
+    const drill=this.first ? '' : `<button class="btn sm" id="fgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${d.key}')">🎯 Practise ${TOPIC_LABEL[d.key]||d.key}</button>`;
+    return `<div id="forgerDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}${drill}</div>`;
   },
   render(){ const el=document.getElementById('forgerAsk'); if(el) el.innerHTML=this.body(); }
 };
@@ -15829,6 +15850,111 @@ const Sphinx = {
     return `<div id="sphinxDone" class="small" data-first="${this.first?1:0}" aria-live="polite" style="margin-top:6px;line-height:1.6"><div>${said}</div>${read}</div>${more}`;
   },
   render(){ const el=document.getElementById('sphinxAsk'); if(el) el.innerHTML=this.body(); }
+};
+
+/* A juggler at the roadside. On every milestone victory of a sitting, the
+   fifth, tenth and so on, a juggler waits with a deck of sums on the topics
+   of the realm the knight has met: a dot product, a determinant, a slope at
+   a point, a definite integral. One card is in the air with its sum worked;
+   the next is shown as a sum alone, and the knight calls whether it comes
+   out higher or lower. Every right call doubles the pot, from a tenth of the
+   win's gold; the knight may cash in after any right call, and five right
+   calls clear his deck and pay the pot. A wrong call drops it all, and the
+   card it missed is shown worked. Push your luck, except that working the
+   sum takes the luck out of it. Asked for, never forced, once to a meeting.
+   Nothing is saved but the gold. */
+const Juggler = {
+  AT: 0, EVERY: 5, PAY: 0.1, MIN: 5, MAX: 5, DIFF: 1,
+  // sums worked in the head, each a whole number, asked as the topic's own question asks it
+  QUICK: ['dot', 'det2', 'trace', 'mag', 'limPoly', 'evalDeriv', 'tangent', 'defPoly', 'rankNullity', 'quadForm', 'paramDeriv'],
+  played: 0, cur: null,
+  keys(B){ return Wayfarer.topics(B).filter(k=>this.QUICK.includes(k)); },
+  num(a){ const t=String(a).replace(/<[^>]*>/g,' ').replace(/−/g,'-').trim(); return /^-?\d+$/.test(t) ? +t : null; },
+  // a card from the deck whose sum is not the one in the air
+  deal(keys, avoid){
+    for(let t=0; t<40; t++){
+      const key=R.pick(keys), q=buildQuestion(key, this.DIFF), v=this.num(q.a);
+      if(v!==null && v!==avoid) return {key, q:q.q, a:q.a, v, ex:q.ex};
+    }
+    return null;
+  },
+  meet(wins, purse, B){
+    if(!(wins>0 && wins%this.EVERY===this.AT) || this.played===wins) return null;
+    const keys=this.keys(B); if(!keys.length) return null;
+    // at the weekend fair his stall stands among the others, and his pot starts at a fifth
+    const fair=Fair.on();
+    return { at: wins, base: Math.max(this.MIN, Math.round((purse||0)*this.PAY*(fair ? 2 : 1))), keys, fair };
+  },
+  pot(n){ return n>0 ? this.cur.base*Math.pow(2, n-1) : 0; },
+  // on the victory card before the one that meets him, said only where the realm has sums for his deck
+  soon(B, counted){
+    if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.keys(B).length) return '';
+    return `<div class="small" id="jugglerSoon" style="color:#ffb37f;margin-top:4px">🤹 After your next victory, a juggler waits at the roadside with five cards: higher or lower.</div>`;
+  },
+  html(d){
+    this.cur=d ? Object.assign(d, {n:0, air:null, next:null, done:false, cashed:false, lost:null, last:null}) : null;
+    if(!d) return '';
+    const nms=d.keys.map(k=>TOPIC_LABEL[k]||k);
+    return `<div class="panel" id="juggler" style="text-align:left;margin:6px 0;border-color:#ffb37f">
+        <div class="small" id="jugglerSays">🤹 A juggler tosses five cards of sums on <b>${nms.slice(0,3).join(', ')}${nms.length>3?' and more':''}</b>. “Call whether the next comes out higher or lower than the one in the air. Every right call doubles the pot, from 🪙 ${d.base}. Cash in when you like; a wrong call drops it all.”${d.fair ? ' 🎪 At the weekend fair his pot starts at a fifth of the win’s gold.' : ''}</div>
+        <button class="btn" id="jugglerGo" style="margin-top:6px" onclick="Juggler.start()">🤹 Toss the first card</button>
+        <div id="jugglerAsk"></div>
+      </div>`;
+  },
+  start(){
+    const d=this.cur; if(!d || d.air) return;
+    this.played=d.at;   // the cards are tossed: this meeting is over whatever comes of it
+    d.air=this.deal(d.keys, null); d.next=d.air && this.deal(d.keys, d.air.v);
+    if(!d.air || !d.next){ d.done=true; }
+    const go=document.getElementById('jugglerGo'); if(go) go.remove();
+    this.render();
+  },
+  // up is true for higher
+  call(up){
+    const d=this.cur; if(!d || d.done || !d.next) return;
+    const c=d.next, right=up ? c.v>d.air.v : c.v<d.air.v;
+    d.last={up, right, card:c, was:d.air.v};
+    if(!right){ d.lost=this.pot(d.n); d.done=true; d.next=null; Sfx.bad(); Haptic.hurt(); this.render(); return; }
+    d.n++; d.air=c; Sfx.coin(0);
+    if(d.n>=this.MAX){ this.cash(); return; }
+    d.next=this.deal(d.keys, d.air.v);
+    if(!d.next){ this.cash(); return; }
+    this.render();
+  },
+  cash(){
+    const d=this.cur; if(!d || d.cashed || d.lost!==null || !(d.n>0)) return;
+    const p=this.pot(d.n);
+    d.cashed=true; d.done=true; d.next=null;
+    Game.s.gold+=p; Sitting.gold+=p; Sitting.jBest=Math.max(Sitting.jBest||0, p); Sfx.coin(1); Haptic.hit(); Game.save();   // and the sitting's tally keeps his best pot
+    this.render();
+  },
+  card(c, id, open){
+    return `<div id="${id}" class="small" style="margin:4px 0;padding:6px 8px;border:1px solid var(--edge);border-radius:8px;background:rgba(255,179,127,.06)">${c.q}${open ? ` <b style="color:#ffb37f">= ${c.a}</b>` : ''}</div>`;
+  },
+  body(){
+    const d=this.cur; if(!d || !d.air) return '';
+    const L=d.last, hl=L && `${L.up?'⬆️ Higher':'⬇️ Lower'}: it came out ${L.card.a}, against ${neg(L.was)}.`;
+    if(d.cashed || d.lost!==null){
+      const nm=L && (TOPIC_LABEL[L.card.key]||L.card.key);
+      const said=d.cashed ? `${hl?`<div>✓ ${hl}</div>`:''}<span style="color:#ffb37f;font-weight:800">🤹 ${d.n>=this.MAX ? 'Five right calls clear the deck' : `${d.n} right call${d.n>1?'s':''}, cashed in`}: +🪙 ${this.pot(d.n)}.</span>`
+        : `<div>✗ ${hl}</div>${this.card(L.card, 'jgMissed', true)}<div id="jgWork">${L.card.ex||''}</div><div style="margin-top:4px">🤹 The cards scatter${d.lost>0 ? ` and the pot of 🪙 ${d.lost} with them` : ''}.</div>
+          <button class="btn sm" id="jgDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${L.card.key}')">🎯 Practise ${nm}</button>`;
+      return `<div id="jgDone" class="small" data-n="${d.n}" aria-live="polite" style="margin-top:6px;line-height:1.6">${said}</div>`;
+    }
+    const pot=this.pot(d.n);
+    return `<div id="jgPlay" aria-live="polite" style="margin-top:6px">
+        ${hl?`<div class="small" id="jgRight" style="color:var(--good,#57cc7a)">✓ ${hl}</div>`:''}
+        <div class="small" id="jgPot">🪙 Pot ${pot} · call ${d.n+1} of ${this.MAX}${d.n>0 ? ` · the next right call makes it ${this.pot(d.n+1)}` : ''}</div>
+        <div class="small" style="margin-top:4px">In the air:</div>${this.card(d.air, 'jgAir', true)}
+        <div class="small">Next, higher or lower than ${neg(d.air.v)}?</div>${this.card(d.next, 'jgNext', false)}
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button class="btn sm" id="jgHi" onclick="Juggler.call(true)">⬆️ Higher</button>
+          <button class="btn sm" id="jgLo" onclick="Juggler.call(false)">⬇️ Lower</button>
+        </div>
+        ${d.n>0 ? `<button class="btn sm gold" id="jgCash" style="margin-top:6px" onclick="Juggler.cash()">🪙 Cash in ${pot}</button>` : ''}
+      </div>`;
+  },
+  render(){ const el=document.getElementById('jugglerAsk'); if(el) el.innerHTML=this.body(); }
 };
 
 /* A stance. Before the first answer of a campaign fight the power bar lets
@@ -16852,6 +16978,7 @@ const Revenge = {
    Nothing is saved: a new sitting starts the tally again. */
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
+  jBest: 0,   // the best pot cashed in at the juggler's stall this sitting
   /* The twists felled. Each elite twist felled this sitting is kept, in the
      order it first fell, so a sitting can set out to collect them: the
      victory card says when a twist is new to the sitting and how many of
@@ -16961,7 +17088,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 
@@ -18552,6 +18679,7 @@ const Battle = {
     // the first victory of a sitting pays its experience twice
     const fXp=counted && Sitting.fresh() ? xp : 0;
     if(counted) Bounty.bump('row', Sitting.sRun);   // a hunt for a run at S counts the run
+    const jg=counted && Juggler.meet(Sitting.wins, gold+sGold+oGold+rGold+bGold+cGold+vGold+eGold+tGold, this);   // a juggler: higher or lower, at a milestone
     // the last foe of a realm beaten with no fall between is a realm march
     const march=March.won(this);
     // the fight sung in a line, read before a level-up restores the knight's health
@@ -18685,6 +18813,7 @@ const Battle = {
           ${Sitting.road(counted)}
           ${Forger.soon(this, counted)}
           ${Sphinx.soon(this, counted)}
+          ${Juggler.soon(this, counted)}
           ${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           ${this.learnedHtml()}
           ${SkillBook.wonHtml(this.learned)}
@@ -18694,7 +18823,7 @@ const Battle = {
         ${Letters.card(letter)}
         ${Gauntlet.button(gnt)}
         ${NextFight.html(nx)}
-        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx)])}
+        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Newcomer.line(this, g, first)}
         ${Newcomer.ready(g) ? Heroic.button(this) : ''}
@@ -25687,7 +25816,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');

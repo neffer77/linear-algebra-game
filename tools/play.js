@@ -192,6 +192,8 @@ const SUITES = [
   require('./play/dicer'),       // the fourth victory of a sitting offers double or nothing on the purse
   require('./play/forger'),      // the second victory of a sitting offers gold for the slip in a forger's scroll
   require('./play/sphinx'),      // the first victory of a sitting offers a ware for a sphinx's riddle turned round
+  require('./play/juggler'),     // every milestone victory of a sitting offers higher or lower for a doubling pot
+  require('./play/roadahead'),   // the map card names who waits at the roadside after the next victory
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
   require('./play/herald'),      // a realm's boss arrives announced, its name across the screen
@@ -615,6 +617,7 @@ const SUITES = [
   require('./play/bountywhere'), // each bounty on the map says where it is earned, and a tap goes there
   require('./play/bountychip'),  // a riddle on a bounty's topic says how far that bounty has come
   require('./play/bountybanner'), // a bounty paid mid-fight names itself, and is not crowded out
+  require('./play/banneraside'),  // scrolled down to the riddle, a streak banner keeps off it
   require('./play/bountyswap'),  // an untouched bounty can be swapped for a share of its purse
   require('./play/ios'),         // the iOS app's bridge
   require('./play/pwa'),         // the installed game finds the newest build
