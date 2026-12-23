@@ -1,226 +1,34 @@
 {
- "change": "A juggler at every milestone victory of a sitting: higher or lower, for a doubling pot; his miss drilled; his stall at the weekend fair; the map card naming who waits at the roadside after the next victory; the juggler's best pot in the sitting's tally; the dicer's miss and the forger's late find drilled, and every roadside drill opening training; a cheer set aside when the fight is scrolled down to the riddle",
+ "change": "The map card's prize says the gold a win really pays under a gold moon or at the weekend fair",
  "mutations": [
   {
-   "name": "juggler on the first victory after a milestone",
-   "find": "AT: 0, EVERY: 5, PAY: 0.1",
-   "replace": "AT: 1, EVERY: 5, PAY: 0.1",
+   "name": "prize ignores the moon",
+   "find": "const gold=Math.round(f.gold*(moon?k.gold:1)*(fair?Fair.RATE:1));",
+   "replace": "const gold=Math.round(f.gold*(fair?Fair.RATE:1));",
    "run": "verify"
   },
   {
-   "name": "juggler pot grows by one base a call",
-   "find": "return n>0 ? this.cur.base*Math.pow(2, n-1) : 0;",
-   "replace": "return n>0 ? this.cur.base*n : 0;",
+   "name": "prize ignores the fair",
+   "find": "const gold=Math.round(f.gold*(moon?k.gold:1)*(fair?Fair.RATE:1));",
+   "replace": "const gold=Math.round(f.gold*(moon?k.gold:1));",
    "run": "verify"
   },
   {
-   "name": "juggler deals the card in the air again",
-   "find": "if(v!==null && v!==avoid) return {key",
-   "replace": "if(v!==null) return {key",
+   "name": "prize reads a fair wind as gold",
+   "find": "moon=!!(k && Sky.CHANCE>0 && k.gold>1);",
+   "replace": "moon=!!(k && Sky.CHANCE>0);",
    "run": "verify"
   },
   {
-   "name": "juggler higher and lower swapped",
-   "find": "right=up ? c.v>d.air.v : c.v<d.air.v;",
-   "replace": "right=up ? c.v<d.air.v : c.v>d.air.v;",
+   "name": "prize names nothing",
+   "find": "const why=moon||fair ?",
+   "replace": "const why=0 ?",
    "run": "verify"
   },
   {
-   "name": "juggler deck of six",
-   "find": "if(d.n>=this.MAX){ this.cash(); return; }",
-   "replace": "if(d.n>this.MAX){ this.cash(); return; }",
-   "run": "verify"
-  },
-  {
-   "name": "juggler pays after a loss",
-   "find": "if(!d || d.cashed || d.lost!==null || !(d.n>0)) return;",
-   "replace": "if(!d || d.cashed || !(d.n>0)) return;",
-   "run": "verify"
-  },
-  {
-   "name": "juggler cashes nothing",
-   "find": "if(!d || d.cashed || d.lost!==null || !(d.n>0)) return;",
-   "replace": "if(!d || d.cashed || d.lost!==null) return;",
-   "run": "verify"
-  },
-  {
-   "name": "juggler meets again",
-   "find": "    this.played=d.at;   // the cards are tossed",
-   "replace": "    // the cards are tossed",
-   "run": "verify"
-  },
-  {
-   "name": "juggler deals unmet topics",
-   "find": "keys(B){ return Wayfarer.topics(B).filter(k=>this.QUICK.includes(k)); },",
-   "replace": "keys(B){ return Wayfarer.topics(B); },",
-   "run": "verify"
-  },
-  {
-   "name": "juggler not in the tally",
-   "find": "Game.s.gold+=p; Sitting.gold+=p; Sitting.jBest",
-   "replace": "Game.s.gold+=p; Sitting.jBest",
-   "run": "verify"
-  },
-  {
-   "name": "juggler reads a fraction as whole",
-   "find": "num(a){ const t=String(a).replace(/<[^>]*>/g,' ')",
-   "replace": "num(a){ const t=String(a).replace(/<[^>]*>/g,'')",
-   "run": "verify"
-  },
-  {
-   "name": "juggler said a victory early",
-   "find": "if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.keys(B).length) return '';",
-   "replace": "if(!counted || Sitting.wins%this.EVERY!==this.AT || !this.keys(B).length) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "juggler hides the working of a miss",
-   "find": "<div id=\"jgWork\">${L.card.ex||''}</div>",
-   "replace": "<div id=\"jgWork\"></div>",
-   "run": "verify"
-  },
-  {
-   "name": "juggler next card shown worked",
-   "find": "${this.card(d.next, 'jgNext', false)}",
-   "replace": "${this.card(d.next, 'jgNext', true)}",
-   "run": "verify"
-  },
-  {
-   "name": "juggler pot from nothing",
-   "find": "base: Math.max(this.MIN, Math.round((purse||0)*this.PAY*(fair ? 2 : 1))), keys",
-   "replace": "base: Math.round((purse||0)*this.PAY*(fair ? 2 : 1)), keys",
-   "run": "verify"
-  },
-  {
-   "name": "juggler no fair stall",
-   "find": "base: Math.max(this.MIN, Math.round((purse||0)*this.PAY*(fair ? 2 : 1))), keys",
-   "replace": "base: Math.max(this.MIN, Math.round((purse||0)*this.PAY)), keys",
-   "run": "verify"
-  },
-  {
-   "name": "juggler fair unsaid",
-   "find": "${d.fair ? ' 🎪 At the weekend fair his pot starts at a fifth of the win’s gold.' : ''}",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "juggler drills the card in the air",
-   "find": "Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>",
-   "replace": "Train.startPool('${d.air.key}')\">🎯 Practise ${nm}</button>",
-   "run": "verify"
-  },
-  {
-   "name": "juggler no drill",
-   "find": "\n          <button class=\"btn sm\" id=\"jgDrill\" style=\"width:auto;margin-top:6px\" onclick=\"UI.go('s-train');Train.startPool('${L.card.key}')\">🎯 Practise ${nm}</button>`;",
-   "replace": "`;",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead counts this victory, not the next",
-   "find": "n=Sitting.wins+1, at=",
-   "replace": "n=Sitting.wins, at=",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead names the sphinx with no riddle",
-   "find": "if(at(Sphinx) && Sphinx.find(B)) say",
-   "replace": "if(at(Sphinx)) say",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead names the forger with no scroll",
-   "find": "if(at(Forger) && Forger.find(B)) say",
-   "replace": "if(at(Forger)) say",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead names the juggler with no sums",
-   "find": "if(at(Juggler) && Juggler.keys(B).length) say",
-   "replace": "if(at(Juggler)) say",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead forgets the milestone chest",
-   "find": "if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead leaves the dicer out",
-   "find": "if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead off the hero card",
-   "find": "${Fair.ahead()}${Road.ahead(nx.r)}`;",
-   "replace": "${Fair.ahead()}`;",
-   "run": "verify"
-  },
-  {
-   "name": "juggler best pot not kept",
-   "find": "Sitting.jBest=Math.max(Sitting.jBest||0, p); ",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "juggler best pot kept as the last",
-   "find": "Sitting.jBest=Math.max(Sitting.jBest||0, p);",
-   "replace": "Sitting.jBest=p;",
-   "run": "verify"
-  },
-  {
-   "name": "tally always names the juggler",
-   "find": "${this.jBest>0 ? ` · 🤹 best pot",
-   "replace": "${this.jBest>=0 ? ` · 🤹 best pot",
-   "run": "verify"
-  },
-  {
-   "name": "dicer miss offers no drill",
-   "find": "${RoadRule.html(q, 'dicer')}<button class=\"btn sm\" id=\"dicerDrill\"",
-   "replace": "${RoadRule.html(q, 'dicer')}<button class=\"btn sm\" hidden id=\"dicerDrillX\"",
-   "run": "verify"
-  },
-  {
-   "name": "forger drill on a first-try find too",
-   "find": "const drill=this.first ? '' : `",
-   "replace": "const drill=`",
-   "run": "verify"
-  },
-  {
-   "name": "forger drill never offered",
-   "find": "const drill=this.first ? '' : `",
-   "replace": "const drill=1 ? '' : `",
-   "run": "verify"
-  },
-  {
-   "name": "juggler drill stays on the victory card",
-   "find": "onclick=\"UI.go('s-train');Train.startPool('${L.card.key}')\"",
-   "replace": "onclick=\"Train.startPool('${L.card.key}')\"",
-   "run": "verify"
-  },
-  {
-   "name": "banner aside never",
-   "find": "if(r.bottom<=0 || r.top>=window.innerHeight || mid<8) return 'aside';",
-   "replace": "if(r.bottom<=0 || r.top>=window.innerHeight) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "banner aside drops news too",
-   "find": "if(at==='aside' && !item.keep){",
-   "replace": "if(at==='aside'){",
-   "run": "verify"
-  },
-  {
-   "name": "banner aside still drawn",
-   "find": "if(at==='aside' && !item.keep){ if(item.sound) item.sound(); this._next(); return; }",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "banner aside news at stylesheet place",
-   "find": "el.style.top=at==='aside' ? '8px' : at;",
-   "replace": "el.style.top=at==='aside' ? '' : at;",
+   "name": "prize on the wrong realm",
+   "find": "${this.prize(nx.f, nx.ri)}",
+   "replace": "${this.prize(nx.f, 0)}",
    "run": "verify"
   }
  ]

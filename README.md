@@ -1190,6 +1190,8 @@ The game is built so that losing teaches you as much as winning.
 - **🎉 Cheers kept off the riddle.** Scrolled down to the riddle on a phone, a streak or Perfect Strike
   banner could only land on the riddle's heading. Now it keeps its sound and stays off the page until the
   arena is back in view; a paid bounty's news still shows, at the top.
+- **🌕 What a win really pays.** The map card's "A win pays" now counts a gold moon over the next foe's
+  realm and the weekend fair, and names what raised it: "🪙 33, with the gold moon and the fair".
 - **🛣️ The road ahead.** The map's card now names who waits at the roadside after your next victory
   this sitting: a sphinx, a forger, a peddler, a dicer, or the juggler with a milestone's sure chest, so
   every fight has something on its far side. A stranger is named only where the realm gives them

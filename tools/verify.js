@@ -7550,19 +7550,35 @@ const heroPrizeNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('hero prize', key, msg); };
-  const a = html.indexOf('\n  prize(f){'), b = html.indexOf('\n  /* The thin bar in the bar along the top', a);
+  const a = html.indexOf('\n  /* What the next fight pays. A gold moon'), b = html.indexOf('\n  /* The thin bar in the bar along the top', a);
   want(a > 0 && b > a, 'source', 'UI.prize is missing');
   if (!(a > 0 && b > a)) return checks;
   const Game = { s: null, xpNeeded() { return 60 + (this.s.lvl - 1) * 45; } };
-  const U = new Function('Game', 'return {' + html.slice(a, b) + '};')(Game);
+  const Sky = { CHANCE: 0.6, KINDS: { moon: { gold: 1.25 }, wind: { gold: 1 }, mist: { gold: 1 } }, sky: {}, of(ri) { return this.sky[ri] || null; } };
+  const Fair = { DAYS: [6, 0], RATE: 1.2, day: false, on() { return this.day; } };
+  const U = new Function('Game', 'Sky', 'Fair', 'return {' + html.slice(a, b) + '};')(Game, Sky, Fair);
   const foes = [{ nm: 'Meadow Slime', gold: 22, xp: 12 }, { nm: 'The Vector Wyrm', gold: 110, xp: 70 }];
   for (const lvl of [1, 2, 5]) for (let xp = 0; xp <= 60 + (lvl - 1) * 45; xp += 3) for (const f of foes) {
     Game.s = { lvl, xp }; const left = 60 + (lvl - 1) * 45 - xp, up = f.xp >= left, key = `level ${lvl} at ${xp} XP, ${f.nm}`;
-    want(U.prize(f) === `<div class="hd" id="heroPrize" data-up="${up ? 1 : 0}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up ? `, enough for level ${lvl + 1}` : ''}</div>`, key, U.prize(f));
+    want(U.prize(f) === `<div class="hd" id="heroPrize" data-up="${up ? 1 : 0}" data-base="${f.gold}">A win pays 🪙 ${f.gold} · ⭐ ${f.xp} XP${up ? `, enough for level ${lvl + 1}` : ''}</div>`, key, U.prize(f));
   }
+  // a gold moon over the realm, the fair, both, or neither: the gold the win really pays, and what raised it
+  Game.s = { lvl: 1, xp: 0 };
+  for (const sky of [null, 'moon', 'wind', 'mist']) for (const day of [false, true]) for (const on of [true, false]) for (const f of foes) {
+    Sky.sky = { 2: sky }; Sky.CHANCE = on ? 0.6 : 0; Fair.day = day; Fair.DAYS = on ? [6, 0] : [];
+    const moon = on && sky === 'moon', fair = on && day, gold = Math.round(f.gold * (moon ? 1.25 : 1) * (fair ? 1.2 : 1));
+    const why = moon && fair ? ', with the gold moon and the fair' : moon ? ', with the gold moon' : fair ? ', with the fair' : '';
+    const h = U.prize(f, 2), key = `${sky} ${day} ${on} ${f.nm}`;
+    const up = f.xp >= 60;
+    want(h === `<div class="hd" id="heroPrize" data-up="${up ? 1 : 0}" data-base="${f.gold}">A win pays 🪙 ${gold}${why} · ⭐ ${f.xp} XP${up ? ', enough for level 2' : ''}</div>`, key, h);
+    want(U.prize(f, 3).includes(`🪙 ${Math.round(f.gold * (fair ? 1.2 : 1))}${fair ? ', with the fair' : ''} ·`), key + ' other realm', 'the moon of another realm raises this fight');
+  }
+  // the battle pays the same rate the card says
+  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.includes("Sky.KINDS[Sky.of(ri)]") && html.includes("gold:1.25 }"), 'rate', 'the card and the battle read the moon and the fair differently');
+  Sky.CHANCE = 0.6; Fair.DAYS = [6, 0]; Fair.day = false; Sky.sky = {};
   Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
   Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
-  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f)}"), 'hero', 'the hero card does not say what the next fight pays');
+  want(html.includes("⚔️ ${nx.f.atk}</div>${this.prize(nx.f, nx.ri)}"), 'hero', 'the hero card does not say what the next fight pays');
   return checks;
 })();
 
@@ -8276,7 +8292,7 @@ const heroWarPathNotes = (() => {
   }
   W.n = 0;
   const hero = html.slice(html.indexOf('\n  hero(){'), html.indexOf('\n  hero(){') + 6000);
-  want(hero.split('${this.prize(nx.f)}${WarPath.ahead()}').length === 2, 'place', 'the hero card does not say the war path under what the fight pays');
+  want(hero.split('${this.prize(nx.f, nx.ri)}${WarPath.ahead()}').length === 2, 'place', 'the hero card does not say the war path under what the fight pays');
   want(html.split('WarPath.ahead()').length === 2, 'once', 'the war path is said in more than one place');
   return checks;
 })();
