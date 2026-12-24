@@ -14839,11 +14839,13 @@ const Road = {
     // the sphinx and the peddler both bring whichever ware the pack holds fewest of, so the card can name it
     const it=typeof Game!=='undefined' && Game.s && Game.s.items, id=it && typeof ITEMS!=='undefined' ? Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];
     if(at(Sphinx) && Sphinx.find(B)) say.push('🦁 a sphinx, with a riddle turned round'+(w ? \`, for \${w.ic} \${w.nm}\` : ''));
-    if(at(Forger) && Forger.find(B)) say.push('🖋️ a forger, with one false line in a scroll');
+    if(at(Forger) && Forger.find(B)) say.push("🖋️ a forger, with one false line in a scroll, paying half that victory's gold");
     if(at(Peddler)) say.push(w ? \`🧳 a peddler, with \${w.ic} \${w.nm} at half price, 🪙 \${Math.round(w.cost*Peddler.OFF)}\` : '🧳 a peddler, with one thing at half price');
     if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
     if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower'+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : ''));
     if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
+    // the letter from home comes with every tenth victory of all, so the card can say when the next one brings it
+    if(typeof Letters!=='undefined' && Game.s && Letters.left(Game.s)===1) say.push('✉️ a letter from home, a draught tucked inside');
     return say.length ? \`<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: \${say.join(' · ')}</div>\` : '';
   }
 };
@@ -15730,7 +15732,7 @@ const Forger = {
   // on the victory card before the one that meets him, said only where he will have a scroll to show
   soon(B, counted){
     if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';
-    return \`<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>\`;
+    return \`<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it, and pays half that victory's gold to the knight who finds it.</div>\`;
   },
   html(d){
     this.cur=d||null; this.open=false; this.done=false;
