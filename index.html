@@ -15800,7 +15800,12 @@ const Sphinx = {
   // on the victory card before the one that meets her, said only where she will have a riddle to ask
   soon(B, counted){
     if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.find(B)) return '';
-    return `<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>`;
+    return `<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round${this.prize()}.</div>`;
+  },
+  // the ware she will offer, named on the line before: the one the pack holds fewest of, as she brings
+  prize(){
+    const w=typeof ITEMS!=='undefined' && ITEMS[this.ware()];
+    return w ? `, for ${w.ic} ${w.nm}` : '';
   },
   html(d){
     this.cur=d||null; this.open=false; this.done=false; this.second=false; this.more=null;
@@ -15893,7 +15898,7 @@ const Juggler = {
   // on the victory card before the one that meets him, said only where the realm has sums for his deck
   soon(B, counted){
     if(!counted || (Sitting.wins+1)%this.EVERY!==this.AT || !this.keys(B).length) return '';
-    return `<div class="small" id="jugglerSoon" style="color:#ffb37f;margin-top:4px">🤹 After your next victory, a juggler waits at the roadside with five cards: higher or lower.</div>`;
+    return `<div class="small" id="jugglerSoon" style="color:#ffb37f;margin-top:4px">🤹 After your next victory, a juggler waits at the roadside with five cards: higher or lower${typeof Fair!=='undefined' && Fair.on() ? ', his pot doubled for the fair' : ''}.</div>`;
   },
   html(d){
     this.cur=d ? Object.assign(d, {n:0, air:null, next:null, done:false, cashed:false, lost:null, last:null}) : null;

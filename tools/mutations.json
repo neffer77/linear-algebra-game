@@ -1,28 +1,28 @@
 {
- "change": "The road ahead names the letter from home and the forger's pay",
+ "change": "The victory before names the sphinx's prize, and the juggler's fair-day pot",
  "mutations": [
   {
-   "name": "letter never foretold",
-   "find": "Letters.left(Game.s)===1) say.push",
-   "replace": "Letters.left(Game.s)===-1) say.push",
+   "name": "sphinx soon names nothing",
+   "find": "riddle turned round${this.prize()}.</div>",
+   "replace": "riddle turned round.</div>",
    "run": "verify"
   },
   {
-   "name": "letter foretold two early",
-   "find": "Letters.left(Game.s)===1) say.push",
-   "replace": "Letters.left(Game.s)<=2) say.push",
+   "name": "sphinx soon names the most held",
+   "find": "const w=typeof ITEMS!=='undefined' && ITEMS[this.ware()];",
+   "replace": "const w=typeof ITEMS!=='undefined' && ITEMS.potion;",
    "run": "verify"
   },
   {
-   "name": "forger pay unnamed on the road",
-   "find": "one false line in a scroll, paying half that victory's gold\");",
-   "replace": "one false line in a scroll\");",
+   "name": "juggler soon fair every day",
+   "find": "higher or lower${typeof Fair!=='undefined' && Fair.on() ?",
+   "replace": "higher or lower${typeof Fair!=='undefined' ?",
    "run": "verify"
   },
   {
-   "name": "forger pay unnamed on the victory card",
-   "find": "one false line in it, and pays half that victory's gold to the knight who finds it.</div>`;",
-   "replace": "one false line in it.</div>`;",
+   "name": "juggler soon fair never",
+   "find": ", his pot doubled for the fair' : ''}.</div>`;",
+   "replace": "' : ''}.</div>`;",
    "run": "verify"
   }
  ]

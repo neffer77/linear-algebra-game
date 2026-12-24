@@ -4596,11 +4596,17 @@ const sphinxNotes = (() => {
     if (on) { G.played = w; want(G.meet(w, B([a], a)) === null, 'met ' + w, 'the sphinx is met twice at one victory'); }
   }
   G.played = 0; want(G.meet(6, B([n0], n0)) === null, 'no riddle', 'a sphinx with no riddle to ask');
+  // the line before names the ware she will offer, the one the pack holds fewest of
+  for (const [pack, w] of [[{ potion: 0, insight: 2, rage: 1 }, '🧪 Healing Draught'], [{ potion: 2, insight: 2, rage: 0 }, '🔥 Rage Rune']]) {
+    Game.s.items = pack; Sitting.wins = 0; G.played = 0;
+    want(G.soon(B([a], a), true).includes(`with a riddle turned round, for ${w}.</div>`), 'soon ware ' + w, G.soon(B([a], a), true));
+  }
+  Game.s.items = { potion: 1, insight: 0, rage: 1 };
   // the line the victory before says, only where she will have a riddle and is met on the next
   for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
     Sitting.wins = w; G.played = 0;
     const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 1;
-    want(on ? line === '<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    want(on ? line === '<div class="small" id="sphinxSoon" style="color:#e0b0ff;margin-top:4px">🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round, for 🔮 Insight Orb.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
     if (on) want(!!G.meet(w + 1, B(ks, ks[0])), 'kept ' + w, 'the line says a sphinx waits, but none is met');
   }
   Sitting.wins = 0;
@@ -4751,6 +4757,8 @@ const jugglerNotes = (() => {
   // soon: the victory before a milestone, only with a deck
   for (const w of [3, 4, 5, 9]) { Sitting.wins = w; const s = J.soon(B, true); want(!!s === (w === 4 || w === 9) && (!s || s.includes('id="jugglerSoon"') && s.includes('🤹 After your next victory, a juggler waits at the roadside with five cards: higher or lower.')), 'soon ' + w, s); }
   Sitting.wins = 4; want(J.soon(B, false) === '' && J.soon({ ks: ['vecAdd'] }, true) === '', 'soon', 'said when not counted or with no deck');
+  env.fair = true; Sitting.wins = 4; want(J.soon(B, true).includes('five cards: higher or lower, his pot doubled for the fair.</div>'), 'soon fair', J.soon(B, true)); env.fair = false;
+  want(J.soon(B, true).includes('five cards: higher or lower.</div>'), 'soon plain', J.soon(B, true));
   // play: many meetings, calling right, cashing at every point, calling wrong at every point
   const play = (stopAt, wrongAt) => {
     els.jugglerAsk = el('jugglerAsk'); el('jugglerGo');
