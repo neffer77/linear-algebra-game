@@ -38,8 +38,10 @@ const right = async (t, hp, max) => {
     // a riddle with a right answer to press: if the last one was put away and
     // none stands yet, the next is asked before the health is set
     const rightOne = () => [...document.querySelectorAll('#choices .choice')].find(b => b.dataset.correct === '1' && !b.disabled);
-    // some riddles are worked rather than chosen, with no right button to press: ask again until one is chosen
-    for (let i = 0; i < 20 && !rightOne(); i++) { Battle.over = null; Battle.nextQuestion(); }
+    if (!rightOne()) { Battle.over = null; Battle.nextQuestion(); }
+    // some riddles are worked rather than chosen, with no right button to press, and the
+    // Arena can keep to such a topic: then set a plain chosen riddle in its place
+    if (!rightOne()) { Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.answered = false; Battle.renderStep(); }
     const cs = Combat.strike, fh = Combat.foeHit; Combat.strike = () => 10; Combat.foeHit = () => 0;
     Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.wardUp = false; Battle.steadyUp = false;
     Game.s.maxHp = max; Game.s.hp = hp; Battle.emax = 3000; Battle.ehp = 2000;
