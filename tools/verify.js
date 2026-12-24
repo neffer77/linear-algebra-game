@@ -49227,6 +49227,17 @@ const roadAheadNotes = (() => {
     want(left ? e.includes(`After your next victory: ${left}</div>`) : e === '', `win ${w} bare`, `a realm with nothing to bring says ${e || 'nothing'}`);
   }
   want(R.ahead(null) === '' && R.ahead(undefined) === '', 'none', 'a card with no next realm names the road');
+  // at the weekend fair the juggler's pot starts doubled, and the card says so
+  {
+    const fair = { DAYS: [6, 0], day: true, on() { return this.day; } };
+    const RF = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Fair', src + ';return Road;')(S, Sphinx, Forger, Peddler, Dicer, Juggler, fair);
+    has.sphinx = has.forger = has.juggler = true;
+    S.wins = 4; want(RF.ahead(realm).includes('🤹 a juggler, with five cards: higher or lower, his pot doubled for the fair · 🎖️ a sure chest'), 'fair', RF.ahead(realm));
+    S.wins = 0; want(!RF.ahead(realm).includes('fair'), 'fair sphinx', 'the fair is named beside a stranger it does not touch');
+    fair.day = false; S.wins = 4; want(RF.ahead(realm).includes('higher or lower · 🎖️'), 'no fair', RF.ahead(realm));
+    fair.day = true; fair.DAYS = []; want(RF.ahead(realm).includes('higher or lower · 🎖️'), 'fair off', 'a fair with no days doubles the pot');
+    S.wins = 0;
+  }
   want(html.split('Road.ahead(').length === 2 && html.split('id="heroRoad"').length === 2, 'once', 'the hero card names the road twice, or not at all');
   return checks;
 })();

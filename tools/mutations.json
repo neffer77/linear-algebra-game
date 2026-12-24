@@ -1,5 +1,5 @@
 {
- "change": "The map card's prize says the gold a win really pays under a gold moon or at the weekend fair",
+ "change": "The map card's prize says the gold a win really pays under a gold moon or at the weekend fair; The road ahead says the juggler's pot is doubled at the weekend fair",
  "mutations": [
   {
    "name": "prize ignores the moon",
@@ -29,6 +29,18 @@
    "name": "prize on the wrong realm",
    "find": "${this.prize(nx.f, nx.ri)}",
    "replace": "${this.prize(nx.f, 0)}",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead fair never said",
+   "find": "+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : '')",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead fair said every day",
+   "find": "Fair.DAYS.length && Fair.on() ? ', his pot doubled",
+   "replace": "Fair.DAYS.length ? ', his pot doubled",
    "run": "verify"
   }
  ]

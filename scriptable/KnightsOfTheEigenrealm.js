@@ -14840,7 +14840,7 @@ const Road = {
     if(at(Forger) && Forger.find(B)) say.push('🖋️ a forger, with one false line in a scroll');
     if(at(Peddler)) say.push('🧳 a peddler, with one thing at half price');
     if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
-    if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower');
+    if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower'+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : ''));
     if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
     return say.length ? \`<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: \${say.join(' · ')}</div>\` : '';
   }

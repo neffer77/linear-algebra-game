@@ -1181,7 +1181,7 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 The juggler's miss, drilled.** A wrong call shows the card it missed worked, and under it a button
   to practise that card's topic in the Training Grounds, so the sum that cost the pot is the next thing drilled.
 - **🎪 The juggler at the fair.** On a Saturday or a Sunday his stall stands at the weekend fair, and his pot
-  starts at a fifth of the win's gold instead of a tenth. He says so when he deals.
+  starts at a fifth of the win's gold instead of a tenth. He says so when he deals. The map card's road ahead says so too.
 - **🤹 The best pot.** The map's tally of the sitting keeps the best pot you cashed in at the juggler's
   stall, so a big run stays on show beside your victories and gold.
 - **🎯 The roadside misses, drilled.** A throw the dicer wins, and a scroll whose false line you find only
