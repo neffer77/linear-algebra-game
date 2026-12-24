@@ -1,46 +1,22 @@
 {
- "change": "The map card's prize says the gold a win really pays under a gold moon or at the weekend fair; The road ahead says the juggler's pot is doubled at the weekend fair",
+ "change": "The road ahead names the ware the peddler brings and its price",
  "mutations": [
   {
-   "name": "prize ignores the moon",
-   "find": "const gold=Math.round(f.gold*(moon?k.gold:1)*(fair?Fair.RATE:1));",
-   "replace": "const gold=Math.round(f.gold*(fair?Fair.RATE:1));",
+   "name": "peddler ware the most held",
+   "find": "sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null;\n      say.push",
+   "replace": "sort((a,b)=>(it[b]||0)-(it[a]||0))[0] : null;\n      say.push",
    "run": "verify"
   },
   {
-   "name": "prize ignores the fair",
-   "find": "const gold=Math.round(f.gold*(moon?k.gold:1)*(fair?Fair.RATE:1));",
-   "replace": "const gold=Math.round(f.gold*(moon?k.gold:1));",
+   "name": "peddler ware at full price",
+   "find": "🪙 ${Math.round(ITEMS[id].cost*Peddler.OFF)}`",
+   "replace": "🪙 ${ITEMS[id].cost}`",
    "run": "verify"
   },
   {
-   "name": "prize reads a fair wind as gold",
-   "find": "moon=!!(k && Sky.CHANCE>0 && k.gold>1);",
-   "replace": "moon=!!(k && Sky.CHANCE>0);",
-   "run": "verify"
-  },
-  {
-   "name": "prize names nothing",
-   "find": "const why=moon||fair ?",
-   "replace": "const why=0 ?",
-   "run": "verify"
-  },
-  {
-   "name": "prize on the wrong realm",
-   "find": "${this.prize(nx.f, nx.ri)}",
-   "replace": "${this.prize(nx.f, 0)}",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead fair never said",
-   "find": "+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : '')",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "road ahead fair said every day",
-   "find": "Fair.DAYS.length && Fair.on() ? ', his pot doubled",
-   "replace": "Fair.DAYS.length ? ', his pot doubled",
+   "name": "peddler ware never named",
+   "find": "say.push(id && ITEMS[id] ?",
+   "replace": "say.push(0 ?",
    "run": "verify"
   }
  ]

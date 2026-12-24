@@ -1190,6 +1190,8 @@ The game is built so that losing teaches you as much as winning.
 - **🎉 Cheers kept off the riddle.** Scrolled down to the riddle on a phone, a streak or Perfect Strike
   banner could only land on the riddle's heading. Now it keeps its sound and stays off the page until the
   arena is back in view; a paid bounty's news still shows, at the top.
+- **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
+  the ware he will bring, the one your pack holds fewest of, and its half price.
 - **🌕 What a win really pays.** The map card's "A win pays" now counts a gold moon over the next foe's
   realm and the weekend fair, and names what raised it: "🪙 33, with the gold moon and the fair".
 - **🛣️ The road ahead.** The map's card now names who waits at the roadside after your next victory

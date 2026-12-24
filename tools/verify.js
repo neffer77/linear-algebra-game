@@ -49227,6 +49227,19 @@ const roadAheadNotes = (() => {
     want(left ? e.includes(`After your next victory: ${left}</div>`) : e === '', `win ${w} bare`, `a realm with nothing to bring says ${e || 'nothing'}`);
   }
   want(R.ahead(null) === '' && R.ahead(undefined) === '', 'none', 'a card with no next realm names the road');
+  // with a knight's pack to read, the peddler is named with the ware he brings and its price
+  {
+    const items = { potion: { nm: 'Healing Draught', ic: '🧪', cost: 40 }, insight: { nm: "Sage's Insight", ic: '🔮', cost: 55 }, rage: { nm: 'Berserker Rune', ic: '🔥', cost: 70 } };
+    const G = { s: { items: {} } }, P = { AT: 3, EVERY: 5, OFF: 0.5, KINDS: ['potion', 'insight', 'rage'] };
+    const RP = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Game', 'ITEMS', src + ';return Road;')(S, Sphinx, Forger, P, Dicer, Juggler, G, items);
+    S.wins = 2;
+    for (const [pack, id] of [[{ potion: 2, insight: 0, rage: 1 }, 'insight'], [{ potion: 0, insight: 3, rage: 1 }, 'potion'], [{ potion: 4, insight: 2, rage: 1 }, 'rage'], [{}, 'potion']]) {
+      G.s.items = pack; const h = RP.ahead(realm), w = items[id];
+      want(h.includes(`After your next victory: 🧳 a peddler, with ${w.ic} ${w.nm} at half price, 🪙 ${Math.round(w.cost / 2)}</div>`), 'ware ' + id, h);
+    }
+    want(html.includes("    AT: 3, EVERY: 5, OFF: 0.5, KINDS: ['potion', 'insight', 'rage'],") || html.includes("  AT: 3, EVERY: 5, OFF: 0.5, KINDS: ['potion', 'insight', 'rage'],"), 'peddler', 'the peddler stood in here is not the real one');
+    S.wins = 0;
+  }
   // at the weekend fair the juggler's pot starts doubled, and the card says so
   {
     const fair = { DAYS: [6, 0], day: true, on() { return this.day; } };
