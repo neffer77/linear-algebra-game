@@ -114,7 +114,7 @@ module.exports = {
     await t.ev(() => { Sitting.wins = 4; });
     c = await win(t);
     t.ok('the fifth meets no sphinx', c.wins === 5 && c.says === null, JSON.stringify(c));
-    t.eq('and says one waits after the next', c.soon, '🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round.');
+    t.ok('and says one waits after the next, with the ware she will offer', /^🦁 After your next victory, a sphinx waits at the roadside with a riddle turned round, for \S+ .+\.$/.test(c.soon || ''), String(c.soon));
     c = await win(t);
     t.ok('the sixth meets her again', c.wins === 6 && c.go === '🦁 Hear the riddle', JSON.stringify(c));
     const b6 = c;

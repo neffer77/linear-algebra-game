@@ -1,28 +1,28 @@
 {
- "change": "The roadside wares named: the sphinx's prize on the map card, and the peddler's ware and price on the victory card",
+ "change": "The victory before names the sphinx's prize, and the juggler's fair-day pot",
  "mutations": [
   {
-   "name": "sphinx ware never named",
-   "find": "+(w ? `, for ${w.ic} ${w.nm}` : '')",
-   "replace": "",
+   "name": "sphinx soon names nothing",
+   "find": "riddle turned round${this.prize()}.</div>",
+   "replace": "riddle turned round.</div>",
    "run": "verify"
   },
   {
-   "name": "peddler ware the most held",
-   "find": "sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];\n    const who",
-   "replace": "sort((a,b)=>(it[b]||0)-(it[a]||0))[0] : null, w=id && ITEMS[id];\n    const who",
+   "name": "sphinx soon names the most held",
+   "find": "const w=typeof ITEMS!=='undefined' && ITEMS[this.ware()];",
+   "replace": "const w=typeof ITEMS!=='undefined' && ITEMS.potion;",
    "run": "verify"
   },
   {
-   "name": "peddler soon at full price",
-   "find": "at half the shop's price, 🪙 ${Math.round(w.cost*Peddler.OFF)}.`",
-   "replace": "at half the shop's price, 🪙 ${w.cost}.`",
+   "name": "juggler soon fair every day",
+   "find": "higher or lower${typeof Fair!=='undefined' && Fair.on() ?",
+   "replace": "higher or lower${typeof Fair!=='undefined' ?",
    "run": "verify"
   },
   {
-   "name": "peddler soon never named",
-   "find": "? (w ? `🧳 After your next victory",
-   "replace": "? (0 ? `🧳 After your next victory",
+   "name": "juggler soon fair never",
+   "find": ", his pot doubled for the fair' : ''}.</div>`;",
+   "replace": "' : ''}.</div>`;",
    "run": "verify"
   }
  ]
