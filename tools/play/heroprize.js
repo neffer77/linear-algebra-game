@@ -32,6 +32,12 @@ module.exports = {
     await t.ev(() => { Game.s.cleared = {}; Game.s.xp = 0; });
     p = await read();
     t.eq('a new knight is told what the first fight pays', p.text, 'A win pays 🪙 22 · ⭐ 12 XP');
+    // a gold moon over the first realm on a Saturday: the gold the win really pays, and what raised it
+    await t.ev(() => { window.__sk = [Sky.CHANCE, Sky.sky, Fair.DAYS, Fair.now]; Sky.CHANCE = 0.6; Sky.sky = { 0: 'moon' }; Fair.DAYS = [6, 0]; const d = new Date(2026, 11, 19, 15); Fair.now = () => d; });
+    p = await read();
+    t.eq('under a gold moon at the weekend fair it says the gold the win really pays', p.text, 'A win pays 🪙 33, with the gold moon and the fair · ⭐ 12 XP');
+    t.ok('and still fits a 320px phone', p.right <= p.vw && p.w <= p.vw, JSON.stringify(p));
+    await t.ev(() => { [Sky.CHANCE, Sky.sky, Fair.DAYS, Fair.now] = window.__sk; });
     await t.ev(k => { Object.assign(Game.s, k); Game.s.cleared = {}; UI.go('s-title'); }, keep);
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
   }
