@@ -1,28 +1,34 @@
 {
- "change": "The victory before names the sphinx's prize, and the juggler's fair-day pot",
+ "change": "Row Reduction, a new fight topic",
  "mutations": [
   {
-   "name": "sphinx soon names nothing",
-   "find": "riddle turned round${this.prize()}.</div>",
-   "replace": "riddle turned round.</div>",
+   "name": "row reduce adds k rows",
+   "find": "    const ans=Rt.map((v,j)=>v-k*R1[j]);\n    if(ans.slice(1,n)",
+   "replace": "    const ans=Rt.map((v,j)=>v+k*R1[j]);\n    if(ans.slice(1,n)",
    "run": "verify"
   },
   {
-   "name": "sphinx soon names the most held",
-   "find": "const w=typeof ITEMS!=='undefined' && ITEMS[this.ware()];",
-   "replace": "const w=typeof ITEMS!=='undefined' && ITEMS.potion;",
+   "name": "row reduce slip misnamed",
+   "find": "[Rt.map((v,j)=>j===n?v:v-k*R1[j]),'that leaves",
+   "replace": "[Rt.map((v,j)=>j===0?v:v-k*R1[j]),'that leaves",
    "run": "verify"
   },
   {
-   "name": "juggler soon fair every day",
-   "find": "higher or lower${typeof Fair!=='undefined' && Fair.on() ?",
-   "replace": "higher or lower${typeof Fair!=='undefined' ?",
+   "name": "row reduce in no realm",
+   "find": "'chainRule','cramer','rowReduce','detRules'],",
+   "replace": "'chainRule','cramer','detRules'],",
    "run": "verify"
   },
   {
-   "name": "juggler soon fair never",
-   "find": ", his pot doubled for the fair' : ''}.</div>`;",
-   "replace": "' : ''}.</div>`;",
+   "name": "row reduce strike on the wrong row",
+   "find": "p:R1[2], q:Rt[2]}}",
+   "replace": "p:R1[2], q:R1[2]}}",
+   "run": "verify"
+  },
+  {
+   "name": "row reduce in no strand",
+   "find": "'quadForm','cramer','rowReduce','detRules']],",
+   "replace": "'quadForm','cramer','detRules']],",
    "run": "verify"
   }
  ]

@@ -1741,6 +1741,38 @@ Object.assign(ANALYSIS, {
   // Cramer's rule, solved again here by elimination in exact fractions rather
   // than by determinants, so the ratio the generator takes is checked against
   // a different method; each wrong answer is worked again as its slip.
+  rowReduce: p => {
+    const fl = v => String(v).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
+    const rowOf = t => { const m = t.match(/^\((.*) \| (-?\d+)\)$/); return m ? [...m[1].split(', ').map(Number), +m[2]] : null; };
+    const lines = String(p.q).split('<br>');
+    const ask = (lines[lines.length - 1].match(/^Clear the first entry of R(.) with R. → R. − kR₁\. What does R. become\?$/) || [])[1];
+    if (lines[0] !== 'Row-reduce this augmented matrix:' || !ask) { fail('analysis', 'rowReduce', `the question does not read as a row reduction: ${fl(p.q)}`); return; }
+    const rows = lines.slice(1, -1).map(l => rowOf(fl(l).replace(/^R. : ?|^R.: /, '')));
+    if (rows.some(r => !r) || rows.length < 2) { fail('analysis', 'rowReduce', `a row does not read: ${fl(p.q)}`); return; }
+    const n = rows.length, t = rows[n - 1], top = rows[0];
+    if (ask !== '₁₂₃'[n - 1]) fail('analysis', 'rowReduce', `the question clears R${ask}, not the last row`);
+    if (top[0] === 0 || t[0] % top[0] !== 0) { fail('analysis', 'rowReduce', `the multiple is not whole: ${fl(p.q)}`); return; }
+    const k = t[0] / top[0], truth = t.map((v, j) => v - k * top[j]);
+    const got = rowOf(fl(p.a));
+    if (!got || got.join() !== truth.join()) fail('analysis', 'rowReduce', `the answer ${fl(p.a)} is not (${truth.join(', ')})`);
+    if (truth[0] !== 0) fail('analysis', 'rowReduce', 'the first entry is not cleared');
+    for (const [v, why] of p.d || []) {
+      const r = rowOf(fl(v));
+      if (!r || r.length !== truth.length) { fail('analysis', 'rowReduce', `a wrong answer does not read as a row: ${fl(v)}`); continue; }
+      if (r.join() === truth.join()) fail('analysis', 'rowReduce', `a wrong answer is the right row: ${fl(v)}`);
+      const slips = { 'adds the rest': t.map((x, j) => j === 0 ? 0 : x + k * top[j]), 'adds': t.map((x, j) => x + k * top[j]), 'right-hand side': t.map((x, j) => j === n ? x : x - k * top[j]),
+        'leaves the rest': t.map((x, j) => j === 0 ? 0 : x), 'away once': t.map((x, j) => j === 0 ? 0 : x - top[j]) };
+      const named = Object.entries(slips).find(([w]) => why.includes(w));
+      if (!named) fail('analysis', 'rowReduce', `a wrong answer's reason names no slip: ${why}`);
+      else if (named[1].join() !== r.join()) fail('analysis', 'rowReduce', `${fl(v)} is not the slip it is named as (${named[0]})`);
+    }
+    if (n === 2 && p.strike) {
+      const s = p.strike, D = s.a * s.e - s.b * s.c;
+      if (s.kind !== 'sys2' || s.a !== top[0] || s.c !== t[0] || s.p !== top[2] || s.q !== t[2] || !D || (s.p * s.e - s.b * s.q) % D || (s.a * s.q - s.c * s.p) % D)
+        fail('analysis', 'rowReduce', `the strike does not carry this system to a whole solution: ${JSON.stringify(s)}`);
+    }
+    covered.add('rowReduce');
+  },
   cramer: p => {
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
@@ -2041,7 +2073,7 @@ let codeNotes = null;
         message saying so, which is the designed behaviour. But it should never
         happen by accident, so the list is pinned. If this fails and the change
         was deliberate, update the two numbers below. */
-  const PINNED = { count: 89, sig: 0x7773 };
+  const PINNED = { count: 90, sig: 0x9f65 };
   const keys = Object.keys(TOPIC_LABEL);
   if (keys.length !== PINNED.count || Codec.sig() !== PINNED.sig) {
     fail('codes', 'topics',

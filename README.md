@@ -181,7 +181,7 @@ keeps it in to come round again; and when the last is back the round says nothin
 fading now and ends, rather than asking more. It pays no gold, and nothing new is saved:
 the list is read off the same two fields the fade already uses.
 
-**The whole curriculum on one screen.** The 🧭 Competency Map shows all eighty-nine topics in
+**The whole curriculum on one screen.** The 🧭 Competency Map shows all ninety topics in
 their seven strands, laid out as the curriculum runs: a linear algebra track (vectors,
 matrices, then eigenvalues and subspaces) and a calculus track (limits and derivatives,
 then integrals and applications) that meet in multivariable calculus. Each strand says
@@ -291,7 +291,7 @@ per consecutive hit, so a hot streak literally rises in pitch, and streaks of 3 
 these can be turned off — see Settings.
 
 **🏟️ The Arena** opens once the final realm falls. Endless waves drawn from every topic you
-have actually met — with eighty-nine in the game, drawing from all of them would build a run
+have actually met — with ninety in the game, drawing from all of them would build a run
 out of material you had never been taught — scaling until they kill you. There is no free
 healing between waves — only a poultice after each fifth-wave champion — so a run is a war of attrition. Every third wave
 you draft one of three run-scoped boons (more health, damage, defence, crit, supplies, a
@@ -1198,6 +1198,12 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⚖️ Row Reduction, a new fight topic.** The ninetieth topic: an augmented matrix, and the one step every
+  elimination is made of. Find k from the pivot and the entry under it, then work the whole new row,
+  the right-hand side too. Wrong rows are the usual slips: adding instead of taking away, leaving the
+  number after the bar alone, clearing only the first entry, or taking row 1 away once whatever k is. A
+  2×2 system ends in the Matched Ranks strike, carried to its whole solution; at depth 3 it is a 3×3
+  system. Fought in the Eigen Citadel, filed under Matrices, and linked to the Elimination Workshop.
 - **✉️ The letter from home, foretold.** The map card's road ahead says when the next victory brings a letter
   from Maren, and names what the forger pays: half that victory's gold, said on the victory card too.
 - **🌕 What a win really pays.** The map card's "A win pays" now counts a gold moon over the next foe's
@@ -2976,7 +2982,7 @@ The game is built so that losing teaches you as much as winning.
   miss on L'Hôpital's rule leads straight to the L'Hôpital Workshop and a miss on the
   chain rule to the Chain Rule Workshop. The biggest fall comes first, one button per
   workshop, two at most; a topic no workshop fits is offered nothing. The workshop's
-  back button returns to the summary. Eighty-nine topics link to fifty-eight workshops,
+  back button returns to the summary. Ninety topics link to fifty-eight workshops,
   and `npm test` checks each link is a real topic, opens its workshop, and uses the
   Tome's own name for it.
 - **🌾 Product Rule Workshop** — a field f(x) wide and g(x) deep has area f × g.
