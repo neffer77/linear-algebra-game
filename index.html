@@ -14817,13 +14817,11 @@ const Road = {
   ahead(r){
     if(!r) return '';
     const B={realm:r, mode:'campaign'}, n=Sitting.wins+1, at=(o)=>n%o.EVERY===o.AT, say=[];
-    if(at(Sphinx) && Sphinx.find(B)) say.push('🦁 a sphinx, with a riddle turned round');
+    // the sphinx and the peddler both bring whichever ware the pack holds fewest of, so the card can name it
+    const it=typeof Game!=='undefined' && Game.s && Game.s.items, id=it && typeof ITEMS!=='undefined' ? Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];
+    if(at(Sphinx) && Sphinx.find(B)) say.push('🦁 a sphinx, with a riddle turned round'+(w ? `, for ${w.ic} ${w.nm}` : ''));
     if(at(Forger) && Forger.find(B)) say.push('🖋️ a forger, with one false line in a scroll');
-    if(at(Peddler)){
-      // he brings whichever ware the pack holds fewest of, so the card can name it and its price
-      const it=typeof Game!=='undefined' && Game.s && Game.s.items, id=it && typeof ITEMS!=='undefined' ? Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null;
-      say.push(id && ITEMS[id] ? `🧳 a peddler, with ${ITEMS[id].ic} ${ITEMS[id].nm} at half price, 🪙 ${Math.round(ITEMS[id].cost*Peddler.OFF)}` : '🧳 a peddler, with one thing at half price');
-    }
+    if(at(Peddler)) say.push(w ? `🧳 a peddler, with ${w.ic} ${w.nm} at half price, 🪙 ${Math.round(w.cost*Peddler.OFF)}` : '🧳 a peddler, with one thing at half price');
     if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
     if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower'+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : ''));
     if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
@@ -17062,7 +17060,9 @@ const Sitting = {
   road(counted){
     if(!counted) return '';
     const n=this.wins+1;
-    const who = n%Peddler.EVERY===Peddler.AT ? '🧳 After your next victory, a peddler waits on the road with one thing at half the shop\'s price.'
+    // the peddler brings whichever ware the pack holds fewest of, so the card can name it
+    const it=typeof Game!=='undefined' && Game.s && Game.s.items, id=it && typeof ITEMS!=='undefined' && Peddler.KINDS ? Peddler.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];
+    const who = n%Peddler.EVERY===Peddler.AT ? (w ? `🧳 After your next victory, a peddler waits on the road with ${w.ic} ${w.nm} at half the shop's price, 🪙 ${Math.round(w.cost*Peddler.OFF)}.` : '🧳 After your next victory, a peddler waits on the road with one thing at half the shop\'s price.')
       : n%Dicer.EVERY===Dicer.AT ? '🎲 After your next victory, a dicer waits at the roadside: double or nothing on its purse.' : '';
     return who ? `<div class="small" id="sittingRoad" style="color:#e6c48a;margin-top:4px">${who}</div>` : '';
   },

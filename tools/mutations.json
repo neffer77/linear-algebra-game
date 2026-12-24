@@ -1,22 +1,28 @@
 {
- "change": "The road ahead names the ware the peddler brings and its price",
+ "change": "The roadside wares named: the sphinx's prize on the map card, and the peddler's ware and price on the victory card",
  "mutations": [
   {
+   "name": "sphinx ware never named",
+   "find": "+(w ? `, for ${w.ic} ${w.nm}` : '')",
+   "replace": "",
+   "run": "verify"
+  },
+  {
    "name": "peddler ware the most held",
-   "find": "sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null;\n      say.push",
-   "replace": "sort((a,b)=>(it[b]||0)-(it[a]||0))[0] : null;\n      say.push",
+   "find": "sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];\n    const who",
+   "replace": "sort((a,b)=>(it[b]||0)-(it[a]||0))[0] : null, w=id && ITEMS[id];\n    const who",
    "run": "verify"
   },
   {
-   "name": "peddler ware at full price",
-   "find": "🪙 ${Math.round(ITEMS[id].cost*Peddler.OFF)}`",
-   "replace": "🪙 ${ITEMS[id].cost}`",
+   "name": "peddler soon at full price",
+   "find": "at half the shop's price, 🪙 ${Math.round(w.cost*Peddler.OFF)}.`",
+   "replace": "at half the shop's price, 🪙 ${w.cost}.`",
    "run": "verify"
   },
   {
-   "name": "peddler ware never named",
-   "find": "say.push(id && ITEMS[id] ?",
-   "replace": "say.push(0 ?",
+   "name": "peddler soon never named",
+   "find": "? (w ? `🧳 After your next victory",
+   "replace": "? (0 ? `🧳 After your next victory",
    "run": "verify"
   }
  ]
