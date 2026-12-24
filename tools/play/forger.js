@@ -75,7 +75,7 @@ module.exports = {
 
     let c = await win(t);
     t.ok('the first victory meets no forger', c.wins === 1 && c.says === null && c.go === null, JSON.stringify(c));
-    t.eq('and says one waits after the next', c.soon, '🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.');
+    t.eq('and says one waits after the next', c.soon, '🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it, and pays half that victory\'s gold to the knight who finds it.');
     c = await win(t);
     t.ok('the second meets a forger, paying half the purse the card counts for a first-try find',
       c.wins === 2 && c.soon === null && /unrolls a scroll of working on .+\. “One line of it is false/.test(c.says || '') && c.pay === Math.max(10, Math.round(c.purse / 2))

@@ -1,28 +1,28 @@
 {
- "change": "The roadside wares named: the sphinx's prize on the map card, and the peddler's ware and price on the victory card",
+ "change": "The road ahead names the letter from home and the forger's pay",
  "mutations": [
   {
-   "name": "sphinx ware never named",
-   "find": "+(w ? `, for ${w.ic} ${w.nm}` : '')",
-   "replace": "",
+   "name": "letter never foretold",
+   "find": "Letters.left(Game.s)===1) say.push",
+   "replace": "Letters.left(Game.s)===-1) say.push",
    "run": "verify"
   },
   {
-   "name": "peddler ware the most held",
-   "find": "sort((a,b)=>(it[a]||0)-(it[b]||0))[0] : null, w=id && ITEMS[id];\n    const who",
-   "replace": "sort((a,b)=>(it[b]||0)-(it[a]||0))[0] : null, w=id && ITEMS[id];\n    const who",
+   "name": "letter foretold two early",
+   "find": "Letters.left(Game.s)===1) say.push",
+   "replace": "Letters.left(Game.s)<=2) say.push",
    "run": "verify"
   },
   {
-   "name": "peddler soon at full price",
-   "find": "at half the shop's price, 🪙 ${Math.round(w.cost*Peddler.OFF)}.`",
-   "replace": "at half the shop's price, 🪙 ${w.cost}.`",
+   "name": "forger pay unnamed on the road",
+   "find": "one false line in a scroll, paying half that victory's gold\");",
+   "replace": "one false line in a scroll\");",
    "run": "verify"
   },
   {
-   "name": "peddler soon never named",
-   "find": "? (w ? `🧳 After your next victory",
-   "replace": "? (0 ? `🧳 After your next victory",
+   "name": "forger pay unnamed on the victory card",
+   "find": "one false line in it, and pays half that victory's gold to the knight who finds it.</div>`;",
+   "replace": "one false line in it.</div>`;",
    "run": "verify"
   }
  ]

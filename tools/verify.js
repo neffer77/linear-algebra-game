@@ -4473,7 +4473,7 @@ const forgerNotes = (() => {
   for (let w = 0; w <= 30; w++) for (const counted of [true, false]) for (const ks of [[a], [n0]]) {
     Sitting.wins = w; G.played = 0;
     const line = G.soon(B(ks, ks[0]), counted), on = counted && ks[0] === a && (w + 1) % 5 === 2;
-    want(on ? line === '<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
+    want(on ? line === '<div class="small" id="forgerSoon" style="color:#7fd1c7;margin-top:4px">🖋️ After your next victory, a forger waits at the roadside with a scroll that has one false line in it, and pays half that victory\'s gold to the knight who finds it.</div>' : line === '', `soon ${w} ${counted} ${ks}`, line);
     if (on) want(!!G.meet(w + 1, 10, B(ks, ks[0])), 'kept ' + w, 'the line says a forger waits, but none is met');
   }
   Sitting.wins = 0;
@@ -49228,7 +49228,7 @@ const roadAheadNotes = (() => {
   const real = (o, k) => { const m = html.match(new RegExp('const ' + o + ' = \\{[\\s\\S]{0,400}?' + k + ': (\\d+)')); return m ? +m[1] : null; };
   for (const [o, st] of [['Sphinx', Sphinx], ['Forger', Forger], ['Peddler', Peddler], ['Dicer', Dicer], ['Juggler', Juggler]])
     want(real(o, 'AT') === st.AT && real(o, 'EVERY') === st.EVERY, o, `the ${o} meets at ${real(o, 'AT')} of ${real(o, 'EVERY')}, not as stood in here`);
-  const WHO = ['🤹 a juggler, with five cards: higher or lower · 🎖️ a sure chest', '🦁 a sphinx, with a riddle turned round', '🖋️ a forger, with one false line in a scroll', '🧳 a peddler, with one thing at half price', '🎲 a dicer: double or nothing on the purse'];
+  const WHO = ['🤹 a juggler, with five cards: higher or lower · 🎖️ a sure chest', '🦁 a sphinx, with a riddle turned round', "🖋️ a forger, with one false line in a scroll, paying half that victory's gold", '🧳 a peddler, with one thing at half price', '🎲 a dicer: double or nothing on the purse'];
   const realm = { nm: 'X', pool: ['dot'] };
   for (let w = 0; w < 20; w++) {
     S.wins = w; has.sphinx = has.forger = has.juggler = true;
@@ -49265,6 +49265,24 @@ const roadAheadNotes = (() => {
     fair.day = false; S.wins = 4; want(RF.ahead(realm).includes('higher or lower · 🎖️'), 'no fair', RF.ahead(realm));
     fair.day = true; fair.DAYS = []; want(RF.ahead(realm).includes('higher or lower · 🎖️'), 'fair off', 'a fair with no days doubles the pot');
     S.wins = 0;
+  }
+  // a victory before each tenth of all, the card says the letter from home comes with it, read from the real Letters
+  {
+    const lsrc = html.slice(html.indexOf('const Letters = {'), html.indexOf('};', html.indexOf('  left(g){', html.indexOf('const Letters = {'))) + 2);
+    const L = new Function(lsrc.replace(/\n  L: \[[\s\S]*?\n  \],/, "\n  L: ['a','b','c','d','e','f','g','h'],") + ';return Letters;')();
+    const G = { s: { stats: { wins: 0 } } };
+    const RL = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Game', 'Letters', src + ';return Road;')(S, Sphinx, Forger, Peddler, Dicer, Juggler, G, L);
+    has.sphinx = has.forger = has.juggler = true; S.wins = 2;
+    let seen = 0;
+    for (let all = 0; all < 95; all++) {
+      G.s.stats.wins = all; const h = RL.ahead(realm), on = (all + 1) % 10 === 0 && all < 80;
+      seen += on;
+      want(h.includes(' · ✉️ a letter from home, a draught tucked inside</div>') === on, 'letter ' + all, h);
+    }
+    want(seen === 8, 'letters', `the card foretold ${seen} letters of eight`);
+    S.wins = 1; G.s.stats.wins = 9; want(RL.ahead(realm).includes("🖋️ a forger, with one false line in a scroll, paying half that victory's gold · ✉️"), 'letter forger', RL.ahead(realm));
+    G.s = null; want(!RL.ahead(realm).includes('✉️'), 'no knight', 'a letter is foretold with no knight to read');
+    G.s = { stats: { wins: 0 } }; S.wins = 0;
   }
   want(html.split('Road.ahead(').length === 2 && html.split('id="heroRoad"').length === 2, 'once', 'the hero card names the road twice, or not at all');
   return checks;
