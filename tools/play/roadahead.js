@@ -25,7 +25,7 @@ module.exports = {
       for (const k of REALMS[0].pool) if (GEN[k]) Game.s.topicStats[k] = { c: 2, w: 0, m: 0.5, seen: 2, last: 0, t: Date.now() };
     });
     const said = [
-      [0, 'After your next victory: 🦁 a sphinx, with a riddle turned round'],
+      [0, 'After your next victory: 🦁 a sphinx, with a riddle turned round, for 🔮 Sage\'s Insight'],
       [1, 'After your next victory: 🖋️ a forger, with one false line in a scroll'],
       [2, 'After your next victory: 🧳 a peddler, with 🔮 Sage\'s Insight at half price, 🪙 28'],
       [3, 'After your next victory: 🎲 a dicer: double or nothing on the purse']

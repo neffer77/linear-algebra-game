@@ -9511,6 +9511,19 @@ const sittingRoadNotes = (() => {
     if (S.soon(counted)) want(line === '', 'soon ' + w, 'a milestone line and a road line together');
   }
   want(seenP === 16 && seenD === 16, 'seen', `${seenP} ${seenD}`);
+  // with a knight's pack to read, the peddler's line names the ware he brings and its half price
+  {
+    const items = { potion: { nm: 'Healing Draught', ic: '🧪', cost: 40 }, insight: { nm: "Sage's Insight", ic: '🔮', cost: 55 }, rage: { nm: 'Berserker Rune', ic: '🔥', cost: 70 } };
+    const G = { s: { items: {} } }, PP = Object.assign({ OFF: 0.5, KINDS: ['potion', 'insight', 'rage'] }, P);
+    const SW = new Function('Peddler', 'Dicer', 'Game', 'ITEMS', src + ';return Sitting;')(PP, D, G, items); SW.parts = t => t;
+    SW.wins = 2;
+    for (const [pack, id] of [[{ potion: 2, insight: 0, rage: 1 }, 'insight'], [{ potion: 0, insight: 1, rage: 1 }, 'potion'], [{ potion: 3, insight: 3, rage: 0 }, 'rage']]) {
+      G.s.items = pack; const it = items[id], said = (SW.road(true).match(/id="sittingRoad"[^>]*>([^<]*)</) || [])[1];
+      want(said === `🧳 After your next victory, a peddler waits on the road with ${it.ic} ${it.nm} at half the shop's price, 🪙 ${Math.round(it.cost / 2)}.`, 'ware ' + id, String(said));
+    }
+    SW.wins = 3; G.s.items = { potion: 2, insight: 0, rage: 1 };
+    want(!SW.road(true).includes('half'), 'ware dicer', 'the dicer\'s line names a ware');
+  }
   // the peddler's own meeting falls on the next victory it foretells
   const psrc = html.slice(html.indexOf('const Peddler = {'), html.indexOf('/* A dicer.'));
   const Ped = new Function('Game', 'ITEMS', psrc + ';return Peddler;')({ s: { items: {} } }, { potion: { cost: 40 }, insight: { cost: 55 }, rage: { cost: 70 } });
@@ -49232,6 +49245,8 @@ const roadAheadNotes = (() => {
     const items = { potion: { nm: 'Healing Draught', ic: '🧪', cost: 40 }, insight: { nm: "Sage's Insight", ic: '🔮', cost: 55 }, rage: { nm: 'Berserker Rune', ic: '🔥', cost: 70 } };
     const G = { s: { items: {} } }, P = { AT: 3, EVERY: 5, OFF: 0.5, KINDS: ['potion', 'insight', 'rage'] };
     const RP = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Game', 'ITEMS', src + ';return Road;')(S, Sphinx, Forger, P, Dicer, Juggler, G, items);
+    G.s.items = { potion: 2, insight: 0, rage: 1 }; S.wins = 0; has.sphinx = true;
+    want(RP.ahead(realm).includes("After your next victory: 🦁 a sphinx, with a riddle turned round, for 🔮 Sage's Insight</div>"), 'sphinx ware', RP.ahead(realm));
     S.wins = 2;
     for (const [pack, id] of [[{ potion: 2, insight: 0, rage: 1 }, 'insight'], [{ potion: 0, insight: 3, rage: 1 }, 'potion'], [{ potion: 4, insight: 2, rage: 1 }, 'rage'], [{}, 'potion']]) {
       G.s.items = pack; const h = RP.ahead(realm), w = items[id];

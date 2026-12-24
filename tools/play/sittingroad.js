@@ -52,7 +52,7 @@ module.exports = {
       Bounty.bump = () => {}; Bounty.claim = () => {}; Quarry.of = () => null;
     });
     let r = await win(t, 1);
-    t.ok('the second victory says a peddler waits after the next', r.screen === 's-result' && r.wins === 2 && r.line === "🧳 After your next victory, a peddler waits on the road with one thing at half the shop's price." && r.fits, JSON.stringify(r));
+    t.ok('the second victory says a peddler waits after the next', r.screen === 's-result' && r.wins === 2 && /^🧳 After your next victory, a peddler waits on the road with \S+ .+ at half the shop's price, 🪙 \d+\.$/.test(r.line || '') && r.fits, JSON.stringify(r));
     r = await win(t, 2);
     t.ok('the third meets the peddler', r.wins === 3 && r.peddler, JSON.stringify(r));
     t.ok('and says a dicer waits after the next', r.line === '🎲 After your next victory, a dicer waits at the roadside: double or nothing on its purse.' && r.fits, JSON.stringify(r));
