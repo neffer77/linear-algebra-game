@@ -17,6 +17,7 @@ module.exports = {
   name: 'roadahead',
   title: 'The road ahead · the map card names who waits after the next victory',
   viewport: { width: 390, height: 844 },
+  letters: true,
   async run(t) {
     await t.newKnight('Ada');
     const keys = await t.ev(() => Object.keys(Game.s).sort().join());
