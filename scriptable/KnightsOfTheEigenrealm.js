@@ -5452,6 +5452,56 @@ cramer(d){
       ex:\`The coefficient matrix is A = \${mat(A)}, and det A = \${dA}. Swap column \${k+1}, the \${V[k]} column, for the right-hand side: det \${mat(Ak)} = \${dK}. So \${V[k]} = \${neg(Dk)}/\${P(DA)} = \${show(ans)}.\`};
   }
 },
+/* Row reduction: the one step every elimination is made of. A multiple of
+   the pivot row is taken from a row below it so the entry under the pivot
+   becomes 0, and the whole row changes with it, the right-hand side too.
+   The player finds the multiple from the two entries and works the new row.
+   At depth 1 a 2×2 system with entries above 0, at depth 2 with signs, and
+   at depth 3 a 3×3 system, clearing the third row. */
+rowReduce(d){
+  const n=d===3?3:2, lo=-6, hi=6, SUB=['','₁','₂','₃'];
+  const row=r=>\`(\${r.slice(0,n).map(neg).join(', ')} | \${neg(r[n])})\`, key=r=>r.join();
+  for(let g=0;;g++){
+    const a=d===1?R.i(1,4):R.nz(-4,4), k=d===1?R.i(2,4):R.nz(-3,3);
+    const t=n;   // the row cleared: the last
+    let R1, Rt, mid=null;
+    if(n===2){
+      // a 2×2 system with a whole solution, so the elimination can be carried to its end in the strike
+      const x=d===1?R.i(1,4):R.nz(-4,4), y=d===1?R.i(1,4):R.nz(-4,4), b=d===1?R.i(1,5):R.nz(-5,5), e=d===1?R.i(1,6):R.nz(-6,6);
+      R1=[a,b,a*x+b*y]; Rt=[a*k,e,a*k*x+e*y];
+    } else {
+      R1=[a,R.nz(lo,hi),R.nz(lo,hi),R.nz(-9,9)]; mid=[R.nz(-6,6),R.nz(-6,6),R.nz(-6,6),R.nz(-9,9)]; Rt=[a*k,R.nz(lo,hi),R.nz(lo,hi),R.nz(-9,9)];
+    }
+    const ans=Rt.map((v,j)=>v-k*R1[j]);
+    if(ans.slice(1,n).every(v=>v===0) || ans.some(v=>Math.abs(v)>60)) continue;
+    const slips=[
+      [Rt.map((v,j)=>v+k*R1[j]),\`that adds \${Math.abs(k)===1?'':neg(Math.abs(k))}R\${SUB[1]}; R\${SUB[t]} − kR\${SUB[1]} takes it away, so the entry under the pivot falls to 0\`],
+      [Rt.map((v,j)=>j===n?v:v-k*R1[j]),'that leaves the right-hand side as it was; a row operation changes the whole row, the number after the bar too'],
+      [Rt.map((v,j)=>j===0?0:v),'that clears the first entry and leaves the rest of the row alone; every entry takes away k times the one above it'],
+      [Rt.map((v,j)=>j===0?0:v+k*R1[j]),\`that clears the pivot column but adds the rest; the same k times row 1 comes off every entry\`],
+      [Rt.map((v,j)=>j===0?0:v-R1[j]),\`that takes row 1 away once; k = \${neg(a*k)}/\${a<0?'('+neg(a)+')':a} = \${neg(k)}, so \${neg(k)} times row 1 comes off\`]
+    ];
+    const dist=[], seen=new Set([key(ans)]);
+    for(const sl of R.shuffle(slips)){
+      if(dist.length===4 || seen.has(key(sl[0])) || sl[0].some(v=>Math.abs(v)>99)) continue;
+      dist.push(sl); seen.add(key(sl[0]));
+    }
+    if(dist.length<4 && g<3000) continue;
+    if(dist.length<4) continue;
+    const rows=n===3 ? [R1,mid,Rt] : [R1,Rt];
+    const P=v=>v<0?\`(\${neg(v)})\`:neg(v);
+    const kk=k===1?'':k===-1?'−':neg(k);
+    const work=Rt.map((v,j)=>\`\${neg(v)} − \${P(k)} × \${P(R1[j])} = \${neg(ans[j])}\`).join('; ');
+    return {topic:'Row Reduction',
+      codex:{rule:'To clear the entry under a pivot, take k times the pivot row from the row below, with k = the entry ÷ the pivot. Every entry of the row changes, the right-hand side too.',
+             eg:'R₁ = (2, 1 | 5) and R₂ = (6, 4 | 3): k = 6 ÷ 2 = 3, so R₂ − 3R₁ = (0, 1 | −12).'},
+      q:\`Row-reduce this augmented matrix:<br>\${rows.map((r,i)=>\`R\${SUB[i+1]}: \${row(r)}\`).join('<br>')}<br>Clear the first entry of R\${SUB[t]} with R\${SUB[t]} → R\${SUB[t]} − kR\${SUB[1]}. What does R\${SUB[t]} become?\`,
+      a:row(ans),
+      d:dist.map(([r,w])=>[row(r),w]),
+      ...(n===2 ? {strike:{kind:'sys2', a:R1[0], b:R1[1], c:Rt[0], e:Rt[1], p:R1[2], q:Rt[2]}} : {}),   // the matched ranks, carried to the end
+      ex:\`The pivot is \${neg(a)} and the first entry of R\${SUB[t]} is \${neg(a*k)}, so k = \${neg(a*k)} ÷ \${P(a)} = \${neg(k)}. Take \${neg(k)} times R\${SUB[1]} from every entry of R\${SUB[t]}: \${work}. So R\${SUB[t]} becomes \${row(ans)}.\`};
+  }
+},
 /* Quadratic forms: Q(x) = ½ xᵀAx for a symmetric A, the form gradient
    descent and the energy of a spring system are written in. xᵀAx adds each
    diagonal entry times its square and each off-diagonal entry times its
@@ -5690,7 +5740,8 @@ const TOPIC_LABEL = {
   riemannToInt:'Riemann Sums',
   gradient:'Gradient Vector', dirDeriv:'Directional Derivative', chainMulti:'Multivariable Chain Rule',
   tangentPlane:'Tangent Planes', doubleInt:'Double Integrals', geoSeries:'Geometric Series',
-  taylor:'Taylor Polynomials', euler:"Euler's Method", growth:'Exponential Growth', meanValue:'Mean Value Theorem', linApprox:'Linear Approximation', arcLength:'Arc Length', logistic:'Logistic Growth', trapezoid:'Trapezoid Rule', newton:"Newton's Method", leastSq:'Least Squares', simpson:"Simpson's Rule", quadForm:'Quadratic Forms', cramer:"Cramer's Rule", detRules:'Determinant Rules', radiusConv:'Radius of Convergence', paramDeriv:'Parametric Derivatives', changeBasis:'Change of Basis', linODE:'Linear Differential Equations', lagrange:'Lagrange Multipliers', separable:'Separable Equations'
+  taylor:'Taylor Polynomials', euler:"Euler's Method", growth:'Exponential Growth', meanValue:'Mean Value Theorem', linApprox:'Linear Approximation', arcLength:'Arc Length', logistic:'Logistic Growth', trapezoid:'Trapezoid Rule', newton:"Newton's Method", leastSq:'Least Squares', simpson:"Simpson's Rule", quadForm:'Quadratic Forms', cramer:"Cramer's Rule", detRules:'Determinant Rules', radiusConv:'Radius of Convergence', paramDeriv:'Parametric Derivatives', changeBasis:'Change of Basis', linODE:'Linear Differential Equations', lagrange:'Lagrange Multipliers', separable:'Separable Equations',
+  rowReduce:'Row Reduction'
 };
 
 /* Topics grouped into strands. Declared once and used by both the Training
@@ -5699,7 +5750,7 @@ const TOPIC_LABEL = {
    what the screens collapse into. */
 const STRANDS = [
   ['Vectors',            ['vecAdd','vecScale','vecCombo','dot','mag','orth','unitVec','angleVec','vecProj','proj','cross']],
-  ['Matrices',           ['matVec','det2','transpose','matMul','trace','solve2','inv2','det3','matPow','rank','transMatrix','quadForm','cramer','detRules']],
+  ['Matrices',           ['matVec','det2','transpose','matMul','trace','solve2','inv2','det3','matPow','rank','transMatrix','quadForm','cramer','rowReduce','detRules']],
   ['Eigen & Subspaces',  ['eigen2','charPoly','eigenvec','diagonalisable','nullSpace','colSpace','rankNullity','gramSchmidt','leastSq','changeBasis']],
   ['Limits & Derivatives',['limPoly','limRational','limInf','lhopital','powerRule','evalDeriv','trigDeriv','expLog','productRule','quotient','chainRule','tangent','implicitDiff','invTrigDeriv','logDiff','paramDeriv']],
   ['Integrals',          ['indefPower','defPoly','uSub','intTrig','intExp','area','byParts','partialFrac','improper','avgValue','volRev','riemannToInt','doubleInt','trapezoid','simpson']],
@@ -5720,7 +5771,7 @@ const WORKSHOP_FOR = (() => {
     Cofactor:["♟️ Cofactor Workshop", ['det3','detRules']],
     Compose: ["🔁 Order Matters", ['matMul']],
     Span:    ["🧭 Span Workshop", ['vecCombo','rank','changeBasis']],
-    Elim:    ["⚖️ Elimination Workshop", ['solve2','cramer']],
+    Elim:    ["⚖️ Elimination Workshop", ['solve2','cramer','rowReduce']],
     Undo:    ["↩️ Undo Workshop", ['inv2']],
     Kernel:  ["🕳️ Null Space Workshop", ['nullSpace','colSpace','rankNullity']],
     Gram:    ["📐 Gram–Schmidt Workshop", ['gramSchmidt']],
@@ -6437,7 +6488,7 @@ const REALMS = [
        far:'crags', farCol:'#351621', near:'keep', nearCol:'#1c0b12',
        ground:['#361a22','#100608'], rim:'rgba(255,170,180,.17)', haze:'rgba(40,16,22,.82)',
        glow:'#ffdde1', weather:'snow', accent:'#ffe9ec'},
-   pool:['inv2','det3','cross','rank','eigen2','proj','secondDeriv','critical','partial','solve2','chainRule','cramer','detRules'],
+   pool:['inv2','det3','cross','rank','eigen2','proj','secondDeriv','critical','partial','solve2','chainRule','cramer','rowReduce','detRules'],
    foes:[
      {nm:'Basis Knight',    art:'knightfoe',hp:420,atk:58, gold:200,xp:170, col:'#f08a8d'},
      {nm:'Nullspace Drake', art:'dragon',   hp:480,atk:66, gold:235,xp:200, col:'#d4585c'},
