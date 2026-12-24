@@ -1198,6 +1198,8 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **✉️ The letter from home, foretold.** The map card's road ahead says when the next victory brings a letter
+  from Maren, and names what the forger pays: half that victory's gold, said on the victory card too.
 - **🌕 What a win really pays.** The map card's "A win pays" now counts a gold moon over the next foe's
   realm and the weekend fair, and names what raised it: "🪙 33, with the gold moon and the fair".
 - **🛣️ The road ahead.** The map's card now names who waits at the roadside after your next victory
