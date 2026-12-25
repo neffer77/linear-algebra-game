@@ -21,8 +21,8 @@
   },
   {
    "name": "midwinter gift not kept",
-   "find": "    g.items.potion=(g.items.potion||0)+1; return true;\n  },\n  line(given)",
-   "replace": "    return true;\n  },\n  line(given)",
+   "find": "    g.items.potion=(g.items.potion||0)+1; return true;\n  },\n  // days left",
+   "replace": "    return true;\n  },\n  // days left",
    "run": "verify"
   },
   {
