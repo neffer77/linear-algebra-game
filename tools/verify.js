@@ -1741,6 +1741,40 @@ Object.assign(ANALYSIS, {
   // Cramer's rule, solved again here by elimination in exact fractions rather
   // than by determinants, so the ratio the generator takes is checked against
   // a different method; each wrong answer is worked again as its slip.
+  ratioTest: p => {
+    const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const m = fl(p.q).match(/^Use the ratio test on Σ \(n = 1 to ∞\) (.+)\. What is L = lim \|aₙ₊₁\/aₙ\|, and what does it say\?$/);
+    if (!m) { fail('analysis', 'ratioTest', `the question does not read as the ratio test: ${fl(p.q)}`); return; }
+    const SUP = { '': 1, '²': 2, '³': 3 }, t = m[1];
+    // L worked as the limit of the ratio of terms, numerically, far along the series
+    let term;
+    const fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
+    const lf = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+    if (fm) term = n => n * Math.log(+fm[1]) - lf(n);
+    else if (fu) term = n => lf(n) - n * Math.log(+fu[1]);
+    else if (gm) { const p = t.startsWith('n') ? SUP[gm[1] || ''] : 0, a = gm[2] ? +gm[2] : 1, b = +gm[3]; term = n => p * Math.log(n) + n * Math.log(a) - n * Math.log(b); }
+    else { fail('analysis', 'ratioTest', `the series does not read: ${t}`); return; }
+    const N = 4000, lr = term(N + 1) - term(N), Lnum = Math.exp(lr);
+    const read = s => { const r = fl(s).match(/^L = (∞|\d+(?:\/\d+)?), so (it converges|it diverges|the test says nothing)$/); if (!r) return null;
+      return { L: r[1] === '∞' ? Infinity : r[1].includes('/') ? r[1].split('/')[0] / r[1].split('/')[1] : +r[1], v: r[2] }; };
+    const near = (x, y) => x === y || (isFinite(x) && isFinite(y) && Math.abs(x - y) < 2e-3 * Math.max(1, y)) || (!isFinite(x) && y > 100) || (x === 0 && y < 0.01);
+    const A = read(p.a);
+    if (!A) { fail('analysis', 'ratioTest', `the answer does not read: ${fl(p.a)}`); return; }
+    if (!near(A.L, Lnum)) fail('analysis', 'ratioTest', `L is ${fl(p.a)}, but the terms' ratio settles near ${Lnum}: ${t}`);
+    const truthV = A.L < 1 ? 'it converges' : A.L > 1 ? 'it diverges' : 'the test says nothing';
+    if (A.v !== truthV) fail('analysis', 'ratioTest', `${fl(p.a)} draws the wrong conclusion`);
+    for (const [v, why] of p.d || []) {
+      const D = read(v);
+      if (!D) { fail('analysis', 'ratioTest', `a wrong answer does not read: ${fl(v)}`); continue; }
+      const own = D.L < 1 ? 'it converges' : D.L > 1 ? 'it diverges' : 'the test says nothing';
+      if (why.includes('reads the test backwards')) { if (D.L !== A.L || D.v === own) fail('analysis', 'ratioTest', `${fl(v)} is not the right L read backwards`); }
+      else if (D.v !== own) fail('analysis', 'ratioTest', `${fl(v)} draws a conclusion its own L does not`);
+      if (why.includes('takes aₙ over aₙ₊₁') && !(A.L === 0 ? D.L === Infinity : A.L === Infinity ? D.L === 0 : Math.abs(D.L - 1 / A.L) < 1e-9)) fail('analysis', 'ratioTest', `${fl(v)} is not the ratio turned over`);
+      if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
+      if (D.L === A.L && D.v === A.v) fail('analysis', 'ratioTest', `a wrong answer is the right one: ${fl(v)}`);
+    }
+    covered.add('ratioTest');
+  },
   rowReduce: p => {
     const fl = v => String(v).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const rowOf = t => { const m = t.match(/^\((.*) \| (-?\d+)\)$/); return m ? [...m[1].split(', ').map(Number), +m[2]] : null; };
@@ -2014,6 +2048,12 @@ for (const [key, check] of Object.entries(ANALYSIS)) {
     try { check(p); } catch (e) { fail('analysis', key, `threw: ${e.message} — q was ${p.q}`); break; }
   }
 }
+// Row reduction and the ratio test change form with depth (a 3×3 system, the
+// factorial), so their checks read every depth, not depth 2 alone.
+for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i = 0; i < REPS; i++) {
+  const p = GEN[key](d);
+  try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
+}
 
 // Euler's method at every depth, read straight off the generator: the answer
 // and its four slips are five different exact numbers, none of them 0. A slip
@@ -2073,7 +2113,7 @@ let codeNotes = null;
         message saying so, which is the designed behaviour. But it should never
         happen by accident, so the list is pinned. If this fails and the change
         was deliberate, update the two numbers below. */
-  const PINNED = { count: 90, sig: 0x9f65 };
+  const PINNED = { count: 91, sig: 0x986 };
   const keys = Object.keys(TOPIC_LABEL);
   if (keys.length !== PINNED.count || Codec.sig() !== PINNED.sig) {
     fail('codes', 'topics',
