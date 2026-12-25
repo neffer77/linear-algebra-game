@@ -41,11 +41,13 @@ const right = async (t, hp, max) => {
     if (!rightOne()) { Battle.over = null; Battle.nextQuestion(); }
     // some riddles are worked rather than chosen, with no right button to press, and the
     // Arena can keep to such a topic: then set a plain chosen riddle in its place
-    if (!rightOne()) { Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.answered = false; Battle.renderStep(); }
+    // A lesson rung or a rite can stand in the riddle's place too (a build rung shows a keypad and
+    // no choices), so those are put away as the other fight suites do before a plain riddle is set
+    if (!rightOne()) { Battle.lesson = null; Battle.rite = null; Battle.over = null; Battle.cur = buildQuestion(REALMS[0].pool[0], 1); Battle.answered = false; Battle.renderStep(); }
     const cs = Combat.strike, fh = Combat.foeHit; Combat.strike = () => 10; Combat.foeHit = () => 0;
     Battle.shownWork = false; Battle.slamNext = false; Battle.charge = 0; Battle.coup = false; Battle.wardUp = false; Battle.steadyUp = false;
     Game.s.maxHp = max; Game.s.hp = hp; Battle.emax = 3000; Battle.ehp = 2000;
-    try { rightOne().click(); }
+    try { const b = rightOne(); if (b) b.click(); else Battle.answer(null, Battle.step().a); }
     finally { Combat.strike = cs; Combat.foeHit = fh; }
     return { hp: Game.s.hp, max: Game.s.maxHp };
   }, [hp, max]);

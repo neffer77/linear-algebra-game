@@ -14961,6 +14961,41 @@ const Road = {
   }
 };
 
+/* Midwinter. From the twentieth of December to the first of January, by the
+   knight's own clock, the realms keep the midwinter feast: the first victory
+   of each sitting brings a gift, a Healing Draught from the feast table, and
+   the map's hero card says the feast is on. Snow is a season, so it is worked
+   out from the date and nothing is saved; the gift is the sitting's first
+   victory, which the game already counts. */
+const Midwinter = {
+  FROM: [11, 20], TO: [0, 1],   // month (from 0) and day: 20 December to 1 January
+  now(){ return new Date(); },
+  on(d){
+    d=d||this.now(); const m=d.getMonth(), day=d.getDate();
+    if(!this.FROM) return false;
+    return (m===this.FROM[0] && day>=this.FROM[1]) || (m===this.TO[0] && day<=this.TO[1]);
+  },
+  // the gift of the sitting's first victory: a draught into the pack, while the feast is on
+  give(g, first){
+    if(!first || !g || !g.items || !this.on()) return false;
+    g.items.potion=(g.items.potion||0)+1; return true;
+  },
+  // days left to the feast's last day, the first of January: 0 on the day itself
+  left(d){
+    d=d||this.now();
+    const day=new Date(d.getFullYear(), d.getMonth(), d.getDate()), end=new Date(d.getMonth()===11 ? d.getFullYear()+1 : d.getFullYear(), 0, 1);
+    return Math.round((end-day)/864e5);
+  },
+  // snow falls over every realm's fights while the feast is on
+  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
+  line(given){ return given ? `<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: a 🧪 Healing Draught.</div>` : ''; },
+  ahead(){
+    if(!this.on()) return '';
+    const n=this.left(), when=n===0 ? 'its last day, 1 January' : `until 1 January, ${n===1 ? '1 day' : n+' days'} to go`;
+    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: the first victory of each sitting brings a 🧪 Healing Draught.</div>`;
+  }
+};
+
 /* Letters from home. Every tenth victory a knight wins, a letter comes from
    Maren, who taught them their sums in the village of Linden Ford: news from
    home, a little of what the mathematics has done there, and a Healing Draught
@@ -17557,7 +17592,7 @@ const Battle = {
     this.stance='even';   // and every fight starts even
     this.token=(this.token||0)+1;   // invalidates pending timers from a previous fight
     const bg=this.realm.bg;
-    if(bg) Weather.set(bg.weather, bg.accent);
+    if(bg) Weather.set(...Midwinter.sky(bg));   // the realm's own weather, or the feast's snow
     Anim.reset();
     Talk.reset();
     UI.go('s-battle');
@@ -18834,6 +18869,8 @@ const Battle = {
     const hon=Honours.gain(hon0, this.honours=Honours.of(g));   // and any honour the win adds
     // every tenth victory, a letter from home with a draught tucked inside
     const letter=Letters.arrived(g); Letters.gift(g, letter);
+    // in the midwinter feast, the sitting's first victory brings a draught from the feast table
+    const yule=Midwinter.give(g, counted && Sitting.fresh());
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
@@ -18893,6 +18930,7 @@ const Battle = {
           ${Sitting.line(mile)}
           ${Sitting.freshLine(fXp)}
           ${Hearth.line(eGold, g)}
+          ${Midwinter.line(yule)}
           ${Gild.line(this.gildGold)}
           ${OldRiddle.line(this)}
           ${Elite.houndLine(this)}
@@ -25964,7 +26002,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f, nx.ri)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f, nx.ri)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');

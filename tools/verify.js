@@ -49409,13 +49409,57 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
   return checks;
 })();
 console.log(`  weekend fair             ${pad(fairNotes.toLocaleString(), 10)}  (four weeks of days with the clock stood in: a Saturday and a Sunday pay a campaign victory a fifth more gold and nothing else, Thursday and Friday say how soon it opens, the victory card says what it paid; off for the play suites)`);
+/* Midwinter: from 20 December to 1 January the first victory of each
+   sitting brings a Healing Draught, and the map card says the feast is on.
+   Worked out from the date, so it is checked over a whole year with the
+   clock stood in, and its hooks are found where the victory reads them. */
+const midwinterNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('midwinter', key, msg); };
+  const src = html.slice(html.indexOf('const Midwinter = {'), html.indexOf('/* Letters from home.'));
+  const M = new Function(src + ';return Midwinter;')();
+  let days = 0;
+  for (let t = Date.UTC(2026, 0, 1, 12); t < Date.UTC(2027, 0, 1, 12); t += 864e5) {
+    const d = new Date(t), on = (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() === 1);
+    want(M.on(d) === on, 'days', `${d.toDateString()} is ${M.on(d) ? '' : 'not '}a feast day`);
+    days += on;
+  }
+  want(days === 13, 'length', `the feast runs ${days} days in the year, not 13`);
+  const at = (y, m, day) => { M.now = () => new Date(y, m, day, 12); };
+  at(2026, 11, 25);
+  let g = { items: { potion: 2 } };
+  want(M.give(g, true) === true && g.items.potion === 3, 'gift', 'the first victory in the feast brings no draught');
+  want(M.give(g, false) === false && g.items.potion === 3, 'later', 'a later victory of the sitting brings a draught too');
+  g = { items: {} }; want(M.give(g, true) && g.items.potion === 1, 'empty', 'an empty pack takes no draught');
+  want(M.line(true).includes('id="midwinterLine"') && M.line(true).includes('🧪 Healing Draught') && M.line(false) === '', 'line', 'the victory card says the gift wrongly');
+  want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('feast is on, until 1 January, 7 days to go:'), 'card', `the map card does not say the feast is on with its days to go: ${M.ahead()}`);
+  for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
+  at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:'), 'one day', M.ahead());
+  at(2027, 0, 1); want(M.ahead().includes('feast is on, its last day, 1 January:'), 'last day', M.ahead());
+  const bg = { weather: 'rain', accent: '#9fc4e8' };
+  want(M.sky(bg).join() === 'snow,#ffffff', 'snow', 'the feast day keeps the realm\'s own weather');
+  at(2026, 11, 25);
+  want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'snow,#ffffff', 'snow on', 'snow does not fall at the feast');
+  at(2026, 11, 19); g = { items: { potion: 0 } };
+  want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'rain,#9fc4e8', 'own sky', 'the feast snows before 20 December');
+  want(M.give(g, true) === false && g.items.potion === 0 && M.ahead() === '', 'before', 'the feast is kept before 20 December');
+  at(2027, 0, 2); want(M.ahead() === '' && !M.give({ items: {} }, true), 'after', 'the feast is kept after 1 January');
+  at(2026, 11, 25); M.FROM = null; want(!M.on() && M.ahead() === '' && !M.give({ items: {} }, true), 'off', 'a feast switched off still gives');
+  want(html.includes("const yule=Midwinter.give(g, counted && Sitting.fresh());") && html.indexOf('const yule=Midwinter.give(') < html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');"), 'hook', 'the gift is not given on the counted first victory before the save');
+  want(html.includes('${Hearth.line(eGold, g)}\n          ${Midwinter.line(yule)}'), 'shown', 'the victory card does not say the gift');
+  want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');
+  want(html.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}'), 'map', 'the map card does not carry the feast');
+  return checks;
+})();
+console.log(`  midwinter                ${pad(midwinterNotes.toLocaleString(), 10)}  (a year of days with the clock stood in: from 20 December to 1 January the first victory of each sitting brings a draught, and the map card says the feast is on)`);
 console.log(`  road ahead               ${pad(roadAheadNotes.toLocaleString(), 10)}  (twenty victories of a sitting: the map's card names the stranger at the roadside after the next one, each only where the realm gives them something to bring, and the sure chest at a milestone)`);
 /* Find the slip in the Simpson workshop. Every round's four lines are read
    back off their buttons and checked from the quartic, its interval and its
