@@ -14,7 +14,7 @@
 
 const crypto = require('crypto');
 
-const PINNED = '634ab82a8748311768e932d9a2a8ccdc85e6814d0e1218b9ae150952afab64a2';
+const PINNED = 'a7759926272dc95ac2f21cce2c65d04cde5b70a7e41cf1cc30484bf8053a3e49';
 
 module.exports = {
   name: 'wave',

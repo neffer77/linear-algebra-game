@@ -70,8 +70,8 @@ module.exports = {
       return n ? n.innerText : null;
     });
     t.ok('the map shows the competency map once anything is met', !!node, node);
-    t.ok('with how many topics are fluent out of all ninety', node && /3 of 90 fluent/.test(node), node);
-    t.ok('and how many are still being learned', node && /5 learning/.test(node) && /82 not met yet/.test(node), node);
+    t.ok('with how many topics are fluent out of all ninety-one', node && /3 of 91 fluent/.test(node), node);
+    t.ok('and how many are still being learned', node && /5 learning/.test(node) && /83 not met yet/.test(node), node);
 
     // --- one tap opens it, with every topic exactly once ---
     const map = await t.ev(() => {

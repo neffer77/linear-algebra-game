@@ -5502,6 +5502,69 @@ rowReduce(d){
       ex:\`The pivot is \${neg(a)} and the first entry of R\${SUB[t]} is \${neg(a*k)}, so k = \${neg(a*k)} ÷ \${P(a)} = \${neg(k)}. Take \${neg(k)} times R\${SUB[1]} from every entry of R\${SUB[t]}: \${work}. So R\${SUB[t]} becomes \${row(ans)}.\`};
   }
 },
+/* The ratio test: a series converges when each term is, in the limit, a
+   fixed fraction under 1 of the one before. The player works the limit
+   L = lim |aₙ₊₁/aₙ| and reads what it says. A power of n tends to ratio 1
+   and leaves L to the geometric part; n! gains a factor n + 1 each step and
+   beats any power. At depth 1 a geometric part with at most n beside it, at
+   depth 2 n², n³ beside it, and at depth 3 the factorial too. */
+ratioTest(d){
+  const F=(a,b=1)=>{ const g=gcd(a,b)||1; return [a/g,b/g]; };
+  const SUP=['','','²','³'], INF='inf';
+  const show=u=>u===INF ? '∞' : rat(u[0],u[1]), key=u=>u===INF ? INF : u[0]+'/'+u[1];
+  const cmp=u=>u===INF ? 1 : Math.sign(u[0]-u[1]);   // L against 1
+  const verdict=u=>cmp(u)<0 ? 'so it converges' : cmp(u)>0 ? 'so it diverges' : 'so the test says nothing';
+  const flip=u=>cmp(u)<0 ? 'so it diverges' : 'so it converges';
+  const say=(u,v)=>\`L = \${show(u)}, \${v||verdict(u)}\`;
+  for(let g=0;;g++){
+    const fact=d===3 && R.chance(0.5);
+    let term, L, slips, step, ratio;
+    if(fact){
+      const c=R.i(2,9), up=R.chance(0.5);   // cⁿ/n! or n!/cⁿ
+      term=up ? \`\${c}ⁿ/n!\` : \`n!/\${c}ⁿ\`;
+      L=up ? [0,1] : INF;
+      ratio=up ? \`\${c}/(n + 1)\` : \`(n + 1)/\${c}\`;
+      step=up ? \`aₙ₊₁/aₙ = \${c}/(n + 1), which falls to 0 as n grows\` : \`aₙ₊₁/aₙ = (n + 1)/\${c}, which grows without bound\`;
+      slips=[
+        [up ? INF : [0,1], null, 'that takes aₙ over aₙ₊₁; the test divides the later term by the earlier one'],
+        [L, flip(L), \`that reads the test backwards: L \${up?'under':'over'} 1 means the terms \${up?'shrink faster than a geometric series, so the sum converges':'grow, so the sum diverges'}\`],
+        [up ? F(c) : F(1,c), null, 'that leaves out the n + 1 that n! gains each step; it outgrows any fixed number'],
+        [[1,1], null, 'that treats n! like a power of n; it gains a factor n + 1 each step, which grows without bound']
+      ];
+    } else {
+      const p=d===1?R.i(0,1):R.i(1,3), a=R.i(1,d===1?5:7), b=R.i(2,d===1?6:8);
+      if(a===b || gcd(a,b)!==1) continue;
+      const np=p===0?'':p===1?'n·':\`n\${SUP[p]}·\`;
+      term=\`\${np}\${a===1?'1':a+'ⁿ'}/\${b}ⁿ\`.replace(/^1\\//,'1/').replace(/·1\\//,'/');
+      L=F(a,b);
+      ratio=\`\${p?\`((n + 1)/n)\${SUP[p]} · \`:''}\${a}/\${b}\`;
+      step=\`aₙ₊₁/aₙ = \${ratio}\${p?', and (n + 1)/n tends to 1':''}\`;
+      slips=[
+        [F(b,a), null, 'that takes aₙ over aₙ₊₁; the test divides the later term by the earlier one'],
+        [L, flip(L), \`that reads the test backwards: L \${cmp(L)<0?'under 1 means the terms shrink like a geometric series, so the sum converges':'over 1 means the terms grow, so the sum diverges'}\`],
+        ...(p ? [[[1,1], null, \`that lets n\${SUP[p]||''} decide; its ratio tends to 1, so L is the ratio of the powers alone\`]] : []),
+        [F(a), null, \`that keeps only the top power; the \${b}ⁿ below divides each step too\`],
+        [F(1,b), null, \`that keeps only the bottom power; the \${a}ⁿ above multiplies each step too\`]
+      ];
+    }
+    const ans=say(L), dist=[], seen=new Set([ans]);
+    for(const [u,v,w] of R.shuffle(slips)){
+      const t=say(u,v);
+      if(dist.length===4 || seen.has(t)) continue;
+      dist.push([t,w]); seen.add(t);
+    }
+    if(dist.length<4) continue;
+    const Lt=L===INF ? '∞' : L[1]===1 ? String(L[0]) : \`\${L[0]}/\${L[1]}\`;
+    return {topic:'Ratio Test',
+      codex:{rule:'For Σ aₙ, find L = lim |aₙ₊₁/aₙ|. L < 1: it converges. L > 1: it diverges. L = 1: the test says nothing. A power of n has ratio tending to 1; n! gains n + 1 each step.',
+             eg:'Σ n·2ⁿ/3ⁿ: aₙ₊₁/aₙ = ((n + 1)/n) · 2/3, which tends to 2/3. Under 1, so it converges.'},
+      q:\`Use the ratio test on Σ (n = 1 to ∞) \${term}. What is L = lim |aₙ₊₁/aₙ|, and what does it say?\`,
+      a:ans,
+      d:dist,
+      strike:{kind:'ratio', term, ratio, L:Lt, up:cmp(L)<0},   // the scales of the ratio
+      ex:\`Divide each term by the one before: \${step}. So L = \${show(L)}, and \${cmp(L)<0?'under 1 the series converges':'over 1 the series diverges'}.\`};
+  }
+},
 /* Quadratic forms: Q(x) = ½ xᵀAx for a symmetric A, the form gradient
    descent and the energy of a spring system are written in. xᵀAx adds each
    diagonal entry times its square and each off-diagonal entry times its
@@ -5741,7 +5804,7 @@ const TOPIC_LABEL = {
   gradient:'Gradient Vector', dirDeriv:'Directional Derivative', chainMulti:'Multivariable Chain Rule',
   tangentPlane:'Tangent Planes', doubleInt:'Double Integrals', geoSeries:'Geometric Series',
   taylor:'Taylor Polynomials', euler:"Euler's Method", growth:'Exponential Growth', meanValue:'Mean Value Theorem', linApprox:'Linear Approximation', arcLength:'Arc Length', logistic:'Logistic Growth', trapezoid:'Trapezoid Rule', newton:"Newton's Method", leastSq:'Least Squares', simpson:"Simpson's Rule", quadForm:'Quadratic Forms', cramer:"Cramer's Rule", detRules:'Determinant Rules', radiusConv:'Radius of Convergence', paramDeriv:'Parametric Derivatives', changeBasis:'Change of Basis', linODE:'Linear Differential Equations', lagrange:'Lagrange Multipliers', separable:'Separable Equations',
-  rowReduce:'Row Reduction'
+  rowReduce:'Row Reduction', ratioTest:'Ratio Test'
 };
 
 /* Topics grouped into strands. Declared once and used by both the Training
@@ -5755,7 +5818,7 @@ const STRANDS = [
   ['Limits & Derivatives',['limPoly','limRational','limInf','lhopital','powerRule','evalDeriv','trigDeriv','expLog','productRule','quotient','chainRule','tangent','implicitDiff','invTrigDeriv','logDiff','paramDeriv']],
   ['Integrals',          ['indefPower','defPoly','uSub','intTrig','intExp','area','byParts','partialFrac','improper','avgValue','volRev','riemannToInt','doubleInt','trapezoid','simpson']],
   ['Applications',       ['secondDeriv','critical','inflection','relatedRates','optimisation','euler','growth','meanValue','linApprox','arcLength','logistic','newton','linODE','separable']],
-  ['Multivariable & Series',['partial','gradient','dirDeriv','chainMulti','tangentPlane','geoSeries','taylor','radiusConv','lagrange']]
+  ['Multivariable & Series',['partial','gradient','dirDeriv','chainMulti','tangentPlane','geoSeries','taylor','radiusConv','ratioTest','lagrange']]
 ];
 
 /* The hands-on workshop that shows a topic working, for the topics one
@@ -5783,7 +5846,7 @@ const WORKSHOP_FOR = (() => {
     Slope:   ["📈 Slope Workshop", ['evalDeriv','powerRule','tangent']],
     Area:    ["🏺 Area Workshop", ['area','riemannToInt']],
     Cistern: ["💧 Cistern Workshop", ['defPoly']],
-    Geo:     ["🧮 Geometric Series Workshop", ['geoSeries','radiusConv']],
+    Geo:     ["🧮 Geometric Series Workshop", ['geoSeries','radiusConv','ratioTest']],
     Taylor:  ["🌀 Taylor Workshop", ['taylor']],
     Chain:   ["⛓️ Chain Rule Workshop", ['chainRule','paramDeriv']],
     Parts:   ["✂️ Parts Workshop", ['byParts']],
@@ -6527,7 +6590,7 @@ const REALMS = [
        ground:['#3a2a11','#120b04'], rim:'rgba(255,210,130,.2)', haze:'rgba(40,28,10,.8)',
        glow:'#fff0cd', weather:'shards', accent:'#ffcf7a'},
    pool:['gradient','dirDeriv','chainMulti','tangentPlane','doubleInt','geoSeries','taylor',
-         'partial','vecProj','optimisation','byParts','eigenvec','radiusConv','lagrange'],
+         'partial','vecProj','optimisation','byParts','eigenvec','radiusConv','ratioTest','lagrange'],
    foes:[
      {nm:'Saddle Point Sentinel', art:'golem',    hp:1300,atk:182,gold:640,xp:600,  col:'#ffcf7a'},
      {nm:'Steepest Descent',      art:'wraith',   hp:1450,atk:197,gold:720,xp:680,  col:'#ffb648'},
@@ -10123,6 +10186,22 @@ const Strike = {
   /* A 2×2 system as the Matched Ranks: the two equations are scaled until
      their x ranks match, they clash and x falls away, y stands alone, and
      y is carried back into the first rank to find x. */
+  /* The ratio test as a pair of scales: the next term weighed against the
+     one before, the powers of n falling away to 1, and what is left read
+     against 1. */
+  ratioScales(s){
+    const tk=(x, k='rt', cls='num')=>({k, t:x, cls});
+    return [
+      {act:'line', toks:[tk(\`aₙ = \${s.term}\`)], cap:'Weigh each term against the one before.',
+        why:'The ratio test asks how each term compares with the last, far along the series: a fixed fraction under 1 and the terms shrink like a geometric series.'},
+      {act:'line', toks:[tk(\`aₙ₊₁/aₙ = \${s.ratio}\`, 'rr')], cap:'Set the next term over this one.',
+        why:'Everything that does not change from one term to the next cancels, and what is left is the factor each step brings.'},
+      {act:'line', toks:[tk(\`L = \${s.L}\`, 'rr', 'num gold')], cap:\`Far along, the ratio settles at \${s.L}.\`,
+        why:'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
+      {act:'blow', toks:[tk(\`L = \${s.L}: \${s.up ? 'converges' : 'diverges'}\`, 'rr', 'num gold')], plain:true, cap:s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
+        why:s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
+    ];
+  },
   matchedRanks(s){
     const {a, b, c, e, p, q}=s, tk=(x, k='mr', cls='num')=>({k, t:x, cls}), D=a*e-b*c, x=(p*e-b*q)/D, y=(a*q-c*p)/D;
     const row=(u, v, w)=>\`\${poly([[u, 1]], 'x')} \${v<0 ? '−' : '+'} \${Math.abs(v)===1 ? '' : Math.abs(v)}y = \${neg(w)}\`, times=k=>Math.abs(k)===1 ? '' : \`\${Math.abs(k)} × \`;
@@ -10936,13 +11015,13 @@ const Strike = {
   /* the strike's stage */
   run:null,
   GO:{blow:'Final blow ▶', banish:'Banish ▶', cloak:'Cloak ▶', fuse:'Fuse ▶', outer:'Outer link ▶', inner:'Inner link ▶', clasp:'Clasp ▶', twin:'Twin blades ▶', bladeF:'Blade one ▶', bladeG:'Blade two ▶', spread:'Spread ▶', square:'Square ▶', cancel:'Cancel ▶', turn:'Turn the wheel ▶', mirror:'Mirror ▶', unwrap:'Unwrap ▶', slashG:'Gold slash ▶', slashR:'Red slash ▶', cleave:'Cleave ▶', ride:'Charge ▶', clash:'Clash ▶', charge:'Next charge ▶', hammer:'Hammer ▶', quench:'Quench ▶', shield:'Shield ▶', forge:'Forge ▶', fireHi:'Top bound ▶', fireLo:'Bottom bound ▶', wrap:'Cloak ▶', checkoff:'Check off du ▶', unveil:'Unveil ▶', torch:'Next torch ▶', duel:'Duel ▶', rally:'Rally ▶', march:'March ▶', stretch:'Stretch ▶', sq:'Square ▶', root:'Root ▶', swing:'Swing ▶', lock:'Lock shields ▶', measure:'Measure ▶', temper:'Temper ▶', fall:'Next guard ▶', reach:'Reach ▶', ground:'Ground ▶', shade:'Shadow ▶', cast:'Cast ▶', cross:'Cross ▶', cut:'Cut ▶', scale:'Scale ▶', again:'Strike again ▶', crack:'Plug in ▶', split:'Split ▶', slash:'Slash ▶', outrun:'March on ▶', leaders:'Leaders ▶', crush:'Crush ▶', twinS:'Twin Strike ▶', ratio:'Ratio ▶', muster:'Muster ▶', wall:'Wall ▶', flip:'Flip ▶', burst:'Burst ▶', dotA:'Duel ▶', arc:'Sweep ▶', pour:'Pour ▶', sand:'Weigh ▶', level:'Level ▶', repeat:'Ride again ▶', scoutS:'Scout ▶', stepS:'Step ▶', blades:'Cross blades ▶', don:'Disguise ▶', stack:'Stack ▶', notch:'Notch ▶', aim:'Aim ▶', shorten:'Shorten ▶', hold:'Hold the line ▶', plant:'Plant ▶', aimL:'Aim ▶', rideL:'Ride ▶', rise:'Rise ▶', echo:'Echo ▶', weigh:'Weigh ▶', balance:'Balance ▶', chord:'Chord ▶', slopeC:'Measure ▶', match:'Match ▶', solveC:'Solve ▶', pick:'Pick ▶', ratioW:'Ratio ▶', wardW:'Ward ▶', rootW:'Root ▶', grind:'Grind ▶', compassX:'Slope in x ▶', settleX:'Plug in ▶', compassY:'Slope in y ▶', settleY:'Plug in ▶', gradD:'Compass ▶', lenD:'Measure ▶', duelD:'Duel ▶', tempD:'Temper ▶', bendS1:'Strike ▶', bendS2:'Strike again ▶', bendZ:'Level ▶', bendX:'Solve ▶', optE:'Spread ▶', optS:'Strike ▶', optZ:'Summit ▶', optF:'Plant ▶', gearS:'Strike in time ▶', gearR:'The instant ▶', gearV:'Turn the gear ▶', gearM:'Mesh ▶', armyR:'Factor ▶', armyC:'Count ▶', armyP:'Raise ▶', capF:'Fill ▶', capR:'Room ▶', capU:'Rise ▶', partU:'Strike ▶', partV:'Forge ▶', partX:'Exchange ▶', partF:'Forge ▶', pfC:'Cover ▶', pfP:'Set x ▶', pfS:'Weigh ▶', impF:'Forge ▶', impS:'Fire ▶', impL:'March ▶', volD:'Spin ▶', volF:'Forge ▶', volS:'Fire ▶', rsW:'Width ▶', rsX:'Place ▶', rsF:'Height ▶', dsY:'Sweep y ▶', dsX:'Sweep x ▶', dsM:'Stack ▶', tayA:'Value ▶', tayB:'Slope ▶', tayC:'Bend ▶', nwF:'Height ▶', nwD:'Slope ▶', nwS:'Loose ▶', idX:'Strike x ▶', idY:'Unmask ▶', idS:'Solve ▶', trW:'Width ▶', trH:'Posts ▶', trT:'Roof ▶', trE:'True area ▶', spW:'Width ▶', spK:'Keystones ▶', spS:'Weigh ▶', spM:'h/3 ▶', seP:'Part ▶', seI:'Integrate ▶', seC:'Fix c ▶', seX:'March ▶', ldL:'Take ln ▶', ldD:'Differentiate ▶', ldM:'Multiply ▶', drK:'Scalar ▶', drF:'Next factor ▶', drP:'Seal ▶', itU:'Draw out u ▶', itR:'Name the rule ▶', itS:'Square u ▶', pmX:'Rein x ▶', pmY:'Rein y ▶', pmD:'Divide ▶', tpH:'Rest ▶', tpX:'Tilt in x ▶', tpY:'Tilt in y ▶', cmX:'Ride x ▶', cmY:'Ride y ▶', cmA:'Add ▶', qfD:'Diagonal ▶', qfC:'Pairs ▶', qfH:'Halve ▶', leZ:'Rest ▶', leS:'Fade ▶', leC:'Start ▶', lgG:'Align ▶', lgX:'Read in λ ▶', lgL:'Fix λ ▶', lgP:'Plant ▶', cbE:'Two rows ▶', cbD:'Determinant ▶', cbS:'Swap in v ▶', lsS:'Tally ▶', lsM:'Weigh m ▶', lsC:'Hang ▶', dgT:'Trace ▶', dgD:'Discriminant ▶', dgC:'Test λ ▶', csK:'Ride ▶', csX:'Cross ▶', csC:'Build r₃ ▶', csD:'Determinant ▶', tmI:'Send î ▶', tmJ:'Send ĵ ▶', alS:'Slope ▶', alR:'Step ▶', alF:'Walk ▶', s2M:'Match ▶', s2Y:'Solve y ▶', s2X:'Carry back ▶', liD:'Cross ▶', liK:'Follow ▶', crT:'The 3 ▶', crA:'First bracket ▶', crB:'Second bracket ▶', arR:'Raise ▶', arE:'Edges ▶', arC:'Cube ▶', ivD:'Weigh ▶', ivS:'Swap ▶', ivF:'Flip ▶', egL:'Take λ off ▶', egZ:'The b falls ▶', egA:'First guard ▶', egB:'Second guard ▶', frZ:'Freeze y ▶', frA:'Strike x² ▶', frB:'Strike x ▶'},
-  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches', sep:'⚔️ Parted Ranks', logd:'⛓️ Unchained Power', detr:'👑 Royal Decree', itd:'🌙 Crescent Arc', par:'🐎 Twin Reins', tpl:'🛡️ Shield on the Hill', cm:'🛤️ Two Roads', qf:'🏹 The Volley', lode:'🐴 Settling Steed', lag:'🎏 Aligned Banners', cob:'🏳️ New Colours', lsq:'📏 The Fair Line', diag:'🗝️ Two Keys', col:'🧭 True Directions', tm:'📯 Two Heralds', arcl:'🥾 The Long Walk', sys2:'⚔️ Matched Ranks', li:'🐎 Two Riders', crit:'⛳ Level Ground', area:'🌾 The Third Field', inv:'🔁 Sound the Retreat', eig2:'⚓ Diagonal Watch', pdx:'🧊 The Frozen Rider'},
+  KINDS:{power:'⚔️ Exponent Strike', at:'🎭 Strike and Disguise', chain:'⛓️ Chain Links', product:'🗡️ Twin Blades', quotient:'🛡️ The Shield', trig:'☸️ Wheel Turn', exp:'🪞 Mirror Ward', det:'⚔️ Crossed Blades', mv:'🐎 Cavalry Charge', mm:'🐎 Cavalry Charge', forge:'🔨 The Forge', def:'🏰 Forge and Siege', usub:'🎭 Disguise and Forge', itrig:'☸️ Wheel Turn, backwards', iexp:'🪞 Mirror Ward, backwards', tr:'🔥 Torch Line', dot:'⚔️ Paired Duels', vadd:'🚩 March', vsc:'🚩 Banner Stretch', mag:'🛡️ Squared Shields', tp:'🪞 Mirror Ward', orth:'🛡️ Shield Wall', unit:'🔥 Temper', det3:'🛡️ Fallen Guard', vproj:'☀️ Sun Shadow', cross:'⚔️ Crossed Blades, in three', sproj:'☀️ Sun Shadow, its length', combo:'🚩 Banner March', power2:'⚔️ Double Strike', limp:'🏰 Siege, by Disguise', gate0:'🏰 Siege of the 0/0 Gate', liminf:'🚩 Endless March', lhop:'⚔️ Twin Strike', geo:'💰 Muster', angle:'⚔️ Arc Slash', avg:'⏳ Level the Sand', mpow:'🐎 Repeat Charge', euler:'👣 Scout Steps', cramer:'🎭 Cramer\\'s Disguise', notch:'⚔️ Notch and Crossed Blades', eig:'🧭 Steadfast', lance:'🐎 Lance on the Curve', null:'🌀 Banish', rank:'⚖️ Balance Scale', mvt:'🐎 Parallel Lance', ward:'⭕ Ward Circle', gs:'🗡️ Hone', grad:'🧭 Compass', dird:'🧭 Compass Duel', bend:'🛤️ Turning Bend', opt:'🏔️ Summit Flag', rates:'⚙️ Linked Gears', army:'🛡️ Rising Army', cap:'🏰 Castle Wall', parts:'⚔️ Exchange of Arms', pf:'🛡️ Split Shield', imp:'🔥 Endless Road', vol:'🎏 Spinning Banner', rs:'🧱 Shield Tiles', dbl:'🌾 Two Sweeps', tay:'🖼️ Portrait', newt:'🏹 Tangent Arrow', impl:'🎭 Masked Rider', trap:'⛺ Pavilions', simp:'🌉 Stone Arches', sep:'⚔️ Parted Ranks', logd:'⛓️ Unchained Power', detr:'👑 Royal Decree', itd:'🌙 Crescent Arc', par:'🐎 Twin Reins', tpl:'🛡️ Shield on the Hill', cm:'🛤️ Two Roads', qf:'🏹 The Volley', lode:'🐴 Settling Steed', lag:'🎏 Aligned Banners', cob:'🏳️ New Colours', lsq:'📏 The Fair Line', diag:'🗝️ Two Keys', col:'🧭 True Directions', tm:'📯 Two Heralds', arcl:'🥾 The Long Walk', sys2:'⚔️ Matched Ranks', li:'🐎 Two Riders', crit:'⛳ Level Ground', area:'🌾 The Third Field', inv:'🔁 Sound the Retreat', eig2:'⚓ Diagonal Watch', pdx:'🧊 The Frozen Rider', ratio:'⚖️ Ratio Scales'},
   // the panel's worked answer: the strike where the topic has one, else the sentence as before
   panel(st, ok, inRite, struck){
     this.run=null;
     const s=st && st.strike;
     if(inRite || !s || !this.KINDS[s.kind]) return \`<div>\${st.ex}</div>\`;
-    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='parts' ? this.exchange(s) : s.kind==='pf' ? this.splitShield(s) : s.kind==='imp' ? this.endlessRoad(s) : s.kind==='vol' ? this.spinBanner(s) : s.kind==='rs' ? this.shieldTiles(s) : s.kind==='dbl' ? this.twoSweeps(s) : s.kind==='tay' ? this.portrait(s) : s.kind==='newt' ? this.tangentArrow(s) : s.kind==='impl' ? this.maskedRider(s) : s.kind==='trap' ? this.pavilions(s) : s.kind==='simp' ? this.stoneArches(s) : s.kind==='sep' ? this.partedRanks(s) : s.kind==='logd' ? this.unchained(s) : s.kind==='detr' ? this.royalDecree(s) : s.kind==='itd' ? this.crescentArc(s) : s.kind==='par' ? this.twinReins(s) : s.kind==='tpl' ? this.hillShield(s) : s.kind==='cm' ? this.twoRoads(s) : s.kind==='qf' ? this.volley(s) : s.kind==='lode' ? this.settlingSteed(s) : s.kind==='lag' ? this.alignedBanners(s) : s.kind==='cob' ? this.newColours(s) : s.kind==='lsq' ? this.fairLine(s) : s.kind==='diag' ? this.twoKeys(s) : s.kind==='col' ? this.trueDirections(s) : s.kind==='tm' ? this.twoHeralds(s) : s.kind==='arcl' ? this.longWalk(s) : s.kind==='sys2' ? this.matchedRanks(s) : s.kind==='li' ? this.twoRiders(s) : s.kind==='crit' ? this.levelGround(s) : s.kind==='area' ? this.thirdField(s) : s.kind==='inv' ? this.retreat(s) : s.kind==='eig2' ? this.diagonalWatch(s) : s.kind==='pdx' ? this.frozenRider(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
+    const B=s.kind==='at' ? this.beatsAt(s.t, s.a) : s.kind==='chain' ? this.chain(s) : s.kind==='product' ? this.twin(s) : s.kind==='quotient' ? this.shield(s) : s.kind==='trig' ? this.wheel(s) : s.kind==='exp' ? this.mirror(s) : s.kind==='det' ? this.crossed(s) : s.kind==='mv' ? this.cavalry(s) : s.kind==='mm' ? this.charge(s) : s.kind==='forge' ? this.forge(s) : s.kind==='def' ? this.siege(s) : s.kind==='usub' ? this.usub(s) : s.kind==='itrig' || s.kind==='iexp' ? this.backward(s) : s.kind==='tr' ? this.torch(s) : s.kind==='dot' || s.kind==='orth' ? this.duels(s) : s.kind==='vadd' || s.kind==='vsc' ? this.march(s) : s.kind==='mag' ? this.shields(s) : s.kind==='tp' ? this.flip(s) : s.kind==='unit' ? this.temper(s) : s.kind==='det3' ? this.guard(s) : s.kind==='vproj' ? this.sunShadow(s) : s.kind==='cross' ? this.crossBlades(s) : s.kind==='sproj' ? this.shadowLength(s) : s.kind==='combo' ? this.combo(s) : s.kind==='power2' ? this.double(s) : s.kind==='limp' ? this.limitAt(s) : s.kind==='lhop' ? this.lhop(s) : s.kind==='geo' ? this.muster(s) : s.kind==='angle' ? this.arcSlash(s) : s.kind==='avg' ? this.sand(s) : s.kind==='mpow' ? this.repeat(s) : s.kind==='euler' ? this.scout(s) : s.kind==='cramer' ? this.disguise(s) : s.kind==='notch' ? this.notch(s) : s.kind==='eig' ? this.steadfast(s) : s.kind==='lance' ? this.lance(s) : s.kind==='null' ? this.banish(s) : s.kind==='rank' ? this.scale(s) : s.kind==='mvt' ? this.parallel(s) : s.kind==='ward' ? this.ward(s) : s.kind==='gs' ? this.hone(s) : s.kind==='grad' ? this.compass(s) : s.kind==='dird' ? this.compassDuel(s) : s.kind==='bend' ? this.bend(s) : s.kind==='opt' ? this.summit(s) : s.kind==='rates' ? this.gears(s) : s.kind==='army' ? this.army(s) : s.kind==='cap' ? this.castle(s) : s.kind==='parts' ? this.exchange(s) : s.kind==='pf' ? this.splitShield(s) : s.kind==='imp' ? this.endlessRoad(s) : s.kind==='vol' ? this.spinBanner(s) : s.kind==='rs' ? this.shieldTiles(s) : s.kind==='dbl' ? this.twoSweeps(s) : s.kind==='tay' ? this.portrait(s) : s.kind==='newt' ? this.tangentArrow(s) : s.kind==='impl' ? this.maskedRider(s) : s.kind==='trap' ? this.pavilions(s) : s.kind==='simp' ? this.stoneArches(s) : s.kind==='sep' ? this.partedRanks(s) : s.kind==='logd' ? this.unchained(s) : s.kind==='detr' ? this.royalDecree(s) : s.kind==='itd' ? this.crescentArc(s) : s.kind==='par' ? this.twinReins(s) : s.kind==='tpl' ? this.hillShield(s) : s.kind==='cm' ? this.twoRoads(s) : s.kind==='qf' ? this.volley(s) : s.kind==='lode' ? this.settlingSteed(s) : s.kind==='lag' ? this.alignedBanners(s) : s.kind==='cob' ? this.newColours(s) : s.kind==='lsq' ? this.fairLine(s) : s.kind==='diag' ? this.twoKeys(s) : s.kind==='col' ? this.trueDirections(s) : s.kind==='tm' ? this.twoHeralds(s) : s.kind==='arcl' ? this.longWalk(s) : s.kind==='ratio' ? this.ratioScales(s) : s.kind==='sys2' ? this.matchedRanks(s) : s.kind==='li' ? this.twoRiders(s) : s.kind==='crit' ? this.levelGround(s) : s.kind==='area' ? this.thirdField(s) : s.kind==='inv' ? this.retreat(s) : s.kind==='eig2' ? this.diagonalWatch(s) : s.kind==='pdx' ? this.frozenRider(s) : s.kind==='gate0' ? this.gate(s) : s.kind==='liminf' ? this.endless(s) : this.beats(s.t), last=B[B.length-1];
     last.cap = ok ? 'Rally, and strike home!' : 'The foe turns it on you.';
     last.why = st.ex;
     const title=this.KINDS[s.kind];
