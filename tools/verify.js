@@ -756,6 +756,7 @@ let crWhole = 0, crSeen = new Set(), crAsk = {};   // Cramer's rule: whole answe
 let ntKey = 0, ntWhole = 0, ntBelow = 0, ntSeen = new Set();   // Newton's method: how often the commonest slips are offered, the guess starts below the root, and the answer is whole
 let lsWhole = 0, lsFour = 0, lsSeen = new Set();   // least squares: how often the answer is whole, how often there are four points, and which slips turn up
 let lgKey = 0, lgWhole = 0;   // logistic growth: how often each depth's commonest slip is offered, and how often the answer is whole
+const rowSeen = {};   // the rows Row Reduction clears, by size and row
 const ANALYSIS = {
   powerRule:   p => derivCheck('powerRule', parens(p.q), p.a),
   trigDeriv:   p => derivCheck('trigDeriv', stripD(p.q), p.a),
@@ -1778,6 +1779,7 @@ Object.assign(ANALYSIS, {
     covered.add('ratioTest');
   },
   rowReduce: p => {
+    // which rows are cleared, tallied to see that depth 3 clears the middle row as well as the last
     const fl = v => String(v).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const rowOf = t => { const m = t.match(/^\((.*) \| (-?\d+)\)$/); return m ? [...m[1].split(', ').map(Number), +m[2]] : null; };
     const lines = String(p.q).split('<br>');
@@ -1785,8 +1787,9 @@ Object.assign(ANALYSIS, {
     if (lines[0] !== 'Row-reduce this augmented matrix:' || !ask) { fail('analysis', 'rowReduce', `the question does not read as a row reduction: ${fl(p.q)}`); return; }
     const rows = lines.slice(1, -1).map(l => rowOf(fl(l).replace(/^R. : ?|^R.: /, '')));
     if (rows.some(r => !r) || rows.length < 2) { fail('analysis', 'rowReduce', `a row does not read: ${fl(p.q)}`); return; }
-    const n = rows.length, t = rows[n - 1], top = rows[0];
-    if (ask !== '₁₂₃'[n - 1]) fail('analysis', 'rowReduce', `the question clears R${ask}, not the last row`);
+    const n = rows.length, ti = '₁₂₃'.indexOf(ask), t = rows[ti], top = rows[0];
+    if (ti < 1 || ti >= n) { fail('analysis', 'rowReduce', `the question clears R${ask}, not a row under the pivot`); return; }
+    rowSeen[n + ':' + ti] = (rowSeen[n + ':' + ti] || 0) + 1;
     if (top[0] === 0 || t[0] % top[0] !== 0) { fail('analysis', 'rowReduce', `the multiple is not whole: ${fl(p.q)}`); return; }
     const k = t[0] / top[0], truth = t.map((v, j) => v - k * top[j]);
     const got = rowOf(fl(p.a));
@@ -2062,6 +2065,8 @@ for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
 
+// at depth 3 Row Reduction clears the middle row about as often as the last
+if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
 if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of / 2) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
 // Euler's method at every depth, read straight off the generator: the answer

@@ -1,16 +1,16 @@
 {
- "change": "The road ahead foretells the midwinter draught",
+ "change": "Row Reduction clears the middle row at depth 3",
  "mutations": [
   {
-   "name": "road feast every victory",
-   "find": "    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
-   "replace": "    if(typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
+   "name": "row reduce middle row never",
+   "find": "const t=n===3 && R.chance(0.5) ? 2 : n;",
+   "replace": "const t=n;",
    "run": "verify"
   },
   {
-   "name": "road feast all year",
-   "find": "    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
-   "replace": "    if(n===1 && typeof Midwinter!=='undefined') say.push",
+   "name": "row reduce middle row in the wrong place",
+   "find": "(t===2 ? [R1,Rt,mid] : [R1,mid,Rt])",
+   "replace": "[R1,mid,Rt]",
    "run": "verify"
   }
  ]
