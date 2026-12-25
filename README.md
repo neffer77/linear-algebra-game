@@ -1198,6 +1198,10 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⚖️ The ratio test meets L = 1.** At depth 3 a third of the series are p-series, 1/nᵖ, where the ratio tends to
+  exactly 1 and the right answer is that the test says nothing. The wrong answers read a verdict into L = 1,
+  take the limit of the terms instead of their ratio, or compare only the first two terms; the Ratio Scales
+  strike balances and says another test must decide.
 - **❄️ The midwinter feast.** From 20 December to 1 January, by the knight's own clock, the first victory of
   each sitting brings a gift from the feast table, a 🧪 Healing Draught, said on the victory card, and the map's
   hero card says the feast is on and how many days it has to go. Snow falls over every realm's fights while it lasts.
