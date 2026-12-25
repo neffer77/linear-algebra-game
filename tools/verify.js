@@ -49446,6 +49446,10 @@ const midwinterNotes = (() => {
   want(M.give(g, false) === false && g.items.potion === 3, 'later', 'a later victory of the sitting brings a draught too');
   g = { items: {} }; want(M.give(g, true) && g.items.potion === 1, 'empty', 'an empty pack takes no draught');
   want(M.line(true).includes('id="midwinterLine"') && M.line(true).includes('🧪 Healing Draught') && M.line(false) === '', 'line', 'the victory card says the gift wrongly');
+  const notes = new Set();
+  for (let day = 20; day <= 31; day++) { at(2026, 11, day); const n = M.note(); notes.add(n); want(M.line(true).includes(`Maren writes: “${n}”`) && n === M.NOTES[day % M.NOTES.length], 'note', `the gift on ${day} December carries no word from Maren`); }
+  want(notes.size === M.NOTES.length && M.NOTES.length >= 4, 'notes', `the feast's ${notes.size} days carry ${notes.size} notes of ${M.NOTES.length}`);
+  at(2026, 11, 25);
   want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('feast is on, until 1 January, 7 days to go:'), 'card', `the map card does not say the feast is on with its days to go: ${M.ahead()}`);
   for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
   at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:'), 'one day', M.ahead());

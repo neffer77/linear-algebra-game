@@ -1,22 +1,16 @@
 {
- "change": "The ratio test meets L = 1",
+ "change": "A word from Maren with the midwinter gift",
  "mutations": [
   {
-   "name": "p-series L taken as 0",
-   "find": "      term=`1/n${SUP[p]}`; L=[1,1];",
-   "replace": "      term=`1/n${SUP[p]}`; L=[0,1];",
+   "name": "midwinter note never written",
+   "find": "🧪 Healing Draught.</div><div class=\"small\" id=\"midwinterNote\" style=\"color:#bfe3ff;margin-top:2px\">Maren writes: “${this.note()}”</div>` : ''; },",
+   "replace": "🧪 Healing Draught.</div>` : ''; },",
    "run": "verify"
   },
   {
-   "name": "L of 1 read as converging",
-   "find": ": 'so the test says nothing';\n  const flip",
-   "replace": ": 'so it converges';\n  const flip",
-   "run": "verify"
-  },
-  {
-   "name": "p-series slip not L of 1",
-   "find": "        [[1,1], 'so it converges', `that reads more into L = 1",
-   "replace": "        [[1,2], 'so it converges', `that reads more into L = 1",
+   "name": "midwinter note the same each day",
+   "find": "return this.NOTES[d.getDate()%this.NOTES.length]; },",
+   "replace": "return this.NOTES[0]; },",
    "run": "verify"
   }
  ]
