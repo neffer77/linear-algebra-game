@@ -5463,7 +5463,7 @@ rowReduce(d){
   const row=r=>\`(\${r.slice(0,n).map(neg).join(', ')} | \${neg(r[n])})\`, key=r=>r.join();
   for(let g=0;;g++){
     const a=d===1?R.i(1,4):R.nz(-4,4), k=d===1?R.i(2,4):R.nz(-3,3);
-    const t=n;   // the row cleared: the last
+    const t=n===3 && R.chance(0.5) ? 2 : n;   // the row cleared: the last, or at depth 3 now and then the middle one
     let R1, Rt, mid=null;
     if(n===2){
       // a 2×2 system with a whole solution, so the elimination can be carried to its end in the strike
@@ -5488,7 +5488,7 @@ rowReduce(d){
     }
     if(dist.length<4 && g<3000) continue;
     if(dist.length<4) continue;
-    const rows=n===3 ? [R1,mid,Rt] : [R1,Rt];
+    const rows=n===3 ? (t===2 ? [R1,Rt,mid] : [R1,mid,Rt]) : [R1,Rt];
     const P=v=>v<0?\`(\${neg(v)})\`:neg(v);
     const kk=k===1?'':k===-1?'−':neg(k);
     const work=Rt.map((v,j)=>\`\${neg(v)} − \${P(k)} × \${P(R1[j])} = \${neg(ans[j])}\`).join('; ');
