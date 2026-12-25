@@ -181,7 +181,7 @@ keeps it in to come round again; and when the last is back the round says nothin
 fading now and ends, rather than asking more. It pays no gold, and nothing new is saved:
 the list is read off the same two fields the fade already uses.
 
-**The whole curriculum on one screen.** The 🧭 Competency Map shows all ninety topics in
+**The whole curriculum on one screen.** The 🧭 Competency Map shows all ninety-one topics in
 their seven strands, laid out as the curriculum runs: a linear algebra track (vectors,
 matrices, then eigenvalues and subspaces) and a calculus track (limits and derivatives,
 then integrals and applications) that meet in multivariable calculus. Each strand says
@@ -291,7 +291,7 @@ per consecutive hit, so a hot streak literally rises in pitch, and streaks of 3 
 these can be turned off — see Settings.
 
 **🏟️ The Arena** opens once the final realm falls. Endless waves drawn from every topic you
-have actually met — with ninety in the game, drawing from all of them would build a run
+have actually met — with ninety-one in the game, drawing from all of them would build a run
 out of material you had never been taught — scaling until they kill you. There is no free
 healing between waves — only a poultice after each fifth-wave champion — so a run is a war of attrition. Every third wave
 you draft one of three run-scoped boons (more health, damage, defence, crit, supplies, a
@@ -1201,6 +1201,13 @@ The game is built so that losing teaches you as much as winning.
 - **⚖️ The row operation, named.** Row Reduction's working now ends on the operation itself, written the way
   a teacher writes it, "R₂ → R₂ − 4R₁", or with a plus where k is below 0, and says what it leaves: a 0 under
   the pivot and a system one unknown smaller.
+- **⚖️ The Ratio Test, a new fight topic.** The ninety-first topic: a series, and the limit of each term over
+  the one before, then what that limit says. A power of n beside a geometric part tends to ratio 1 and
+  leaves L to the powers; at depth 3, n! gains n + 1 each step and outgrows any power. The wrong answers
+  are the usual slips: the ratio turned over, the test read backwards, letting nᵖ decide, keeping only
+  the top or only the bottom power, or treating n! like a power. It ends in a new knight skill, the
+  ⚖️ Ratio Scales, is fought in the realm with geometric series, and links to the Geometric Series
+  Workshop.
 - **⚖️ Row Reduction, a new fight topic.** The ninetieth topic: an augmented matrix, and the one step every
   elimination is made of. Find k from the pivot and the entry under it, then work the whole new row,
   the right-hand side too. Wrong rows are the usual slips: adding instead of taking away, leaving the
@@ -2985,7 +2992,7 @@ The game is built so that losing teaches you as much as winning.
   miss on L'Hôpital's rule leads straight to the L'Hôpital Workshop and a miss on the
   chain rule to the Chain Rule Workshop. The biggest fall comes first, one button per
   workshop, two at most; a topic no workshop fits is offered nothing. The workshop's
-  back button returns to the summary. Ninety topics link to fifty-eight workshops,
+  back button returns to the summary. Ninety-one topics link to fifty-eight workshops,
   and `npm test` checks each link is a real topic, opens its workshop, and uses the
   Tome's own name for it.
 - **🌾 Product Rule Workshop** — a field f(x) wide and g(x) deep has area f × g.
