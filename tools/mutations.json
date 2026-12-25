@@ -1,34 +1,16 @@
 {
- "change": "The Ratio Test, a new fight topic",
+ "change": "The row operation named in Row Reduction's working",
  "mutations": [
   {
-   "name": "ratio test turned over",
-   "find": "      L=F(a,b);\n      ratio=",
-   "replace": "      L=F(b,a);\n      ratio=",
+   "name": "row op sign never turned",
+   "find": "R${SUB[t]} ${k<0?'+':'−'} ${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
+   "replace": "R${SUB[t]} − ${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
    "run": "verify"
   },
   {
-   "name": "ratio test verdict backwards",
-   "find": "const verdict=u=>cmp(u)<0 ? 'so it converges' : cmp(u)>0 ? 'so it diverges'",
-   "replace": "const verdict=u=>cmp(u)>0 ? 'so it converges' : cmp(u)<0 ? 'so it diverges'",
-   "run": "verify"
-  },
-  {
-   "name": "ratio test factorial limit wrong",
-   "find": "      L=up ? [0,1] : INF;",
-   "replace": "      L=up ? F(1,c) : INF;",
-   "run": "verify"
-  },
-  {
-   "name": "ratio test slip L not 1",
-   "find": "        [[1,1], null, 'that treats n! like a power of n;",
-   "replace": "        [[1,2], null, 'that treats n! like a power of n;",
-   "run": "verify"
-  },
-  {
-   "name": "ratio test in no realm",
-   "find": "'eigenvec','radiusConv','ratioTest','lagrange'],",
-   "replace": "'eigenvec','radiusConv','lagrange'],",
+   "name": "row op k of 1 written",
+   "find": "${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
+   "replace": "${Math.abs(k)}R${SUB[1]} makes it",
    "run": "verify"
   }
  ]

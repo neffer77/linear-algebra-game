@@ -1198,6 +1198,9 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⚖️ The row operation, named.** Row Reduction's working now ends on the operation itself, written the way
+  a teacher writes it, "R₂ → R₂ − 4R₁", or with a plus where k is below 0, and says what it leaves: a 0 under
+  the pivot and a system one unknown smaller.
 - **⚖️ The Ratio Test, a new fight topic.** The ninety-first topic: a series, and the limit of each term over
   the one before, then what that limit says. A power of n beside a geometric part tends to ratio 1 and
   leaves L to the powers; at depth 3, n! gains n + 1 each step and outgrows any power. The wrong answers
