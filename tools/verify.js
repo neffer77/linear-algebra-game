@@ -1748,9 +1748,10 @@ Object.assign(ANALYSIS, {
     const SUP = { '': 1, '²': 2, '³': 3 }, t = m[1];
     // L worked as the limit of the ratio of terms, numerically, far along the series
     let term;
-    const fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
+    const pm = t.match(/^1\/n([²³]?)$/), fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
     const lf = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
-    if (fm) term = n => n * Math.log(+fm[1]) - lf(n);
+    if (pm) term = n => -SUP[pm[1]] * Math.log(n);
+    else if (fm) term = n => n * Math.log(+fm[1]) - lf(n);
     else if (fu) term = n => lf(n) - n * Math.log(+fu[1]);
     else if (gm) { const p = t.startsWith('n') ? SUP[gm[1] || ''] : 0, a = gm[2] ? +gm[2] : 1, b = +gm[3]; term = n => p * Math.log(n) + n * Math.log(a) - n * Math.log(b); }
     else { fail('analysis', 'ratioTest', `the series does not read: ${t}`); return; }
@@ -1767,7 +1768,8 @@ Object.assign(ANALYSIS, {
       const D = read(v);
       if (!D) { fail('analysis', 'ratioTest', `a wrong answer does not read: ${fl(v)}`); continue; }
       const own = D.L < 1 ? 'it converges' : D.L > 1 ? 'it diverges' : 'the test says nothing';
-      if (why.includes('reads the test backwards')) { if (D.L !== A.L || D.v === own) fail('analysis', 'ratioTest', `${fl(v)} is not the right L read backwards`); }
+      if (why.includes('reads more into L = 1')) { if (D.L !== 1 || A.L !== 1 || D.v === 'the test says nothing') fail('analysis', 'ratioTest', `${fl(v)} is not L = 1 read as a verdict`); }
+      else if (why.includes('reads the test backwards')) { if (D.L !== A.L || D.v === own) fail('analysis', 'ratioTest', `${fl(v)} is not the right L read backwards`); }
       else if (D.v !== own) fail('analysis', 'ratioTest', `${fl(v)} draws a conclusion its own L does not`);
       if (why.includes('takes aₙ over aₙ₊₁') && !(A.L === 0 ? D.L === Infinity : A.L === Infinity ? D.L === 0 : Math.abs(D.L - 1 / A.L) < 1e-9)) fail('analysis', 'ratioTest', `${fl(v)} is not the ratio turned over`);
       if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
@@ -2053,11 +2055,15 @@ for (const [key, check] of Object.entries(ANALYSIS)) {
 }
 // Row reduction and the ratio test change form with depth (a 3×3 system, the
 // factorial), so their checks read every depth, not depth 2 alone.
+const pSeries = { n: 0, of: 0 };
 for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i = 0; i < REPS; i++) {
   const p = GEN[key](d);
+  if (key === 'ratioTest' && d === 3) { pSeries.of++; if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; }
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
 
+// the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
+if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of / 2) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
 // Euler's method at every depth, read straight off the generator: the answer
 // and its four slips are five different exact numbers, none of them 0. A slip
 // that matched the answer (adding the whole slope when h is 1 does) would be

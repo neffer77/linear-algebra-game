@@ -5517,9 +5517,21 @@ ratioTest(d){
   const flip=u=>cmp(u)<0 ? 'so it diverges' : 'so it converges';
   const say=(u,v)=>\`L = \${show(u)}, \${v||verdict(u)}\`;
   for(let g=0;;g++){
-    const fact=d===3 && R.chance(0.5);
+    const pser=d===3 && R.chance(1/3), fact=d===3 && !pser && R.chance(0.5);
     let term, L, slips, step, ratio;
-    if(fact){
+    if(pser){
+      // 1/nᵖ: the ratio tends to 1 whatever p is, so the test cannot tell; the p-series test can
+      const p=R.i(1,3);
+      term=\`1/n\${SUP[p]}\`; L=[1,1];
+      ratio=\`(n/(n + 1))\${SUP[p]}\`;
+      step=\`aₙ₊₁/aₙ = (n/(n + 1))\${SUP[p]}, which tends to 1\`;
+      slips=[
+        [[1,1], 'so it converges', \`that reads more into L = 1 than the test gives; \${p>1?'the series does converge, but the p-series test shows it, not this one':'the series in fact diverges, as the p-series test shows'}\`],
+        [[1,1], 'so it diverges', \`that reads more into L = 1 than the test gives; \${p>1?'the series in fact converges, as the p-series test shows':'the series does diverge, but the p-series test shows it, not this one'}\`],
+        [[0,1], null, 'that takes the limit of the terms, not of their ratio; 1/nᵖ falls to 0, but each term is nearly as big as the last'],
+        [F(1,2), null, 'that compares the second term with the first; the test takes the limit far along the series']
+      ];
+    } else if(fact){
       const c=R.i(2,9), up=R.chance(0.5);   // cⁿ/n! or n!/cⁿ
       term=up ? \`\${c}ⁿ/n!\` : \`n!/\${c}ⁿ\`;
       L=up ? [0,1] : INF;
@@ -5561,8 +5573,8 @@ ratioTest(d){
       q:\`Use the ratio test on Σ (n = 1 to ∞) \${term}. What is L = lim |aₙ₊₁/aₙ|, and what does it say?\`,
       a:ans,
       d:dist,
-      strike:{kind:'ratio', term, ratio, L:Lt, up:cmp(L)<0},   // the scales of the ratio
-      ex:\`Divide each term by the one before: \${step}. So L = \${show(L)}, and \${cmp(L)<0?'under 1 the series converges':'over 1 the series diverges'}.\`};
+      strike:{kind:'ratio', term, ratio, L:Lt, up:cmp(L)<0, even:cmp(L)===0},   // the scales of the ratio
+      ex:\`Divide each term by the one before: \${step}. So L = \${show(L)}, and \${cmp(L)<0?'under 1 the series converges':cmp(L)>0?'over 1 the series diverges':'at exactly 1 the ratio test says nothing: another test, here the p-series test, has to decide'}.\`};
   }
 },
 /* Quadratic forms: Q(x) = ½ xᵀAx for a symmetric A, the form gradient
@@ -10198,8 +10210,8 @@ const Strike = {
         why:'Everything that does not change from one term to the next cancels, and what is left is the factor each step brings.'},
       {act:'line', toks:[tk(\`L = \${s.L}\`, 'rr', 'num gold')], cap:\`Far along, the ratio settles at \${s.L}.\`,
         why:'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
-      {act:'blow', toks:[tk(\`L = \${s.L}: \${s.up ? 'converges' : 'diverges'}\`, 'rr', 'num gold')], plain:true, cap:s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
-        why:s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
+      {act:'blow', toks:[tk(\`L = \${s.L}: \${s.even ? 'the test says nothing' : s.up ? 'converges' : 'diverges'}\`, 'rr', 'num gold')], plain:true, cap:s.even ? 'Exactly 1: the scales balance, and another test must decide!' : s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
+        why:s.even ? 'At L = 1 the ratio test cannot tell a series that converges from one that diverges; the p-series test settles 1/nᵖ.' : s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
     ];
   },
   matchedRanks(s){
