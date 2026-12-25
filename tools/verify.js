@@ -49440,13 +49440,22 @@ const midwinterNotes = (() => {
   want(M.give(g, false) === false && g.items.potion === 3, 'later', 'a later victory of the sitting brings a draught too');
   g = { items: {} }; want(M.give(g, true) && g.items.potion === 1, 'empty', 'an empty pack takes no draught');
   want(M.line(true).includes('id="midwinterLine"') && M.line(true).includes('🧪 Healing Draught') && M.line(false) === '', 'line', 'the victory card says the gift wrongly');
-  want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('until 1 January'), 'card', 'the map card does not say the feast is on');
+  want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('feast is on, until 1 January, 7 days to go:'), 'card', `the map card does not say the feast is on with its days to go: ${M.ahead()}`);
+  for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
+  at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:'), 'one day', M.ahead());
+  at(2027, 0, 1); want(M.ahead().includes('feast is on, its last day, 1 January:'), 'last day', M.ahead());
+  const bg = { weather: 'rain', accent: '#9fc4e8' };
+  want(M.sky(bg).join() === 'snow,#ffffff', 'snow', 'the feast day keeps the realm\'s own weather');
+  at(2026, 11, 25);
+  want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'snow,#ffffff', 'snow on', 'snow does not fall at the feast');
   at(2026, 11, 19); g = { items: { potion: 0 } };
+  want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'rain,#9fc4e8', 'own sky', 'the feast snows before 20 December');
   want(M.give(g, true) === false && g.items.potion === 0 && M.ahead() === '', 'before', 'the feast is kept before 20 December');
   at(2027, 0, 2); want(M.ahead() === '' && !M.give({ items: {} }, true), 'after', 'the feast is kept after 1 January');
   at(2026, 11, 25); M.FROM = null; want(!M.on() && M.ahead() === '' && !M.give({ items: {} }, true), 'off', 'a feast switched off still gives');
   want(html.includes("const yule=Midwinter.give(g, counted && Sitting.fresh());") && html.indexOf('const yule=Midwinter.give(') < html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');"), 'hook', 'the gift is not given on the counted first victory before the save');
   want(html.includes('${Hearth.line(eGold, g)}\n          ${Midwinter.line(yule)}'), 'shown', 'the victory card does not say the gift');
+  want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');
   want(html.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}'), 'map', 'the map card does not carry the feast');
   return checks;
 })();

@@ -14999,10 +14999,19 @@ const Midwinter = {
     if(!first || !g || !g.items || !this.on()) return false;
     g.items.potion=(g.items.potion||0)+1; return true;
   },
+  // days left to the feast's last day, the first of January: 0 on the day itself
+  left(d){
+    d=d||this.now();
+    const day=new Date(d.getFullYear(), d.getMonth(), d.getDate()), end=new Date(d.getMonth()===11 ? d.getFullYear()+1 : d.getFullYear(), 0, 1);
+    return Math.round((end-day)/864e5);
+  },
+  // snow falls over every realm's fights while the feast is on
+  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
   line(given){ return given ? \`<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: a 🧪 Healing Draught.</div>\` : ''; },
   ahead(){
     if(!this.on()) return '';
-    return \`<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on until 1 January: the first victory of each sitting brings a 🧪 Healing Draught.</div>\`;
+    const n=this.left(), when=n===0 ? 'its last day, 1 January' : \`until 1 January, \${n===1 ? '1 day' : n+' days'} to go\`;
+    return \`<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, \${when}: the first victory of each sitting brings a 🧪 Healing Draught.</div>\`;
   }
 };
 
@@ -17602,7 +17611,7 @@ const Battle = {
     this.stance='even';   // and every fight starts even
     this.token=(this.token||0)+1;   // invalidates pending timers from a previous fight
     const bg=this.realm.bg;
-    if(bg) Weather.set(bg.weather, bg.accent);
+    if(bg) Weather.set(...Midwinter.sky(bg));   // the realm's own weather, or the feast's snow
     Anim.reset();
     Talk.reset();
     UI.go('s-battle');

@@ -1,5 +1,5 @@
 {
- "change": "The midwinter feast",
+ "change": "The midwinter feast, its snow and its days to go",
  "mutations": [
   {
    "name": "midwinter every victory",
@@ -29,6 +29,24 @@
    "name": "midwinter off the map",
    "find": "${Road.ahead(nx.r)}${Midwinter.ahead()}",
    "replace": "${Road.ahead(nx.r)}",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter no snow",
+   "find": "  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },",
+   "replace": "  sky(bg){ return [bg.weather, bg.accent]; },",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter days off by one",
+   "find": "    return Math.round((end-day)/864e5);",
+   "replace": "    return Math.round((end-day)/864e5)+1;",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter last day unsaid",
+   "find": "const n=this.left(), when=n===0 ? 'its last day, 1 January' :",
+   "replace": "const n=this.left(), when=n===-1 ? 'its last day, 1 January' :",
    "run": "verify"
   }
  ]
