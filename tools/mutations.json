@@ -1,34 +1,16 @@
 {
- "change": "Row Reduction, a new fight topic",
+ "change": "The row operation named in Row Reduction's working",
  "mutations": [
   {
-   "name": "row reduce adds k rows",
-   "find": "    const ans=Rt.map((v,j)=>v-k*R1[j]);\n    if(ans.slice(1,n)",
-   "replace": "    const ans=Rt.map((v,j)=>v+k*R1[j]);\n    if(ans.slice(1,n)",
+   "name": "row op sign never turned",
+   "find": "R${SUB[t]} ${k<0?'+':'−'} ${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
+   "replace": "R${SUB[t]} − ${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
    "run": "verify"
   },
   {
-   "name": "row reduce slip misnamed",
-   "find": "[Rt.map((v,j)=>j===n?v:v-k*R1[j]),'that leaves",
-   "replace": "[Rt.map((v,j)=>j===0?v:v-k*R1[j]),'that leaves",
-   "run": "verify"
-  },
-  {
-   "name": "row reduce in no realm",
-   "find": "'chainRule','cramer','rowReduce','detRules'],",
-   "replace": "'chainRule','cramer','detRules'],",
-   "run": "verify"
-  },
-  {
-   "name": "row reduce strike on the wrong row",
-   "find": "p:R1[2], q:Rt[2]}}",
-   "replace": "p:R1[2], q:R1[2]}}",
-   "run": "verify"
-  },
-  {
-   "name": "row reduce in no strand",
-   "find": "'quadForm','cramer','rowReduce','detRules']],",
-   "replace": "'quadForm','cramer','detRules']],",
+   "name": "row op k of 1 written",
+   "find": "${Math.abs(k)===1?'':Math.abs(k)}R${SUB[1]} makes it",
+   "replace": "${Math.abs(k)}R${SUB[1]} makes it",
    "run": "verify"
   }
  ]

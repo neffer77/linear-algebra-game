@@ -5499,7 +5499,7 @@ rowReduce(d){
       a:row(ans),
       d:dist.map(([r,w])=>[row(r),w]),
       ...(n===2 ? {strike:{kind:'sys2', a:R1[0], b:R1[1], c:Rt[0], e:Rt[1], p:R1[2], q:Rt[2]}} : {}),   // the matched ranks, carried to the end
-      ex:\`The pivot is \${neg(a)} and the first entry of R\${SUB[t]} is \${neg(a*k)}, so k = \${neg(a*k)} ÷ \${P(a)} = \${neg(k)}. Take \${neg(k)} times R\${SUB[1]} from every entry of R\${SUB[t]}: \${work}. So R\${SUB[t]} becomes \${row(ans)}.\`};
+      ex:\`The pivot is \${neg(a)} and the first entry of R\${SUB[t]} is \${neg(a*k)}, so k = \${neg(a*k)} ÷ \${P(a)} = \${neg(k)}. Take \${neg(k)} times R\${SUB[1]} from every entry of R\${SUB[t]}: \${work}. So R\${SUB[t]} → R\${SUB[t]} \${k<0?'+':'−'} \${Math.abs(k)===1?'':Math.abs(k)}R\${SUB[1]} makes it \${row(ans)}: the entry under the pivot is 0, and the system below it is one unknown smaller.\`};
   }
 },
 /* Quadratic forms: Q(x) = ½ xᵀAx for a symmetric A, the form gradient

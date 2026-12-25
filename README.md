@@ -1198,6 +1198,9 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⚖️ The row operation, named.** Row Reduction's working now ends on the operation itself, written the way
+  a teacher writes it, "R₂ → R₂ − 4R₁", or with a plus where k is below 0, and says what it leaves: a 0 under
+  the pivot and a system one unknown smaller.
 - **⚖️ Row Reduction, a new fight topic.** The ninetieth topic: an augmented matrix, and the one step every
   elimination is made of. Find k from the pivot and the entry under it, then work the whole new row,
   the right-hand side too. Wrong rows are the usual slips: adding instead of taking away, leaving the

@@ -1756,6 +1756,9 @@ Object.assign(ANALYSIS, {
     const got = rowOf(fl(p.a));
     if (!got || got.join() !== truth.join()) fail('analysis', 'rowReduce', `the answer ${fl(p.a)} is not (${truth.join(', ')})`);
     if (truth[0] !== 0) fail('analysis', 'rowReduce', 'the first entry is not cleared');
+    // the working ends on the operation itself, written as a teacher writes it: R₂ → R₂ − 3R₁, or + for a k below 0
+    const op = `R${ask} → R${ask} ${k < 0 ? '+' : '-'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}R₁ makes it ${fl(p.a)}:`;
+    if (!fl(p.ex).includes(op)) fail('analysis', 'rowReduce', `the working does not name the operation ${op} ${fl(p.ex)}`);
     for (const [v, why] of p.d || []) {
       const r = rowOf(fl(v));
       if (!r || r.length !== truth.length) { fail('analysis', 'rowReduce', `a wrong answer does not read as a row: ${fl(v)}`); continue; }
