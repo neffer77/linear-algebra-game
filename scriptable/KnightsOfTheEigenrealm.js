@@ -14986,6 +14986,8 @@ const Road = {
     if(at(Dicer)) say.push('🎲 a dicer: double or nothing on the purse');
     if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower'+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : ''));
     if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
+    // in the midwinter feast, the sitting's first victory brings a draught from the feast table
+    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push('❄️ a midwinter draught from the feast table');
     // the letter from home comes with every tenth victory of all, so the card can say when the next one brings it
     if(typeof Letters!=='undefined' && Game.s && Letters.left(Game.s)===1) say.push('✉️ a letter from home, a draught tucked inside');
     return say.length ? \`<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: \${say.join(' · ')}</div>\` : '';
