@@ -1,52 +1,16 @@
 {
- "change": "The midwinter feast, its snow and its days to go",
+ "change": "A word from Maren with the midwinter gift",
  "mutations": [
   {
-   "name": "midwinter every victory",
-   "find": "const yule=Midwinter.give(g, counted && Sitting.fresh());",
-   "replace": "const yule=Midwinter.give(g, counted);",
+   "name": "midwinter note never written",
+   "find": "🧪 Healing Draught.</div><div class=\"small\" id=\"midwinterNote\" style=\"color:#bfe3ff;margin-top:2px\">Maren writes: “${this.note()}”</div>` : ''; },",
+   "replace": "🧪 Healing Draught.</div>` : ''; },",
    "run": "verify"
   },
   {
-   "name": "midwinter all year",
-   "find": "    if(!this.FROM) return false;\n    return (m===this.FROM[0] && day>=this.FROM[1]) || (m===this.TO[0] && day<=this.TO[1]);",
-   "replace": "    if(!this.FROM) return false;\n    return true;",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter ends on new year's eve",
-   "find": "(m===this.TO[0] && day<=this.TO[1])",
-   "replace": "(m===this.TO[0] && day<this.TO[1])",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter gift not kept",
-   "find": "    g.items.potion=(g.items.potion||0)+1; return true;\n  },\n  // days left",
-   "replace": "    return true;\n  },\n  // days left",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter off the map",
-   "find": "${Road.ahead(nx.r)}${Midwinter.ahead()}",
-   "replace": "${Road.ahead(nx.r)}",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter no snow",
-   "find": "  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },",
-   "replace": "  sky(bg){ return [bg.weather, bg.accent]; },",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter days off by one",
-   "find": "    return Math.round((end-day)/864e5);",
-   "replace": "    return Math.round((end-day)/864e5)+1;",
-   "run": "verify"
-  },
-  {
-   "name": "midwinter last day unsaid",
-   "find": "const n=this.left(), when=n===0 ? 'its last day, 1 January' :",
-   "replace": "const n=this.left(), when=n===-1 ? 'its last day, 1 January' :",
+   "name": "midwinter note the same each day",
+   "find": "return this.NOTES[d.getDate()%this.NOTES.length]; },",
+   "replace": "return this.NOTES[0]; },",
    "run": "verify"
   }
  ]

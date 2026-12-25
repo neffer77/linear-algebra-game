@@ -1200,7 +1200,8 @@ The game is built so that losing teaches you as much as winning.
   the ware he will bring, the one your pack holds fewest of, and its half price.
 - **❄️ The midwinter feast.** From 20 December to 1 January, by the knight's own clock, the first victory of
   each sitting brings a gift from the feast table, a 🧪 Healing Draught, said on the victory card, and the map's
-  hero card says the feast is on and how many days it has to go. Snow falls over every realm's fights while it lasts.
+  hero card says the feast is on and how many days it has to go. With the gift comes a word from Maren
+  in Linden Ford, a different one from day to day. Snow falls over every realm's fights while it lasts.
   It is worked out from the date, so nothing new is saved.
 - **⚖️ The row operation, named.** Row Reduction's working now ends on the operation itself, written the way
   a teacher writes it, "R₂ → R₂ − 4R₁", or with a plus where k is below 0, and says what it leaves: a 0 under

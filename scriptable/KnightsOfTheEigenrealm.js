@@ -15007,7 +15007,13 @@ const Midwinter = {
   },
   // snow falls over every realm's fights while the feast is on
   sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
-  line(given){ return given ? \`<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: a 🧪 Healing Draught.</div>\` : ''; },
+  // a word from Maren in Linden Ford with the gift, one for each day of the feast in turn
+  NOTES: ['The whole of Linden Ford is at the long table tonight, and your chair is kept by the fire.',
+    'The children built a snow knight on the green and gave it a slate for a shield. It has your sums on it.',
+    'The miller counted the feast loaves three times and got the same number each time. A midwinter wonder.',
+    'Snow on the bridge post right up to the second mark. Someone worked out it would, a long time ago.'],
+  note(d){ d=d||this.now(); return this.NOTES[d.getDate()%this.NOTES.length]; },
+  line(given){ return given ? \`<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: a 🧪 Healing Draught.</div><div class="small" id="midwinterNote" style="color:#bfe3ff;margin-top:2px">Maren writes: “\${this.note()}”</div>\` : ''; },
   ahead(){
     if(!this.on()) return '';
     const n=this.left(), when=n===0 ? 'its last day, 1 January' : \`until 1 January, \${n===1 ? '1 day' : n+' days'} to go\`;
