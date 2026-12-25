@@ -1198,6 +1198,8 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **❄️ The midwinter draught, foretold.** In the feast, a sitting's first fight shows on the map card's road ahead:
+  "After your next victory: … · ❄️ a midwinter draught from the feast table".
 - **⚖️ The ratio test meets L = 1.** At depth 3 a third of the series are p-series, 1/nᵖ, where the ratio tends to
   exactly 1 and the right answer is that the test says nothing. The wrong answers read a verdict into L = 1,
   take the limit of the terms instead of their ratio, or compare only the first two terms; the Ratio Scales

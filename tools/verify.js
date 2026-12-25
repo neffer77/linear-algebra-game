@@ -8214,7 +8214,7 @@ const campAgainNotes = (() => {
    there, his offer is never folded away. */
 const rivalRoadNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Letters from home.'));
+  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Midwinter. From the twentieth'));
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rival road', key, msg); };
   const Road = new Function(src + ';return Road;')();
@@ -49309,7 +49309,7 @@ const roadAheadNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('road ahead', key, msg); };
-  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Letters from home.'));
+  const src = html.slice(html.indexOf('const Road = {'), html.indexOf('/* Midwinter. From the twentieth'));
   const S = { wins: 0, EVERY: 5 }, has = { sphinx: true, forger: true, juggler: true };
   const Sphinx = { AT: 1, EVERY: 5, find: () => has.sphinx ? {} : null }, Forger = { AT: 2, EVERY: 5, find: () => has.forger ? {} : null },
     Peddler = { AT: 3, EVERY: 5 }, Dicer = { AT: 4, EVERY: 5 }, Juggler = { AT: 0, EVERY: 5, keys: () => has.juggler ? ['dot'] : [] };
@@ -49372,6 +49372,15 @@ const roadAheadNotes = (() => {
     S.wins = 1; G.s.stats.wins = 9; want(RL.ahead(realm).includes("🖋️ a forger, with one false line in a scroll, paying half that victory's gold · ✉️"), 'letter forger', RL.ahead(realm));
     G.s = null; want(!RL.ahead(realm).includes('✉️'), 'no knight', 'a letter is foretold with no knight to read');
     G.s = { stats: { wins: 0 } }; S.wins = 0;
+  }
+  // in the midwinter feast the card foretells the sitting's first-victory draught, and only that victory's
+  {
+    const feast = { day: true, on() { return this.day; } };
+    const RM = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Midwinter', src + ';return Road;')(S, Sphinx, Forger, Peddler, Dicer, Juggler, feast);
+    has.sphinx = has.forger = has.juggler = true;
+    for (let w = 0; w < 10; w++) { S.wins = w; want(RM.ahead(realm).includes(' · ❄️ a midwinter draught from the feast table</div>') === (w === 0), 'feast ' + w, RM.ahead(realm)); }
+    feast.day = false; S.wins = 0; want(!RM.ahead(realm).includes('❄️'), 'no feast', 'the feast draught is foretold outside the feast');
+    S.wins = 0;
   }
   want(html.split('Road.ahead(').length === 2 && html.split('id="heroRoad"').length === 2, 'once', 'the hero card names the road twice, or not at all');
   return checks;

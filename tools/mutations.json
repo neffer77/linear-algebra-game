@@ -1,16 +1,16 @@
 {
- "change": "A word from Maren with the midwinter gift",
+ "change": "The road ahead foretells the midwinter draught",
  "mutations": [
   {
-   "name": "midwinter note never written",
-   "find": "🧪 Healing Draught.</div><div class=\"small\" id=\"midwinterNote\" style=\"color:#bfe3ff;margin-top:2px\">Maren writes: “${this.note()}”</div>` : ''; },",
-   "replace": "🧪 Healing Draught.</div>` : ''; },",
+   "name": "road feast every victory",
+   "find": "    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
+   "replace": "    if(typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
    "run": "verify"
   },
   {
-   "name": "midwinter note the same each day",
-   "find": "return this.NOTES[d.getDate()%this.NOTES.length]; },",
-   "replace": "return this.NOTES[0]; },",
+   "name": "road feast all year",
+   "find": "    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push",
+   "replace": "    if(n===1 && typeof Midwinter!=='undefined') say.push",
    "run": "verify"
   }
  ]
