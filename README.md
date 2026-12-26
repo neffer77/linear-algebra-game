@@ -1214,6 +1214,8 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **🌌 A deep dive.** Three deeper riddles read right in one fight is a deep dive: a banner and 🪙 10 more, said on the victory card.
+- **🌌 Deeper read, on the sitting's tally.** The map's tally counts the deeper riddles read right this sitting.
 - **⛰️ Which point is a peak.** At depth 3, half the time, Critical Points asks which of the two is a local maximum, read from the sign of f′, and picking the bigger x is a named trap.
 - **🕳️ A hole at a negative point.** At depth 3, half the time, a 0/0 limit of (x² − a²)/(x + a) at −a: what is left is x − a, and the habit of 2a is a named trap.
 - **🌾 An area off the y-axis.** At depth 3, half the time, the area under x² runs from 1 or 2, and stopping at the area from 0 is a named trap.
