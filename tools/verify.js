@@ -2295,6 +2295,20 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
 })();
 
+/* The map card's chip for a drill of the sitting's own slips. */
+(function checkSlipChip() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('    // the sitting\'s own slips, a tap from a drill of just those topics'), j = html.indexOf('    const lit=ROOMS.filter', i);
+  if (i < 0 || j < 0) return fail('slips', 'chip', 'the map card no longer offers a drill of your slips');
+  for (const [keys, want] of [[[], null], [[['dot', 2]], '🔁 Drill your slips · Dot Product'], [[['dot', 2], ['det2', 1]], '🔁 Drill your slips · 2 topics']]) {
+    const chips = [];
+    new Function('Train', 'TOPIC_LABEL', 'chips', html.slice(i, j))({ slipKeys: () => keys }, { dot: 'Dot Product', det2: '2×2 Determinant' }, chips);
+    const got = chips.length ? chips[0].replace(/^[\s\S]*>/, '').replace(/<\/button>$/, '') : null;
+    if (chips.length && !/Train\.startPool\('slips'\)/.test(chips[0])) fail('slips', 'chip', 'the chip does not open the drill of your slips');
+    if (got !== want && !(chips[0] || '').includes(want)) fail('slips', 'chip', `with slips on ${JSON.stringify(keys)} the chip reads ${JSON.stringify(chips[0] || null)}`);
+  }
+})();
+
 /* A drill says, as it is left, the old traps walked past in it. */
 (function checkDrillDodges() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

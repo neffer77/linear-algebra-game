@@ -26267,6 +26267,10 @@ const UI = {
       chips.push(`<button type="button" class="hchip" data-chip="weak" data-key="${weak}"${soon?' data-soon="1"':''}
         onclick="UI.go('s-train');Train.startPool('${weak}')">${st!=='free'?Lesson.ICON[st]:'🎯'} Practise ${TOPIC_LABEL[weak]}${soon ? (Weak.OF[nx.f.nm]===weak ? ` · ${nx.f.nm}'s weak point` : ` · ${nx.f.nm} may ask it`) : ''}</button>`);
     }
+    // the sitting's own slips, a tap from a drill of just those topics
+    const sl=typeof Train!=='undefined' && Train.slipKeys ? Train.slipKeys() : [];
+    if(sl.length) chips.push(`<button type="button" class="hchip" data-chip="slips" data-n="${sl.length}"
+        onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill your slips · ${sl.length===1 ? TOPIC_LABEL[sl[0][0]]||sl[0][0] : `${sl.length} topics`}</button>`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);
