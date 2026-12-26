@@ -12546,40 +12546,40 @@ const Talk = {
   ART:{
     slime:{ meet:['Blorp. You look crunchy.','Squelch! A fresh knight!'],
             gloat:['Blorp! Got you.','Squish!'], reel:['Bloop?! That stung!','My goo!'],
-            worry:['Slow down, slow down!'], low:["I'm… evaporating…"], fall:['Blorp…','Splat.'], weak:['Not the length! Never the length!', 'Ack! You measured me!'], phew:['Blorp! Wrong guess about me!'], again:['You again? I kept your gold warm.'], scouted:['Blorp? You\\'ve been reading about me!'], paid:['Fine! Your gold, slightly slimy.'], cower:['Eep! You could squish me flat!'] },
+            worry:['Slow down, slow down!'], low:["I'm… evaporating…"], fall:['Blorp…','Splat.'], weak:['Not the length! Never the length!', 'Ack! You measured me!'], phew:['Blorp! Wrong guess about me!'], wise:['Blorp?! You saw through that one!'], again:['You again? I kept your gold warm.'], scouted:['Blorp? You\\'ve been reading about me!'], paid:['Fine! Your gold, slightly slimy.'], cower:['Eep! You could squish me flat!'] },
     goblin:{ meet:['Shiny armour! Mine soon.','Gold first, questions later!'],
             gloat:['Hah! Wrong road!','Goblin wins that one!'], reel:['Ow! Not the ears!','Lucky swing!'],
             worry:["It's doing maths at me!"], low:["Truce? I'll share the gold!"],
-            fall:['Fine! Take the gold!','Tell my brothers… nothing.'], weak:['Who told you?! Was it my brother?', 'No fair! That one really hurts!'], phew:['Ha! Nowhere near my soft spot!'], again:['Back for your gold? Come and get it!'], scouted:['Who\\'s been telling tales about me?'], paid:['Take it back! I was only minding it!'], cower:['Uh… you look much stronger now.'] },
+            fall:['Fine! Take the gold!','Tell my brothers… nothing.'], weak:['Who told you?! Was it my brother?', 'No fair! That one really hurts!'], phew:['Ha! Nowhere near my soft spot!'], wise:['You won\\'t fall for that twice, eh?'], again:['Back for your gold? Come and get it!'], scouted:['Who\\'s been telling tales about me?'], paid:['Take it back! I was only minding it!'], cower:['Uh… you look much stronger now.'] },
     golem:{ meet:['I. AM. SOLID.','STONE. DOES. NOT. BEND.'],
             gloat:['CRUSH.','IMPACT. CONFIRMED.'], reel:['CRACK DETECTED.','…OW.'],
-            worry:['THREAT LEVEL. RISING.'], low:['STRUCTURE. FAILING.'], fall:['RETURNING. TO. GRAVEL.'], weak:['WEAKNESS. FOUND. UNACCEPTABLE.', 'THAT. WAS. MY. WEAK. POINT.'], phew:['WEAK POINT. UNTOUCHED.'], again:['YOU. RETURN. YOUR. GOLD. IS. MINE.'], scouted:['YOU. HAVE. STUDIED. ME. CONCERNING.'], paid:['GOLD. RETURNED. GRUDGINGLY.'], cower:['THREAT. ASSESSMENT. EXTREME.'] },
+            worry:['THREAT LEVEL. RISING.'], low:['STRUCTURE. FAILING.'], fall:['RETURNING. TO. GRAVEL.'], weak:['WEAKNESS. FOUND. UNACCEPTABLE.', 'THAT. WAS. MY. WEAK. POINT.'], phew:['WEAK POINT. UNTOUCHED.'], wise:['TRAP. AVOIDED. RECALCULATING.'], again:['YOU. RETURN. YOUR. GOLD. IS. MINE.'], scouted:['YOU. HAVE. STUDIED. ME. CONCERNING.'], paid:['GOLD. RETURNED. GRUDGINGLY.'], cower:['THREAT. ASSESSMENT. EXTREME.'] },
     skeleton:{ meet:['Rattle rattle. Fresh bones?',"I've no skin in this game."],
             gloat:['Clack clack!','Right in the ribs!'], reel:['My femur!',"That's a humerus hit."],
             worry:["You're rattling me!"], low:["I'm coming apart at the joints!"],
-            fall:['Back in the box…','Bones… to dust…'], weak:['That\\'s my funny bone!', 'Right where I keep my weak spot!'], phew:['Missed my funny bone! Clack!'], again:['Back from the dead? That\\'s my job!'], scouted:['You know my weak bone? Uh oh.'], paid:['Your gold… was never mine to keep.'], cower:['I\\'m shaking in my bones!'] },
+            fall:['Back in the box…','Bones… to dust…'], weak:['That\\'s my funny bone!', 'Right where I keep my weak spot!'], phew:['Missed my funny bone! Clack!'], wise:['Not falling for my old trick? Rattling!'], again:['Back from the dead? That\\'s my job!'], scouted:['You know my weak bone? Uh oh.'], paid:['Your gold… was never mine to keep.'], cower:['I\\'m shaking in my bones!'] },
     wisp:{ meet:['Follow meee… if you can.','A light in the dark? That is me.'],
             gloat:['Flicker! Got you.','Ooh, the wrong way!'], reel:['My glow!','Dimming!'],
-            worry:["You're too bright for me!"], low:['Fading… fading…'], fall:['…pff.','Snuffed out.'], weak:['You saw right through me!', 'How did you know where to look?!'], phew:['Ooh, so close to my secret!'], again:['Lost again? Follow me, follow me…'], scouted:['You\\'ve mapped my glow. How rude.'], paid:['Take your gold… and my glow…'], cower:['Please don\\'t blow me out!'] },
+            worry:["You're too bright for me!"], low:['Fading… fading…'], fall:['…pff.','Snuffed out.'], weak:['You saw right through me!', 'How did you know where to look?!'], phew:['Ooh, so close to my secret!'], wise:['You remembered! How annoying!'], again:['Lost again? Follow me, follow me…'], scouted:['You\\'ve mapped my glow. How rude.'], paid:['Take your gold… and my glow…'], cower:['Please don\\'t blow me out!'] },
     wraith:{ meet:['You cannot strike a shadow.','The cold has found you.'],
             gloat:['Feel the chill.','Shadows strike back.'], reel:['You touched me?!','Aaah!'],
             worry:['How do you keep finding me?'], low:['The dark… grows thin…'],
-            fall:['Back… to the gloom…'], weak:['You found the crack in the dark!', 'That… that is my weakness!'], phew:['You almost found it. Almost.'], again:['You came back to the cold.'], scouted:['You came knowing where I\\'m thin.'], paid:['The cold gives back what it took.'], cower:['Even shadows fear that blade.'] },
+            fall:['Back… to the gloom…'], weak:['You found the crack in the dark!', 'That… that is my weakness!'], phew:['You almost found it. Almost.'], wise:['The old snare… you stepped around it.'], again:['You came back to the cold.'], scouted:['You came knowing where I\\'m thin.'], paid:['The cold gives back what it took.'], cower:['Even shadows fear that blade.'] },
     dragon:{ meet:['Another snack in a tin.','My hoard grows heavier today.'],
             gloat:['Toasted.','Your armour is a cooking pot.'], reel:['A scale! You took a scale!','Rrraagh!'],
             worry:['This one is… persistent.'], low:["Enough! I'll fly away… soon…"],
-            fall:['My hoard… is yours…'], weak:['The missing scale! Who told you?', 'Not there! Anywhere but there!'], phew:['My soft scale holds. Ha!'], again:['The snack returns, for its gold.'], scouted:['You\\'ve counted my scales, I see.'], paid:['My hoard… one purse lighter…'], cower:['Perhaps I\\'ll guard a smaller hoard.'] },
+            fall:['My hoard… is yours…'], weak:['The missing scale! Who told you?', 'Not there! Anywhere but there!'], phew:['My soft scale holds. Ha!'], wise:['You learned. Hatchlings rarely do.'], again:['The snack returns, for its gold.'], scouted:['You\\'ve counted my scales, I see.'], paid:['My hoard… one purse lighter…'], cower:['Perhaps I\\'ll guard a smaller hoard.'] },
     lich:{ meet:['I have studied for centuries.','Death is just a limit, knight.'],
             gloat:['Another soul for the ledger.','Centuries of practice.'], reel:["You've been reading!",'My phylactery!'],
             worry:['Where did you learn that?'], low:['My power… approaches zero…'],
-            fall:['Even I… reach my end…'], weak:['You read my notes?!', 'That chapter was meant to be lost!'], phew:['My notes remain unread!'], again:['Back for your gold? Study harder.'], scouted:['You\\'ve read my notes. Clever.'], paid:['Your gold, and my respect.'], cower:['Your power… exceeds my study.'] },
+            fall:['Even I… reach my end…'], weak:['You read my notes?!', 'That chapter was meant to be lost!'], phew:['My notes remain unread!'], wise:['You studied your errors. Vexing.'], again:['Back for your gold? Study harder.'], scouted:['You\\'ve read my notes. Clever.'], paid:['Your gold, and my respect.'], cower:['Your power… exceeds my study.'] },
     knightfoe:{ meet:['En garde!','Draw your blade, knight.'],
             gloat:['Parried!','Your guard was open.'], reel:['A fine stroke!','Well struck!'],
             worry:['You fight like a scholar!'], low:['I yield… nearly…'],
-            fall:['Well fought. Truly.','I salute you.'], weak:['A gap in my guard! Well found.', 'You know my weak side.'], phew:['My weak side holds, this time.'], again:['A rematch, then. Your gold is here.'], scouted:['You\\'ve studied my guard. Good.'], paid:['Your gold, honestly won back.'], cower:['You have grown, knight. I see it.'] },
+            fall:['Well fought. Truly.','I salute you.'], weak:['A gap in my guard! Well found.', 'You know my weak side.'], phew:['My weak side holds, this time.'], wise:['A feint you read before. Well met.'], again:['A rematch, then. Your gold is here.'], scouted:['You\\'ve studied my guard. Good.'], paid:['Your gold, honestly won back.'], cower:['You have grown, knight. I see it.'] },
     harpy:{ meet:['Skree! Intruder!','Mine! All of it, mine!'],
             gloat:['Ha-ha-haaa!','Talons win!'], reel:['My feathers!','Skreee!'],
-            worry:["You're ruffling me!"], low:['Wings… too heavy…'], fall:['Skree…'], weak:['Skree! Not the wing!', 'Who told you where to aim?!'], phew:['Skree! You missed my wing!'], again:['Skree! Back for your shinies?'], scouted:['Skree! You\\'ve watched me fly!'], paid:['Skree! Take your shinies!'], cower:['Skree! Too big! Too big!'] }
+            worry:["You're ruffling me!"], low:['Wings… too heavy…'], fall:['Skree…'], weak:['Skree! Not the wing!', 'Who told you where to aim?!'], phew:['Skree! You missed my wing!'], wise:['Shriek! You dodged my favourite trick!'], again:['Skree! Back for your shinies?'], scouted:['Skree! You\\'ve watched me fly!'], paid:['Skree! Take your shinies!'], cower:['Skree! Too big! Too big!'] }
   },
   BOSS:{
     'The Vector Wyrm':      { meet:'I have magnitude AND direction.', low:'My direction… lost…', rally:'Half a vector is still a vector!', fall:'Down… to the zero vector…', weak:'Not the combination! Not that!' },
@@ -17984,7 +17984,7 @@ const Battle = {
     return \`<details class="fellRule" id="slipsNamed" style="text-align:left;margin-top:10px"><summary>🔍 Your \${r.length===1 ? 'slip' : \`\${r.length} slips\`} this fight, named</summary>\`
       +\`<ol style="margin:6px 0 0;padding-left:22px">\${r.map(x=>\`<li><b>\${TOPIC_LABEL[x.k]||x.k}:</b> \${x.t}\${/[.!?]$/.test(x.t)?'':'.'}</li>\`).join('')}</ol></details>\`;
   },
-  walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },
+  walkedPast(said){ if(said){ this.dodged=(this.dodged||0)+1; if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true); } return said; },   // the foe notices, once a fight
   dodgedLine(){
     const n=this.dodged||0; if(!n) return '';
     return \`<div class="small" id="dodgedLine" style="color:#9fe6c1;margin-top:4px">🪤 \${n===1 ? 'An old trap' : \`\${n} old traps\`} on offer and walked past this fight: a slip that caught you before, not taken.</div>\`;

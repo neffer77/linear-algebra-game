@@ -17,7 +17,7 @@
 
 const { sleep } = require('./harness');
 
-const MOMENTS = ['meet', 'gloat', 'reel', 'worry', 'low', 'fall', 'weak', 'phew', 'again', 'scouted', 'paid', 'cower'];
+const MOMENTS = ['meet', 'gloat', 'reel', 'worry', 'low', 'fall', 'weak', 'phew', 'again', 'scouted', 'paid', 'cower', 'wise'];
 
 /* Stand a fight up against one foe, with a knight who cannot fall. */
 function fight(t, ri, fi) {

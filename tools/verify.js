@@ -2294,6 +2294,17 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
 })();
 
+/* A foe notices an old trap walked past: every kind has its own line, said
+   once a fight from the count of old traps walked past. */
+(function checkWiseTalk() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  ART:{'), j = html.indexOf('  BOSS:{', i), seg = html.slice(i, j);
+  const arts = [...seg.matchAll(/\n    (\w+):\{/g)].map(m => m[1]);
+  const missing = arts.filter((a, n) => { const k = seg.indexOf('\n    ' + a + ':{'), e = n + 1 < arts.length ? seg.indexOf('\n    ' + arts[n + 1] + ':{') : seg.length; return !/wise:\['(?:[^'\\]|\\.){4,46}'\]/.test(seg.slice(k, e)); });
+  if (arts.length < 10 || missing.length) fail('talk', 'wise', `a kind of foe has no word for an old trap walked past: ${missing.join(', ')}`);
+  if (!html.includes("if(said){ this.dodged=(this.dodged||0)+1; if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true); }")) fail('talk', 'wise', 'the foe does not notice an old trap walked past');
+})();
+
 /* Name the slip: every topic gives a wrong answer and two or three distinct
    reasons to choose from, the wrong answer's own among them, never the answer. */
 (function checkSlipName() {
