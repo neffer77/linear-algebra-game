@@ -61133,7 +61133,7 @@ const SlipName = {
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('nameSlipOut').innerHTML=\`<div id="nameSlipSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? '🔍 Named: that is the slip.' : 'Not that slip.'} The squire's <b>\${c.w}</b>: \${this.plain(c.st.why[c.w])}. The answer is <b>\${c.st.a}</b>.</div>\${purse}\${Bounty.drill(ok)}
-      <div class="small" id="nameSlipWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
+      <div class="small" id="nameSlipWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>\${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}
       <button class="btn gold" id="nameSlipNext" style="margin-top:8px" onclick="RuleMix.next(SlipName)">Next slip</button>
       \${ok ? '' : \`<button class="btn sm" id="nameSlipDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('nameSlipTally').textContent=this.tally();
