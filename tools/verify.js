@@ -440,8 +440,7 @@ const ALGEBRA = {
   transpose: p => { const [M] = mats(p.q), [T] = mats(p.a);
                     return same(T, [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]); },
   matVec: p => { const [A, v] = mats(p.q), [s] = mats(p.a);
-                 return same([[A[0][0] * v[0][0] + A[0][1] * v[1][0]],
-                              [A[1][0] * v[0][0] + A[1][1] * v[1][0]]], s); },
+                 return same(A.map(r => [r.reduce((t, x, j) => t + x * v[j][0], 0)]), s); },
   // The inverse is displayed as n/k times a matrix (or the matrix alone when
   // the determinant is ±1), so verify A · (n/k)B = I, read as n·(A·B) = k·I.
   inv2:   p => { const M = mats(p.q)[0], B = mats(p.a)[0];
@@ -2135,6 +2134,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Matrix × Vector asks a 3×3 about half the time, two rows worked its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.matVec(3), [A, v] = mats(p.q); n++;
+    if (A.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two rows were worked/.test(x[1])), got = two && mats(two[0])[0];
+    if (!got || got[2][0] !== v[2][0] || got[0][0] !== A[0].reduce((t, x, j) => t + x * v[j][0], 0)) fail('analysis', 'matVec', `the two rows worked are not the trap: ${two && two[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'matVec', 'a 3×3 is drawn on the plane or charged as a 2×2');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'matVec', `${three} of ${n} depth-3 riddles are 3×3, not about half`);
 }
 // at depth 3 Scalar Projection casts its shadow in three dimensions about half the time, the plane's length its trap
 { let three = 0, n = 0;
@@ -23869,7 +23879,7 @@ const strikeNotes = (() => {
   // a matrix times a vector: the Cavalry Charge, each row's ride and clash worked again from the riddle
   let chargeRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const q = GEN.matVec(1 + i % 3), key = `charge#${i}`, c = q.strike;
+    const q = GEN.matVec(1 + i % 2), key = `charge#${i}`, c = q.strike;   // a 3×3 at depth 3 is not charged
     chargeRounds++;
     want(c && c.kind === 'mv', key, 'the matrix and vector riddle has no charge');
     if (!c) continue;

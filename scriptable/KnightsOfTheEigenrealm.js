@@ -2833,6 +2833,28 @@ orth(){
 
 /* ---------- Realm 2 : matrices ---------- */
 matVec(d){
+  /* At depth 3, half the time, a 3×3 matrix on a vector in space: three rows,
+     each dotted with the vector. Working only two rows, or dotting with the
+     columns, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const A=[0,1,2].map(()=>[R.i(-4,4),R.i(-4,4),R.i(-4,4)]), v=[R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)];
+      const s=A.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]), c=[0,1,2].map(j=>A[0][j]*v[0]+A[1][j]*v[1]+A[2][j]*v[2]);
+      const ds=[[vec(c),'that dotted the vector with the columns; each output entry uses a row'],
+                [vec([s[0],s[1],v[2]]),'only two rows were worked; the third row dots with the vector too'],
+                [vec([A[0][0]*v[0],A[1][1]*v[1],A[2][2]*v[2]]),'only the diagonal entries were used; each row contributes all three of its terms'],
+                [vec([s[2],s[1],s[0]]),'the output components are in the wrong order']];
+      const seen=new Set([vec(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4 || A.some(r=>r.every(x=>x===0))) continue;
+      const row=i=>\`(\${neg(A[i][0])})(\${neg(v[0])}) + (\${neg(A[i][1])})(\${neg(v[1])}) + (\${neg(A[i][2])})(\${neg(v[2])}) = \${neg(s[i])}\`;
+      return {topic:'Matrix × Vector',
+        q:\`\${mat(A)}\${vec(v)} = ?\`,
+        a:vec(s),
+        codex:{rule:'A 3×3 matrix times a vector: each of the three rows is dotted with the vector, and gives one entry of the answer.', eg:'Row ⟨1, 0, 2⟩ on ⟨3, 1, 1⟩ gives 3 + 0 + 2 = 5, the first entry'},
+        d:d3,
+        ex:\`Each output entry is that row dotted with the vector. Top: \${row(0)}. Middle: \${row(1)}. Bottom: \${row(2)}.\`};
+    }
+  }
   const k=[5,7,9][d-1]||7;
   const A=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]], v=[R.nz(-6,6),R.nz(-6,6)];
   const s=[A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]];
