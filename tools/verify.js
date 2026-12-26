@@ -2136,6 +2136,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Eigenvalues asks a matrix that is not triangular about half the time, and names the diagonal as its trap
+{ let full = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.eigen2(3), A = mats(p.q)[0]; n++;
+    if (A[1][0] === 0) continue; full++;
+    const diag = p.d.find(x => Array.isArray(x) && /not triangular/.test(x[1]));
+    if (diag && !/^−?\d+ and −?\d+$/.test(String(diag[0]).replace(/<[^>]+>/g, ''))) fail('analysis', 'eigen2', `the diagonal slip is not a pair: ${diag[0]}`);
+    if (!p.motes || p.motes.length !== 3 || p.motes.some(m => !m.d || m.d.length !== 3)) fail('analysis', 'eigen2', 'the full matrix has no three-step ladder');
+    if (/triangular matrix they are simply/.test(p.codex.rule)) fail('analysis', 'eigen2', 'a full matrix is taught the triangular rule');
+  }
+  if (!(full > n / 4 && full < n * 3 / 4)) fail('analysis', 'eigen2', `${full} of ${n} depth-3 riddles are full matrices, not about half`);
+  for (let i = 0; i < REPS / 4; i++) if (mats(GEN.eigen2(2).q)[0][1][0] !== 0) { fail('analysis', 'eigen2', 'a depth-2 riddle is not triangular'); break; }
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
