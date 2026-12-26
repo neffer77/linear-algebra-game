@@ -1,16 +1,16 @@
 {
- "change": "Row Reduction clears the middle row at depth 3",
+ "change": "The midwinter card says when the sitting's draught is already in the pack",
  "mutations": [
   {
-   "name": "row reduce middle row never",
-   "find": "const t=n===3 && R.chance(0.5) ? 2 : n;",
-   "replace": "const t=n;",
+   "name": "midwinter card never says had",
+   "find": "const had=typeof Sitting!=='undefined' && Sitting.wins>0;",
+   "replace": "const had=false;",
    "run": "verify"
   },
   {
-   "name": "row reduce middle row in the wrong place",
-   "find": "(t===2 ? [R1,Rt,mid] : [R1,mid,Rt])",
-   "replace": "[R1,mid,Rt]",
+   "name": "midwinter card says had at once",
+   "find": "const had=typeof Sitting!=='undefined' && Sitting.wins>0;",
+   "replace": "const had=typeof Sitting!=='undefined' && Sitting.wins>=0;",
    "run": "verify"
   }
  ]

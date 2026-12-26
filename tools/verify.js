@@ -49445,7 +49445,8 @@ const midwinterNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('midwinter', key, msg); };
   const src = html.slice(html.indexOf('const Midwinter = {'), html.indexOf('/* Letters from home.'));
-  const M = new Function(src + ';return Midwinter;')();
+  const Sit = { wins: 0 };
+  const M = new Function('Sitting', src + ';return Midwinter;')(Sit);
   let days = 0;
   for (let t = Date.UTC(2026, 0, 1, 12); t < Date.UTC(2027, 0, 1, 12); t += 864e5) {
     const d = new Date(t), on = (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() === 1);
@@ -49468,6 +49469,9 @@ const midwinterNotes = (() => {
   for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
   at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:'), 'one day', M.ahead());
   at(2027, 0, 1); want(M.ahead().includes('feast is on, its last day, 1 January:'), 'last day', M.ahead());
+  at(2026, 11, 25); Sit.wins = 1;
+  want(M.ahead().includes("this sitting's 🧪 Healing Draught is in your pack, and the next sitting brings another.") && !M.ahead().includes('the first victory of each sitting'), 'had', `after the sitting's first victory the card still promises its draught: ${M.ahead()}`);
+  Sit.wins = 0; want(M.ahead().includes('the first victory of each sitting brings a 🧪 Healing Draught.'), 'fresh', M.ahead());
   const bg = { weather: 'rain', accent: '#9fc4e8' };
   want(M.sky(bg).join() === 'snow,#ffffff', 'snow', 'the feast day keeps the realm\'s own weather');
   at(2026, 11, 25);
