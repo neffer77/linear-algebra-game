@@ -62200,6 +62200,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
+    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -62342,7 +62343,8 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};
+    const dodged=(typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0)-(this.dodged0||0);   // old traps walked past in this drill
+    return {dodged, c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};
   },
   /* What climbed a band. Every topic of the drill that left it in a higher
      band than it came in at (weak, shaky, steady, solid), in the drill's
@@ -62354,6 +62356,13 @@ const Train = {
       const a=Mastery.label(from[k]), b=Mastery.label(Mastery.eff(k));
       return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;
     }).filter(Boolean);
+  },
+  /* Old traps walked past in the drill, said as you leave it: a slip that
+     caught the knight before, on offer again in the yard and not taken. The
+     drill of your own slips is where it counts most. */
+  dodgeSumHtml(s){
+    const n=(s && s.dodged) || 0; if(n<=0) return '';
+    return `<div class="small" id="trainDodged" style="margin-top:4px;color:#9fe6c1">🪤 ${n===1 ? 'An old trap' : `${n} old traps`} walked past in this drill${s.mode==='slips' ? ': your own slips, not taken this time' : ''}</div>`;
   },
   climbHtml(s){
     const c=(s && s.climbed) || [];
@@ -62424,7 +62433,7 @@ const Train = {
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
-      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}</div>`;
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run
