@@ -1,58 +1,46 @@
 {
- "change": "Batch V: the deeper drill, a deeper turn that got past you, parallel blades, rows that squash space flat, go deeper from the map",
+ "change": "Batch W: an area off the y-axis, a hole at a negative point, which point is a peak, a deep dive, deeper riddles on the tally",
  "mutations": [
   {
-   "name": "deeper drill unoffered",
-   "find": "    head += this.deeperBtn();",
+   "name": "no area off the axis",
+   "find": "     to hi, so the x³/3 at the left edge is taken away. Stopping at hi³/3 is\n     the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     to hi, so the x³/3 at the left edge is taken away. Stopping at hi³/3 is\n     the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "area from 0 unnamed",
+   "find": "[sh(hi**3),`that is the area from 0 to ${hi}; the region starts at ${lo}, so ${lo}³/3 comes off`]",
+   "replace": "[sh(hi**3),`that is too big`]",
+   "run": "verify"
+  },
+  {
+   "name": "no negative hole",
+   "find": "     there. Keeping the habit of x + a, and so 2a, is the trap. */\n  if(d===3 && R.chance(0.5)) return",
+   "replace": "     there. Keeping the habit of x + a, and so 2a, is the trap. */\n  if(false) return",
+   "run": "verify"
+  },
+  {
+   "name": "no peak question",
+   "find": "     Picking the bigger x as the maximum is the trap. */\n  if(d===3 && R.chance(0.5)) return",
+   "replace": "     Picking the bigger x as the maximum is the trap. */\n  if(false) return",
+   "run": "verify"
+  },
+  {
+   "name": "peak at the wrong root",
+   "find": "    a:`x = ${neg(a)}`,\n    deeper:'which point is a peak',",
+   "replace": "    a:`x = ${neg(b)}`,\n    deeper:'which point is a peak',",
+   "run": "verify"
+  },
+  {
+   "name": "no deep dive",
+   "find": "    if(B.deeperRead===this.DIVE){",
+   "replace": "    if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "deeper untallied",
+   "find": "${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}",
    "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "deeper drill plain",
-   "find": "    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "ready ignores steadiness",
-   "find": "    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);",
-   "replace": "    return this.KEYS.filter(k=>st[k]);",
-   "run": "verify"
-  },
-  {
-   "name": "missed deeper unnamed",
-   "find": "    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }",
-   "replace": "    if(false){ }",
-   "run": "verify"
-  },
-  {
-   "name": "no parallel blades",
-   "find": "  const par3=d===3 && R.chance(0.5), u=",
-   "replace": "  const par3=false, u=",
-   "run": "verify"
-  },
-  {
-   "name": "parallel trap unnamed",
-   "find": "`v is ${neg(k)} times u: parallel arrows span no area, so their cross product is the zero vector, not v`",
-   "replace": "`that is v`",
-   "run": "verify"
-  },
-  {
-   "name": "no flat rows",
-   "find": "     seeing it is the lesson, and the full expansion still agrees. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     seeing it is the lesson, and the full expansion still agrees. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "flat trap unnamed",
-   "find": "`row ${at+1} is ${neg(k)} times row 1, but that makes the determinant 0, not ${neg(k)}`",
-   "replace": "`not ${neg(k)}`",
-   "run": "verify"
-  },
-  {
-   "name": "no deeper chip",
-   "find": "    if(dp.length>=3) chips.push(",
-   "replace": "    if(false) chips.push(",
    "run": "verify"
   }
  ]
