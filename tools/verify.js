@@ -2216,7 +2216,7 @@ for (let d = 1; d <= 3; d++) {
   if (Sitting.dodged !== 1) fail('slips', 'dodge', `a trap that caught the knight before, walked past, is not counted (${Sitting.dodged})`);
   S.dodge('dot', why, ['5', '7', '9']);
   if (Sitting.dodged !== 1) fail('slips', 'dodge', 'a trap walked past once is counted again with no new slip');
-  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}") || !html.includes('  dodged: 0,'))
+  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}") || !html.includes('  dodged: 0,'))
     fail('slips', 'dodge', 'the sitting tally does not say the old traps walked past');
 })();
 
@@ -2276,6 +2276,67 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* A run of clean reads pays more: 15, 20, 25, 30, 30; a missed weak point ends it. */
+(function checkReadRun() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  if (k < 0) return fail('weak', 'run', 'clean reads no longer run');
+  const W = new Function('Sitting', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 });
+  const clean = () => W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  const pays = [clean(), clean(), clean(), clean(), clean()];
+  if (JSON.stringify(pays) !== '[15,20,25,30,30]') fail('weak', 'run', `a run of clean reads does not pay 15, 20, 25, 30, 30: ${JSON.stringify(pays)}`);
+  if (W.runLine() !== ' 5 clean reads in a row this sitting.') fail('weak', 'run', `the run is not said: ${W.runLine()}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: true, weakAsked: true }, { gold: 0 });
+  if (W.run !== 0 || W.runLine() !== '' || clean() !== 15) fail('weak', 'run', 'a missed weak point does not end the run');
+  W.purse({ k: null }, { gold: 0 });
+  if (W.run !== 1) fail('weak', 'run', 'a fight with no weak point ends the run');
+  if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
+})();
+
+/* A foe notices an old trap walked past: every kind has its own line, said
+   once a fight from the count of old traps walked past. */
+(function checkWiseTalk() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  ART:{'), j = html.indexOf('  BOSS:{', i), seg = html.slice(i, j);
+  const arts = [...seg.matchAll(/\n    (\w+):\{/g)].map(m => m[1]);
+  const missing = arts.filter((a, n) => { const k = seg.indexOf('\n    ' + a + ':{'), e = n + 1 < arts.length ? seg.indexOf('\n    ' + arts[n + 1] + ':{') : seg.length; return !/wise:\['(?:[^'\\]|\\.){4,46}'\]/.test(seg.slice(k, e)); });
+  if (arts.length < 10 || missing.length) fail('talk', 'wise', `a kind of foe has no word for an old trap walked past: ${missing.join(', ')}`);
+  if (!html.includes("if(said){ this.dodged=(this.dodged||0)+1; if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true); }")) fail('talk', 'wise', 'the foe does not notice an old trap walked past');
+})();
+
+/* Name the slip: every topic gives a wrong answer and two or three distinct
+   reasons to choose from, the wrong answer's own among them, never the answer. */
+(function checkSlipName() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const SlipName = {'), j = script.indexOf('\n};', i);
+  if (i < 0) return fail('name the slip', 'found', 'the Name the slip drill is gone');
+  const S = new Function('buildQuestion', 'R', script.slice(i, j) + '\n};return SlipName;')(buildQuestion, GameR);
+  let made = 0;
+  for (const k of Object.keys(GEN)) for (let n = 0; n < 6; n++) {
+    const c = S.make(k); if (!c) continue; made++;
+    const why = c.st.why, rs = c.opts.map(o => S.plain(why[o]));
+    if (!c.opts.includes(c.w) || c.w === c.st.a || c.opts.includes(c.st.a)) { fail('name the slip', k, `the wrong answer's own slip is not offered, or the answer is: ${JSON.stringify(c.opts)}`); break; }
+    if (c.opts.length < 2 || c.opts.length > 3 || new Set(rs).size !== rs.length || rs.some(r => !r)) { fail('name the slip', k, `the slips offered are not two or three distinct reasons: ${JSON.stringify(rs)}`); break; }
+  }
+  if (made < Object.keys(GEN).length * 3) fail('name the slip', 'made', `only ${made} riddles could be asked as Name the slip`);
+  if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
+})();
+
+/* The map card names the next foe's weak point and what a clean read pays now. */
+(function checkReadAhead() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  const W = new Function('Sitting', 'TOPIC_LABEL', 'return { READ: 15, readFoes: {}, OF: { Slime: "dot" }, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 }, { dot: 'Dot Product' });
+  if (W.ahead({ nm: 'Wyrm' }) !== '') fail('weak', 'ahead', 'a foe with no weak point is given one on the map card');
+  if (!W.ahead({ nm: 'Slime' }).includes('🎯 Read its weak point, Dot Product, clean: 🪙 +15</div>')) fail('weak', 'ahead', `the first clean read is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +20, a run of 2</div>')) fail('weak', 'ahead', `the run's next pay is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  if (!script.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}')) fail('weak', 'ahead', 'the map card does not foretell the clean read');
+})();
+
 /* A weak point read clean marks the foe's Bestiary page for the sitting. */
 (function checkReadMark() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -2293,6 +2354,17 @@ for (let d = 1; d <= 3; d++) {
   W.purse({ k: 'dot', weakHits: 1, weakMissed: false, foe: f }, { gold: 0 });
   if (!W.readMark(f).includes('Read clean this sitting, 2 times')) fail('weak', 'read mark', `two clean reads are not counted: ${W.readMark(f)}`);
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
+})();
+
+/* The sitting's tally says how many more old traps bring the next trap-wise purse. */
+(function checkWiseIn() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  wiseIn(){'), j = html.indexOf('\n  },', i);
+  if (i < 0) return fail('slips', 'wise in', 'the sitting tally no longer foretells trap-wise');
+  for (const [d, want, on] of [[1, ', 2 more for 🪙 10', 10], [2, ', 1 more for 🪙 10', 10], [3, ', 3 more for 🪙 10', 10], [4, ', 2 more for 🪙 10', 10], [1, '', 0]]) {
+    const got = new Function('Slips', 'return {dodged:' + d + ',' + html.slice(i, j) + '\n  }}.wiseIn();')({ WISE: on, WISE_EVERY: 3 });
+    if (got !== want) fail('slips', 'wise in', `with ${d} walked past the tally says "${got}", not "${want}"`);
+  }
 })();
 
 /* Trap-wise: every third old trap walked past in a sitting pays 🪙 10, said. */
@@ -2969,7 +3041,7 @@ const weakNotes = (() => {
       const C = (extra) => ({ mode: 'campaign', foe, cur: { key: k }, weakAsked: true, weakHits: 2, weakMissed: false, ...extra });
       let g = { gold: 10 }, b = C();
       want(Weak.READ === 15 && Weak.purse(b, g) === 15 && g.gold === 25, 'read pays', JSON.stringify(g));
-      want(html.includes("    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n    return this.READ;"), 'read counted', 'a clean read is not counted for the sitting');
+      want(html.includes("    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n    return pay;"), 'read counted', 'a clean read is not counted for the sitting');
       want(html.includes("${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}") && html.includes('  reads: 0,   // clean reads'), 'read tallied', 'the sitting tally does not count clean reads');
       want(Weak.tally(b, 15).endsWith(' Every time it came up, a clean read: 🪙 +15.</div>') && !Weak.tally(b, 0).includes('clean read'), 'read said', Weak.tally(b, 15));
       b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');
@@ -10176,7 +10248,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -10474,7 +10546,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -13800,7 +13872,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} }, { btn: () => '' });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -13813,7 +13885,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} }, { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -14216,7 +14288,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -14338,7 +14410,7 @@ const ruleMixNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
   const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
-  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep'];
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'SlipName'];
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
   const asked = [];
@@ -14346,7 +14418,7 @@ const ruleMixNotes = (() => {
   const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
   const doc = { querySelector: () => panel };
   const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
-  for (let open = 0; open <= 13; open++) {
+  for (let open = 0; open <= 14; open++) {
     const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
     want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
     if (open < 1) continue;
@@ -45479,7 +45551,7 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45593,7 +45665,7 @@ const sameRuleNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45708,7 +45780,7 @@ const orderWorkNotes = (() => {
   }
   want(paid.slice(-1)[0] === 'order5', 'purse', paid.join());
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.(order|ok)\b/i.test(html.slice(o0, html.indexOf('\n};\n', o0))), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45808,7 +45880,7 @@ const gapStepNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'gap5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },') && html.includes('+OrderWork.btn()+GapStep.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },') && html.includes('+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\./.test(grab('GapStep').replace('if(!Game.s ||', '')), 'saved', 'it saves something');
   return { checks };
 })();
@@ -45917,7 +45989,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -49801,7 +49873,7 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');

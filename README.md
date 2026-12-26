@@ -1211,7 +1211,12 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🗣️ It noticed.** Walk past an old trap in a fight and the foe says so, every kind in its own voice ("You won't fall for that twice, eh?").
+- **🔍 Name the slip, a new rule drill.** A riddle, a squire's wrong answer, and the slips its wrong answers come from: which slip made that answer? The reveal gives the answer and its working.
+- **🎯 A run of clean reads.** Read a foe's weak point clean fight after fight and the purse grows, 🪙 15, 20, 25 and up to 30, said on the victory card; a missed weak point ends the run.
+- **🎯 The next clean read, foretold.** The map card names the next foe's weak point and what reading it clean pays now, with the run so far.
 - **🪤 Trap-wise.** Every third old trap walked past in a sitting pays 🪙 10: not falling for the same thing twice is worth gold.
+- **🪤 Trap-wise, foretold.** The sitting's tally says how many more old traps walked past bring the next 🪙 10.
 - **🔁 Your slips, a tap from the map.** The map card offers a drill of the topics a slip caught you on this sitting.
 - **🪤 A drill counts its traps.** Leaving a drill says how many old traps were walked past in it; the drill of your own slips says they were yours.
 - **🎯 Read clean, in the Bestiary.** A foe whose weak point you read clean this sitting is marked so on its Bestiary page, with how many times.
