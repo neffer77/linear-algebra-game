@@ -3398,9 +3398,23 @@ limPoly(d){
        [neg(t[0][0]*a+t[1][0]*a+t[2][0]),\`that multiplies by \${neg(a)} once where x² needs it twice: the x² term is \${t[0][0]} × (\${neg(a)})²\`]],
     ex:\`Polynomials are continuous everywhere, so you may simply plug in x = \${neg(a)}: \${plugIn(t,a)} = \${neg(s)}. Substitution only fails when it produces something like 0/0.\`};
 },
-limRational(){
+limRational(d){
   const a=R.nz(1,6);
   const s=2*a;
+  /* At depth 3, half the time, the hole sits at a negative point: the bottom
+     is x + a, so what is left after cancelling is x − a, which comes to −2a
+     there. Keeping the habit of x + a, and so 2a, is the trap. */
+  if(d===3 && R.chance(0.5)) return {topic:'Limit (0/0 form)',
+    q:\`lim<sub>x→\${neg(-a)}</sub> \${frac(\`x² − \${a*a}\`,\`x + \${a}\`)} = ?\`,
+    a:neg(-s),
+    deeper:'a hole at a negative point',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'Factor, cancel the factor that makes 0/0, then substitute: (x² − a²)/(x + a) = x − a, which at x = −a is −2a.', eg:'lim x→−3 of (x² − 9)/(x + 3) = −3 − 3 = −6'},
+    fig:{kind:'numberline', at:-a, hole:true, span:2, caption:'The function is undefined at the hole; the limit asks where it is heading.'},
+    d:[[neg(s),\`what is left after cancelling is x − \${a}, not x + \${a}; at \${neg(-a)} it is \${neg(-s)}\`],
+       ['0','both parts vanish, but their ratio does not; factor before you judge'],
+       ['Does not exist','the 0/0 form only means substitution is premature; factoring reveals a perfectly good limit'],
+       [neg(-a),\`that is x itself; after cancelling you are left with x − \${a}\`]],
+    ex:\`Substituting gives 0/0, so factor first: x² − \${a*a} = (x − \${a})(x + \${a}). Cancel the (x + \${a}) and you are left with x − \${a}, which at x = \${neg(-a)} equals \${neg(-s)}.\`};
   return {topic:'Limit (0/0 form)',
     q:\`lim<sub>x→\${neg(a)}</sub> \${frac(\`x² − \${a*a}\`,\`x − \${a}\`)} = ?\`,
     a:neg(s),
@@ -15680,7 +15694,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
