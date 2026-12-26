@@ -15062,9 +15062,32 @@ const FellRule = {
     if(!c || !c.rule) c=RULES[k];
     return c && c.rule ? c : null;
   },
+  /* The traps it sets. Every wrong answer now names its slip, and most of
+     those reasons are the topic's own ("the trace, not the determinant"),
+     true of every riddle on it. Under the rule, the fold now lists up to four
+     of them, so a knight going back in knows what the foe will try. Drawn
+     from the topic's own riddles, kept for the sitting; nothing is saved. */
+  _traps:{},
+  traps(k){
+    if(k in this._traps) return this._traps[k];
+    const seen=new Set();
+    for(let i=0; i<10; i++){
+      let p=null; try{ p=buildQuestion(k, 2); }catch(e){ p=null; }
+      for(const c of Object.keys((p && p.why) || {})){
+        const r=String(p.why[c]||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+        if(r && !/\d/.test(r)) seen.add(r);   // a reason with numbers in it belongs to its own riddle
+      }
+    }
+    const t=[...seen].slice(0,4);
+    return (this._traps[k]=t.length>=2 ? t : []);
+  },
+  trapsHtml(k){
+    const t=k ? this.traps(k) : [];
+    return t.length ? `<div class="cxtraps" style="margin-top:6px;text-align:left"><b>🪤 The traps it sets</b><ul style="margin:4px 0 0;padding-left:20px">${t.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '';
+  },
   html(k){
-    const c=this.of(k); if(!c) return '';
-    return `<details class="fellRule" id="fellRule"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+    const t=this.trapsHtml(k), c=this.of(k); if(!c) return '';
+    return `<details class="fellRule" id="fellRule"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}${t}</details>`;
   }
 };
 /* The rule, after a slip. A fall offered the rule for the topic that slipped,
@@ -15077,7 +15100,7 @@ const SlipRule = {
   html(rows){
     const x=this.pick(rows); if(!x) return '';
     const c=FellRule.of(x.k);
-    return `<details class="fellRule" id="winRule" data-k="${x.k}" style="text-align:left;margin-top:10px"><summary>📜 The rule for ${TOPIC_LABEL[x.k]||x.k}, while the slip is fresh</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+    return `<details class="fellRule" id="winRule" data-k="${x.k}" style="text-align:left;margin-top:10px"><summary>📜 The rule for ${TOPIC_LABEL[x.k]||x.k}, while the slip is fresh</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(x.k) : ''}</details>`;
   }
 };
 
