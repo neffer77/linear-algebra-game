@@ -3527,7 +3527,41 @@ chainRule(){
        [\`\${n*a}(\${a})\${supP(n-1)}\`,'the inner function was swapped for its own derivative; the bracket keeps what was inside it']],
     ex:\`Outside first, then inside. The outer power gives \${n}(inner)\${supP(n-1)}; the inner function \${inner} has derivative \${a}. Multiply: \${n*a}(\${inner})\${supP(n-1)}. Forgetting that inner \${a} is the single most common calculus slip.\`};
 },
-tangent(){
+tangent(d){
+  /* At depth 3, half the time, the whole tangent line: its slope is f′(a), it
+     passes through (a, f(a)), and where it crosses the y-axis is
+     f(a) − f′(a)·a. Giving f(a), the height at the point, as the intercept is
+     the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const t=[[R.nz(1,3),2],[R.nz(-6,6),1],[R.i(-6,6),0]], a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a), c=y-m*a;
+      const nb=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+      const three=(ans, xs)=>{ const seen=new Set([ans]), out=[]; for(const x of xs) if(!seen.has(x[0]) && out.length<3){ seen.add(x[0]); out.push(x); } return out.length===3 ? out : null; };
+      const ds=three(neg(c), [[neg(y),\`that is f(\${neg(a)}), the height at the point; the line still has to run back to x = 0, taking away \${neg(m)} × \${nb(a)}\`],
+        [neg(y+m*a),'the run back to x = 0 was added; the intercept is f(a) − f′(a)·a'],
+        [neg(m),'that is the slope; the question asks where the line crosses the y-axis'],
+        [neg(t[2][0]),'that is where the curve crosses the y-axis, not its tangent line']]);
+      const m0=three(neg(m), [[neg(y),'that is the height, not the slope'],[neg(-m),'a sign slipped while substituting'],[neg(t[0][0]*a+t[1][0]),'the 2 of x² was never brought down as a factor']]);
+      const m1=three(neg(y), [[neg(m),'that is the slope, not the height'],[neg(-y),'a sign slipped; a negative squared is positive'],[neg(t[0][0]*a+t[1][0]*a+t[2][0]),\`x² needs \${neg(a)} twice\`]]);
+      if(!ds || !m0 || !m1 || m===0) continue;
+      return {topic:'Tangent Line',
+        complexity:3,
+        codex:{rule:'The tangent line at x = a has slope f′(a) and passes through (a, f(a)), so it is y = f(a) + f′(a)(x − a), and it crosses the y-axis at f(a) − f′(a)·a.',
+               eg:'f(x) = x² at x = 1: slope 2 through (1, 1), so y = 2x − 1'},
+        motes:[
+          {q:\`f(x) = \${poly(t)}<br>Slope of the tangent at x = \${neg(a)}?\`, a:neg(m), d:m0,
+           ex:\`f′(x) = \${poly(dt)}, so the slope at \${neg(a)} is \${neg(m)}.\`},
+          {q:\`f(x) = \${poly(t)}<br>Height of the curve at x = \${neg(a)}?\`, a:neg(y), d:m1,
+           ex:\`f(\${neg(a)}) = \${plugIn(t,a)} = \${neg(y)}: the tangent passes through (\${neg(a)}, \${neg(y)}).\`}
+        ],
+        q:\`f(x) = \${poly(t)}<br>The tangent line at x = \${neg(a)} is y = mx + c. c = ?\`,
+        a:neg(c),
+        fig:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]], caption:'Where does the line grazing the curve here cross the y-axis?'},
+        figAnswer:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]], tangent:a, caption:'The tangent line, run back to the y-axis.'},
+        d:ds,
+        ex:\`The slope is f′(\${neg(a)}) = \${neg(m)} and the line passes through (\${neg(a)}, \${neg(y)}). Running back to x = 0 takes away the slope times \${neg(a)}: c = \${neg(y)} − \${nb(m)}·\${nb(a)} = \${neg(c)}, so the tangent is \${poly([[m,1],[c,0]],'x').replace(/^/,'y = ')}.\`};
+    }
+  }
   const t=[[R.nz(1,4),2],[R.nz(-7,7),1],[R.i(-7,7),0]];
   const a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a);
   return {topic:'Tangent Line',
