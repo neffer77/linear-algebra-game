@@ -2540,6 +2540,10 @@ for (let d = 1; d <= 3; d++) {
   if (!W.ahead({ nm: 'Slime' }).includes('🎯 Read its weak point, Dot Product, clean: 🪙 +15</div>')) fail('weak', 'ahead', `the first clean read is not foretold: ${W.ahead({ nm: 'Slime' })}`);
   W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
   if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +20, a run of 2</div>')) fail('weak', 'ahead', `the run's next pay is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (W.ahead({ nm: 'Slime' }).includes('fullest')) fail('weak', 'ahead', 'the purse is foretold full a read early');
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +30, a run of 4, the purse at its fullest</div>')) fail('weak', 'ahead', `the full purse is not foretold: ${W.ahead({ nm: 'Slime' })}`);
   if (!script.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}')) fail('weak', 'ahead', 'the map card does not foretell the clean read');
 })();
 
