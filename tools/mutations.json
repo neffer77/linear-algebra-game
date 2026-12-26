@@ -1,58 +1,46 @@
 {
- "change": "Batch G+I: every wrong answer in the game names its slip",
+ "change": "Batch J+K: foes with more to say, and clean reads counted for the sitting",
  "mutations": [
   {
-   "name": "det2 ad alone wrong",
-   "find": "[neg(A[0][0]*A[1][1]),'that is ad alone;",
-   "replace": "[neg(A[0][0]*A[1][1]+1),'that is ad alone;",
+   "name": "again never said",
+   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'again')) moment='again';",
+   "replace": "false && this.line(f, 'again')) moment='again';",
    "run": "verify"
   },
   {
-   "name": "transpose quarter turn wrong",
-   "find": "[mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned",
-   "replace": "[mat([[A[0][1],A[0][0]],[A[1][1],A[1][0]]]),'that turned",
+   "name": "scouted never said",
+   "find": "else if(moment==='meet' && Battle.prepared && this.line(f, 'scouted')) moment='scouted';",
+   "replace": "else if(false) moment='scouted';",
    "run": "verify"
   },
   {
-   "name": "deriv power wrong",
-   "find": "z+c*a**(p-1),0)),'that lowers each power",
-   "replace": "z+c*p*a**(p-1),0)),'that lowers each power",
+   "name": "paid never said",
+   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'paid')) moment='paid';",
+   "replace": "false) moment='paid';",
    "run": "verify"
   },
   {
-   "name": "defPoly constant wrong",
-   "find": "[neg(c/2*hi*hi+b),`that leaves the constant",
-   "replace": "[neg(c/2*hi*hi+b*hi),`that leaves the constant",
+   "name": "cower at three blows",
+   "find": "(Reckon.of(f, Game.s)||{}).blows<=2",
+   "replace": "(Reckon.of(f, Game.s)||{}).blows<=3",
    "run": "verify"
   },
   {
-   "name": "mag sum of squares wrong",
-   "find": "[String(t[2]*t[2]),'that is the sum of the squares;",
-   "replace": "[String(t[2]*t[2]+1),'that is the sum of the squares;",
+   "name": "boss cowers",
+   "find": "Battle.mode==='campaign' && !f.boss && typeof Reckon",
+   "replace": "Battle.mode==='campaign' && typeof Reckon",
    "run": "verify"
   },
   {
-   "name": "vecAdd first slots wrong",
-   "find": "[vecR([u[0]+v[0],u[1]]),\"only the first slots",
-   "replace": "[vecR([u[0]+v[0],u[1]+1]),\"only the first slots",
+   "name": "reads never counted",
+   "find": "    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "solve2 unnamed again",
-   "find": "[`x = ${neg(x)}, y = ${neg(-y)}`,'the sign of y is wrong — substitute back into the second equation and it fails']],",
-   "replace": "`x = ${neg(x+1)}, y = ${neg(y-1)}`],",
-   "run": "verify"
-  },
-  {
-   "name": "powerRule unnamed again",
-   "find": "[poly(t.map(([c,p])=>[c*(p+1),p+1])),'the power went up instead of down; differentiating lowers each power by one']],",
-   "replace": "poly(t.map(([c,p])=>[c*(p+1),p+1]))],",
-   "run": "verify"
-  },
-  {
-   "name": "area unnamed again",
-   "find": "[String(a*a*a*2),'that doubles x³ where it should divide by 3: ∫x² dx is x³/3']],",
-   "replace": "String(a*a*a*2)],",
+   "name": "reads never tallied",
+   "find": "${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
