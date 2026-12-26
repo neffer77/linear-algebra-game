@@ -14302,6 +14302,14 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? \` \${this.run} clean reads in a row this sitting.\` : ''; },
+  /* The next clean read, on the map card. The purse grows with a run, so the
+     card under the next foe names its weak point and what reading it clean
+     will pay now, with the run so far. */
+  next(){ return this.READ+this.RUN_STEP*(Math.min(this.run+1, this.RUN_MAX)-1); },
+  ahead(f){
+    const k=f && this.OF[f.nm]; if(!k) return '';
+    return \`<div class="hd" id="heroRead" style="color:#7ff0a8">🎯 Read its weak point, \${TOPIC_LABEL[k]||k}, clean: 🪙 +\${this.next()}\${this.run>=1 ? \`, a run of \${this.run+1}\` : ''}</div>\`;
+  },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */
   tally(B, paid){
@@ -26286,7 +26294,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f, nx.ri)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Fair.ahead()}\${Road.ahead(nx.r)}\${Midwinter.ahead()}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f, nx.ri)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Weak.ahead(nx.f)}\${Fair.ahead()}\${Road.ahead(nx.r)}\${Midwinter.ahead()}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');

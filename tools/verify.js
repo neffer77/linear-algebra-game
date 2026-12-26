@@ -2294,6 +2294,19 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
 })();
 
+/* The map card names the next foe's weak point and what a clean read pays now. */
+(function checkReadAhead() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  const W = new Function('Sitting', 'TOPIC_LABEL', 'return { READ: 15, readFoes: {}, OF: { Slime: "dot" }, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 }, { dot: 'Dot Product' });
+  if (W.ahead({ nm: 'Wyrm' }) !== '') fail('weak', 'ahead', 'a foe with no weak point is given one on the map card');
+  if (!W.ahead({ nm: 'Slime' }).includes('🎯 Read its weak point, Dot Product, clean: 🪙 +15</div>')) fail('weak', 'ahead', `the first clean read is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +20, a run of 2</div>')) fail('weak', 'ahead', `the run's next pay is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  if (!script.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}')) fail('weak', 'ahead', 'the map card does not foretell the clean read');
+})();
+
 /* A weak point read clean marks the foe's Bestiary page for the sitting. */
 (function checkReadMark() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -49819,7 +49832,7 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
