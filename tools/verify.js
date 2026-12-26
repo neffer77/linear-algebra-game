@@ -6600,7 +6600,7 @@ const toastStackNotes = (() => {
   // the column: fixed, never takes a tap, stacks from the foot on a screen and from under the bars in a fight
   const css = html.slice(html.indexOf('#toasts{'), html.indexOf('@keyframes pop{'));
   want(/#toasts\{position:fixed;[^}]*pointer-events:none;[^}]*display:flex;flex-direction:column-reverse;[^}]*gap:6px;/.test(css), 'column', 'the toasts are not one column that lets taps through');
-  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
+  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:84px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
   want(/\.toast\{text-align:center;/.test(css) && !/\.toast\{[^}]*position:fixed/.test(css) && !/\.toast\{[^}]*bottom:/.test(css), 'own', 'a toast still places itself, and so sits on the one before');
   want(html.includes('@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'), 'pop', 'the pop still shifts a toast half its width');
   // the call, on a stand-in page: one column made once, three in sight at most, the oldest stepping aside, each fading out

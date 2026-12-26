@@ -40,10 +40,11 @@ const answer = (t, right, crit) => t.ev(([right, crit]) => {
   const ws = Battle.wStats, wo = Weak.on;
   if (crit !== undefined) Battle.wStats = () => Object.assign(ws.call(Battle), { crit: crit ? 9 : -9 });
   Weak.on = () => false;                 // a question on the foe's weak point makes it reel as a crit does
+  const dg = typeof Slips !== 'undefined' && Slips.dodge; if (dg) Slips.dodge = () => false;   // an old trap walked past makes the foe say so, after the reel
   Battle.answered = false; Battle.slamNext = false;
   const c = Battle.cur;
   Battle.answer(null, right ? c.a : c.choices.find(x => x !== c.a));
-  Battle.wStats = ws; Weak.on = wo;
+  Battle.wStats = ws; Weak.on = wo; if (dg) Slips.dodge = dg;
   document.getElementById('say').classList.remove('on');   // so the next check sees only what comes next
   return document.getElementById('say').dataset.last || '';
 }, [right, crit]);
@@ -113,10 +114,10 @@ module.exports = {
     t.eq('again hidden from screen readers', echo && echo.hidden, 'true');
     await fight(t, 0, 2);
     const first = await t.ev(() => {
-      Talk.ODDS.gloat = 0;
+      Talk.ODDS.gloat = 0; const wo = Weak.on; Weak.on = () => false;   // a miss on its weak point would draw its relief
       Battle.answered = false;
       Battle.answer(null, Battle.cur.choices.find(x => x !== Battle.cur.a));
-      Talk.ODDS.gloat = 1;
+      Talk.ODDS.gloat = 1; Weak.on = wo;
       return !!document.querySelector('#explain .foesay');
     });
     t.ok('the opening line is not carried into the first verdict', !first);
