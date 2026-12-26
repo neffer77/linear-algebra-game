@@ -2135,6 +2135,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Vector Addition adds in space about half the time, two slots added its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecAdd(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two slots were added/.test(x[1])), got = two && vecsN(two[0])[0];
+    if (!got || got[2] !== u[2] || got[0] !== u[0] + v[0] || got[1] !== u[1] + v[1]) fail('analysis', 'vecAdd', `the two slots added are not the trap: ${two && two[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecAdd', 'a sum in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecAdd', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
 // at depth 3 Matrix × Vector asks a 3×3 about half the time, two rows worked its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -24084,7 +24095,7 @@ const strikeNotes = (() => {
   // u + v as the March, c · v as the Banner Stretch, ‖v‖ as Squared Shields, worked again from the riddle
   let marchRounds = 0, shieldsRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 3 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;
+    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
     marchRounds++;
     want(w && w.kind === (add ? 'vadd' : 'vsc'), key, 'the vector riddle marches nowhere');
     if (w) {
@@ -49888,7 +49899,7 @@ const tickNotes = (() => {
         T(t.some(o => o.s === 'x') && t.some(o => o.s === 'y'), key, 'the axes are not named x and y');
         if (spec.kind === 'plane') for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
     };
-    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
+    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 6; r++) {   // six a depth: arrows in space at depth 3 draw no plane
       let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
       for (const spec of [q.fig, q.figAnswer]) {
         if (!spec || spec.kind !== 'plane') continue;
@@ -55290,7 +55301,7 @@ const slideNotes = (() => {
   const real = Figure.arrow;
   try {
     for (let i = 0; i < 120; i++) {
-      const q = buildQuestion('vecAdd', 1 + (i % 3)), A = q.figAnswer, F = q.fig;
+      const q = buildQuestion('vecAdd', 1 + (i % 2)), A = q.figAnswer, F = q.fig;   // a sum in space at depth 3 has no figure
       W(A && A.slide === 1, 'slides', 'a vector addition answer figure does not slide v');
       W(F && F.slide === undefined, 'hidden', 'the question figure slides v, showing the sum');
       W(/slide v to u’s tip/.test(A.caption), 'caption', `the caption does not say the walk drawn: ${A.caption}`);
