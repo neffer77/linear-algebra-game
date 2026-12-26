@@ -1,70 +1,64 @@
 {
- "change": "Batch L: the arena never goes blank, news off the riddle, old traps counted, a drill of your slips, no bracket alone",
+ "change": "Batch M: your slips this fight named, read clean in the Bestiary, a drill counts its traps, your slips from the map, trap-wise",
  "mutations": [
   {
-   "name": "arena guard swallowed",
-   "find": "    try { Anim.frame(ts); Anim.err=null; }",
-   "replace": "    try { Anim.frame(ts); }",
-   "run": "verify"
-  },
-  {
-   "name": "arena fallback unpainted",
-   "find": "        cx.fillStyle='#1b1430'; cx.fillRect(0,0,W,H);\n",
+   "name": "slips never kept",
+   "find": "    if(miss) this.noteSlip(this.cur.key, miss);   // kept for the fight's own list of slips, named\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "watchdog bypasses guard",
-   "find": "if(this.raf && performance.now()-this.seen>250) this.safe(performance.now());",
-   "replace": "if(this.raf && performance.now()-this.seen>250) this.frame(performance.now());",
-   "run": "verify"
-  },
-  {
-   "name": "toast never slim",
-   "find": "    box.classList.toggle('slim', at==='aside');",
-   "replace": "    box.classList.toggle('slim', false);",
-   "run": "verify"
-  },
-  {
-   "name": "toast not placed",
-   "find": "    if(typeof UI!=='undefined' && UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle\n",
+   "name": "slips not reset",
+   "find": "    this.slipsNamed=[];   // nor any slip named\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "dodges never counted",
-   "find": "    if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;",
-   "replace": "    if(false && seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;",
+   "name": "slips list unnamed",
+   "find": "<li><b>${TOPIC_LABEL[x.k]||x.k}:</b> ${x.t}",
+   "replace": "<li>${x.t}",
    "run": "verify"
   },
   {
-   "name": "slip drill unsorted",
-   "find": "filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);",
-   "replace": "filter(x=>x[1]>0);",
-   "run": "verify"
-  },
-  {
-   "name": "slip drill offered empty",
-   "find": "    head += this.slipsBtn();\n",
+   "name": "read clean unmarked",
+   "find": "    if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "bracket alone again",
-   "find": "inB=u=>u[1]===1&&u[0]>=0?show(u):`(\\u2060${show(u)}\\u2060)`;",
-   "replace": "inB=u=>u[1]===1&&u[0]>=0?show(u):`(${show(u)})`;",
-   "run": "verify"
-  },
-  {
-   "name": "fight dodges uncounted",
-   "find": "  walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },",
-   "replace": "  walkedPast(said){ return said; },",
-   "run": "verify"
-  },
-  {
-   "name": "fight dodges not reset",
-   "find": "    this.dodged=0;   // nor any old trap walked past\n",
+   "name": "read mark hidden",
+   "find": "             ${Weak.readMark(f)}\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "drill dodges from zero",
+   "find": "    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "drill dodges unsaid",
+   "find": "${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;",
+   "replace": "${this.climbHtml(s)}</div>`;",
+   "run": "verify"
+  },
+  {
+   "name": "slip chip never shown",
+   "find": "    if(sl.length) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"slips\"",
+   "replace": "    if(false) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"slips\"",
+   "run": "verify"
+  },
+  {
+   "name": "trap-wise never pays",
+   "find": "    if(seen) this.wise();\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "trap-wise every dodge",
+   "find": "n<=0 || n%this.WISE_EVERY) return 0;",
+   "replace": "n<=0) return 0;",
    "run": "verify"
   }
  ]
