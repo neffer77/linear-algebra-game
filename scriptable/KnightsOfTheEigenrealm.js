@@ -2737,6 +2737,27 @@ vecCombo(d){
     ex:\`Scale first, then add. \${a}u = \${vecR([a*u[0],a*u[1]])} and \${b}v = \${vecR([b*v[0],b*v[1]])}. Subtracting gives \${vecR(s)}. Any expression like this is a "linear combination" — the whole subject is built out of them.\`};
 },
 dot(d){
+  /* At depth 3, half the time, two arrows in three dimensions: the same rule,
+     one more pair of slots. Stopping after the first two pairs is the trap a
+     knight who has only met the plane falls into. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const u=[R.nz(-7,7),R.nz(-7,7),R.nz(-7,7)], v=[R.nz(-7,7),R.nz(-7,7),R.nz(-7,7)];
+      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1];
+      const ds=[[neg(two),'the third pair was left out; in three dimensions all three products are added'],
+                [neg(p[0]-p[1]-p[2]),'the products were subtracted; the dot product adds them'],
+                [neg(-s),'a sign slipped somewhere in the products'],
+                [neg(u[0]*v[1]+u[1]*v[2]+u[2]*v[0]),'the slots got crossed; multiply first with first, second with second, third with third']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4 || p[2]===0) continue;
+      return {topic:'Dot Product',
+        q:\`\${vecR(u)} · \${vecR(v)} = ?\`,
+        a:neg(s),
+        codex:{rule:'In three dimensions the dot product adds three products: ⟨a, b, c⟩ · ⟨x, y, z⟩ = ax + by + cz.', eg:'⟨1, 2, 3⟩ · ⟨4, −1, 2⟩ = 4 − 2 + 6 = 8'},
+        d:d3,
+        ex:\`Multiply matching slots and add all three: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) + (\${neg(u[2])})(\${neg(v[2])}) = \${neg(p[0])} + \${par(p[1])} + \${par(p[2])} = \${neg(s)}. Still a single number, however many slots there are.\`};
+    }
+  }
   const k=[6,9,12][d-1]||9;
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=u[0]*v[0]+u[1]*v[1];
@@ -2754,7 +2775,24 @@ dot(d){
        [neg(u[0]*v[0]),'that is the first product alone; the second slots multiply and add to it too']],
     ex:\`Multiply matching slots and add the results: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} = \${neg(s)}. The dot product is a single number, never a vector — it measures how much the two arrows point the same way.\`};
 },
-mag(){
+mag(d){
+  /* At depth 3, half the time, an arrow in three dimensions: Pythagoras twice,
+     √(x² + y² + z²), on whole-number lengths. Leaving the third component out
+     is the trap a knight who has only met the plane falls into. */
+  if(d===3 && R.chance(0.5)){
+    const q=R.pick([[1,2,2,3],[2,3,6,7],[1,4,8,9],[4,4,7,9],[2,6,9,11],[6,6,7,11],[2,5,14,15],[2,10,11,15],[1,12,12,17],[8,9,12,17]]);
+    const order=R.shuffle([0,1,2]), v=order.map(i=>q[i]*(R.chance(.5)?1:-1)), L=q[3], [x,y,z]=v.map(Math.abs);
+    const two=x*x+y*y, rt=Math.round(Math.sqrt(two)), left=rt*rt===two ? String(rt) : \`√\${two}\`;   // a root worked out where it comes out whole
+    return {topic:'Vector Length',
+      q:\`‖\${vecR(v)}‖ = ?\`,
+      a:String(L),
+      codex:{rule:'In three dimensions the length is Pythagoras twice: ‖⟨x, y, z⟩‖ = √(x² + y² + z²).', eg:'‖⟨2, 3, 6⟩‖ = √(4 + 9 + 36) = √49 = 7'},
+      d:[[String(x+y+z),'that just adds the components; length needs the square root of the sum of their squares'],
+         [left,'the third component was left out; in three dimensions all three are squared and added'],
+         [String(L*L),'that is the sum of the squares; the length is its square root'],
+         [String(2*L),'twice the correct length; the square root was never taken properly']],
+      ex:\`Length in three dimensions is Pythagoras twice: √(\${x}² + \${y}² + \${z}²) = √(\${x*x} + \${y*y} + \${z*z}) = √\${L*L} = \${L}. Signs vanish because every component is squared.\`};
+  }
   const t=R.pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25],[20,21,29]]);
   const sx=R.chance(.5)?1:-1, sy=R.chance(.5)?1:-1;
   const v=[t[0]*sx,t[1]*sy];
@@ -3025,7 +3063,53 @@ rank(){
         ['Only if the columns are perpendicular','perpendicular vectors are independent, but independence does not require right angles']],
     ex:\`Columns of a square matrix are independent exactly when the determinant is nonzero. Here det = \${neg(det)}, so they \${truth?'are independent and span the whole plane':'are dependent — the second column is just a scaled copy of the first, so together they only span a line'}.\`};
 },
-eigen2(){
+eigen2(d){
+  /* At depth 3, half the time, a matrix that is not triangular: A = P·diag(λ₁, λ₂)·P⁻¹
+     with P = [1 1; 1 2], so its entries are whole and its eigenvalues are not on its
+     diagonal. The habit of reading them off the diagonal is the trap it sets. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const l1=R.nz(-4,4), l2=R.nz(-4,4); if(l1===l2) continue;
+      const A=[[2*l1-l2, l2-l1],[2*l1-2*l2, 2*l2-l1]], t=l1+l2, dt=l1*l2;
+      const lo=Math.min(l1,l2), hi=Math.max(l1,l2), pair=(x,y)=>\`\${neg(Math.min(x,y))} and \${neg(Math.max(x,y))}\`, nb=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
+      // three different wrong answers, none the answer itself, in the order given
+      const three=(ans, xs)=>{ const seen=new Set([ans]), out=[]; for(const x of xs) if(!seen.has(x[0]) && out.length<3){ seen.add(x[0]); out.push(x); } return out.length===3 ? out : null; };
+      const a=pair(l1,l2);
+      const d0=[[pair(A[0][0],A[1][1]),'those are the diagonal entries, but this matrix is not triangular; solve λ² − (trace)λ + det = 0'],
+                [\`\${neg(t)} and \${neg(dt)}\`,'those are the trace and the determinant: the sum and the product of the eigenvalues, not the eigenvalues'],
+                [pair(-l1,-l2),'the signs are flipped; the roots of λ² − (trace)λ + det = 0 add up to the trace'],
+                [\`\${neg(hi)} only\`,\`a quadratic has two roots; λ = \${neg(lo)} is the other\`]];
+      const ds=d0.filter(x=>x[0]!==a);
+      if(new Set(ds.map(x=>x[0])).size!==ds.length || ds.length<3) continue;
+      const m0=three(neg(t), [[neg(A[0][0]*A[1][1]),'that multiplies the diagonal; the trace adds it'],[neg(A[0][1]+A[1][0]),'that adds the other diagonal; the trace runs top left to bottom right'],[neg(-t),'the sign slipped'],[neg(A[0][0]),'that is the first diagonal entry alone; the trace adds both']]);
+      const m1=three(neg(dt), [[neg(A[0][0]*A[1][1]+A[0][1]*A[1][0]),'the two products were added; ad − bc takes the second away'],[neg(A[0][0]*A[1][1]),'that is ad alone; take bc away from it'],[neg(-dt),'the subtraction ran backwards; it is ad − bc'],[neg(A[0][1]*A[1][0]),'that is bc alone; it is taken away from ad']]);
+      const ans2=\`λ = \${neg(lo)} and λ = \${neg(hi)}\`;
+      const m2=three(ans2, [[\`λ = \${neg(-hi)} and λ = \${neg(-lo)}\`,'the signs are flipped; the roots add up to the trace'],[\`λ = \${neg(t)}\`,'that is the trace, the sum of the roots, not a root'],[\`λ = \${neg(dt)}\`,'that is the determinant, the product of the roots, not a root'],[\`λ = \${neg(A[0][0])} and λ = \${neg(A[1][1])}\`,'those are the diagonal entries; this matrix is not triangular']]);
+      if(!m0 || !m1 || !m2) continue;
+      return {topic:'Eigenvalues',
+        complexity:3,
+        codex:{rule:'Eigenvalues solve det(A − λI) = 0, which for a 2×2 is λ² − (trace)λ + det = 0. Only a triangular matrix wears them on its diagonal.',
+               eg:'[4 1; 2 3]: trace 7, det 10, so λ² − 7λ + 10 = 0 and λ = 2 and 5'},
+        motes:[
+          {q:\`What is the trace of \${mat(A)}?\`, a:neg(t),
+           d:m0,
+           ex:\`The trace adds the diagonal: \${neg(A[0][0])} + \${nb(A[1][1])} = \${neg(t)}.\`},
+          {q:\`What is the determinant of \${mat(A)}?\`, a:neg(dt),
+           d:m1,
+           ex:\`ad − bc = \${nb(A[0][0])}·\${nb(A[1][1])} − \${nb(A[0][1])}·\${nb(A[1][0])} = \${neg(dt)}.\`},
+          {q:\`Solve λ² − (\${neg(t)})λ + (\${neg(dt)}) = 0.\`, a:ans2,
+           d:m2,
+           ex:\`Two numbers that add to \${neg(t)} and multiply to \${neg(dt)}: \${neg(lo)} and \${neg(hi)}.\`}
+        ],
+        q:\`Eigenvalues of \${mat(A)}?\`,
+        a,
+        figAnswer:{kind:'grid', m:A, basis:false,
+          caption:'The arrows that keep their own line are the eigenvectors; how far they stretch is λ.',
+          vecs:[{v:[1,1],col:'#f2c14e',label:'λ='+neg(l1)},{v:[1,2],col:'#8ad4ff',label:'λ='+neg(l2)}]},
+        d:ds,
+        ex:\`This matrix is not triangular, so its diagonal does not give the eigenvalues. Solve det(A − λI) = λ² − (\${neg(t)})λ + (\${neg(dt)}) = 0: two numbers adding to the trace \${neg(t)} and multiplying to the determinant \${neg(dt)}, \${neg(lo)} and \${neg(hi)}.\`};
+    }
+  }
   const l1=R.nz(-5,5); let l2=R.nz(-5,5); if(l2===l1) l2=l1+1;
   const b=R.i(1,4);
   const A=[[l1,b],[0,l2]];                 // triangular ⇒ eigenvalues on diagonal
@@ -14316,6 +14400,12 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? \` \${this.run} clean reads in a row this sitting.\` : ''; },
+  // a run of clean reads, three and more, is cheered with a banner as the victory card comes up
+  cheer(paid){
+    if(!paid || this.run<3 || typeof Celebrate==='undefined') return false;
+    Celebrate.banner(\`🎯 \${this.run} CLEAN READS\`, \`in a row · 🪙 +\${paid}\`, '#7ff0a8', null, true);
+    return true;
+  },
   /* The next clean read, on the map card. The purse grows with a run, so the
      card under the next foe names its weak point and what reading it clean
      will pay now, with the run so far. */
@@ -19172,6 +19262,7 @@ const Battle = {
     const yule=Midwinter.give(g, counted && Sitting.fresh());
     // a weak point answered right every time it came up pays a clean read
     const wRead=Weak.purse(this, g);
+    Weak.cheer(wRead);   // a run of three clean reads and more is cheered
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
@@ -19868,6 +19959,7 @@ const Slips = {
     Game.s.gold+=this.WISE;
     if(typeof Sfx!=='undefined') Sfx.coin(2);
     UI.toast(\`🪤 Trap-wise: \${n} old traps walked past this sitting. 🪙 +\${this.WISE}\`);
+    if(typeof Celebrate!=='undefined') Celebrate.banner('🪤 TRAP-WISE', \`\${n} old traps walked past · 🪙 +\${this.WISE}\`, '#9fe6c1', null, true);
     return this.WISE;
   },
   note(n, label){

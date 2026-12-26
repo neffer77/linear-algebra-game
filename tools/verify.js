@@ -2136,6 +2136,43 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Dot Product asks two arrows in three dimensions about half the time, the third pair left out its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.dot(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const left = p.d.find(x => /third pair was left out/.test(x[1]));
+    if (!left || num(left[0]) !== u[0] * v[0] + u[1] * v[1]) fail('analysis', 'dot', `the third pair left out is not the first two products: ${left && left[0]} for ${p.q}`);
+    if (p.strike || p.fig) fail('analysis', 'dot', 'a three-dimensional dot product is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'dot', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
+}
+// at depth 3 Vector Length asks an arrow in three dimensions about half the time, the third component left out its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.mag(3), [v] = vecsN(p.q); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /third component was left out/.test(x[1])), sq = p.ex.match(/√\((\d+)² \+ (\d+)² \+ (\d+)²\)/);
+    const two = sq && (+sq[1]) ** 2 + (+sq[2]) ** 2, rt = Math.round(Math.sqrt(two));
+    if (!left || !sq || left[0] !== (rt * rt === two ? String(rt) : '√' + two) || two + (+sq[3]) ** 2 !== num(p.a) ** 2)
+      fail('analysis', 'mag', `the third component left out is not the first two squared: ${left && left[0]} for ${p.q}`);
+    if (p.strike || p.fig) fail('analysis', 'mag', 'a three-dimensional arrow is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'mag', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
+}
+// at depth 3 Eigenvalues asks a matrix that is not triangular about half the time, and names the diagonal as its trap
+{ let full = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.eigen2(3), A = mats(p.q)[0]; n++;
+    if (A[1][0] === 0) continue; full++;
+    const diag = p.d.find(x => Array.isArray(x) && /not triangular/.test(x[1]));
+    if (!diag || !/^−?\d+ and −?\d+$/.test(String(diag[0]).replace(/<[^>]+>/g, ''))) fail('analysis', 'eigen2', `the diagonal slip is not a pair: ${diag[0]}`);
+    if (!p.motes || p.motes.length !== 3 || p.motes.some(m => !m.d || m.d.length !== 3)) fail('analysis', 'eigen2', 'the full matrix has no three-step ladder');
+    if (/triangular matrix they are simply/.test(p.codex.rule)) fail('analysis', 'eigen2', 'a full matrix is taught the triangular rule');
+  }
+  if (!(full > n / 4 && full < n * 3 / 4)) fail('analysis', 'eigen2', `${full} of ${n} depth-3 riddles are full matrices, not about half`);
+  for (let i = 0; i < REPS / 4; i++) if (mats(GEN.eigen2(2).q)[0][1][0] !== 0) { fail('analysis', 'eigen2', 'a depth-2 riddle is not triangular'); break; }
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
@@ -2361,6 +2398,23 @@ for (let d = 1; d <= 3; d++) {
     try { S2.close(); } catch (e) { /* the yard is not drawn here */ }
     if (S2.pool !== null) fail('name the slip', 'from', 'leaving the drill keeps the fight\'s topics');
   }
+})();
+
+/* Cheers: a run of three clean reads and more, and a trap-wise purse, each get a banner. */
+(function checkCheers() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  const banners = [], Celebrate = { banner: (t, sub, c, snd, keep) => banners.push([t, sub, keep]) };
+  const W = new Function('Sitting', 'Celebrate', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 }, Celebrate);
+  W.run = 2; if (W.cheer(20) || banners.length) fail('cheers', 'reads', 'a run of two clean reads is cheered');
+  W.run = 3; if (!W.cheer(25) || JSON.stringify(banners[0]) !== JSON.stringify(['🎯 3 CLEAN READS', 'in a row · 🪙 +25', true])) fail('cheers', 'reads', `a run of three is not cheered: ${JSON.stringify(banners)}`);
+  if (W.cheer(0)) fail('cheers', 'reads', 'a fight with no clean read is cheered');
+  if (!script.includes('    const wRead=Weak.purse(this, g);\n    Weak.cheer(wRead);')) fail('cheers', 'reads', 'the victory does not cheer the run');
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const b2 = [], S = new Function('Sitting', 'Profiles', 'Game', 'UI', 'Sfx', 'Celebrate', script.slice(i, j) + '\n};return Slips;')({ dodged: 3 }, undefined, { s: { gold: 0 } }, { toast() {} }, { coin() {} }, { banner: (t, sub) => b2.push(t + ' | ' + sub) });
+  S.wise();
+  if (b2[0] !== '🪤 TRAP-WISE | 3 old traps walked past · 🪙 +10') fail('cheers', 'trap-wise', `trap-wise is not cheered: ${JSON.stringify(b2)}`);
 })();
 
 /* The map card names the next foe's weak point and what a clean read pays now. */
@@ -23975,7 +24029,7 @@ const strikeNotes = (() => {
       const html = S.panel({ strike: ts, ex: tq.ex }, true, false);
       want(html.includes('🔥 Torch Line') && S.run.B.map(x => S.text(x)).join('|') === want5.join('|') && S.run.B[4].why === tq.ex, tk, 'the panel does not light the torches');
     }
-    const dq = GEN.dot(i % 3 + 1), dk = `duel#${i}`, ds = dq.strike;
+    const dq = GEN.dot(i % 2 + 1), dk = `duel#${i}`, ds = dq.strike;   // a three-dimensional one at depth 3 is not struck
     duelRounds++;
     want(ds && ds.kind === 'dot', dk, 'the dot product riddle holds no duels');
     if (!ds) continue;

@@ -1,46 +1,52 @@
 {
- "change": "Batch P: new-year fireworks, a fight's slips named in the yard, the reveal shows the traps, saw it coming",
+ "change": "Batch Q: banners for clean reads and trap-wise, eigenvalues off the diagonal, vector length in three dimensions, dot product in three dimensions",
  "mutations": [
   {
-   "name": "no fireworks",
-   "find": "this.left()<=1 ? ['fireworks', '#ffd166'] : ['snow', '#ffffff']",
-   "replace": "['snow', '#ffffff']",
-   "run": "verify"
-  },
-  {
-   "name": "fireworks never fall",
-   "find": "      if(this.kind==='fireworks'){ q.vy+=34*dt; q.vx*=1-dt*.8; }   // the sparks slow and fall\n",
+   "name": "no clean-read banner",
+   "find": "    Celebrate.banner(`🎯 ${this.run} CLEAN READS`, `in a row · 🪙 +${paid}`, '#7ff0a8', null, true);\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "slips from any topic",
-   "find": "    const met=this.pool && this.pool.length ? this.pool : NameRule.met(); if(!met.length) return;",
-   "replace": "    const met=NameRule.met(); if(!met.length) return;",
+   "name": "no trap-wise banner",
+   "find": "    if(typeof Celebrate!=='undefined') Celebrate.banner('🪤 TRAP-WISE', `${n} old traps walked past · 🪙 +${this.WISE}`, '#9fe6c1', null, true);\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "slips pool kept",
-   "find": "  close(){ this.cur=null; this.pool=null; Train.renderPick(); }",
-   "replace": "  close(){ this.cur=null; Train.renderPick(); }",
+   "name": "no full matrix",
+   "find": "     diagonal. The habit of reading them off the diagonal is the trap it sets. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     diagonal. The habit of reading them off the diagonal is the trap it sets. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "reveal traps off",
-   "find": "${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}",
-   "replace": "${c.st.ex||''}</div>",
+   "name": "no diagonal trap",
+   "find": "      const d0=[[pair(A[0][0],A[1][1]),'those are the diagonal entries, but this matrix is not triangular; solve λ² − (trace)λ + det = 0'],\n                [",
+   "replace": "      const d0=[[",
    "run": "verify"
   },
   {
-   "name": "saw it no harder",
-   "find": "this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),",
-   "replace": "this.rage, bonus,",
+   "name": "no arrow in three dimensions",
+   "find": "     is the trap a knight who has only met the plane falls into. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     is the trap a knight who has only met the plane falls into. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "saw it any trap",
-   "find": "    return offered.some(c=>why[c] && this.made(key, why[c])>0);",
-   "replace": "    return offered.some(c=>why[c]);",
+   "name": "third component kept",
+   "find": "left=rt*rt===two ? String(rt) : `√${two}`",
+   "replace": "left=String(L+1)",
+   "run": "verify"
+  },
+  {
+   "name": "no dot in three dimensions",
+   "find": "     knight who has only met the plane falls into. */\n  if(d===3 && R.chance(0.5)){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
+   "replace": "     knight who has only met the plane falls into. */\n  if(false){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
+   "run": "verify"
+  },
+  {
+   "name": "third pair kept",
+   "find": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1];",
+   "replace": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1]+1;",
    "run": "verify"
   }
  ]
