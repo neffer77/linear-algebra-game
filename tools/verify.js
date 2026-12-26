@@ -2349,6 +2349,7 @@ for (let d = 1; d <= 3; d++) {
   }
   if (made < Object.keys(GEN).length * 3) fail('name the slip', 'made', `only ${made} riddles could be asked as Name the slip`);
   if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
+  if (!script.includes("${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}")) fail('name the slip', 'traps', 'the reveal does not list the traps the topic sets');
   { // a fight's own slips, named in the yard: only its topics are asked
     const asked = [], doc = { getElementById: () => ({ style: {}, innerHTML: '' }) };
     const S2 = new Function('buildQuestion', 'R', 'GEN', 'UI', 'NameRule', 'document', 'TOPIC_LABEL', 'RuleRun', 'Figure', script.slice(i, j) + '\n};return SlipName;')(
