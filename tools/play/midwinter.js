@@ -27,6 +27,10 @@ module.exports = {
       c.say === '❄️ The midwinter feast is on, until 1 January, 7 days to go: the first victory of each sitting brings a 🧪 Healing Draught.' && c.n === 1 && c.wide, JSON.stringify(c));
     const g = await t.ev(() => { const p0 = Game.s.items.potion || 0; const given = Midwinter.give(Game.s, true); return { given, more: (Game.s.items.potion || 0) - p0 }; });
     t.ok('and the first victory of a sitting puts one draught in the pack', g.given === true && g.more === 1, JSON.stringify(g));
+    await t.ev(() => { Sitting.wins = 1; });
+    c = await card(t);
+    t.eq('after the sitting\'s first victory the card says its draught is in the pack', c.say, '❄️ The midwinter feast is on, until 1 January, 7 days to go: this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another.');
+    await t.ev(() => { Sitting.wins = 0; });
     await t.ev(() => { Midwinter.now = () => new Date(2027, 0, 2, 12); });
     c = await card(t);
     t.eq('on the second of January the feast is over, and the card says nothing of it', c.say, null);

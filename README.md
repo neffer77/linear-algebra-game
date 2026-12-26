@@ -1198,6 +1198,8 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **❄️ The feast card keeps count.** Once a sitting's first victory is won, the map card says that sitting's draught is
+  already in the pack and the next sitting brings another, instead of promising it again.
 - **⚖️ Row Reduction clears the middle row too.** At depth 3, half the systems ask for R₂ → R₂ − kR₁ rather than
   R₃, so the step is read off whichever row stands under the pivot.
 - **❄️ The midwinter draught, foretold.** In the feast, a sitting's first fight shows on the map card's road ahead:

@@ -15012,7 +15012,9 @@ const Midwinter = {
   ahead(){
     if(!this.on()) return '';
     const n=this.left(), when=n===0 ? 'its last day, 1 January' : `until 1 January, ${n===1 ? '1 day' : n+' days'} to go`;
-    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: the first victory of each sitting brings a 🧪 Healing Draught.</div>`;
+    // once the sitting's first victory is won, its draught is already in the pack
+    const had=typeof Sitting!=='undefined' && Sitting.wins>0;
+    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${had ? 'this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another' : 'the first victory of each sitting brings a 🧪 Healing Draught'}.</div>`;
   }
 };
 
