@@ -14544,6 +14544,8 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? \` \${this.run} clean reads in a row this sitting.\` : ''; },
+  // the run reaches the top of the purse: said once, the fight it gets there
+  fullLine(){ return this.run===this.RUN_MAX ? \` The purse is at its fullest: 🪙 \${this.READ+this.RUN_STEP*(this.RUN_MAX-1)} a clean read for as long as the run lasts.\` : ''; },
   /* A run of two or more broken by this fight's weak point is said on its
      card, so the knight knows what the next clean read starts again from. */
   ended: 0,
@@ -14570,7 +14572,7 @@ const Weak = {
   tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\${paid ? \` Every time it came up, a clean read: 🪙 +\${paid}.\${this.runLine()}\` : this.endLine()}\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\${this.endLine()}\`;
+    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\${paid ? \` Every time it came up, a clean read: 🪙 +\${paid}.\${this.runLine()}\${this.fullLine()}\` : this.endLine()}\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\${this.endLine()}\`;
     // missed every time: a tap drills it in the yard (a span, so the card's first button stays the way on)
     const go=\`UI.go('s-train');Train.startPool('\${k}')\`;
     const drill=n ? '' : \` <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Drill it ▸</span>\`;
