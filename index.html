@@ -14234,6 +14234,15 @@ const Weak = {
     return true;
   },
   // and its cry when struck there, quoted on its Bestiary page: a boss's own, else the first of its kind's
+  /* Read clean, on the Bestiary page. A clean read paid on the victory card
+     and was gone; the foe's own page now marks it, for this sitting, so the
+     Bestiary shows which weak points the knight has already read clean and
+     which are still to read. Nothing is saved. */
+  readFoes: {},
+  readMark(f){
+    const n=f && this.OF[f.nm] ? this.readFoes[f.nm]||0 : 0;
+    return n ? `<div class="bestRead" style="font-size:12px;margin-top:2px;color:var(--gold)">🎯 Read clean this sitting${n>1 ? `, ${n} times` : ''}</div>` : '';
+  },
   cry(f){
     if(!f || !this.OF[f.nm]) return '';
     const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ((Talk.ART[f.art]||Talk.ART.goblin).weak||[])[0];
@@ -14261,6 +14270,7 @@ const Weak = {
   purse(B, g){
     if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;
     g.gold+=this.READ;
+    if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean
     if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it
     return this.READ;
   },
@@ -14459,6 +14469,7 @@ const Bestiary = {
              ${f.boss&&Talk.BOSS[f.nm]?`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“${Talk.BOSS[f.nm].meet}”</div>`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">${Weak.line(f)}</div>
              ${Weak.cry(f)}
+             ${Weak.readMark(f)}
              ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(${ri},${fi})" aria-label="Fight ${f.nm} again">⚔️ Fight again</button>
              ${this.scoutHtml(f, ri, fi)}

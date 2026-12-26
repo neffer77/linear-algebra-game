@@ -2276,6 +2276,25 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* A weak point read clean marks the foe's Bestiary page for the sitting. */
+(function checkReadMark() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  readFoes: {},'), j = script.indexOf('  cry(f){', i);
+  const k = script.indexOf('  purse(B, g){'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  if (i < 0 || k < 0) return fail('weak', 'read mark', 'the Bestiary no longer marks a clean read');
+  const W = new Function('Sitting', 'return { READ: 15, OF: { Slime: "dot" }, of: B => B.k, ' + script.slice(i, j) + script.slice(k, l) + '};')({ reads: 0 });
+  const f = { nm: 'Slime' };
+  if (W.readMark(f) !== '') fail('weak', 'read mark', 'a foe not yet read clean is marked');
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: true, foe: f }, { gold: 0 });
+  if (W.readMark(f) !== '') fail('weak', 'read mark', 'a weak point missed once is marked read clean');
+  W.purse({ k: 'dot', weakHits: 2, weakMissed: false, foe: f }, { gold: 0 });
+  if (!W.readMark(f).includes('🎯 Read clean this sitting</div>')) fail('weak', 'read mark', `a clean read is not marked: ${W.readMark(f)}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, foe: f }, { gold: 0 });
+  if (!W.readMark(f).includes('Read clean this sitting, 2 times')) fail('weak', 'read mark', `two clean reads are not counted: ${W.readMark(f)}`);
+  if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
