@@ -3340,10 +3340,28 @@ limRational(){
        [neg(a*a),\`that is \${neg(a)} squared; cancel the factor first, and what is left, x + \${a}, comes to \${neg(2*a)} there\`]],
     ex:\`Substituting gives 0/0, so factor first: x² − \${a*a} = (x − \${a})(x + \${a}). Cancel the (x − \${a}) and you're left with x + \${a}, which at x = \${a} equals \${neg(s)}. The hole in the graph doesn't affect the limit.\`};
 },
-limInf(){
+limInf(d){
   // a = b makes a/b and b/a the same choice, and 4/2 is also a − b.
   let a, b;
   do{ a=R.i(2,9); b=R.i(2,9); } while(a===b || a===b*(a-b));
+  /* At depth 3, half the time, cubics over cubics written with their x² terms
+     first and bigger: the highest power still decides, and the ratio of the
+     bigger-looking x² numbers is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const c=R.i(10,30), e=R.i(10,30);
+      if(c===e || c*b===a*e || rat(c,e)===rat(a,b) || rat(e,c)===rat(a,b) || rat(b,a)===rat(c,e)) continue;
+      return {topic:'Limit at Infinity',
+        q:\`lim<sub>x→∞</sub> \${frac(\`\${c}x² + \${a}x³\`,\`\${e}x² + \${b}x³\`)} = ?\`,
+        a:rat(a,b),
+        codex:{rule:'At infinity the highest power on top and bottom decides, wherever it is written and however small its number: the limit is the ratio of those leading coefficients.', eg:'(20x² + 3x³)/(10x² + 4x³) → 3/4'},
+        d:[[rat(c,e),'those are the x² terms, written first and bigger; at infinity the x³ terms outgrow them'],
+           ['∞','top and bottom are both cubics, so the ratio stays finite'],
+           [rat(b,a),'the ratio is upside down; it is the top leading coefficient over the bottom one'],
+           ['0','the numerator does not vanish; both sides grow like x³']],
+        ex:\`The highest power is x³ on both sides, so the limit is the ratio of the x³ coefficients: \${a}/\${b}\${gcd(a,b)>1 ? \` = \${rat(a,b)}\` : ''}. The x² terms, however big their numbers, become negligible once x is enormous.\`};
+    }
+  }
   const k=R.pick([1,2]);
   if(k===1){
     const p=R.i(1,9), q=R.i(1,9);   // drawn in the order they are written
