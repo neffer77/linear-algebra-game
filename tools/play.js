@@ -643,6 +643,9 @@ const SUITES = [
   require('./play/sealfold'),    // the map folds the sealed realms past the next
   require('./play/roadstep'),    // the campaign road's stones sit closer
   require('./play/slimrows'),    // beaten fights take one short row on the map
+  require('./play/arenadraw'),   // the arena never goes blank, with every real-sitting feature on
+  require('./play/trapwise'),    // every third old trap walked past pays
+  require('./play/deeper'),      // a topic's depth-3 turn is said once a sitting, and pays when read right
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
