@@ -1220,6 +1220,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 Trap-wise, foretold.** The sitting's tally says how many more old traps walked past bring the next 🪙 10.
 - **🔁 Your slips, a tap from the map.** The map card offers a drill of the topics a slip caught you on this sitting.
 - **🪤 A drill counts its traps.** Leaving a drill says how many old traps were walked past in it; the drill of your own slips says they were yours.
+- **🗣️ Each foe its own cry.** Two foes of one kind quote different cries on their Bestiary pages.
 - **🎯 Clean reads, counted in the Bestiary.** Its head says how many of the beaten foes' weak points are read clean this sitting.
 - **🎯 Read clean, in the Bestiary.** A foe whose weak point you read clean this sitting is marked so on its Bestiary page, with how many times.
 - **🔍 Your slips this fight, named.** The victory card and the fall card fold every slip of the fight into one list, each in its own words under its topic, to read back while they are still yours.

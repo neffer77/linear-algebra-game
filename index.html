@@ -14250,7 +14250,10 @@ const Weak = {
   },
   cry(f){
     if(!f || !this.OF[f.nm]) return '';
-    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ((Talk.ART[f.art]||Talk.ART.goblin).weak||[])[0];
+    // two foes of one kind each quote their own of its cries, taken in the order they are met
+    const kin=typeof REALMS!=='undefined' ? REALMS.flatMap(r=>r.foes).filter(x=>!x.boss && x.art===f.art).map(x=>x.nm) : [];
+    const cries=(Talk.ART[f.art]||Talk.ART.goblin).weak||[], at=Math.max(0, kin.indexOf(f.nm));
+    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || cries[cries.length ? at%cries.length : 0];
     return t ? `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${t}”</div>` : '';
   },
   // the Bestiary's line for a beaten foe
