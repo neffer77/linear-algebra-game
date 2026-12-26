@@ -16929,6 +16929,7 @@ const Scout = {
         <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>
         ${c.rule?`<div class="cxrule">${c.rule}</div>`:''}
         ${c.eg?`<div class="cxeg">${c.eg}</div>`:''}
+        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}
         <div id="scoutAsk"></div>
       </div>`;
     this.ask();
