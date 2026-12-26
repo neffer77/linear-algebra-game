@@ -19760,7 +19760,21 @@ const Slips = {
       if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
     if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;   // the map's tally of the sitting counts traps walked past
+    if(seen) this.wise();
     return seen;
+  },
+  /* Trap-wise. Not falling for the same thing twice is the whole point of
+     naming a slip, so it pays: every third old trap walked past in a sitting
+     brings 🪙 10, said as it happens. It is paid for a right answer with the
+     trap on offer, never for anything a knight could farm without the maths. */
+  WISE_EVERY: 3, WISE: 10,
+  wise(){
+    const n=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;
+    if(!this.WISE || typeof Game==='undefined' || !Game.s || n<=0 || n%this.WISE_EVERY) return 0;
+    Game.s.gold+=this.WISE;
+    if(typeof Sfx!=='undefined') Sfx.coin(2);
+    UI.toast(`🪤 Trap-wise: ${n} old traps walked past this sitting. 🪙 +${this.WISE}`);
+    return this.WISE;
   },
   note(n, label){
     if(n<2) return '';
