@@ -26868,6 +26868,10 @@ const UI = {
     const sl=typeof Train!=='undefined' && Train.slipKeys ? Train.slipKeys() : [];
     if(sl.length) chips.push(`<button type="button" class="hchip" data-chip="slips" data-n="${sl.length}"
         onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill your slips · ${sl.length===1 ? TOPIC_LABEL[sl[0][0]]||sl[0][0] : `${sl.length} topics`}</button>`);
+    // three or more topics steady enough for their depth-3 turn: a tap drills those turns
+    const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
+    if(dp.length>=3) chips.push(`<button type="button" class="hchip" data-chip="deeper" data-n="${dp.length}"
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3</button>`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);

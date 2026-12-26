@@ -2225,6 +2225,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3</button>`);"))
+    fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
     for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
