@@ -843,8 +843,8 @@ const ANALYSIS = {
   defPoly:     p => { const f = compile(p.q.match(/\((.*?)\)\s*dx/)[1]);
                       const lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
                       valueCheck('defPoly', simpson(f, lo, hi), p.a, 1e-4); },
-  area:        p => { const a = parseInt(p.q.match(/from 0 to (\d+)/)[1], 10);
-                      valueCheck('area', a * a * a / 3, p.a, 1e-9); },
+  area:        p => { const [, lo, a] = p.q.match(/from (\d+) to (\d+)/).map(Number);
+                      valueCheck('area', (a * a * a - lo * lo * lo) / 3, p.a, 1e-9); },
   limInf:      p => { const f = compile(p.q.replace(/^lim<sub>.*?<\/sub>\s*/, '').replace(/\s*=\s*\?\s*$/, ''));
                       if (!f) return;
                       valueCheck('limInf', f({ x: 1e8 }), p.a, 1e-3); },
@@ -2141,6 +2141,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Area Under a Curve starts away from the y-axis about half the time, the area from 0 its trap
+{ let off = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.area(3); n++;
+    if (!p.deeper) continue; off++;
+    if (/from 0 to/.test(p.q) || !p.d.some(x => /comes off/.test(x[1]))) fail('analysis', 'area', `a region off the y-axis starts at 0, or its trap is unnamed: ${p.q}`);
+    if (p.strike) fail('analysis', 'area', 'a region off the y-axis is fielded as one from 0');
+  }
+  if (!(off > n / 4 && off < n * 3 / 4)) fail('analysis', 'area', `${off} of ${n} depth-3 areas start off the axis, not about half`);
+}
 // at depth 3 a 3×3 Determinant has a row a multiple of another about half the time: 0, the multiple its trap
 { let flat0 = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2214,7 +2224,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     globalThis.Game = was; }
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];

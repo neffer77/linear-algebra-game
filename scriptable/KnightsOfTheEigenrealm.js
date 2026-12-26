@@ -3860,7 +3860,26 @@ intExp(d){
        [\`x·e<sup>\${k}x</sup> + C\`,'multiplying by x is what you do for a constant, not for an exponential']],
     ex:\`Differentiating e<sup>\${k}x</sup> multiplies by \${k}, so integrating must divide by \${k}. Check by differentiating the answer: \${frac(1,k)}·\${k}e<sup>\${k}x</sup> = e<sup>\${k}x</sup>. ✓\`};
 },
-area(){
+area(d){
+  /* At depth 3, half the time, the area starts away from the y-axis: from lo
+     to hi, so the x³/3 at the left edge is taken away. Stopping at hi³/3 is
+     the trap. */
+  if(d===3 && R.chance(0.5)){
+    const lo=R.i(1,2), hi=lo+R.i(1,2), top=hi**3-lo**3, sh=x=>Number.isInteger(x/3) ? String(x/3) : frac(x,3);
+    const ds=[[sh(hi**3),\`that is the area from 0 to \${hi}; the region starts at \${lo}, so \${lo}³/3 comes off\`],
+              [String(top),'x³ was used without dividing by 3'],
+              [sh(hi**3+lo**3),'the two ends were added; it is F(right) − F(left)'],
+              [rat(hi*hi-lo*lo,2),'that is the area under y = x, not y = x²']];
+    const seen=new Set([sh(top)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+    return {topic:'Area Under a Curve',
+      q:\`Area between y = x² and the x-axis from \${lo} to \${hi}?\`,
+      a:sh(top),
+      deeper:'a region that starts away from the y-axis',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The area under y = x² from a to b is b³/3 − a³/3: the area up to b, less the area up to a.', eg:'from 1 to 2: 8/3 − 1/3 = 7/3'},
+      fig:{kind:'region', f:{poly:[[1,2]]}, lo, hi},
+      d:d3.slice(0,4),
+      ex:\`Area = ∫<sub>\${lo}</sub><sup>\${hi}</sup> x² dx = [x³/3] from \${lo} to \${hi} = \${hi}³/3 − \${lo}³/3 = \${hi**3}/3 − \${lo**3}/3 = \${top}/3\${Number.isInteger(top/3) ? \` = \${top/3}\` : ''}. The area from 0 to \${lo} is taken away.\`};
+  }
   const a=R.i(2,4);
   const s=a*a*a/3;
   const nice = Number.isInteger(s) ? String(s) : frac(a*a*a,3);
@@ -15661,7 +15680,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
