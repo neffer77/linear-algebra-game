@@ -2688,7 +2688,7 @@ vecAdd(d){
     d:[[vecR([u[0]-v[0],u[1]-v[1]]),'that subtracts v instead of adding it'],
        [vecR([u[0]+v[1],u[1]+v[0]]),'the components got crossed — first pairs with first, second with second'],
        [vecR([u[0]*v[0],u[1]*v[1]]),'that multiplies the components; addition is what was asked'],
-       vecR([s[0],s[1]+R.nz(-3,3)])],
+       [vecR([u[0]+v[0],u[1]]),"only the first slots were added; v's second component adds to u's second too"]],
     ex:\`Add matching slots, nothing else. \${neg(u[0])} + \${par(v[0])} = \${neg(s[0])} on top, \${neg(u[1])} + \${par(v[1])} = \${neg(s[1])} below. Geometrically you walk along u, then walk along v from wherever you landed.\`};
 },
 vecScale(d){
@@ -2707,7 +2707,7 @@ vecScale(d){
     d:[[vecR([c*v[0],v[1]]),'only the first component got scaled — a scalar multiplies every component'],
        [vecR([c+v[0],c+v[1]]),'the scalar was added to each component instead of multiplied'],
        [vecR([-s[0],-s[1]]),'the direction is flipped — check the sign of the scalar'],
-       vecR([s[1],s[0]])],
+       [vecR([s[1],s[0]]),'the two components swapped places; scaling keeps each in its own slot']],
     ex:\`A scalar stretches every component by the same factor: \${neg(c)}·\${par(v[0])} = \${neg(s[0])} and \${neg(c)}·\${par(v[1])} = \${neg(s[1])}. \${c<0?'The negative sign flips the arrow to point the opposite way.':'The arrow keeps its direction and changes length by a factor of '+c+'.'}\`};
 },
 vecCombo(d){
@@ -2731,7 +2731,7 @@ vecCombo(d){
     d:[[vecR([a*u[0]+b*v[0],a*u[1]+b*v[1]]),'that adds the two scaled vectors — the problem subtracts'],
        [vecR([a*u[0]-b*v[1],a*u[1]-b*v[0]]),"v's components got crossed"],
        [vecR([-s[0],-s[1]]),'the whole result is negated — you computed '+b+'v − '+a+'u'],
-       vecR([s[0]+R.nz(-4,4),s[1]])],
+       [vecR([a*u[0]-v[0],a*u[1]-v[1]]),\`only u was scaled; v takes its \${b} too before it is taken away\`]],
     ex:\`Scale first, then add. \${a}u = \${vecR([a*u[0],a*u[1]])} and \${b}v = \${vecR([b*v[0],b*v[1]])}. Subtracting gives \${vecR(s)}. Any expression like this is a "linear combination" — the whole subject is built out of them.\`};
 },
 dot(d){
@@ -2749,7 +2749,7 @@ dot(d){
     d:[[neg(u[0]*v[0]-u[1]*v[1]),'the two products were subtracted — the dot product adds them'],
        [neg(u[0]*v[1]+u[1]*v[0]),'the components got crossed; multiply first with first, second with second'],
        [neg(-s),'a sign slipped somewhere in the products'],
-       neg(s+R.nz(-6,6))],
+       [neg(u[0]*v[0]),'that is the first product alone; the second slots multiply and add to it too']],
     ex:\`Multiply matching slots and add the results: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} = \${neg(s)}. The dot product is a single number, never a vector — it measures how much the two arrows point the same way.\`};
 },
 mag(){
@@ -2766,7 +2766,7 @@ mag(){
     d:[[String(t[0]+t[1]),'that just adds the components — length needs the square root of the sum of squares'],
        [String(Math.abs(t[0]-t[1])),'the components were subtracted; they must be squared and added'],
        [String(t[2]*2),'twice the correct length — the square root was never taken properly'],
-       String(t[2]+1)],
+       [String(t[2]*t[2]),'that is the sum of the squares; the length is its square root']],
     ex:\`Length is Pythagoras: √(\${t[0]}² + \${t[1]}²) = √(\${t[0]*t[0]} + \${t[1]*t[1]}) = √\${t[2]*t[2]} = \${t[2]}. Signs vanish because the components get squared — length is never negative.\`};
 },
 orth(){
@@ -2808,7 +2808,7 @@ matVec(d){
     d:[[vec([A[0][0]*v[0]+A[1][0]*v[1], A[0][1]*v[0]+A[1][1]*v[1]]),'that dotted the vector with the columns — each output entry uses a row'],
        [vec([s[1],s[0]]),'the two output components are in the wrong order'],
        [vec([A[0][0]*v[0],A[1][1]*v[1]]),'only the diagonal entries were used — each row contributes both of its terms'],
-       vec([s[0]+R.nz(-5,5),s[1]])],
+       [vec([s[0],v[1]]),'only the top row was worked; the bottom row dots with the vector too']],
     ex:\`Each output row is that row dotted with the vector. Top: (\${neg(A[0][0])})(\${neg(v[0])}) + (\${neg(A[0][1])})(\${neg(v[1])}) = \${neg(s[0])}. Bottom: (\${neg(A[1][0])})(\${neg(v[0])}) + (\${neg(A[1][1])})(\${neg(v[1])}) = \${neg(s[1])}.\`};
 },
 det2(d){
@@ -2823,7 +2823,8 @@ det2(d){
     d:[[neg(A[0][0]*A[1][1]+A[0][1]*A[1][0]),'the two products were added — the determinant subtracts the second'],
        [neg(-s),'the subtraction ran backwards; it is ad − bc, in that order'],
        [neg(A[0][0]+A[1][1]),'that is the trace (the diagonal sum), not the determinant'],
-       neg(s+R.nz(-7,7))],
+       // the main diagonal's product alone, named, where a number picked near the answer once stood with no reason
+       A[0][1]*A[1][0] ? [neg(A[0][0]*A[1][1]),'that is ad alone; the determinant takes the other diagonal\\'s product, bc, away from it'] : neg(s+R.nz(-7,7))],
     ex:\`For a 2×2 it's (top-left)(bottom-right) − (top-right)(bottom-left) = (\${neg(A[0][0])})(\${neg(A[1][1])}) − (\${neg(A[0][1])})(\${neg(A[1][0])}) = \${neg(s)}. \${detMeans(s)}\`};
 },
 transpose(){
@@ -2836,7 +2837,7 @@ transpose(){
     d:[[mat([[A[1][1],A[0][1]],[A[1][0],A[0][0]]]),'that swapped the diagonal entries — transposing leaves those alone and swaps the other two'],
        [mat([[A[0][0],A[0][1]],[A[1][0],A[1][1]]]),'that is the original matrix, unchanged'],
        [mat([[-A[0][0],-A[1][0]],[-A[0][1],-A[1][1]]]),'transposing never changes any signs'],
-       mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]])],
+       [mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned the matrix a quarter turn; transposing flips it across the main diagonal instead, so the diagonal stays where it is']],
     ex:\`Transposing flips the matrix across its main diagonal: rows become columns. The diagonal entries \${neg(A[0][0])} and \${neg(A[1][1])} stay put, while \${neg(A[0][1])} and \${neg(A[1][0])} swap places.\`};
 },
 matMul(d){
@@ -2878,7 +2879,7 @@ matMul(d){
     d:[[mat(W),'that multiplied matching entries — matrix multiplication dots each row against each column'],
        [mat([[C[0][0],C[1][0]],[C[0][1],C[1][1]]]),'this is the transpose of the correct product'],
        [mat([[C[1][1],C[0][1]],[C[1][0],C[0][0]]]),'the right numbers, but in the wrong positions'],
-       mat([[C[0][0]+R.nz(-4,4),C[0][1]],[C[1][0],C[1][1]]])],
+       [mat([[A[0][0]*B[0][0],C[0][1]],[C[1][0],C[1][1]]]),'the top-left entry took only its first product; row 1 of the left dots the whole of column 1 of the right']],
     // All four entries worked on the riddle's numbers, so none is left to do in the head.
     ex:(()=>{
       const entry=(i,j)=>{ const p=A[i][0]*B[0][j], q=A[i][1]*B[1][j];
@@ -2912,7 +2913,7 @@ solve2(d){
     d:[[\`x = \${neg(y)}, y = \${neg(x)}\`,'the right two numbers, but x and y are swapped'],
        [\`x = \${neg(-x)}, y = \${neg(y)}\`,'the sign of x is wrong — substitute back into the first equation and it fails'],
        ['No solution','the determinant is not zero, so there is exactly one solution'],
-       \`x = \${neg(x+1)}, y = \${neg(y-1)}\`],
+       [\`x = \${neg(x)}, y = \${neg(-y)}\`,'the sign of y is wrong — substitute back into the second equation and it fails']],
     ex:\`Written as a matrix equation this is \${mat([[a,b],[c,e]])}\${vec(['x','y'])} = \${vec([p,q2])}. The determinant \${neg(a*e-b*c)} is not zero, so there is exactly one solution. \${elim2(a,b,p,c,e,q2,x,y)} Substitute both back to check the second equation.\`};
 },
 inv2(){
@@ -2962,7 +2963,7 @@ inv2(){
     d:[[show([[A[0][0],A[0][1]],[A[1][0],A[1][1]]]),'the entries were left where they were — you must swap the diagonal and negate the off-diagonal'],
        [show([[A[1][1],A[0][1]],[A[1][0],A[0][0]]]),'the diagonal was swapped but the off-diagonal entries were never negated'],
        [\`\${rat(1,-det)} \${mat(adj)}\`,'the right matrix, but divided by −det instead of det'],
-       show([[-A[1][1],A[0][1]],[A[1][0],-A[0][0]]])],
+       [show([[-A[1][1],A[0][1]],[A[1][0],-A[0][0]]]),'the signs went on the diagonal instead: swap the diagonal as it is, and negate the other two']],
     ex:\`The recipe: swap the diagonal entries, flip the sign of the other two, then divide by the determinant. det = \${neg(det)}, so the inverse is \${rat(1,det)} times \${mat(adj)}. If the determinant were 0 no inverse would exist.\`};
 },
 det3(){
@@ -2977,7 +2978,7 @@ det3(){
     d:[[neg(-s),'the alternating signs ran the wrong way — the pattern is + − +'],
        [neg(A[0][0]*A[1][1]*A[2][2]),'that is only the diagonal product; a 3×3 determinant needs all the cofactor terms'],
        [neg(A[0][0]*m(0,0)+A[0][1]*m(0,1)+A[0][2]*m(0,2)),'the middle term must be subtracted, not added'],
-       neg(s+R.nz(-9,9))],
+       [neg(A[0][0]*m(0,0)),'that is the first cofactor term alone; the second and third terms of the row count too']],
     ex:\`Expand along the top row with alternating signs + − +: \${neg(A[0][0])}·\${par(m(0,0))} − \${par(A[0][1])}·\${par(m(0,1))} + \${par(A[0][2])}·\${par(m(0,2))} = \${neg(s)}. Each small number is the 2×2 determinant left after deleting that entry's row and column. \${detMeans(s, true)}\`};
 },
 cross(){
@@ -2990,7 +2991,7 @@ cross(){
     d:[[vecR([-s[0],-s[1],-s[2]]),'that is v × u — swapping the order reverses the sign'],
        [vecR([u[0]*v[0],u[1]*v[1],u[2]*v[2]]),'componentwise multiplication is not the cross product'],
        [neg(u[0]*v[0]+u[1]*v[1]+u[2]*v[2]),'that is the dot product — a single number, not a vector'],
-       vecR([s[1],s[2],s[0]])],
+       [vecR([s[1],s[2],s[0]]),'the right three numbers in the wrong slots; the first component crosses the second and third slots, and so on round']],
     // Each component crosses the other two slots, worked on the riddle's own numbers.
     ex:(()=>{
       const comp=(i,j)=>{ const p=u[i]*v[j], q=u[j]*v[i];
@@ -3054,7 +3055,7 @@ eigen2(){
     d:[[\`\${neg(l1+l2)} and \${neg(l1*l2)}\`,'those are the trace and the determinant — related to the eigenvalues, but not them'],
        [\`\${neg(-l1)} and \${neg(-l2)}\`,'the signs are flipped; solve (λ − a)(λ − d) = 0, not (λ + a)(λ + d) = 0'],
        [\`\${neg(b)} and \${neg(0)}\`,'those are the off-diagonal entries, which do not set the eigenvalues of a triangular matrix'],
-       \`\${neg(l1*l2)} only\`],
+       [\`\${neg(l1*l2)} only\`,'that is the determinant, the product of the eigenvalues; there are two of them, the diagonal entries']],
     ex:\`This matrix is triangular (a zero below the diagonal), and a triangular matrix wears its eigenvalues on the diagonal: \${neg(l1)} and \${neg(l2)}. Check with the characteristic equation det(A − λI) = (\${neg(l1)} − λ)(\${neg(l2)} − λ) = 0. Eigenvalues tell you how much each special direction is stretched.\`};
 },
 proj(){
@@ -3074,7 +3075,7 @@ proj(){
     d:[[rat(dp,t[2]*t[2]),'that divides by ‖v‖², which is the coefficient for the vector projection, not the scalar one'],
        [neg(dp),'that is just u·v — it still needs dividing by the length of v'],
        [rat(t[2],dp),'the fraction is upside down'],
-       rat(-dp,t[2])],
+       [rat(-dp,t[2]),'the sign is turned; the shadow falls the way u·v says, and u·v is the sign it keeps']],
     ex:\`Scalar projection = u·v / ‖v‖. Here u·v = \${neg(dp)} and ‖v‖ = √(\${t[0]}²+\${t[1]}²) = \${t[2]}, giving \${neg(dp)}/\${t[2]}\${gcd(dp,t[2])>1 ? \` = \${rat(dp,t[2])}\` : ''}. It is the length of u's shadow cast onto the line through v.\`};
 },
 
@@ -3092,7 +3093,7 @@ limPoly(){
     d:[[neg(evalPoly(dPoly(t),a)),'that evaluates the derivative — a limit of a continuous function is plain substitution'],
        ['Does not exist','polynomials are continuous everywhere, so this limit always exists'],
        [neg(-s),'a sign slipped — watch the negative value being squared'],
-       neg(s+R.nz(-6,6))],
+       [neg(t[0][0]*a+t[1][0]*a+t[2][0]),\`that multiplies by \${neg(a)} once where x² needs it twice: the x² term is \${t[0][0]} × (\${neg(a)})²\`]],
     ex:\`Polynomials are continuous everywhere, so you may simply plug in x = \${neg(a)}: \${plugIn(t,a)} = \${neg(s)}. Substitution only fails when it produces something like 0/0.\`};
 },
 limRational(){
@@ -3124,7 +3125,7 @@ limInf(){
       d:[['∞','top and bottom grow at the same rate, so the ratio stays finite'],
          ['0','the numerator does not vanish — both sides grow like x²'],
          [rat(b,a),'the ratio is upside down; it is the top leading coefficient over the bottom one'],
-         neg(a-b)],
+         [neg(a-b),'that takes the leading numbers away from each other; at infinity it is their ratio that counts']],
       ex:\`When top and bottom have the same highest power, the limit is the ratio of those leading coefficients: \${a}/\${b}\${gcd(a,b)>1 ? \` = \${rat(a,b)}\` : ''}. Everything of lower degree becomes negligible once x is enormous.\`};
   }
   const p=R.i(1,9), q=R.i(1,9);
@@ -3148,7 +3149,7 @@ powerRule(d){
     d:[[poly(t.map(([c,p])=>[c*p,p])),'the coefficients were multiplied by the power but the exponents never dropped'],
        [poly(t.map(([c,p])=>[c,p-1]).filter(x=>x[1]>=0)),'the exponents dropped but the coefficients were never multiplied by them'],
        [poly(dPoly(dt)),'that is the second derivative — differentiated once too often'],
-       poly(t.map(([c,p])=>[c*(p+1),p+1]))],
+       [poly(t.map(([c,p])=>[c*(p+1),p+1])),'the power went up instead of down; differentiating lowers each power by one']],
     strike:{kind:'power', t},
     ex:\`Bring the power down and drop it by one: \${t.filter(x=>x[0]).map(([c,p])=>p===0?\`the constant \${neg(c)} → 0\`:\`\${lin(c,'x'+(p===1?'':sup(p)))} → \${p-1===0?neg(c*p):lin(c*p,'x'+(p-1===1?'':sup(p-1)))}\`).join(', ')}. Result: \${poly(dt)}.\`};
 },
@@ -3164,7 +3165,7 @@ evalDeriv(){
     d:[[neg(evalPoly(t,a)),'that is f(a) — the height of the curve, not its slope'],
        [neg(evalPoly(dPoly(dt),a)),'that is f″(a), the second derivative'],
        [neg(-s),'a sign slipped while substituting a negative value'],
-       neg(s+R.nz(-9,9))],
+       [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor: the derivative of 3x² is 6x, not 3x']],
     ex:\`First differentiate: f′(x) = \${poly(dt)}. Then substitute x = \${neg(a)}: f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(s)}. That number is the slope of the curve at that exact point — and the instantaneous rate of change.\`};
 },
 trigDeriv(){
@@ -3179,7 +3180,7 @@ trigDeriv(){
     d:[[which==='sin'?\`cos(\${k}x)\`:\`−sin(\${k}x)\`,\`the chain rule was skipped — the inner \${k}x contributes a factor of \${k}\`],
        [which==='sin'?\`−\${k}cos(\${k}x)\`:\`\${k}sin(\${k}x)\`,'the sign is wrong: sin differentiates to +cos, cos differentiates to −sin'],
        [\`\${frac(1,k)}\${which==='sin'?'cos':'sin'}(\${k}x)\`,\`dividing by \${k} is what integrating does; differentiating multiplies by it\`],
-       \`\${k}\${which}(\${k}x)\`],
+       [\`\${k}\${which}(\${k}x)\`,\`the \${k} came down, but \${which} stayed \${which}; it turns into \${which==='sin'?'cos':'−sin'}\`]],
     ex:\`sin differentiates to cos, cos differentiates to −sin. The inner function \${k}x has derivative \${k}, and the chain rule says multiply by it — so the answer is \${a}.\`};
 },
 expLog(){
@@ -3191,7 +3192,7 @@ expLog(){
     d:[[\`e<sup>\${k}x</sup>\`,\`the chain rule was skipped — the inner \${k}x contributes a factor of \${k}\`],
        [\`\${k}x·e<sup>\${k}x</sup>\`,'the exponent was brought down as if this were a power; exponentials do not behave that way'],
        [\`\${frac(1,k)}e<sup>\${k}x</sup>\`,\`dividing by \${k} is what integrating does; differentiating multiplies by it\`],
-       \`e<sup>\${k}</sup>\`],
+       [\`e<sup>\${k}</sup>\`,'the x was dropped from the exponent; the derivative of e to the kx is still a function of x']],
     ex:\`e<sup>u</sup> differentiates to e<sup>u</sup> times u′. With u = \${k}x, u′ = \${k}, so the answer is \${k}e<sup>\${k}x</sup>. The exponential is the one function that essentially reproduces itself.\`};
   return {topic:'Derivative of ln',
     strike:{kind:'exp', k, fn:'ln'},
@@ -3241,7 +3242,7 @@ productRule(){
     d:[[poly([[a*c,1],[b*e,0]]),'that multiplied the two derivatives together — the rule is f′g + fg′, not f′g′'],
        [poly([[a+c,1],[b+e,0]]),'the two factors were added rather than differentiated as a product'],
        [poly([[a*c,1],[0,0]]),'only one cross term survived; both f′g and fg′ contribute'],
-       poly([[A,1],[-B,0]])],
+       [poly([[A,1],[-B,0]]),'the constant term has the wrong sign; add the two cross terms, f′g + fg′, do not subtract']],
     ex:\`(fg)′ = f′g + fg′. Here f′ = \${a} and g′ = \${c}, so we get \${a}(\${poly([[c,1],[e,0]])}) + (\${poly([[a,1],[b,0]])})(\${c}) = \${poly([[A,1],[B,0]])}. Expanding first and differentiating gives the same thing — the rule just saves work when expanding is ugly.\`};
 },
 quotient(){
@@ -3294,7 +3295,7 @@ chainRule(){
     d:[[\`\${n}(\${inner})\${supP(n-1)}\`,\`the inner derivative was forgotten — differentiating \${inner} gives \${a}\`],
        [\`\${n*a}(\${inner})\${sup(n)}\`,'the outer power was never reduced by one'],
        [\`\${a}(\${inner})\${supP(n-1)}\`,'the outer power was never brought down as a factor'],
-       \`\${n*a}(\${a})\${supP(n-1)}\`],
+       [\`\${n*a}(\${a})\${supP(n-1)}\`,'the inner function was swapped for its own derivative; the bracket keeps what was inside it']],
     ex:\`Outside first, then inside. The outer power gives \${n}(inner)\${supP(n-1)}; the inner function \${inner} has derivative \${a}. Multiply: \${n*a}(\${inner})\${supP(n-1)}. Forgetting that inner \${a} is the single most common calculus slip.\`};
 },
 tangent(){
@@ -3311,7 +3312,7 @@ tangent(){
     d:[[neg(y),'that is f at that point — the height of the curve, not the slope of the tangent'],
        [neg(-m),'a sign slipped while substituting'],
        [neg(evalPoly(t,a)+m),'the function value and the slope were added together'],
-       neg(m+R.nz(-6,6))],
+       [neg(t[0][0]*a+t[1][0]),'that lowers the power of x² but never brings the 2 down as a factor: its slope is 2 times the coefficient times x']],
     ex:\`The tangent slope <i>is</i> the derivative. f′(x) = \${poly(dt)}, so f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(m)}. (The full tangent line would be \${m===0 ? \`y = \${neg(y)}, flat\` : \`y\${less(y)} = \${m===1 ? \`x\${less(a)}\` : \`\${m===-1?'−':neg(m)}(x\${less(a)})\`}\`}.)\`};
 },
 
@@ -3325,7 +3326,7 @@ indefPower(){
     d:[[\`\${poly([[c,n+1]])} + C\`,'the power went up but the coefficient was never divided by the new power'],
        [\`\${poly([[c*n,n-1]])} + C\`,'that differentiates instead of integrating — the power went down'],
        [\`\${poly([[c/(n+1),n]])} + C\`,'the coefficient was divided but the power never rose'],
-       \`\${poly([[c*(n+1),n+1]])} + C\`],
+       [\`\${poly([[c*(n+1),n+1]])} + C\`,'multiplied by the new power instead of dividing by it']],
     ex:\`Reverse the power rule: raise the power by one, then divide by the new power. x\${supP(n)} → x\${sup(n+1)}/\${n+1}, so \${lin(c,'x'+supP(n))} → \${lin(c/(n+1),'x'+sup(n+1))}. Never forget the + C — every constant differentiates to zero, so infinitely many antiderivatives fit.\`};
 },
 defPoly(){
@@ -3365,7 +3366,7 @@ defPoly(){
     d:[[neg(evalPoly(t,hi)),'that evaluates the integrand at the top limit — you must antidifferentiate first'],
        [neg(evalPoly([[c,2],[b,1]],hi)),\`the x² term was not divided by 2 when antidifferentiating\`],
        [neg(-s),'the limits were subtracted the wrong way; it is F(top) − F(bottom)'],
-       neg(s+R.nz(-8,8))],
+       [neg(c/2*hi*hi+b),\`that leaves the constant \${neg(b)} as it is; it integrates to \${poly([[b,1]])}, so it counts \${neg(b)} times the top limit\`]],
     ex:\`Antidifferentiate: F(x) = \${poly(F)}. Then the Fundamental Theorem says evaluate F at the top and subtract F at the bottom: F(\${hi}) − F(0) = \${neg(evalPoly(F,hi))} − \${neg(evalPoly(F,0))} = \${neg(s)}. That's the signed area under the curve.\`};
 },
 uSub(){
@@ -3406,7 +3407,7 @@ uSub(){
     d:[[\`\${frac(1,n)}(x² + \${a})\${sup(n)} + C\`,'the power was never raised by one'],
        [\`2x(x² + \${a})\${sup(n+1)} + C\`,'the 2x was left in place, but it is exactly the du that gets consumed'],
        [\`(x² + \${a})\${sup(n+1)} + C\`,'the division by the new power is missing'],
-       \`\${frac(1,n+1)}(x² + \${a})\${sup(n)} + C\`],
+       [\`\${frac(1,n+1)}(x² + \${a})\${sup(n)} + C\`,'divided by the new power, but the power itself never rose']],
     ex:\`Let u = x² + \${a}; then du = 2x dx, which is exactly the rest of the integrand. The problem becomes ∫u\${sup(n)} du = u\${sup(n+1)}/\${n+1}. Substitute back to get \${frac(1,n+1)}(x² + \${a})\${sup(n+1)} + C.\`};
 },
 intTrig(){
@@ -3420,7 +3421,7 @@ intTrig(){
     d:[[which==='sin'?\`\${frac(1,k)}cos(\${k}x) + C\`:\`−\${frac(1,k)}sin(\${k}x) + C\`,'the sign is wrong: ∫sin = −cos and ∫cos = +sin'],
        [which==='sin'?\`−\${k}cos(\${k}x) + C\`:\`\${k}sin(\${k}x) + C\`,\`multiplied by \${k} instead of divided — integrating undoes the chain rule, so you divide\`],
        [\`\${which}(\${k}x) + C\`,'integrating swaps sin and cos; the function cannot come back unchanged'],
-       \`−\${which}(\${k}x) + C\`],
+       [\`−\${which}(\${k}x) + C\`,'integrating swaps sin and cos and divides by the inner number; a sign alone does neither']],
     ex:\`Antiderivatives run the derivative rules backwards: ∫sin = −cos, ∫cos = sin. Because the inside is \${k}x you must also divide by \${k} to undo the chain rule. Answer: \${a}.\`};
 },
 intExp(){
@@ -3449,7 +3450,7 @@ area(){
     d:[[String(a*a*a),'the antiderivative x³/3 was used without dividing by 3'],
        [rat(a*a,2),'that is the area under y = x, not y = x²'],
        [rat(a*a*a,2),'divided by 2 instead of 3 — the antiderivative of x² is x³/3'],
-       String(a*a*a*2)],
+       [String(a*a*a*2),'that doubles x³ where it should divide by 3: ∫x² dx is x³/3']],
     ex:\`Area = ∫₀\${sup(a)} x² dx = [x³/3]₀\${sup(a)} = \${a}³/3 = \${a*a*a}/3\${a===3 ? ' = 9' : ''}. Notice it's a third of the \${a}×\${a*a} bounding rectangle — the parabola leaves two thirds empty.\`};
 },
 
@@ -3464,7 +3465,7 @@ secondDeriv(){
     d:[[poly(d1),'that is the first derivative — differentiate once more'],
        [poly(dPoly(d2)),'that is the third derivative — one differentiation too many'],
        [poly(t),'that is the original function, undifferentiated'],
-       poly(d1.map(([c,p])=>[c*2,p]))],
+       [poly(d1.map(([c,p])=>[c*2,p])),'that doubles the first derivative; the second derivative differentiates it, lowering each power']],
     ex:\`Differentiate twice. f′(x) = \${poly(d1)}, then f″(x) = \${poly(d2)}. The second derivative measures concavity — positive means the curve bends upward like a bowl.\`};
 },
 critical(){

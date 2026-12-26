@@ -1201,6 +1201,21 @@ The game is built so that losing teaches you as much as winning.
 - **📝 Five more named.** The last unnamed wrong answer on five more topics is a named slip too: the trace's sign
   turned, a 0/0 limit's point squared before cancelling, a limit at infinity's leading numbers turned upside down,
   the logarithm left under 1 when differentiating ln(kx), and the a dropped from a quotient's top.
+- **📝 Every wrong answer named.** Eight topics each had one wrong answer that was only a number picked near the right
+  one, with no reason to give a knight who chose it. Each is now a named slip, explained when it is picked:
+  - **2×2 determinants:** ad alone, the bc term never taken away.
+  - **Transposes:** the matrix turned a quarter instead of flipped across its diagonal.
+  - **Dot products:** the first product alone.
+  - **3×3 determinants:** the first cofactor term alone.
+  - **Limits by substitution:** x² multiplied by the point once instead of twice.
+  - **Derivatives at a point:** each power lowered but never brought down as a factor.
+  - **Tangent slopes:** the 2 of x² never brought down.
+  - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **📝 Every wrong answer names its slip.** Twenty-two more topics had one wrong answer with no reason to give: vector
+  sums, scaling and combinations, lengths, matrix-vector and matrix products, 2×2 systems, inverses, cross products,
+  scalar projections, eigenvalues, the power, trig, product and chain rules, second derivatives, e to the kx, limits at
+  infinity, the integral of a power, substitution, trig integrals and the area under x². Each is a named slip now, and
+  verify holds every topic to it: no wrong answer anywhere in the game without its reason.
 - **🎯 Drill the weak point that got past you.** When a foe's weak point came up and every answer on it missed, the
   tally offers "Drill it ▸", which opens a drill on it in the yard.
 - **🎯 The weak point on the fall card.** A fall now tallies the foe's weak point too, with the drill when it got past.
