@@ -2395,6 +2395,23 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
 })();
 
+/* Saw it coming: a right answer with an old trap on offer strikes a quarter harder,
+   read before the verdict resets the trap's count, said over the foe. */
+(function checkSawIt() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const S = new Function('Sitting', 'Profiles', script.slice(i, j) + '\n};return Slips;')({ dodged: 0 }, undefined);
+  const why = { '7': 'the rows crossed', '9': 'the signs turned' };
+  if (S.oldOnOffer('dot', why, ['5', '7', '9'])) fail('slips', 'saw it', 'a trap that never caught the knight counts as seen coming');
+  S.slip('dot', why['9']);
+  if (!S.oldOnOffer('dot', why, ['5', '7', '9']) || S.oldOnOffer('dot', why, ['5', '7']) || S.oldOnOffer('det2', why, ['9'])) fail('slips', 'saw it', 'an old trap on offer is not seen, or one not on offer is');
+  if (S.WISE_HIT !== 1.25) fail('slips', 'saw it', `the blow is not a quarter harder: ${S.WISE_HIT}`);
+  const a0 = script.indexOf('    const sawIt=ok && !this.shownWork && Slips.oldOnOffer('), ex = script.indexOf('    this.showExplain(ok, choice, st);', a0);
+  if (a0 < 0 || ex < a0 || !script.includes('this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),') || !script.includes("if(sawIt && Slips.WISE_HIT>1) Anim.float(600, H-300, '🪤 SAW IT COMING ×'+Slips.WISE_HIT"))
+    fail('slips', 'saw it', 'the old trap is not read before the verdict, does not strike harder, or is not said');
+})();
+
 /* The sitting's tally says how many more old traps bring the next trap-wise purse. */
 (function checkWiseIn() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -50008,7 +50025,7 @@ const midwinterNotes = (() => {
     const Wt = new Function('W', 'H', 'Prefs', 'clamp', 'glow', 'dot', 'cx', html.slice(wi, we) + '\n};return Weather;')(800, 400, { d: { motion: true } }, (v, a, b) => Math.max(a, Math.min(b, v)), () => {}, () => {}, { save() {}, restore() {} });
     Wt.set('fireworks', '#ffd166'); Wt.step(0.016);
     want(Wt.p.length === 46 && Wt.p.every(q => q.col && q.life <= 2.1 && q.y < 400) && new Set(Wt.p.map(q => q.col)).size >= 1, 'fireworks sparks', `the fireworks do not throw coloured sparks: ${Wt.p.length}`);
-    const q = Wt.p[0], vy = q.vy; Wt.step(0.1); want(q.vy > vy || q.age > q.life, 'fireworks fall', 'the sparks do not fall');
+    const q = { x: 400, y: 100, vx: 20, vy: -10, age: 0, life: 5, ph: 0, r: 1, col: '#fff' }; Wt.p[0] = q; Wt.step(0.1); want(q.vy > -10 && q.vx < 20, 'fireworks fall', 'the sparks do not slow and fall');
   }
   want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');
   want(html.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}'), 'map', 'the map card does not carry the feast');

@@ -18534,6 +18534,7 @@ const Battle = {
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
     const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back
+    const sawIt=ok && !this.shownWork && Slips.oldOnOffer(this.cur.key, st !== this.cur ? (st._why||{}) : this.cur.why, st._choices || this.cur.choices);   // an old trap on offer and walked past, read before the verdict resets it
     const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
@@ -18653,11 +18654,12 @@ const Battle = {
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
                   * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
-      const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
+      const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),   // an old trap seen and passed strikes harder
                                 0.9 + Math.random()*0.2);
       this.rage=false;
       this.strikeNames=StrikeLine.names(this.perfect, staked, Reach.on(this), this.finisher);   // what the line under the foe names beside the pace
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
+      if(sawIt && Slips.WISE_HIT>1) Anim.float(600, H-300, '🪤 SAW IT COMING ×'+Slips.WISE_HIT, '#9fe6c1', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
       if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
       Flourish.spend(this);   // a flourish lands once
@@ -19851,6 +19853,15 @@ const Slips = {
      brings 🪙 10, said as it happens. It is paid for a right answer with the
      trap on offer, never for anything a knight could farm without the maths. */
   WISE_EVERY: 3, WISE: 10,
+  /* Saw it coming. A right answer in a fight with a trap on offer that
+     caught the knight before strikes a quarter harder: the slip seen and
+     passed is worth a blow, said over the foe. Read before the verdict, so
+     the trap's count is still the one that caught them. */
+  WISE_HIT: 1.25,
+  oldOnOffer(key, why, offered){
+    if(!key || !why || !offered) return false;
+    return offered.some(c=>why[c] && this.made(key, why[c])>0);
+  },
   wise(){
     const n=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;
     if(!this.WISE || typeof Game==='undefined' || !Game.s || n<=0 || n%this.WISE_EVERY) return 0;
