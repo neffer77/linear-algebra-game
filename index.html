@@ -12505,50 +12505,50 @@ const Talk = {
   ART:{
     slime:{ meet:['Blorp. You look crunchy.','Squelch! A fresh knight!'],
             gloat:['Blorp! Got you.','Squish!'], reel:['Bloop?! That stung!','My goo!'],
-            worry:['Slow down, slow down!'], low:["I'm… evaporating…"], fall:['Blorp…','Splat.'] },
+            worry:['Slow down, slow down!'], low:["I'm… evaporating…"], fall:['Blorp…','Splat.'], weak:['Not the length! Never the length!', 'Ack! You measured me!'], phew:['Blorp! Wrong guess about me!'] },
     goblin:{ meet:['Shiny armour! Mine soon.','Gold first, questions later!'],
             gloat:['Hah! Wrong road!','Goblin wins that one!'], reel:['Ow! Not the ears!','Lucky swing!'],
             worry:["It's doing maths at me!"], low:["Truce? I'll share the gold!"],
-            fall:['Fine! Take the gold!','Tell my brothers… nothing.'] },
+            fall:['Fine! Take the gold!','Tell my brothers… nothing.'], weak:['Who told you?! Was it my brother?', 'No fair! That one really hurts!'], phew:['Ha! Nowhere near my soft spot!'] },
     golem:{ meet:['I. AM. SOLID.','STONE. DOES. NOT. BEND.'],
             gloat:['CRUSH.','IMPACT. CONFIRMED.'], reel:['CRACK DETECTED.','…OW.'],
-            worry:['THREAT LEVEL. RISING.'], low:['STRUCTURE. FAILING.'], fall:['RETURNING. TO. GRAVEL.'] },
+            worry:['THREAT LEVEL. RISING.'], low:['STRUCTURE. FAILING.'], fall:['RETURNING. TO. GRAVEL.'], weak:['WEAKNESS. FOUND. UNACCEPTABLE.', 'THAT. WAS. MY. WEAK. POINT.'], phew:['WEAK POINT. UNTOUCHED.'] },
     skeleton:{ meet:['Rattle rattle. Fresh bones?',"I've no skin in this game."],
             gloat:['Clack clack!','Right in the ribs!'], reel:['My femur!',"That's a humerus hit."],
             worry:["You're rattling me!"], low:["I'm coming apart at the joints!"],
-            fall:['Back in the box…','Bones… to dust…'] },
+            fall:['Back in the box…','Bones… to dust…'], weak:['That\'s my funny bone!', 'Right where I keep my weak spot!'], phew:['Missed my funny bone! Clack!'] },
     wisp:{ meet:['Follow meee… if you can.','A light in the dark? That is me.'],
             gloat:['Flicker! Got you.','Ooh, the wrong way!'], reel:['My glow!','Dimming!'],
-            worry:["You're too bright for me!"], low:['Fading… fading…'], fall:['…pff.','Snuffed out.'] },
+            worry:["You're too bright for me!"], low:['Fading… fading…'], fall:['…pff.','Snuffed out.'], weak:['You saw right through me!', 'How did you know where to look?!'], phew:['Ooh, so close to my secret!'] },
     wraith:{ meet:['You cannot strike a shadow.','The cold has found you.'],
             gloat:['Feel the chill.','Shadows strike back.'], reel:['You touched me?!','Aaah!'],
             worry:['How do you keep finding me?'], low:['The dark… grows thin…'],
-            fall:['Back… to the gloom…'] },
+            fall:['Back… to the gloom…'], weak:['You found the crack in the dark!', 'That… that is my weakness!'], phew:['You almost found it. Almost.'] },
     dragon:{ meet:['Another snack in a tin.','My hoard grows heavier today.'],
             gloat:['Toasted.','Your armour is a cooking pot.'], reel:['A scale! You took a scale!','Rrraagh!'],
             worry:['This one is… persistent.'], low:["Enough! I'll fly away… soon…"],
-            fall:['My hoard… is yours…'] },
+            fall:['My hoard… is yours…'], weak:['The missing scale! Who told you?', 'Not there! Anywhere but there!'], phew:['My soft scale holds. Ha!'] },
     lich:{ meet:['I have studied for centuries.','Death is just a limit, knight.'],
             gloat:['Another soul for the ledger.','Centuries of practice.'], reel:["You've been reading!",'My phylactery!'],
             worry:['Where did you learn that?'], low:['My power… approaches zero…'],
-            fall:['Even I… reach my end…'] },
+            fall:['Even I… reach my end…'], weak:['You read my notes?!', 'That chapter was meant to be lost!'], phew:['My notes remain unread!'] },
     knightfoe:{ meet:['En garde!','Draw your blade, knight.'],
             gloat:['Parried!','Your guard was open.'], reel:['A fine stroke!','Well struck!'],
             worry:['You fight like a scholar!'], low:['I yield… nearly…'],
-            fall:['Well fought. Truly.','I salute you.'] },
+            fall:['Well fought. Truly.','I salute you.'], weak:['A gap in my guard! Well found.', 'You know my weak side.'], phew:['My weak side holds, this time.'] },
     harpy:{ meet:['Skree! Intruder!','Mine! All of it, mine!'],
             gloat:['Ha-ha-haaa!','Talons win!'], reel:['My feathers!','Skreee!'],
-            worry:["You're ruffling me!"], low:['Wings… too heavy…'], fall:['Skree…'] }
+            worry:["You're ruffling me!"], low:['Wings… too heavy…'], fall:['Skree…'], weak:['Skree! Not the wing!', 'Who told you where to aim?!'], phew:['Skree! You missed my wing!'] }
   },
   BOSS:{
-    'The Vector Wyrm':      { meet:'I have magnitude AND direction.', low:'My direction… lost…', rally:'Half a vector is still a vector!', fall:'Down… to the zero vector…' },
-    'The Determinant Golem':{ meet:'MY DETERMINANT IS NOT ZERO. I UNDO ALL.', low:'DETERMINANT. NEARING. ZERO.', rally:'SCALING. UP. BY. TWO.', fall:'SINGULAR. NO WAY BACK.' },
-    'The Tangent Wraith':   { meet:'I touch your curve and match its slope.', low:'My slope… flattening…', rally:'My slope steepens! Feel it!', fall:'Horizontal… at last…' },
-    'The Lich of Limits':   { meet:"Approach me. You'll never quite arrive.", low:'My strength… tends to zero…', rally:'Closer, yes… but never there!', fall:'The limit exists… and it is you.' },
-    'The Eigen Dragon':     { meet:'Transform me. I keep my direction.', low:'Scaled… down…', rally:'I rise along my eigenvector!', fall:'My eigenvalue… is zero…' },
-    'The Spectral Sovereign':{ meet:'Kneel before the spectrum.', low:'My spectrum… narrows…', rally:'The full spectrum, unleashed!', fall:'A sovereign… dethroned…' },
-    'The Unbounded':        { meet:'I have no ceiling, knight.', low:'Bounded?! Me?!', rally:'You thought that was my bound?', fall:'Converging… to nothing…' },
-    'The Gradient Itself':  { meet:'I point up the steepest climb.', low:'Every way… is downhill…', rally:'Now I climb twice as steep!', fall:'A critical point… my last…' }
+    'The Vector Wyrm':      { meet:'I have magnitude AND direction.', low:'My direction… lost…', rally:'Half a vector is still a vector!', fall:'Down… to the zero vector…', weak:'Not the combination! Not that!' },
+    'The Determinant Golem':{ meet:'MY DETERMINANT IS NOT ZERO. I UNDO ALL.', low:'DETERMINANT. NEARING. ZERO.', rally:'SCALING. UP. BY. TWO.', fall:'SINGULAR. NO WAY BACK.', weak:'DETERMINANT. EXPOSED.' },
+    'The Tangent Wraith':   { meet:'I touch your curve and match its slope.', low:'My slope… flattening…', rally:'My slope steepens! Feel it!', fall:'Horizontal… at last…', weak:'You found my one true tangent!' },
+    'The Lich of Limits':   { meet:"Approach me. You'll never quite arrive.", low:'My strength… tends to zero…', rally:'Closer, yes… but never there!', fall:'The limit exists… and it is you.', weak:'Not that integral! Any but that!' },
+    'The Eigen Dragon':     { meet:'Transform me. I keep my direction.', low:'Scaled… down…', rally:'I rise along my eigenvector!', fall:'My eigenvalue… is zero…', weak:'My eigenvalues, laid bare!' },
+    'The Spectral Sovereign':{ meet:'Kneel before the spectrum.', low:'My spectrum… narrows…', rally:'The full spectrum, unleashed!', fall:'A sovereign… dethroned…', weak:'You read my characteristic!' },
+    'The Unbounded':        { meet:'I have no ceiling, knight.', low:'Bounded?! Me?!', rally:'You thought that was my bound?', fall:'Converging… to nothing…', weak:'My growth was my secret!' },
+    'The Gradient Itself':  { meet:'I point up the steepest climb.', low:'Every way… is downhill…', rally:'Now I climb twice as steep!', fall:'A critical point… my last…', weak:'You followed my own arrow!' }
   },
   said:{}, timer:0,
   turn:null,          // what the foe said in answer to this turn, if anything
@@ -14203,6 +14203,12 @@ const Weak = {
     if(!B.weakHit){ B.weakHit=true; UI.toast(`🎯 Weak point! ${B.foe.nm} cannot stand ${TOPIC_LABEL[this.of(B)]}.`); }
     return true;
   },
+  // and its cry when struck there, quoted on its Bestiary page: a boss's own, else the first of its kind's
+  cry(f){
+    if(!f || !this.OF[f.nm]) return '';
+    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ((Talk.ART[f.art]||Talk.ART.goblin).weak||[])[0];
+    return t ? `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${t}”</div>` : '';
+  },
   // the Bestiary's line for a beaten foe
   line(f){ const k=this.OF[f.nm]; return k ? `🎯 Weak point: ${TOPIC_LABEL[k]||k}, asked by its second riddle` : ''; },
   /* A foe's weak point always comes up. The draw is weighted by what the
@@ -14417,6 +14423,7 @@ const Bestiary = {
              <div style="font-size:13px;font-style:italic;margin-top:3px">${this.LORE[f.nm]||''}</div>
              ${f.boss&&Talk.BOSS[f.nm]?`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“${Talk.BOSS[f.nm].meet}”</div>`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">${Weak.line(f)}</div>
+             ${Weak.cry(f)}
              ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(${ri},${fi})" aria-label="Fight ${f.nm} again">⚔️ Fight again</button>
              ${this.scoutHtml(f, ri, fi)}
@@ -18512,6 +18519,7 @@ const Battle = {
       else if(rallied) Talk.say('rally', true);
       else if(this.ehp<=this.emax*0.3 && !Talk.said.low) Talk.say('low', true);
       else if(this.combo===5) Talk.say('worry', true);
+      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it
       else if(crit || weak || riposte) Talk.say('reel');
       // A bigger blow is a longer blow: a crit throws half again as many
       // sparks, and a killing one drops into slow motion, which stretches the
@@ -18593,7 +18601,7 @@ const Battle = {
         this.ehp=Math.min(this.emax, this.ehp+dmg);
         Anim.float(610, H-300, '+'+dmg+' DRAINED', '#ff6b8b', true);
       }
-      if(Game.s.hp>0) Talk.say('gloat');
+      if(Game.s.hp>0){ if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat'); }   // a miss on its weak point: the foe's relief, once a fight
       this.settleMs = 820;
       Sfx.bad();
       this.missed++;

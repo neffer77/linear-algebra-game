@@ -1198,6 +1198,11 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **🗣️ A foe cries out at its weak point.** The first time a fight strikes a foe's weak point, the foe cries out
+  about it in its own voice ("Not the length! Never the length!"), every kind of foe and every boss with lines of
+  its own; after that it reels as before.
+- **🗣️ And sighs at a miss on it.** A miss on the weak point brings the foe's relief instead of a gloat, once a fight.
+- **📖 The Bestiary quotes the cry.** A beaten foe's page quotes what it cries when struck there.
 - **🎯 A clean read.** A foe's weak point answered right every time it came up in a fight won pays 🪙 15, said on the
   victory card's tally; a miss on it in the fight forfeits it.
 - **🔍 The scout says when.** The scout's page says the foe will ask its weak point by its second riddle.
