@@ -464,6 +464,7 @@ const ALGEBRA = {
                    return L > 0 && L * L === dotN(v, v); },
   // Perpendicular means some quarter turn of u lies along v.
   orth:     p => { const [u, v] = vecsN(p.q.replace(/<\/?[a-z][^>]*>/gi, ' '));
+                   if (u.length === 3) return /^(Yes|No) /.test(p.a) && (p.a.startsWith('Yes') === (dotN(u, v) === 0));
                    const turned = [-u[1], u[0]];
                    const along = turned[0] * v[1] - turned[1] * v[0] === 0;
                    return /^(Yes|No) /.test(p.a) && (p.a.startsWith('Yes') === along); },
@@ -2134,6 +2135,21 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Orthogonality asks arrows in space about half the time: half of them only look perpendicular, the first two products cancelling
+{ let three = 0, look = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.orth(3), [u, v] = vecsN(flat(p.q)); n++;
+    if (u.length !== 3) continue; three++;
+    if (p.a.startsWith('No')) {
+      look++;
+      if (u[0] * v[0] + u[1] * v[1] !== 0) fail('analysis', 'orth', `a pair in space that is not perpendicular does not look it: ${flat(p.q)}`);
+      if (!p.d.some(x => x[0].startsWith('Yes') && /the first two products cancel/.test(x[1]))) fail('analysis', 'orth', 'the look of a right angle is not the named trap');
+    }
+    if (p.strike || p.fig) fail('analysis', 'orth', 'arrows in space are drawn on the plane or walled as flat ones');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'orth', `${three} of ${n} depth-3 riddles are in space, not about half`);
+  if (!(look > three / 4 && look < three * 3 / 4)) fail('analysis', 'orth', `${look} of ${three} pairs in space only look perpendicular, not about half`);
 }
 // at depth 3 Linear Combination works in space about half the time, the third slot unfinished its trap
 { let three = 0, n = 0;
