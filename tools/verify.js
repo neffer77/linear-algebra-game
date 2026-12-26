@@ -436,7 +436,7 @@ const ALGEBRA = {
   matMul: p => { const [A, B] = mats(p.q), [C] = mats(p.a); return same(mm(A, B, 2), C) && entriesWorked(p.ex, A, B, C); },
   det2:   p => det2(mats(p.q)[0]) === num(p.a),
   det3:   p => det3(mats(p.q)[0]) === num(p.a),
-  trace:  p => { const M = mats(p.q)[0]; return M[0][0] + M[1][1] === num(p.a); },
+  trace:  p => { const M = mats(p.q)[0]; return M.reduce((t, r, i) => t + r[i], 0) === num(p.a); },
   transpose: p => { const [M] = mats(p.q), [T] = mats(p.a);
                     return same(T, [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]); },
   matVec: p => { const [A, v] = mats(p.q), [s] = mats(p.a);
@@ -2135,6 +2135,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Trace asks a 3×3 about half the time, two diagonal entries its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.trace(3), [A] = mats(p.q); n++;
+    if (A.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two diagonal entries/.test(x[1]));
+    if (!two || num(two[0]) !== A[0][0] + A[1][1]) fail('analysis', 'trace', `two diagonal entries are not the trap: ${two && two[0]}`);
+    if (p.strike) fail('analysis', 'trace', 'a 3×3 is lit as a 2×2');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'trace', `${three} of ${n} depth-3 riddles are 3×3, not about half`);
 }
 // at depth 3 Orthogonality asks arrows in space about half the time: half of them only look perpendicular, the first two products cancelling
 { let three = 0, look = 0, n = 0;
@@ -24094,7 +24105,7 @@ const strikeNotes = (() => {
   // tr A as the Torch Line and u · v as Paired Duels, worked again from the riddle
   let torchRounds = 0, duelRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const tq = GEN.trace(), tk = `torch#${i}`, ts = tq.strike;
+    const tq = GEN.trace(1 + i % 2), tk = `torch#${i}`, ts = tq.strike;   // a 3×3 at depth 3 lights no torches
     torchRounds++;
     want(ts && ts.kind === 'tr', tk, 'the trace riddle lights no torches');
     if (ts) {
