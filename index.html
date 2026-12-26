@@ -18008,7 +18008,9 @@ const Battle = {
   slipsNamedHtml(){
     const r=this.slipsNamed||[]; if(!r.length) return '';
     return `<details class="fellRule" id="slipsNamed" style="text-align:left;margin-top:10px"><summary>🔍 Your ${r.length===1 ? 'slip' : `${r.length} slips`} this fight, named</summary>`
-      +`<ol style="margin:6px 0 0;padding-left:22px">${r.map(x=>`<li><b>${TOPIC_LABEL[x.k]||x.k}:</b> ${x.t}${/[.!?]$/.test(x.t)?'':'.'}</li>`).join('')}</ol></details>`;
+      +`<ol style="margin:6px 0 0;padding-left:22px">${r.map(x=>`<li><b>${TOPIC_LABEL[x.k]||x.k}:</b> ${x.t}${/[.!?]$/.test(x.t)?'':'.'}</li>`).join('')}</ol>`
+      // a span, so the card's first button stays the way on
+      +`<span class="slipsNameGo" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="SlipName.from(${JSON.stringify([...new Set(r.map(x=>x.k))]).replace(/"/g,"'")})">🔍 Name these slips in the yard ▸</span></details>`;
   },
   walkedPast(said){ if(said){ this.dodged=(this.dodged||0)+1; if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true); } return said; },   // the foe notices, once a fight
   dodgedLine(){
@@ -61069,8 +61071,16 @@ const SlipName = {
         <span class="small" style="font-weight:400"><br>See a wrong answer and say which slip made it</span></button>`;
   },
   tally(){ return this.n ? `Diagnosed ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  // the slips of one fight, named: a drill that asks only the topics it slipped on
+  pool:null,
+  from(keys){
+    const ks=(keys||[]).filter(k=>GEN[k]);
+    if(!ks.length) return false;
+    this.pool=[...new Set(ks)]; UI.go('s-train'); this.ask();
+    return true;
+  },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.pool && this.pool.length ? this.pool : NameRule.met(); if(!met.length) return;
     let c=null;
     for(let i=0; i<16 && !c; i++) c=this.make(R.pick(met));
     if(!c) return;
@@ -61109,7 +61119,7 @@ const SlipName = {
       ${ok ? '' : `<button class="btn sm" id="nameSlipDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('nameSlipTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.pool=null; Train.renderPick(); }
 };
 
 /* Which is bigger? Two riddles of one met topic, side by side, and one

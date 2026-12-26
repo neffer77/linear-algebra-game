@@ -2269,6 +2269,7 @@ for (let d = 1; d <= 3; d++) {
   B.noteSlip('det2', 'That is ad alone.');
   B.noteSlip('dot', '');
   const h = B.slipsNamedHtml();
+  if (!h.includes(`onclick="SlipName.from(['dot','det2'])">🔍 Name these slips in the yard ▸</span></details>`)) fail('slips', 'named', `the list does not offer its slips to name in the yard: ${h}`);
   if (!h.includes('Your 2 slips this fight, named') || !h.includes('<li><b>Dot Product:</b> You chose 7 : the rows and columns are crossed.</li>') || !h.includes('<li><b>2×2 Determinant:</b> That is ad alone.</li>'))
     fail('slips', 'named', `the fight's slips are not each named under their topic: ${h}`);
   if (!script.includes('    if(miss) this.noteSlip(this.cur.key, miss);') || !script.includes('    this.slipsNamed=[];   // nor any slip named')
@@ -2348,6 +2349,17 @@ for (let d = 1; d <= 3; d++) {
   }
   if (made < Object.keys(GEN).length * 3) fail('name the slip', 'made', `only ${made} riddles could be asked as Name the slip`);
   if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
+  { // a fight's own slips, named in the yard: only its topics are asked
+    const asked = [], doc = { getElementById: () => ({ style: {}, innerHTML: '' }) };
+    const S2 = new Function('buildQuestion', 'R', 'GEN', 'UI', 'NameRule', 'document', 'TOPIC_LABEL', 'RuleRun', 'Figure', script.slice(i, j) + '\n};return SlipName;')(
+      (k, d) => { asked.push(k); return buildQuestion(k, d); }, GameR, GEN, { go() {} }, { met: () => Object.keys(GEN) }, doc, {}, { say: () => '' }, { render() {} });
+    if (S2.from(['nope'])) fail('name the slip', 'from', 'a drill opens with no real topic');
+    S2.from(['dot', 'det2', 'dot']);
+    if (!asked.length || asked.some(k => k !== 'dot' && k !== 'det2') || JSON.stringify(S2.pool) !== '["dot","det2"]') fail('name the slip', 'from', `the fight's drill asks other topics: ${asked.join()}`);
+    S2.cur = { done: true }; S2.close = S2.close.bind(S2);
+    try { S2.close(); } catch (e) { /* the yard is not drawn here */ }
+    if (S2.pool !== null) fail('name the slip', 'from', 'leaving the drill keeps the fight\'s topics');
+  }
 })();
 
 /* The map card names the next foe's weak point and what a clean read pays now. */
