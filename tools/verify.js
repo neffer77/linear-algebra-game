@@ -2141,6 +2141,23 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// a topic's new turn at depth 3 is said once a sitting, and only depth 3 carries one
+(function checkDeeper() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('const Deeper = {'), l = script.indexOf('\n};', k);
+  if (k < 0) return fail('deeper', 'note', 'no word of a topic going deeper');
+  const said = [], D = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
+  if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '🌌 Deeper: Dot Product, arrows in space, three products' || said.length !== 1) fail('deeper', 'note', `the first deeper riddle is not said: ${said}`);
+  if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
+  if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
+  if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv']) {
+    let deep = 0;
+    for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
+    if (!(deep > 5 && deep < 35)) fail('deeper', t, `${deep} of 40 depth-3 riddles go deeper, not about half`);
+  }
+})();
 // at depth 3 Indefinite Integral asks a negative power about half the time, with the sign it turns and ln as its traps
 { let negp = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
