@@ -35,7 +35,9 @@ module.exports = {
     t.ok('a realm beaten through is filled in', p.done[0] && !p.done[1], JSON.stringify(p.done));
     t.ok('the stops wrap on a phone and are big enough to tap', p.right <= p.vw && p.w <= p.vw && p.rows <= 3 && p.h >= 30, JSON.stringify(p));
     await t.ev(() => document.querySelector('#bestJump .bjump[data-ri="5"]').click());
-    await sleep(900);
+    // a smooth scroll takes longer the further it goes: wait until it has come to rest, not a fixed time
+    await sleep(300);
+    for (let i = 0, last = -1; i < 30; i++) { const y = await t.ev(() => Math.round(scrollY)); if (y === last) break; last = y; await sleep(150); }
     p = await t.ev(() => { const r = document.getElementById('bestR-5').getBoundingClientRect(), d = document.scrollingElement;
       return { top: Math.round(r.top), vh: innerHeight, y: Math.round(scrollY), bottom: d.scrollTop + innerHeight >= d.scrollHeight - 2 }; });
     // to the top, or as far as the page goes when the realms below are too short to let it reach
