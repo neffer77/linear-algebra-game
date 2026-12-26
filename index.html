@@ -3115,7 +3115,30 @@ inv2(){
        [show([[-A[1][1],A[0][1]],[A[1][0],-A[0][0]]]),'the signs went on the diagonal instead: swap the diagonal as it is, and negate the other two']],
     ex:`The recipe: swap the diagonal entries, flip the sign of the other two, then divide by the determinant. det = ${neg(det)}, so the inverse is ${rat(1,det)} times ${mat(adj)}. If the determinant were 0 no inverse would exist.`};
 },
-det3(){
+det3(d){
+  /* At depth 3, half the time, one row is a multiple of another. The rows
+     then squash space flat, and the determinant is 0 before any arithmetic:
+     seeing it is the lesson, and the full expansion still agrees. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const r1=[R.nz(-3,3),R.i(-3,3),R.i(-3,3)], k=R.pick([-2,2,3]), r2=[R.i(-3,3),R.nz(-3,3),R.i(-3,3)];
+      const at=R.i(1,2), A=at===1 ? [r1, r1.map(x=>k*x), r2] : [r1, r2, r1.map(x=>k*x)];
+      if(r1.filter(x=>x!==0).length<2) continue;
+      const m=(r,c)=>{const rs=[0,1,2].filter(i=>i!==r), cs=[0,1,2].filter(i=>i!==c);
+        return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
+      const diag=A[0][0]*A[1][1]*A[2][2], plus=A[0][0]*m(0,0)+A[0][1]*m(0,1)+A[0][2]*m(0,2), first=A[0][0]*m(0,0);
+      const ds=[[String(k),`row ${at+1} is ${neg(k)} times row 1, but that makes the determinant 0, not ${neg(k)}`],[neg(diag),'that is only the diagonal product; a 3×3 determinant needs all the cofactor terms'],[neg(plus),'the middle term must be subtracted, not added'],[neg(first),'that is the first cofactor term alone']];
+      const seen=new Set(['0']), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Determinant (3×3)',
+        q:`det ${mat(A)} = ?`,
+        a:'0',
+        deeper:'a row that is a multiple of another',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'When one row is a multiple of another, the rows squash space flat, so the determinant is 0, with no arithmetic needed.', eg:'Rows ⟨1, 2, 0⟩ and ⟨2, 4, 0⟩ in one 3×3: det = 0'},
+        d:d3,
+        ex:`Row ${at+1} is ${neg(k)} times row 1, so the three rows lie in a plane and squash space flat: the determinant is 0. The expansion agrees: ${neg(A[0][0])}·${par(m(0,0))} − ${par(A[0][1])}·${par(m(0,1))} + ${par(A[0][2])}·${par(m(0,2))} = 0.`};
+    }
+  }
   const A=[[R.nz(-4,4),R.i(-3,3),R.i(-3,3)],[R.i(-3,3),R.nz(-4,4),R.i(-3,3)],[R.i(-3,3),R.i(-3,3),R.nz(-4,4)]];
   const m=(r,c)=>{const rs=[0,1,2].filter(i=>i!==r), cs=[0,1,2].filter(i=>i!==c);
     return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
@@ -15619,7 +15642,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
