@@ -2295,6 +2295,23 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
 })();
 
+/* Trap-wise: every third old trap walked past in a sitting pays 🪙 10, said. */
+(function checkTrapWise() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const Sitting = { dodged: 0 }, Game = { s: { gold: 0 } }, said = [];
+  const S = new Function('Sitting', 'Profiles', 'Game', 'UI', 'Sfx', script.slice(i, j) + '\n};return Slips;')(Sitting, undefined, Game, { toast: t => said.push(t) }, { coin() {} });
+  const why = { '7': 'the rows and columns crossed' };
+  const paid = [];
+  for (let n = 1; n <= 7; n++) { S.slip('dot', why['7']); S.dodge('dot', why, ['7', '9']); paid.push(Game.s.gold); }
+  if (JSON.stringify(paid) !== JSON.stringify([0, 0, 10, 10, 10, 20, 20])) fail('slips', 'trap-wise', `every third old trap walked past does not pay 10: ${JSON.stringify(paid)}`);
+  if (said.length !== 2 || !said[0].includes('🪤 Trap-wise: 3 old traps walked past this sitting. 🪙 +10')) fail('slips', 'trap-wise', `the pay is not said: ${JSON.stringify(said)}`);
+  S.WISE = 0; S.slip('dot', why['7']); S.slip('dot', why['7']); S.slip('dot', why['7']);
+  for (let n = 0; n < 2; n++) { S.dodge('dot', why, ['7']); S.slip('dot', why['7']); }
+  if (Game.s.gold !== 20) fail('slips', 'trap-wise', 'with the pay off, walking past old traps still pays');
+})();
+
 /* The map card's chip for a drill of the sitting's own slips. */
 (function checkSlipChip() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
