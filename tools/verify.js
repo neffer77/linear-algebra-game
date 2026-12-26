@@ -2141,6 +2141,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Integrating eˣ asks a falling exponential about half the time, the kept sign its trap
+{ let fall = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.intExp(3); n++;
+    if (!/e<sup>−/.test(p.q)) continue; fall++;
+    if (!p.a.startsWith('−') || !p.d.some(x => /dividing by it turns the sign/.test(x[1]) && !x[0].startsWith('−'))) fail('analysis', 'intExp', `a falling exponential has no turned sign or no kept-sign trap: ${p.a}`);
+    if (p.strike) fail('analysis', 'intExp', 'a falling exponential is mirrored as a rising one');
+  }
+  if (!(fall > n / 4 && fall < n * 3 / 4)) fail('analysis', 'intExp', `${fall} of ${n} depth-3 riddles fall, not about half`);
+}
 // a topic's new turn at depth 3 is said once a sitting, and only depth 3 carries one
 (function checkDeeper() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -2152,7 +2162,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
-  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv']) {
+  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp']) {
     let deep = 0;
     for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
     if (!(deep > 5 && deep < 35)) fail('deeper', t, `${deep} of 40 depth-3 riddles go deeper, not about half`);
