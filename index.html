@@ -14239,13 +14239,21 @@ const Weak = {
      Bestiary shows which weak points the knight has already read clean and
      which are still to read. Nothing is saved. */
   readFoes: {},
+  // the Bestiary's head: how many of the beaten foes' weak points are read clean this sitting
+  readCount(fs){
+    const own=(fs||[]).filter(f=>this.OF[f.nm]), n=own.filter(f=>this.readFoes[f.nm]).length;
+    return n ? `<div class="small" id="bestReadCount" style="color:var(--gold);margin-top:4px">🎯 ${n} of ${own.length} weak points read clean this sitting</div>` : '';
+  },
   readMark(f){
     const n=f && this.OF[f.nm] ? this.readFoes[f.nm]||0 : 0;
     return n ? `<div class="bestRead" style="font-size:12px;margin-top:2px;color:var(--gold)">🎯 Read clean this sitting${n>1 ? `, ${n} times` : ''}</div>` : '';
   },
   cry(f){
     if(!f || !this.OF[f.nm]) return '';
-    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ((Talk.ART[f.art]||Talk.ART.goblin).weak||[])[0];
+    // two foes of one kind each quote their own of its cries, taken in the order they are met
+    const kin=typeof REALMS!=='undefined' ? REALMS.flatMap(r=>r.foes).filter(x=>!x.boss && x.art===f.art).map(x=>x.nm) : [];
+    const cries=(Talk.ART[f.art]||Talk.ART.goblin).weak||[], at=Math.max(0, kin.indexOf(f.nm));
+    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || cries[cries.length ? at%cries.length : 0];
     return t ? `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${t}”</div>` : '';
   },
   // the Bestiary's line for a beaten foe
@@ -14466,7 +14474,7 @@ const Bestiary = {
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
     document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);
     const cl=(Game.s&&Game.s.cleared)||{};
-    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));
+    document.getElementById('bestS').innerHTML=this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl))+Weak.readCount(this.all().filter(e=>e.beaten).map(e=>e.f));
     let html='';
     const nx=UI.nextFoe();
     REALMS.forEach((r,ri)=>{
@@ -15062,9 +15070,32 @@ const FellRule = {
     if(!c || !c.rule) c=RULES[k];
     return c && c.rule ? c : null;
   },
+  /* The traps it sets. Every wrong answer now names its slip, and most of
+     those reasons are the topic's own ("the trace, not the determinant"),
+     true of every riddle on it. Under the rule, the fold now lists up to four
+     of them, so a knight going back in knows what the foe will try. Drawn
+     from the topic's own riddles, kept for the sitting; nothing is saved. */
+  _traps:{},
+  traps(k){
+    if(k in this._traps) return this._traps[k];
+    const seen=new Set();
+    for(let i=0; i<10; i++){
+      let p=null; try{ p=buildQuestion(k, 2); }catch(e){ p=null; }
+      for(const c of Object.keys((p && p.why) || {})){
+        const r=String(p.why[c]||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+        if(r && !/\d/.test(r)) seen.add(r);   // a reason with numbers in it belongs to its own riddle
+      }
+    }
+    const t=[...seen].slice(0,4);
+    return (this._traps[k]=t.length>=2 ? t : []);
+  },
+  trapsHtml(k){
+    const t=k ? this.traps(k) : [];
+    return t.length ? `<div class="cxtraps" style="margin-top:6px;text-align:left"><b>🪤 The traps it sets</b><ul style="margin:4px 0 0;padding-left:20px">${t.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '';
+  },
   html(k){
-    const c=this.of(k); if(!c) return '';
-    return `<details class="fellRule" id="fellRule"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+    const t=this.trapsHtml(k), c=this.of(k); if(!c) return '';
+    return `<details class="fellRule" id="fellRule"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}${t}</details>`;
   }
 };
 /* The rule, after a slip. A fall offered the rule for the topic that slipped,
@@ -15077,7 +15108,7 @@ const SlipRule = {
   html(rows){
     const x=this.pick(rows); if(!x) return '';
     const c=FellRule.of(x.k);
-    return `<details class="fellRule" id="winRule" data-k="${x.k}" style="text-align:left;margin-top:10px"><summary>📜 The rule for ${TOPIC_LABEL[x.k]||x.k}, while the slip is fresh</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+    return `<details class="fellRule" id="winRule" data-k="${x.k}" style="text-align:left;margin-top:10px"><summary>📜 The rule for ${TOPIC_LABEL[x.k]||x.k}, while the slip is fresh</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(x.k) : ''}</details>`;
   }
 };
 
@@ -16898,6 +16929,7 @@ const Scout = {
         <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>
         ${c.rule?`<div class="cxrule">${c.rule}</div>`:''}
         ${c.eg?`<div class="cxeg">${c.eg}</div>`:''}
+        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}
         <div id="scoutAsk"></div>
       </div>`;
     this.ask();
@@ -62525,7 +62557,7 @@ const Train = {
   slipRuleHtml(s){
     const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);
     if(!c) return '';
-    return `<details class="fellRule" id="trainSlipRule" data-k="${k}" style="margin:-6px 0 12px;text-align:left"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you drill it again</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}</details>`;
+    return `<details class="fellRule" id="trainSlipRule" data-k="${k}" style="margin:-6px 0 12px;text-align:left"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you drill it again</summary><div class="cxrule">${c.rule}</div>${c.eg?`<div class="cxeg">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>`;
   },
   /* The second goes, counted. Leaving a drill says how many of the questions
      asked again after a miss were landed, which is whether the explanation

@@ -2276,6 +2276,32 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* Two foes of one kind quote their own cries in the Bestiary, in the order met. */
+(function checkKinCries() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ws = html.indexOf('const Weak = {');
+  const Talk = { ART: { goblin: { weak: ['first cry', 'second cry'] } }, BOSS: {} };
+  const REALMS = [{ foes: [{ nm: 'Bramble Goblin', art: 'goblin' }, { nm: 'Thicket Brute', art: 'goblin' }, { nm: 'Wyrm', art: 'dragon', boss: true }] }, { foes: [{ nm: 'Ridge Goblin', art: 'goblin' }] }];
+  const WK = new Function('Talk', 'TOPIC_LABEL', 'REALMS', html.slice(ws, html.indexOf('\n};\n', ws) + 3) + ';return Weak;')(Talk, {}, REALMS);
+  WK.OF = { 'Bramble Goblin': 'a', 'Thicket Brute': 'b', 'Ridge Goblin': 'c' };
+  const said = n => (WK.cry({ nm: n, art: 'goblin' }).match(/“(.*)”/) || [])[1];
+  if (said('Bramble Goblin') !== 'first cry' || said('Thicket Brute') !== 'second cry' || said('Ridge Goblin') !== 'first cry')
+    fail('weak', 'kin cries', `two foes of one kind share a cry: ${said('Bramble Goblin')} / ${said('Thicket Brute')} / ${said('Ridge Goblin')}`);
+})();
+
+/* The Bestiary's head counts the weak points read clean this sitting. */
+(function checkReadCount() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  readCount(fs){'), j = html.indexOf('  readMark(f){', i);
+  if (i < 0) return fail('weak', 'read count', 'the Bestiary no longer counts clean reads');
+  const W = new Function('return { OF: { A: 1, B: 1, C: 1 }, readFoes: { A: 2 }, ' + html.slice(i, j) + '};')();
+  const fs_ = [{ nm: 'A' }, { nm: 'B' }, { nm: 'Wyrm' }];
+  if (!W.readCount(fs_).includes('🎯 1 of 2 weak points read clean this sitting')) fail('weak', 'read count', W.readCount(fs_));
+  W.readFoes = {};
+  if (W.readCount(fs_) !== '') fail('weak', 'read count', 'with nothing read clean the Bestiary still counts');
+  if (!html.includes('+Weak.readCount(this.all().filter(e=>e.beaten).map(e=>e.f));')) fail('weak', 'read count', 'the Bestiary head does not show the count');
+})();
+
 /* A run of clean reads pays more: 15, 20, 25, 30, 30; a missed weak point ends it. */
 (function checkReadRun() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -7751,7 +7777,7 @@ const bestChaseNotes = (() => {
     want(btn.includes(`onclick="Battle.begin(${got.ri},${got.fi})"`) && btn.replace(/<[^>]+>/g, '') === `⚔️ Go for an S on ${got.f.boss ? '👑 ' : ''}${got.f.nm} · 🪙 ${got.f.gold}` && G.sBonus(k(got), 'S', got.f) === got.f.gold, `btn${n}`, btn);
   }
   const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
-  want(r.includes("this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));"), 'render', 'the Bestiary does not show the chase');
+  want(r.includes("this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl))"), 'render', 'the Bestiary does not show the chase');
   return checks;
 })();
 
@@ -8700,6 +8726,27 @@ const sittingSoonNotes = (() => {
    worked instance on the fall screen, folded under one line: the rule its own
    questions show, or the card that stands in for it, and nothing for a topic
    with no rule or no topic at all. */
+/* The traps a topic sets, under its rule: two to four of its own slips, none
+   with a riddle's numbers in it, on the fall card's fold and the win's. */
+(function checkTraps() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  _traps:{},'), j = html.indexOf('  html(k){', i);
+  if (i < 0) return fail('traps', 'found', 'the rule no longer lists the traps a topic sets');
+  const F = new Function('buildQuestion', 'return {' + html.slice(i, j) + '};')(buildQuestion);
+  let shown = 0;
+  for (const k of Object.keys(GEN)) {
+    const t = F.traps(k);
+    if (t.length) shown++;
+    if (t.length === 1 || t.length > 4 || t.some(x => /\d/.test(x)) || new Set(t).size !== t.length) { fail('traps', k, `the traps listed are not two to four plain slips: ${JSON.stringify(t)}`); break; }
+  }
+  if (shown < Object.keys(GEN).length * 0.7) fail('traps', 'count', `only ${shown} topics list the traps they set`);
+  if (!F.traps('det2').some(x => /trace/.test(x))) fail('traps', 'det2', `the determinant's traps leave out the trace: ${JSON.stringify(F.traps('det2'))}`);
+  if (!F.trapsHtml('det2').startsWith('<div class="cxtraps"') || F.trapsHtml(null) !== '') fail('traps', 'html', 'the traps are not drawn, or drawn for no topic');
+  if (!html.includes("${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${t}</details>`;") && !html.includes('${c.eg?`<div class="cxeg">${c.eg}</div>`:\'\'}${t}</details>`;')) fail('traps', 'fell', 'the fall card\'s rule does not list the traps');
+  if (!html.includes("${FellRule.trapsHtml ? FellRule.trapsHtml(x.k) : ''}</details>`;")) fail('traps', 'win', 'the win\'s rule does not list the traps');
+  if (!html.includes("        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}\n        <div id=\"scoutAsk\"></div>")) fail('traps', 'scout', 'scouting a foe does not list the traps its weak point sets');
+  if (!html.includes("before you drill it again</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>`;")) fail('traps', 'yard', 'the yard\'s rule after a slipped drill does not list the traps');
+})();
 const fellRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const FellRule = {'), html.indexOf("/* The victory card's ways home."));

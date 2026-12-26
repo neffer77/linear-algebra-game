@@ -1,58 +1,46 @@
 {
- "change": "Batch N: a run of clean reads, the next read foretold, Name the slip, foes notice old traps, trap-wise foretold",
+ "change": "Batch O: the traps a topic sets, clean reads counted in the Bestiary, each foe its own cry",
  "mutations": [
   {
-   "name": "read run never grows",
-   "find": "    const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);",
-   "replace": "    const pay=this.READ;",
+   "name": "traps keep numbers",
+   "find": "        if(r && !/\\d/.test(r)) seen.add(r);",
+   "replace": "        if(r) seen.add(r);",
    "run": "verify"
   },
   {
-   "name": "read run never ends",
-   "find": "{ if(this.of(B) && B.weakAsked) this.run=0; return 0; }",
-   "replace": "{ return 0; }",
+   "name": "traps never drawn",
+   "find": "return `<details class=\"fellRule\" id=\"fellRule\"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${t}</details>`;",
+   "replace": "return `<details class=\"fellRule\" id=\"fellRule\"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
    "run": "verify"
   },
   {
-   "name": "read run unsaid",
-   "find": "a clean read: 🪙 +${paid}.${this.runLine()}",
-   "replace": "a clean read: 🪙 +${paid}.",
+   "name": "traps one is enough",
+   "find": "    return (this._traps[k]=t.length>=2 ? t : []);",
+   "replace": "    return (this._traps[k]=t);",
    "run": "verify"
   },
   {
-   "name": "read foretold off",
-   "find": "<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}",
-   "replace": "<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>",
+   "name": "yard traps off",
+   "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>`;",
+   "replace": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
    "run": "verify"
   },
   {
-   "name": "read foretold flat",
-   "find": "  next(){ return this.READ+this.RUN_STEP*(Math.min(this.run+1, this.RUN_MAX)-1); },",
-   "replace": "  next(){ return this.READ; },",
+   "name": "read count hidden",
+   "find": "+Weak.readCount(this.all().filter(e=>e.beaten).map(e=>e.f));",
+   "replace": ";",
    "run": "verify"
   },
   {
-   "name": "slip name offers answer",
-   "find": "const named=(st.choices||[]).filter(c=>c!==st.a && why[c]",
-   "replace": "const named=(st.choices||[]).filter(c=>why[c]||c===st.a",
+   "name": "kin share a cry",
+   "find": "cries[cries.length ? at%cries.length : 0];",
+   "replace": "cries[0];",
    "run": "verify"
   },
   {
-   "name": "slip name not offered",
-   "find": "+GapStep.btn()+SlipName.btn();",
-   "replace": "+GapStep.btn();",
-   "run": "verify"
-  },
-  {
-   "name": "wise talk silent",
-   "find": "if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true);",
+   "name": "scout traps off",
+   "find": "        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}\n",
    "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "wise foretold off",
-   "find": "    const k=Slips.WISE_EVERY-(this.dodged||0)%Slips.WISE_EVERY;",
-   "replace": "    const k=Slips.WISE_EVERY;",
    "run": "verify"
   }
  ]
