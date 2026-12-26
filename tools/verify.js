@@ -49978,6 +49978,9 @@ const midwinterNotes = (() => {
   Sit.wins = 0; want(M.ahead().includes('the first victory of each sitting brings a 🧪 Healing Draught.'), 'fresh', M.ahead());
   const bg = { weather: 'rain', accent: '#9fc4e8' };
   want(M.sky(bg).join() === 'snow,#ffffff', 'snow', 'the feast day keeps the realm\'s own weather');
+  at(2027, 0, 1); want(M.sky(bg).join() === 'fireworks,#ffd166', 'fireworks', 'the new year\'s first day has no fireworks');
+  at(2026, 11, 31); want(M.sky(bg).join() === 'fireworks,#ffd166', 'fireworks eve', 'the old year\'s last night has no fireworks');
+  at(2026, 11, 30); want(M.sky(bg).join() === 'snow,#ffffff', 'snow before', 'fireworks come before the old year\'s last night');
   at(2026, 11, 25);
   want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'snow,#ffffff', 'snow on', 'snow does not fall at the feast');
   at(2026, 11, 19); g = { items: { potion: 0 } };
@@ -49987,6 +49990,13 @@ const midwinterNotes = (() => {
   at(2026, 11, 25); M.FROM = null; want(!M.on() && M.ahead() === '' && !M.give({ items: {} }, true), 'off', 'a feast switched off still gives');
   want(html.includes("const yule=Midwinter.give(g, counted && Sitting.fresh());") && html.indexOf('const yule=Midwinter.give(') < html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');"), 'hook', 'the gift is not given on the counted first victory before the save');
   want(html.includes('${Hearth.line(eGold, g)}\n          ${Midwinter.line(yule)}'), 'shown', 'the victory card does not say the gift');
+  { // the fireworks' sparks: thrown from one burst, coloured, slowing and falling
+    const wi = html.indexOf('const Weather = {'), we = html.indexOf('\n};', wi);
+    const Wt = new Function('W', 'H', 'Prefs', 'clamp', 'glow', 'dot', 'cx', html.slice(wi, we) + '\n};return Weather;')(800, 400, { d: { motion: true } }, (v, a, b) => Math.max(a, Math.min(b, v)), () => {}, () => {}, { save() {}, restore() {} });
+    Wt.set('fireworks', '#ffd166'); Wt.step(0.016);
+    want(Wt.p.length === 46 && Wt.p.every(q => q.col && q.life <= 2.1 && q.y < 400) && new Set(Wt.p.map(q => q.col)).size >= 1, 'fireworks sparks', `the fireworks do not throw coloured sparks: ${Wt.p.length}`);
+    const q = Wt.p[0], vy = q.vy; Wt.step(0.1); want(q.vy > vy || q.age > q.life, 'fireworks fall', 'the sparks do not fall');
+  }
   want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');
   want(html.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}'), 'map', 'the map card does not carry the feast');
   return checks;

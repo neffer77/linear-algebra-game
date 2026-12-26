@@ -8661,6 +8661,11 @@ const Weather = {
       case 'dust':      return {x:r()*W, y:r()*H,        vx:(r()-.5)*8,  vy:-4-r()*8,   r:1+r()*1.6, ph:r()*7, life:6+r()*5};
       case 'shards':    return {x:r()*W, y:r()*H,        vx:(r()-.5)*26, vy:-10-r()*22, r:1.1+r()*1.7, ph:r()*7, life:5+r()*4};
       case 'motes':     return {x:r()*W, y:r()*H,        vx:(r()-.5)*6,  vy:(r()-.5)*6, r:1.3+r()*2.1, ph:r()*7, life:7+r()*7};
+      case 'fireworks': {   // sparks thrown out from a burst high over the field, the burst moving on now and then
+        if(!this.burst || r()<0.08) this.burst={x:W*.15+r()*W*.7, y:H*.12+r()*H*.3, col:['#ffd166','#ff8fa3','#8ad4ff','#b8f28b','#e0b0ff'][Math.floor(r()*5)]};
+        const a=r()*Math.PI*2, v=40+r()*70;
+        return {x:this.burst.x, y:this.burst.y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:1.2+r()*1.6, ph:r()*7, life:.9+r()*1.1, col:this.burst.col};
+      }
     }
     return null;
   },
@@ -8682,6 +8687,7 @@ const Weather = {
       q.x+=q.vx*dt; q.y+=q.vy*dt; q.ph+=dt*2.2;
       if(this.kind==='ash'||this.kind==='snow') q.x+=Math.sin(q.ph*.7)*12*dt;
       if(this.kind==='embers') q.vy-=6*dt;
+      if(this.kind==='fireworks'){ q.vy+=34*dt; q.vx*=1-dt*.8; }   // the sparks slow and fall
       if(q.age>q.life || q.y>H+16 || q.y<-30 || q.x<-30 || q.x>W+30){
         Object.assign(q, this.spawn(), {age:0});
       }
@@ -8700,12 +8706,12 @@ const Weather = {
       const fade=Math.min(1, q.age*2, (q.life-q.age)*2);
       const pulse = (this.kind==='fireflies'||this.kind==='motes') ? .35+.65*Math.abs(Math.sin(q.ph)) : 1;
       cx.globalAlpha=clamp(fade*pulse*(this.kind==='ash'?.5:.75),0,1);
-      if(this.kind==='fireflies'||this.kind==='embers'||this.kind==='shards'||this.kind==='motes'){
+      if(this.kind==='fireflies'||this.kind==='embers'||this.kind==='shards'||this.kind==='motes'||this.kind==='fireworks'){
         const a2=cx.globalAlpha; cx.globalAlpha=1;
-        glow(q.x,q.y,q.r*5,this.accent,a2*.5);
+        glow(q.x,q.y,q.r*5,q.col||this.accent,a2*.5);
         cx.globalAlpha=clamp(fade*pulse,0,1);
       }
-      dot(q.x,q.y,q.r,this.accent);
+      dot(q.x,q.y,q.r,q.col||this.accent);
     }
     cx.restore();
   }
@@ -15202,7 +15208,8 @@ const Midwinter = {
     return Math.round((end-day)/864e5);
   },
   // snow falls over every realm's fights while the feast is on
-  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
+  // and on the old year's last night and the new year's first day, fireworks
+  sky(bg){ return !this.on() ? [bg.weather, bg.accent] : this.left()<=1 ? ['fireworks', '#ffd166'] : ['snow', '#ffffff']; },
   // a word from Maren in Linden Ford with the gift, a new one for each of the feast's thirteen days
   NOTES: ['The long tables are out of the barn and on the green. The feast starts today, and your chair is kept by the fire.',
     'Tonight is the longest night of the year. From tomorrow each day gains a little, the way a sum grows one careful line at a time.',
