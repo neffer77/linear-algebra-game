@@ -15695,14 +15695,21 @@ const Deeper = {
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5,
+  PAY: 5, DIVE: 3, DIVE_PAY: 10,
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     Game.s.gold+=this.PAY;
     B.deeperRead=(B.deeperRead||0)+1;
+    if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Read deeper: ${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +${this.PAY}`);
+    // the third deeper riddle read right in one fight: a deep dive, cheered and paid
+    if(B.deeperRead===this.DIVE){
+      Game.s.gold+=this.DIVE_PAY;
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', `${this.DIVE} deeper riddles read right · 🪙 +${this.DIVE_PAY}`, '#a9c8ff', null, true);
+      return this.PAY+this.DIVE_PAY;
+    }
     return this.PAY;
   },
   line(B){
@@ -15711,7 +15718,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
-    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY}.` : ''}${miss}</div>`;
+    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}.` : ''}${miss}</div>`;
   }
 };
 
@@ -17934,6 +17941,7 @@ const Revenge = {
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
+  deeper: 0,   // deeper riddles read right this sitting
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -18053,7 +18061,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 

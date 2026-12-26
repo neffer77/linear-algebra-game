@@ -2239,11 +2239,18 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     B.cur = { key: 'dot', deeper: 'arrows in space' };
     if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
     D2.fight(B, true); B.deeperMissed = [];
+    { const B3 = { cur: { key: 'dot', deeper: 'x' } }, g0 = Game.s.gold, bn = []; globalThis.Celebrate = { banner: (t, s) => bn.push(t + ' · ' + s) };
+      D2.fight(B3, true); B3.cur = { key: 'mag', deeper: 'x' }; D2.fight(B3, true); B3.cur = { key: 'orth', deeper: 'x' };
+      if (D2.fight(B3, true) !== 15 || Game.s.gold - g0 !== 25 || bn[0] !== '🌌 DEEP DIVE · 3 deeper riddles read right · 🪙 +10') fail('deeper', 'dive', `the third deeper riddle in a fight is not a deep dive: ${bn}`);
+      if (!D2.line(B3).includes('3 deeper riddles read right this fight: 🪙 +25, a deep dive.')) fail('deeper', 'dive line', D2.line(B3));
+      B3.cur = { key: 'dot', deeper: 'y' }; if (D2.fight(B3, true) !== 5) fail('deeper', 'dive once', 'a fourth deeper riddle pays the dive again');
+      delete globalThis.Celebrate; }
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
     B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
     if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
     if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     globalThis.Game = was; }
+  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
   const keys = ['critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
