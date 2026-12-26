@@ -2276,6 +2276,24 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* A run of clean reads pays more: 15, 20, 25, 30, 30; a missed weak point ends it. */
+(function checkReadRun() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  if (k < 0) return fail('weak', 'run', 'clean reads no longer run');
+  const W = new Function('Sitting', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 });
+  const clean = () => W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  const pays = [clean(), clean(), clean(), clean(), clean()];
+  if (JSON.stringify(pays) !== '[15,20,25,30,30]') fail('weak', 'run', `a run of clean reads does not pay 15, 20, 25, 30, 30: ${JSON.stringify(pays)}`);
+  if (W.runLine() !== ' 5 clean reads in a row this sitting.') fail('weak', 'run', `the run is not said: ${W.runLine()}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: true, weakAsked: true }, { gold: 0 });
+  if (W.run !== 0 || W.runLine() !== '' || clean() !== 15) fail('weak', 'run', 'a missed weak point does not end the run');
+  W.purse({ k: null }, { gold: 0 });
+  if (W.run !== 1) fail('weak', 'run', 'a fight with no weak point ends the run');
+  if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
+})();
+
 /* A weak point read clean marks the foe's Bestiary page for the sitting. */
 (function checkReadMark() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -2969,7 +2987,7 @@ const weakNotes = (() => {
       const C = (extra) => ({ mode: 'campaign', foe, cur: { key: k }, weakAsked: true, weakHits: 2, weakMissed: false, ...extra });
       let g = { gold: 10 }, b = C();
       want(Weak.READ === 15 && Weak.purse(b, g) === 15 && g.gold === 25, 'read pays', JSON.stringify(g));
-      want(html.includes("    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n    return this.READ;"), 'read counted', 'a clean read is not counted for the sitting');
+      want(html.includes("    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n    return pay;"), 'read counted', 'a clean read is not counted for the sitting');
       want(html.includes("${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}") && html.includes('  reads: 0,   // clean reads'), 'read tallied', 'the sitting tally does not count clean reads');
       want(Weak.tally(b, 15).endsWith(' Every time it came up, a clean read: 🪙 +15.</div>') && !Weak.tally(b, 0).includes('clean read'), 'read said', Weak.tally(b, 15));
       b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');

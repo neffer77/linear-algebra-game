@@ -14267,19 +14267,28 @@ const Weak = {
      something beyond the harder strike. A miss on it in the fight forfeits it. */
   READ: 15,
   missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },
+  /* A run of clean reads. Read clean fight after fight, the purse grows:
+     🪙 15 for the first, then 5 more for each clean read in a row, up to
+     🪙 30, said on the victory card. A fight whose weak point came up and was
+     missed, or never struck, ends the run. It is the sitting's; nothing is
+     saved. */
+  run: 0, RUN_STEP: 5, RUN_MAX: 4,
   purse(B, g){
-    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;
-    g.gold+=this.READ;
+    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked) this.run=0; return 0; }
+    this.run++;
+    const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);
+    g.gold+=pay;
     if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean
     if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it
-    return this.READ;
+    return pay;
   },
+  runLine(){ return this.run>=2 ? ` ${this.run} clean reads in a row this sitting.` : ''; },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */
   tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.` : ''}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
+    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.${this.runLine()}` : ''}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
     // missed every time: a tap drills it in the yard (a span, so the card's first button stays the way on)
     const go=`UI.go('s-train');Train.startPool('${k}')`;
     const drill=n ? '' : ` <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Drill it ▸</span>`;
