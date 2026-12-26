@@ -2697,6 +2697,22 @@ vecScale(d){
   // c = 1 would ask nothing at all, and would make the first distractor
   // (scale only the top component) land on the answer.
   let c=R.nz(-4-d,4+d); while(c===1) c=R.nz(-4-d,4+d);
+  /* At depth 3, half the time, an arrow in space: the scalar reaches all
+     three slots, and leaving the third unscaled is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const v=[R.nz(-8,8),R.nz(-8,8),R.nz(-8,8)], s=v.map(x=>c*x);
+    const ds=[[vecR([s[0],s[1],v[2]]),'the third component was left unscaled; a scalar multiplies every component'],
+              [vecR(v.map(x=>c+x)),'the scalar was added to each component instead of multiplied'],
+              [vecR(s.map(x=>-x)),'the direction is flipped; check the sign of the scalar'],
+              [vecR([c*v[0],v[1],v[2]]),'only the first component got scaled; a scalar multiplies every component']];
+    const seen=new Set([vecR(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+    if(d3.length>=3) return {topic:'Scalar Multiplication',
+      q:`${neg(c)} · ${vecR(v)} = ?`,
+      a:vecR(s),
+      codex:{rule:'A scalar multiplies every component, however many there are: c⟨x, y, z⟩ = ⟨cx, cy, cz⟩.', eg:'3 · ⟨2, −1, 4⟩ = ⟨6, −3, 12⟩'},
+      d:d3.slice(0,4),
+      ex:`A scalar stretches every component by the same factor: ${neg(c)}·${par(v[0])} = ${neg(s[0])}, ${neg(c)}·${par(v[1])} = ${neg(s[1])} and ${neg(c)}·${par(v[2])} = ${neg(s[2])}.${c<0 ? ' The negative sign turns the arrow round.' : ''}`};
+  }
   const v=[R.nz(-8,8),R.nz(-8,8)];
   const s=[c*v[0],c*v[1]];
   return {topic:'Scalar Multiplication',
