@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **📐 Vector Length in three dimensions.** At depth 3, half the time, the arrow has three components: Pythagoras twice, and leaving the third out is a named trap.
 - **🧮 Eigenvalues off the diagonal.** At depth 3, half the time, the matrix is not triangular: its eigenvalues come from λ² − (trace)λ + det = 0, with a three-step ladder, and reading them off the diagonal is a named trap.
 - **🎉 Cheers for clean reads and trap-wise.** A run of three clean reads and more, and every trap-wise purse, get a banner of their own.
 - **🪤 Saw it coming.** A right answer in a fight with an old trap on offer, one that caught you before, strikes a quarter harder.

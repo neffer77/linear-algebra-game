@@ -2136,6 +2136,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Vector Length asks an arrow in three dimensions about half the time, the third component left out its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.mag(3), [v] = vecsN(p.q); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /third component was left out/.test(x[1])), sq = p.ex.match(/√\((\d+)² \+ (\d+)² \+ (\d+)²\)/);
+    const two = sq && (+sq[1]) ** 2 + (+sq[2]) ** 2, rt = Math.round(Math.sqrt(two));
+    if (!left || !sq || left[0] !== (rt * rt === two ? String(rt) : '√' + two) || two + (+sq[3]) ** 2 !== num(p.a) ** 2)
+      fail('analysis', 'mag', `the third component left out is not the first two squared: ${left && left[0]} for ${p.q}`);
+    if (p.strike || p.fig) fail('analysis', 'mag', 'a three-dimensional arrow is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'mag', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
+}
 // at depth 3 Eigenvalues asks a matrix that is not triangular about half the time, and names the diagonal as its trap
 { let full = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
