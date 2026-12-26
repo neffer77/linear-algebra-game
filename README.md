@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **⚔️ Parallel blades.** At depth 3, half the time, the Cross Product's second arrow is a multiple of the first: the zero vector, and expecting the multiple back is a named trap.
 - **🌌 A deeper turn that got past you.** The victory card names the topics whose depth-3 turn caught you, with a tap to the deeper drill.
 - **🌌 Go deeper, a drill.** The Training Grounds offer a drill of the depth-3 turns of every topic the knight is steady on, each asked in its deeper form.
 - **🧊 A cubic at a negative point.** At depth 3, half the time, a Limit by Substitution of a cubic at a negative point, and taking the cube as positive is a named trap.
