@@ -8744,6 +8744,7 @@ const sittingSoonNotes = (() => {
   if (!F.trapsHtml('det2').startsWith('<div class="cxtraps"') || F.trapsHtml(null) !== '') fail('traps', 'html', 'the traps are not drawn, or drawn for no topic');
   if (!html.includes("${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${t}</details>`;") && !html.includes('${c.eg?`<div class="cxeg">${c.eg}</div>`:\'\'}${t}</details>`;')) fail('traps', 'fell', 'the fall card\'s rule does not list the traps');
   if (!html.includes("${FellRule.trapsHtml ? FellRule.trapsHtml(x.k) : ''}</details>`;")) fail('traps', 'win', 'the win\'s rule does not list the traps');
+  if (!html.includes("        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}\n        <div id=\"scoutAsk\"></div>")) fail('traps', 'scout', 'scouting a foe does not list the traps its weak point sets');
   if (!html.includes("before you drill it again</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>`;")) fail('traps', 'yard', 'the yard\'s rule after a slipped drill does not list the traps');
 })();
 const fellRuleNotes = (() => {
