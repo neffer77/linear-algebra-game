@@ -2182,7 +2182,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   for (let i = 0; i < REPS; i++) {
     const p = GEN.defPoly(3), lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]); n++;
     if (lo === 0) continue; off++;
-    const top = p.d.find(x => /the bottom limit is .*, not 0/.test(x[1]));
+    const top = p.d.find(x => /the bottom limit is .*, not 0/.test(x[1])), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
+    if (top && Math.abs(num(top[0]) - simpson(compile(p.q.match(/\((.*?)\)\s*dx/)[1]), 0, hi)) > 1e-6) fail('analysis', 'defPoly', `F(top) alone is not the trap's number: ${top[0]} for ${flat(p.q)}`);
     if (!top || !p.motes || p.motes.length !== 3 || !/bottom limit/.test(p.motes[2].q) || p.motes[2].a === '0') fail('analysis', 'defPoly', `a bottom limit other than 0 has no F(top) trap or no step for F(bottom): ${p.q}`);
     if (p.strike) fail('analysis', 'defPoly', 'an integral off 0 is laid siege as one from 0');
   }
