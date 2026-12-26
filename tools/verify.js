@@ -2151,6 +2151,12 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   }
   if (!(fall > n / 4 && fall < n * 3 / 4)) fail('analysis', 'intExp', `${fall} of ${n} depth-3 riddles fall, not about half`);
 }
+// every play suite on disk is in the play run, so a new suite cannot sit unrun
+(function checkSuitesListed() {
+  const dir = path.join(__dirname, 'play'), list = fs.readFileSync(path.join(__dirname, 'play.js'), 'utf8');
+  for (const f of fs.readdirSync(dir).filter(f => /\.js$/.test(f) && f !== 'harness.js'))
+    if (!list.includes(`require('./play/${f.replace(/\.js$/, '')}')`)) fail('play', f, 'a play suite is never run');
+})();
 // a topic's new turn at depth 3 is said once a sitting, and only depth 3 carries one
 (function checkDeeper() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -2162,6 +2168,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };
+    const D2 = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
+    const B = { cur: { key: 'dot', deeper: 'arrows in space' } };
+    if (D2.fight(B, true) !== 5 || Game.s.gold !== 15 || B.deeperRead !== 1 || !said.includes('🌌 Read deeper: Dot Product. 🪙 +5')) fail('deeper', 'pays', 'a deeper riddle got right does not pay');
+    if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
+    B.cur = { key: 'dot', deeper: 'arrows in space' };
+    if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
+    D2.fight(B, true);
+    if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
+    globalThis.Game = was; }
+  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null;')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
   for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp']) {
     let deep = 0;
     for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }

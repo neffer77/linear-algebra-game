@@ -15595,6 +15595,21 @@ const Deeper = {
     const say=\`🌌 Deeper: \${TOPIC_LABEL[key]||key}, \${q.deeper}\`;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
     return say;
+  },
+  /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
+     the victory card, so the new turn is worth meeting rather than dodging. */
+  PAY: 5,
+  fight(B, ok){
+    if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
+    B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
+    Game.s.gold+=this.PAY;
+    B.deeperRead=(B.deeperRead||0)+1;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\`);
+    return this.PAY;
+  },
+  line(B){
+    const n=(B && B.deeperRead)||0; if(!n) return '';
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY}.</div>\`;
   }
 };
 
@@ -18214,6 +18229,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
+    this.deeperRead=0; this.deeperFor=null;   // no deeper riddle read yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -18964,6 +18980,7 @@ const Battle = {
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
+    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -19649,6 +19666,7 @@ const Battle = {
           \${Weak.tally(this, wRead)}
           \${Rekindle.fightLine(this)}
           \${this.dodgedLine()}
+          \${Deeper.line(this)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
