@@ -2135,6 +2135,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Linear Combination works in space about half the time, the third slot unfinished its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecCombo(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const [, a, b] = flat(p.q).match(/(\d+)u − (\d+)v/).map(Number);
+    if (!same(vecsN(p.a)[0], u.map((x, i) => a * x - b * v[i]))) fail('analysis', 'vecCombo', `a combination in space is wrong: ${flat(p.q)} = ${p.a}`);
+    const left = p.d.find(x => /the third slot stopped/.test(x[1])), got = left && vecsN(left[0])[0];
+    if (!got || got[2] !== a * u[2]) fail('analysis', 'vecCombo', `the third slot unfinished is not the trap: ${left && left[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecCombo', 'a combination in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecCombo', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
 // at depth 3 Scalar Multiplication scales an arrow in space about half the time, the third slot left its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
