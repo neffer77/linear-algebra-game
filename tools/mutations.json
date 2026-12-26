@@ -1,16 +1,58 @@
 {
- "change": "The midwinter card says when the sitting's draught is already in the pack",
+ "change": "Batch: the ratio test's (n!)²/(2n)!, Row Reduction's wrong-row slip, and the midwinter feast's last days",
  "mutations": [
   {
-   "name": "midwinter card never says had",
-   "find": "const had=typeof Sitting!=='undefined' && Sitting.wins>0;",
-   "replace": "const had=false;",
+   "name": "ratio central family never comes",
+   "find": "rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1;",
+   "replace": "rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=false;",
    "run": "verify"
   },
   {
-   "name": "midwinter card says had at once",
-   "find": "const had=typeof Sitting!=='undefined' && Sitting.wins>0;",
-   "replace": "const had=typeof Sitting!=='undefined' && Sitting.wins>=0;",
+   "name": "ratio central L wrong",
+   "find": "      L=up ? [1,4] : [4,1];",
+   "replace": "      L=up ? [1,2] : [2,1];",
+   "run": "verify"
+  },
+  {
+   "name": "ratio central one-factor slip wrong",
+   "find": "        [up ? INF : [0,1], null, 'that counts one new factor",
+   "replace": "        [up ? [1,2] : [2,1], null, 'that counts one new factor",
+   "run": "verify"
+  },
+  {
+   "name": "row wrong-row slip never offered",
+   "find": "      ...(n===3 ? [[Rt.map((v,j)=>v-k*mid[j])",
+   "replace": "      ...(false ? [[Rt.map((v,j)=>v-k*mid[j])",
+   "run": "verify"
+  },
+  {
+   "name": "row wrong-row slip without k",
+   "find": "[[Rt.map((v,j)=>v-k*mid[j]),",
+   "replace": "[[Rt.map((v,j)=>v-mid[j]),",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter last day one draught",
+   "find": "    const n=this.left()===0 ? 2 : 1;",
+   "replace": "    const n=1;",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter notes by date",
+   "find": "  note(d){ d=d||this.now(); return this.NOTES[Math.max(0, Math.min(this.NOTES.length-1, this.day(d)))]; },",
+   "replace": "  note(d){ d=d||this.now(); return this.NOTES[d.getDate()%this.NOTES.length]; },",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter line no days left",
+   "find": "    return `<div id=\"midwinterLine\" style=\"color:#bfe3ff;font-weight:800;margin-top:6px\">❄️ A midwinter gift from the feast table: ${gift}. ${more}</div>",
+   "replace": "    return `<div id=\"midwinterLine\" style=\"color:#bfe3ff;font-weight:800;margin-top:6px\">❄️ A midwinter gift from the feast table: ${gift}.</div>",
+   "run": "verify"
+  },
+  {
+   "name": "road ahead one draught on the last day",
+   "find": "say.push(Midwinter.left && Midwinter.left()===0 ? '❄️ two midwinter draughts",
+   "replace": "say.push(false ? '❄️ two midwinter draughts",
    "run": "verify"
   }
  ]
