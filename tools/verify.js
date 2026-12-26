@@ -2155,7 +2155,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     const p = GEN.eigen2(3), A = mats(p.q)[0]; n++;
     if (A[1][0] === 0) continue; full++;
     const diag = p.d.find(x => Array.isArray(x) && /not triangular/.test(x[1]));
-    if (diag && !/^−?\d+ and −?\d+$/.test(String(diag[0]).replace(/<[^>]+>/g, ''))) fail('analysis', 'eigen2', `the diagonal slip is not a pair: ${diag[0]}`);
+    if (!diag || !/^−?\d+ and −?\d+$/.test(String(diag[0]).replace(/<[^>]+>/g, ''))) fail('analysis', 'eigen2', `the diagonal slip is not a pair: ${diag[0]}`);
     if (!p.motes || p.motes.length !== 3 || p.motes.some(m => !m.d || m.d.length !== 3)) fail('analysis', 'eigen2', 'the full matrix has no three-step ladder');
     if (/triangular matrix they are simply/.test(p.codex.rule)) fail('analysis', 'eigen2', 'a full matrix is taught the triangular rule');
   }
