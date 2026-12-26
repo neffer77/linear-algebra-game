@@ -1198,6 +1198,16 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **📝 Every wrong answer named.** Eight topics each had one wrong answer that was only a number picked near the right
+  one, with no reason to give a knight who chose it. Each is now a named slip, explained when it is picked:
+  - **2×2 determinants:** ad alone, the bc term never taken away.
+  - **Transposes:** the matrix turned a quarter instead of flipped across its diagonal.
+  - **Dot products:** the first product alone.
+  - **3×3 determinants:** the first cofactor term alone.
+  - **Limits by substitution:** x² multiplied by the point once instead of twice.
+  - **Derivatives at a point:** each power lowered but never brought down as a factor.
+  - **Tangent slopes:** the 2 of x² never brought down.
+  - **Definite integrals:** the constant left as it is instead of integrated to bx.
 - **🎯 Drill the weak point that got past you.** When a foe's weak point came up and every answer on it missed, the
   tally offers "Drill it ▸", which opens a drill on it in the yard.
 - **🎯 The weak point on the fall card.** A fall now tallies the foe's weak point too, with the drill when it got past.

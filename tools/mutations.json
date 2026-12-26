@@ -1,46 +1,52 @@
 {
- "change": "Batch F: foes cry out at their weak point and sigh at a miss on it, the Bestiary quotes the cry, and a missed weak point offers a drill on both cards",
+ "change": "Batch G: every wrong answer on eight topics named with its slip",
  "mutations": [
   {
-   "name": "weak cry never said",
-   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it\n",
-   "replace": "",
+   "name": "det2 ad alone wrong",
+   "find": "[neg(A[0][0]*A[1][1]),'that is ad alone;",
+   "replace": "[neg(A[0][0]*A[1][1]+1),'that is ad alone;",
    "run": "verify"
   },
   {
-   "name": "weak cry every time",
-   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);",
-   "replace": "      else if(weak) Talk.say('weak');",
+   "name": "det2 random again",
+   "find": "A[0][1]*A[1][0] ? [neg(A[0][0]*A[1][1]),",
+   "replace": "false ? [neg(A[0][0]*A[1][1]),",
    "run": "verify"
   },
   {
-   "name": "phew never said",
-   "find": "if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat');",
-   "replace": "Talk.say('gloat');",
+   "name": "transpose quarter turn wrong",
+   "find": "[mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned",
+   "replace": "[mat([[A[0][1],A[0][0]],[A[1][1],A[1][0]]]),'that turned",
    "run": "verify"
   },
   {
-   "name": "bestiary cry unquoted",
-   "find": "             ${Weak.cry(f)}\n",
-   "replace": "",
+   "name": "dot first product wrong",
+   "find": "[neg(u[0]*v[0]),'that is the first product alone;",
+   "replace": "[neg(u[1]*v[1]),'that is the first product alone;",
    "run": "verify"
   },
   {
-   "name": "bestiary cry not the boss's own",
-   "find": "    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ",
-   "replace": "    const t=",
+   "name": "det3 first term wrong",
+   "find": "[neg(A[0][0]*m(0,0)),'that is the first cofactor term alone;",
+   "replace": "[neg(m(0,0)),'that is the first cofactor term alone;",
    "run": "verify"
   },
   {
-   "name": "weak drill gone",
-   "find": "    const drill=n ? '' : ` <span class=\"weakDrill\"",
-   "replace": "    const drill=true ? '' : ` <span class=\"weakDrill\"",
+   "name": "deriv power wrong",
+   "find": "z+c*a**(p-1),0)),'that lowers each power",
+   "replace": "z+c*p*a**(p-1),0)),'that lowers each power",
    "run": "verify"
   },
   {
-   "name": "fall card no weak tally",
-   "find": "          ${Weak.tally(this, 0)}\n",
-   "replace": "",
+   "name": "tangent power wrong",
+   "find": "[neg(t[0][0]*a+t[1][0]),'that lowers the power of x²",
+   "replace": "[neg(2*t[0][0]*a+t[1][0]),'that lowers the power of x²",
+   "run": "verify"
+  },
+  {
+   "name": "defPoly constant wrong",
+   "find": "[neg(c/2*hi*hi+b),`that leaves the constant",
+   "replace": "[neg(c/2*hi*hi+b*hi),`that leaves the constant",
    "run": "verify"
   }
  ]

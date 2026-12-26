@@ -2080,6 +2080,37 @@ for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
 
+// det2 and the transpose name every wrong answer, each the slip its reason says: no number picked at random
+for (let i = 0; i < REPS; i++) for (const d of [1, 2, 3]) {
+  const p = GEN.det2(d), [[a, b], [c, e]] = mats(p.q)[0];
+  const named = { added: a * e + b * c, backwards: b * c - a * e, trace: a + e, 'ad alone': a * e };
+  for (const x of p.d) {
+    if (!Array.isArray(x)) { if (b * c !== 0) fail('analysis', 'det2', `a wrong answer has no reason: ${x}`); continue; }
+    const k = Object.keys(named).find(w => x[1].includes(w));
+    if (!k || named[k] !== num(x[0])) fail('analysis', 'det2', `${x[0]} is not the slip it is named as: ${x[1]}`);
+  }
+  const t = GEN.transpose(), [M] = mats(t.q);
+  for (const x of t.d) {
+    if (!Array.isArray(x)) { fail('analysis', 'transpose', `a wrong answer has no reason: ${x}`); continue; }
+    if (x[1].includes('quarter turn') && !same(mats(x[0])[0], [[M[1][0], M[0][0]], [M[1][1], M[0][1]]])) fail('analysis', 'transpose', `${x[0]} is not the matrix turned a quarter`);
+  }
+}
+// the wrong answers that were numbers picked near the answer are named slips now, each worked again from the strike's own data
+for (let i = 0; i < REPS; i++) {
+  const ev = (t, x) => t.reduce((z, [c, p]) => z + c * x ** p, 0), named = (p, w) => (p.d.find(x => Array.isArray(x) && x[1].includes(w)) || [])[0];
+  const D = GEN.dot(2), { u, v } = D.strike;
+  if (num(named(D, 'first product alone')) !== u[0] * v[0] || D.d.some(x => !Array.isArray(x))) fail('analysis', 'dot', `the first product alone is not named, or a wrong answer has no reason`);
+  const T = GEN.det3(), A = T.strike.m, m00 = A[1][1] * A[2][2] - A[1][2] * A[2][1];
+  if (num(named(T, 'first cofactor term alone')) !== A[0][0] * m00 || T.d.some(x => !Array.isArray(x))) fail('analysis', 'det3', 'the first cofactor term alone is not named, or a wrong answer has no reason');
+  const E = GEN.evalDeriv(), { t: et, a: ea } = E.strike;
+  if (num(named(E, 'never brings it down')) !== et.filter(([, p]) => p > 0).reduce((z, [c, p]) => z + c * ea ** (p - 1), 0) || E.d.some(x => !Array.isArray(x))) fail('analysis', 'evalDeriv', 'the power never brought down is not named, or a wrong answer has no reason');
+  const G = GEN.tangent(), { t: gt, a: ga } = G.strike;
+  if (num(named(G, 'never brings the 2 down')) !== gt[0][0] * ga + gt[1][0] || G.d.some(x => !Array.isArray(x))) fail('analysis', 'tangent', 'the 2 never brought down is not named, or a wrong answer has no reason');
+  const P = GEN.defPoly(), { c, b, hi } = P.strike;
+  if (num(named(P, 'as it is; it integrates to')) !== c / 2 * hi * hi + b || P.d.some(x => !Array.isArray(x))) fail('analysis', 'defPoly', 'the constant left as it is is not named, or a wrong answer has no reason');
+  const L = GEN.limPoly();
+  if (!named(L, 'once where x² needs it twice') || L.d.some(x => !Array.isArray(x))) fail('analysis', 'limPoly', 'the square taken once is not named, or a wrong answer has no reason');
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
