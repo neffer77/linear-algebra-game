@@ -62567,7 +62567,7 @@ const Train = {
   slipRuleHtml(s){
     const k=s && s.slip && s.slip.k, c=k && FellRule.of(k);
     if(!c) return '';
-    return \`<details class="fellRule" id="trainSlipRule" data-k="\${k}" style="margin:-6px 0 12px;text-align:left"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, before you drill it again</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
+    return \`<details class="fellRule" id="trainSlipRule" data-k="\${k}" style="margin:-6px 0 12px;text-align:left"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, before you drill it again</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}\${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>\`;
   },
   /* The second goes, counted. Leaving a drill says how many of the questions
      asked again after a miss were landed, which is whether the explanation
