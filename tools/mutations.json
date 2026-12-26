@@ -1,5 +1,5 @@
 {
- "change": "Batch Q: banners for clean reads and trap-wise, eigenvalues off the diagonal, vector length in three dimensions",
+ "change": "Batch Q: banners for clean reads and trap-wise, eigenvalues off the diagonal, vector length in three dimensions, dot product in three dimensions",
  "mutations": [
   {
    "name": "no clean-read banner",
@@ -35,6 +35,18 @@
    "name": "third component kept",
    "find": "left=rt*rt===two ? String(rt) : `√${two}`",
    "replace": "left=String(L+1)",
+   "run": "verify"
+  },
+  {
+   "name": "no dot in three dimensions",
+   "find": "     knight who has only met the plane falls into. */\n  if(d===3 && R.chance(0.5)){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
+   "replace": "     knight who has only met the plane falls into. */\n  if(false){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
+   "run": "verify"
+  },
+  {
+   "name": "third pair kept",
+   "find": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1];",
+   "replace": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1]+1;",
    "run": "verify"
   }
  ]
