@@ -2193,7 +2193,7 @@ for (let d = 1; d <= 3; d++) {
   const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const i = script.indexOf('  toastAt(box){'), j = script.indexOf('\n  },', i);
   if (i < 0 || !script.includes('UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle\n    box.appendChild(d);')) return fail('toast', 'place', 'a toast is not placed by toastAt');
-  for (const [over, top, slim] of [['aside', '4px', true], ['212px', '212px', false], ['', '', false]]) {
+  for (const [over, top, slim] of [['aside', '4px', true], ['212px', '', false], ['', '', false]]) {
     const box = { style: {}, classList: { on: false, toggle(c, v) { this.on = v; } } };
     new Function('Celebrate', 'return {' + script.slice(i, j) + '\n  }};')({ over: () => over }).toastAt(box);
     if (box.style.top !== top || box.classList.on !== slim) fail('toast', 'place', `with the banner at "${over}" a toast sits at "${box.style.top}", slim ${box.classList.on}`);

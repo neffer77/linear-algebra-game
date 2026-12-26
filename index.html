@@ -25964,13 +25964,14 @@ const UI = {
   /* Where a fight's news sits. A toast in a fight sat a fixed way down the
      screen, so with the fight scrolled to its riddle a Riposte or a gold moon
      covered the graph (a play-tester saw it). Now it goes where a banner
-     goes: on the arena while the arena is in view, and when the arena has
-     scrolled off, slim at the very top of the screen, clear of the riddle. */
+     goes: on the arena while the arena is in view (the stylesheet's place),
+     and when the arena has scrolled off, slim at the very top of the screen,
+     clear of the riddle. */
   toastAt(box){
     if(!box) return '';
     const at=typeof Celebrate!=='undefined' ? Celebrate.over() : '';
     box.classList.toggle('slim', at==='aside');
-    box.style.top = at==='aside' ? '4px' : at || '';
+    box.style.top = at==='aside' ? '4px' : '';   // in view, the stylesheet's place over the arena, which a fight's layout does not move
     return at;
   },
   /* The next upgrade, under what is worn. The Gear screen showed the blade
