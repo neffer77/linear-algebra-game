@@ -2737,6 +2737,27 @@ vecCombo(d){
     ex:\`Scale first, then add. \${a}u = \${vecR([a*u[0],a*u[1]])} and \${b}v = \${vecR([b*v[0],b*v[1]])}. Subtracting gives \${vecR(s)}. Any expression like this is a "linear combination" — the whole subject is built out of them.\`};
 },
 dot(d){
+  /* At depth 3, half the time, two arrows in three dimensions: the same rule,
+     one more pair of slots. Stopping after the first two pairs is the trap a
+     knight who has only met the plane falls into. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const u=[R.nz(-7,7),R.nz(-7,7),R.nz(-7,7)], v=[R.nz(-7,7),R.nz(-7,7),R.nz(-7,7)];
+      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1];
+      const ds=[[neg(two),'the third pair was left out; in three dimensions all three products are added'],
+                [neg(p[0]-p[1]-p[2]),'the products were subtracted; the dot product adds them'],
+                [neg(-s),'a sign slipped somewhere in the products'],
+                [neg(u[0]*v[1]+u[1]*v[2]+u[2]*v[0]),'the slots got crossed; multiply first with first, second with second, third with third']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4 || p[2]===0) continue;
+      return {topic:'Dot Product',
+        q:\`\${vecR(u)} · \${vecR(v)} = ?\`,
+        a:neg(s),
+        codex:{rule:'In three dimensions the dot product adds three products: ⟨a, b, c⟩ · ⟨x, y, z⟩ = ax + by + cz.', eg:'⟨1, 2, 3⟩ · ⟨4, −1, 2⟩ = 4 − 2 + 6 = 8'},
+        d:d3,
+        ex:\`Multiply matching slots and add all three: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) + (\${neg(u[2])})(\${neg(v[2])}) = \${neg(p[0])} + \${par(p[1])} + \${par(p[2])} = \${neg(s)}. Still a single number, however many slots there are.\`};
+    }
+  }
   const k=[6,9,12][d-1]||9;
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=u[0]*v[0]+u[1]*v[1];

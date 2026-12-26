@@ -2136,6 +2136,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Dot Product asks two arrows in three dimensions about half the time, the third pair left out its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.dot(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const left = p.d.find(x => /third pair was left out/.test(x[1]));
+    if (!left || num(left[0]) !== u[0] * v[0] + u[1] * v[1]) fail('analysis', 'dot', `the third pair left out is not the first two products: ${left && left[0]} for ${p.q}`);
+    if (p.strike || p.fig) fail('analysis', 'dot', 'a three-dimensional dot product is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'dot', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
+}
 // at depth 3 Vector Length asks an arrow in three dimensions about half the time, the third component left out its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -24018,7 +24029,7 @@ const strikeNotes = (() => {
       const html = S.panel({ strike: ts, ex: tq.ex }, true, false);
       want(html.includes('🔥 Torch Line') && S.run.B.map(x => S.text(x)).join('|') === want5.join('|') && S.run.B[4].why === tq.ex, tk, 'the panel does not light the torches');
     }
-    const dq = GEN.dot(i % 3 + 1), dk = `duel#${i}`, ds = dq.strike;
+    const dq = GEN.dot(i % 2 + 1), dk = `duel#${i}`, ds = dq.strike;   // a three-dimensional one at depth 3 is not struck
     duelRounds++;
     want(ds && ds.kind === 'dot', dk, 'the dot product riddle holds no duels');
     if (!ds) continue;
