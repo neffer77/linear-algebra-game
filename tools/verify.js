@@ -2431,7 +2431,12 @@ for (let d = 1; d <= 3; d++) {
   if (k < 0) return fail('weak', 'run', 'clean reads no longer run');
   const W = new Function('Sitting', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 });
   const clean = () => W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
-  const pays = [clean(), clean(), clean(), clean(), clean()];
+  const pays = [clean(), clean(), clean()];
+  if (W.fullLine() !== '') fail('weak', 'run', 'the purse is said full at a run of three');
+  pays.push(clean());
+  if (W.fullLine() !== ' The purse is at its fullest: 🪙 30 a clean read for as long as the run lasts.') fail('weak', 'run', `the purse is not said full at the top: ${W.fullLine()}`);
+  pays.push(clean());
+  if (W.fullLine() !== '') fail('weak', 'run', 'the purse is said full again past the top');
   if (JSON.stringify(pays) !== '[15,20,25,30,30]') fail('weak', 'run', `a run of clean reads does not pay 15, 20, 25, 30, 30: ${JSON.stringify(pays)}`);
   if (W.runLine() !== ' 5 clean reads in a row this sitting.') fail('weak', 'run', `the run is not said: ${W.runLine()}`);
   W.purse({ k: 'dot', weakHits: 1, weakMissed: true, weakAsked: true }, { gold: 0 });
@@ -2439,6 +2444,7 @@ for (let d = 1; d <= 3; d++) {
   W.purse({ k: null }, { gold: 0 });
   if (W.run !== 1) fail('weak', 'run', 'a fight with no weak point ends the run');
   if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
+  if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}${this.fullLine()}")) fail('weak', 'run', 'the victory card does not say the purse is full');
 })();
 
 /* A foe notices an old trap walked past: every kind has its own line, said
