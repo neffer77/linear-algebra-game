@@ -1198,6 +1198,17 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **📝 Five more named.** The last unnamed wrong answer on five more topics is a named slip too: the trace's sign
+  turned, a 0/0 limit's point squared before cancelling, a limit at infinity's leading numbers turned upside down,
+  the logarithm left under 1 when differentiating ln(kx), and the a dropped from a quotient's top.
+- **🎯 Drill the weak point that got past you.** When a foe's weak point came up and every answer on it missed, the
+  tally offers "Drill it ▸", which opens a drill on it in the yard.
+- **🎯 The weak point on the fall card.** A fall now tallies the foe's weak point too, with the drill when it got past.
+- **🗣️ A foe cries out at its weak point.** The first time a fight strikes a foe's weak point, the foe cries out
+  about it in its own voice ("Not the length! Never the length!"), every kind of foe and every boss with lines of
+  its own; after that it reels as before.
+- **🗣️ And sighs at a miss on it.** A miss on the weak point brings the foe's relief instead of a gloat, once a fight.
+- **📖 The Bestiary quotes the cry.** A beaten foe's page quotes what it cries when struck there.
 - **🎯 A clean read.** A foe's weak point answered right every time it came up in a fight won pays 🪙 15, said on the
   victory card's tally; a miss on it in the fight forfeits it.
 - **🔍 The scout says when.** The scout's page says the foe will ask its weak point by its second riddle.

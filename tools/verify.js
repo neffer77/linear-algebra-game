@@ -2080,6 +2080,15 @@ for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
 
+// and five more topics whose last wrong answer had no reason: each is named now
+for (const key of ['trace', 'limRational', 'limInf', 'expLog', 'quotient']) for (let i = 0; i < REPS / 4; i++) {
+  const p = GEN[key](2);
+  // expLog and limInf have other forms; the named slips belong to ln(kx) and to the bottom a power higher
+  const own = key === 'expLog' ? /ln\(/.test(p.q) : key === 'limInf' ? !!(p.strike && p.strike.kind === 'liminf' && p.a === '0') : true;
+  if (own && p.d.some(x => !Array.isArray(x) || !x[1])) fail('analysis', key, `a wrong answer has no reason: ${JSON.stringify(p.d.find(x => !Array.isArray(x) || !x[1]))}`);
+  if (key === 'trace' && num((p.d.find(x => Array.isArray(x) && x[1].includes('sign turned')) || [])[0]) !== -num(p.a)) fail('analysis', key, 'the turned sign is not the trace turned');
+  if (key === 'limRational') { const a = p.strike.a; if (num((p.d.find(x => Array.isArray(x) && x[1].includes('squared; cancel')) || [])[0]) !== a * a || num(p.a) !== 2 * a) fail('analysis', key, 'the square is not a squared'); }
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
@@ -2721,8 +2730,10 @@ const weakNotes = (() => {
     want(/this\.weakAsked=false; this\.weakHits=0; this\.weakMissed=false;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'due reset', 'the weak point is not owed afresh each fight');
     // the victory card's tally: hits counted by the hit itself, and a weak point missed every time said
     const T = { mode: 'campaign', foe, cur: { key: k }, weakHit: true, weakAsked: true, weakHits: 0 };
-    want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight.</div>`, 'tally missed', Weak.tally(T));
-    Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`), 'tally once', Weak.tally(T));
+    const go = `UI.go('s-train');Train.startPool('${k}')`;
+    want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight. <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Drill it ▸</span></div>`, 'tally missed', Weak.tally(T));
+    Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`) && !Weak.tally(T).includes('weakDrill'), 'tally once', Weak.tally(T));
+    want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Weak.tally(this, 0)}\n'), 'tally fallen', 'the fall card does not tally the weak point');
     Weak.hit(T); Weak.hit(T); want(T.weakHits === 3 && Weak.tally(T).includes(', 3 times.'), 'tally three', Weak.tally(T));
     // scouted first, the tally says the hits landed at the prepared mark
     want(Weak.tally({ ...T, prepared: true }).includes(', 3 times, prepared: each landed ×2.') && Weak.tally({ ...T, weakHits: 1, prepared: true }).includes(', once, prepared: it landed ×2.') && Weak.tally({ ...T, weakHits: 0, prepared: true }).includes('got past you'), 'tally prepared', Weak.tally({ ...T, prepared: true }));
@@ -3045,6 +3056,23 @@ const riposteNotes = (() => {
   want(reset > -1 && reset < okAt && reset > ans.indexOf("if(this.mode==='daily'){"), 'answer', 'a riposte is not forgotten before the next answer');
   want((html.match(/Riposte\.bonus\(/g) || []).length === 1, 'answer', 'the riposte lands somewhere else too');
   want(ans.includes("else if(crit || weak || riposte) Talk.say('reel');"), 'answer', 'a riposte does not make the foe reel');
+  // the first weak point struck in a fight makes the foe cry out about it, in its own voice, once; after that it reels
+  want(ans.includes("      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it\n      else if(crit || weak || riposte) Talk.say('reel');"), 'weak cry', 'the weak point struck does not make the foe cry out first');
+  {
+    const ts = html.indexOf('const Talk = {'), T = new Function('Battle', html.slice(ts, html.indexOf('\n};\n', ts) + 3) + ';return Talk;')({});
+    for (const a in T.ART) want(Array.isArray(T.ART[a].weak) && T.ART[a].weak.length >= 2 && T.ART[a].weak.every(x => x.length <= 44) && new Set(T.ART[a].weak).size === T.ART[a].weak.length, 'weak ' + a, `the ${a} has no cry for its weak point, or one too long`);
+    for (const b in T.BOSS) want(typeof T.BOSS[b].weak === 'string' && T.BOSS[b].weak.length <= 44 && T.line({ boss: true, nm: b }, 'weak') === T.BOSS[b].weak, 'weak ' + b, `${b} has no cry of its own for its weak point`);
+    want(T.ART.slime.weak.includes(T.line({ art: 'slime', nm: 'Meadow Slime' }, 'weak')), 'weak art', 'a foe does not cry out in its own kind of voice');
+    want(!('weak' in T.ODDS), 'weak always', 'the weak cry is left to chance');
+    // the Bestiary page quotes the cry: a boss's own, else the first of its kind's; a foe with no weak point, none
+    const ws = html.indexOf('const Weak = {'), WK = new Function('Talk', 'TOPIC_LABEL', html.slice(ws, html.indexOf('\n};\n', ws) + 3) + ';return Weak;')(T, {});
+    want(WK.cry({ nm: 'Meadow Slime', art: 'slime' }) === `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${T.ART.slime.weak[0]}”</div>`, 'cry page', WK.cry({ nm: 'Meadow Slime', art: 'slime' }));
+    want(WK.cry({ nm: 'The Vector Wyrm', boss: true, art: 'dragon' }).includes(`“${T.BOSS['The Vector Wyrm'].weak}”`) && WK.cry({ nm: 'Straw Knight', art: 'slime' }) === '', 'cry boss', 'a boss\'s page does not quote its own cry, or a stranger has one');
+    want(html.includes('${Weak.line(f)}</div>\n             ${Weak.cry(f)}\n'), 'cry shown', 'the Bestiary page does not quote the cry');
+    // and a miss on the weak point, the foe's relief, once a fight, in its own voice
+    for (const a in T.ART) want(Array.isArray(T.ART[a].phew) && T.ART[a].phew.length >= 1 && T.ART[a].phew.every(x => x.length <= 44), 'phew ' + a, `the ${a} has no relief for a missed weak point`);
+    want(html.includes("      if(Game.s.hp>0){ if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat'); }"), 'phew', 'a miss on the weak point brings no relief from the foe');
+  }
   const ex = Bt.slice(Bt.indexOf('\n  showExplain('), Bt.indexOf('\n  }', Bt.indexOf('\n  showExplain(') + 900));
   want(ex.includes('Riposte.line(!inRite && this.lastRiposte)+'), 'explain', 'the explanation does not say the riposte landed');
   want(!/(Game\.s|\bg|this\.s)\.(riposted|lastRiposte)\b/.test(html), 'save', 'the riposte is saved');
@@ -6493,7 +6521,7 @@ const rekindleNotes = (() => {
     want(bw > 0 && bw < br && br < bp && bp - br < 2000, 'fight wired', 'whether the topic was fading is not read before the answer, or it is not paid after');
     want(html.includes('          ${Weak.tally(this, wRead)}\n          ${Rekindle.fightLine(this)}\n'), 'fight shown', 'the victory card does not list what was brought back');
     want(html.includes('    this.rekindled=[];                // no fading topic brought back yet'), 'fight reset', 'a fight starts with topics already brought back');
-    want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
+    want(html.includes('          ${Weak.tally(this, 0)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
     want(html.includes('<div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>'), 'fight card', 'the Fading card does not say a fight brings topics back too');
   }
   return checks;
