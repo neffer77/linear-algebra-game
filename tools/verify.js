@@ -3110,6 +3110,26 @@ const riposteNotes = (() => {
     for (const b in T.BOSS) want(typeof T.BOSS[b].weak === 'string' && T.BOSS[b].weak.length <= 44 && T.line({ boss: true, nm: b }, 'weak') === T.BOSS[b].weak, 'weak ' + b, `${b} has no cry of its own for its weak point`);
     want(T.ART.slime.weak.includes(T.line({ art: 'slime', nm: 'Meadow Slime' }, 'weak')), 'weak art', 'a foe does not cry out in its own kind of voice');
     want(!('weak' in T.ODDS), 'weak always', 'the weak cry is left to chance');
+    // a foe that felled the knight, still holding the gold, greets them as the one who came back for it
+    for (const a in T.ART) want(Array.isArray(T.ART[a].again) && T.ART[a].again.length >= 1 && T.ART[a].again.every(x => x.length <= 44), 'again ' + a, `the ${a} has no greeting for a knight back for their gold`);
+    {
+      const ts2 = html.indexOf('const Talk = {'), body = html.slice(ts2, html.indexOf('\n};\n', ts2) + 3);
+      const doc = { getElementById: () => ({ textContent: '', classList: { toggle() {}, remove() {}, add() {} }, offsetWidth: 0 }) };
+      const mk = (owed, mode) => new Function('Battle', 'Revenge', 'document', 'setTimeout', 'clearTimeout', body + ';return Talk;')({ foe: { nm: 'Meadow Slime', art: 'slime' }, mode, ri: 0, fi: 0 }, { of: k => k === '0:0' ? owed : 0 }, doc, () => 0, () => 0);
+      want(mk(30, 'campaign').say('meet') === T.ART.slime.again[0], 'again said', 'a foe holding the gold opens with its usual line');
+      want(T.ART.slime.meet.includes(mk(0, 'campaign').say('meet')) && T.ART.slime.meet.includes(mk(30, 'arena').say('meet')), 'again not', 'a foe that holds no gold, or outside the campaign, greets the knight as come back for it');
+      // scouted first, the foe knows it (revenge said first when both hold)
+      for (const a in T.ART) want(Array.isArray(T.ART[a].scouted) && T.ART[a].scouted.every(x => x.length <= 44), 'scouted ' + a, `the ${a} does not notice it was scouted`);
+      const mkP = (owed, prepared) => new Function('Battle', 'Revenge', 'document', 'setTimeout', 'clearTimeout', body + ';return Talk;')({ foe: { nm: 'Meadow Slime', art: 'slime' }, mode: 'campaign', ri: 0, fi: 0, prepared }, { of: () => owed }, doc, () => 0, () => 0);
+      for (const a in T.ART) want(Array.isArray(T.ART[a].paid) && T.ART[a].paid.every(x => x.length <= 44), 'paid ' + a, `the ${a} has no last words for gold given back`);
+      want(mk(30, 'campaign').say('fall') === T.ART.slime.paid[0] && T.ART.slime.fall.includes(mk(0, 'campaign').say('fall')), 'paid said', 'a foe holding the gold falls without giving it back, or one holding none speaks as if it did');
+      // a foe the knight has outgrown, two plain blows or fewer, cowers; a boss never does, and revenge or a scout come first
+      for (const a in T.ART) want(Array.isArray(T.ART[a].cower) && T.ART[a].cower.every(x => x.length <= 44), 'cower ' + a, `the ${a} does not cower`);
+      const mkC = (blows, extra) => new Function('Battle', 'Revenge', 'document', 'setTimeout', 'clearTimeout', 'Reckon', 'Game', body + ';return Talk;')(Object.assign({ foe: { nm: 'Meadow Slime', art: 'slime' }, mode: 'campaign', ri: 0, fi: 0 }, extra), { of: () => 0 }, doc, () => 0, () => 0, { of: () => ({ blows }) }, { s: {} });
+      want(mkC(2).say('meet') === T.ART.slime.cower[0] && T.ART.slime.meet.includes(mkC(3).say('meet')), 'cower said', 'a foe outgrown does not cower, or one still a match does');
+      want(T.ART.slime.meet.includes(mkC(1, { foe: { nm: 'X', art: 'slime', boss: true } }).say('meet')) && mkC(1, { prepared: true }).say('meet') === T.ART.slime.scouted[0] && T.ART.slime.meet.includes(mkC(1, { mode: 'arena' }).say('meet')), 'cower not', 'a boss, an arena foe or a scouted foe cowers');
+      want(mkP(0, true).say('meet') === T.ART.slime.scouted[0] && mkP(30, true).say('meet') === T.ART.slime.again[0] && T.ART.slime.meet.includes(mkP(0, false).say('meet')), 'scouted said', 'a scouted foe does not say it was studied, or says it over its revenge');
+    }
     // the Bestiary page quotes the cry: a boss's own, else the first of its kind's; a foe with no weak point, none
     const ws = html.indexOf('const Weak = {'), WK = new Function('Talk', 'TOPIC_LABEL', html.slice(ws, html.indexOf('\n};\n', ws) + 3) + ';return Weak;')(T, {});
     want(WK.cry({ nm: 'Meadow Slime', art: 'slime' }) === `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${T.ART.slime.weak[0]}”</div>`, 'cry page', WK.cry({ nm: 'Meadow Slime', art: 'slime' }));

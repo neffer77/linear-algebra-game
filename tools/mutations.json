@@ -1,34 +1,34 @@
 {
- "change": "Batch I: the last unnamed wrong answers named",
+ "change": "Batch J: foes with more to say",
  "mutations": [
   {
-   "name": "mag sum of squares wrong",
-   "find": "[String(t[2]*t[2]),'that is the sum of the squares;",
-   "replace": "[String(t[2]*t[2]+1),'that is the sum of the squares;",
+   "name": "again never said",
+   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'again')) moment='again';",
+   "replace": "false && this.line(f, 'again')) moment='again';",
    "run": "verify"
   },
   {
-   "name": "vecAdd first slots wrong",
-   "find": "[vecR([u[0]+v[0],u[1]]),\"only the first slots",
-   "replace": "[vecR([u[0]+v[0],u[1]+1]),\"only the first slots",
+   "name": "scouted never said",
+   "find": "else if(moment==='meet' && Battle.prepared && this.line(f, 'scouted')) moment='scouted';",
+   "replace": "else if(false) moment='scouted';",
    "run": "verify"
   },
   {
-   "name": "solve2 unnamed again",
-   "find": "[`x = ${neg(x)}, y = ${neg(-y)}`,'the sign of y is wrong — substitute back into the second equation and it fails']],",
-   "replace": "`x = ${neg(x+1)}, y = ${neg(y-1)}`],",
+   "name": "paid never said",
+   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'paid')) moment='paid';",
+   "replace": "false) moment='paid';",
    "run": "verify"
   },
   {
-   "name": "powerRule unnamed again",
-   "find": "[poly(t.map(([c,p])=>[c*(p+1),p+1])),'the power went up instead of down; differentiating lowers each power by one']],",
-   "replace": "poly(t.map(([c,p])=>[c*(p+1),p+1]))],",
+   "name": "cower at three blows",
+   "find": "(Reckon.of(f, Game.s)||{}).blows<=2",
+   "replace": "(Reckon.of(f, Game.s)||{}).blows<=3",
    "run": "verify"
   },
   {
-   "name": "area unnamed again",
-   "find": "[String(a*a*a*2),'that doubles x³ where it should divide by 3: ∫x² dx is x³/3']],",
-   "replace": "String(a*a*a*2)],",
+   "name": "boss cowers",
+   "find": "Battle.mode==='campaign' && !f.boss && typeof Reckon",
+   "replace": "Battle.mode==='campaign' && typeof Reckon",
    "run": "verify"
   }
  ]
