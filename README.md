@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **♾️ The highest power decides.** At depth 3, half the time, a Limit at Infinity writes cubics with bigger x² terms first, and taking their ratio is a named trap.
 - **🥣 Concave up or down.** At depth 3, half the time, the Second Derivative asks how the curve bends at a point, picked where the slope's sign says the opposite, and reading f′ is a named trap.
 - **💰 The full purse, foretold.** The map card's next clean read says when it will be paid at the purse's fullest.
 - **📈 The whole tangent line.** At depth 3, half the time, the tangent's y-intercept, with a ladder of slope then height, and giving the height at the point is a named trap.

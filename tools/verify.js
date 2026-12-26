@@ -2141,6 +2141,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Limit at Infinity writes cubics with their bigger x² terms first about half the time, their ratio the trap
+{ let cub = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.limInf(3); n++;
+    if (!/x³/.test(p.q)) continue; cub++;
+    const t = p.d.find(x => /those are the x² terms/.test(x[1]));
+    if (!t || t[0] === p.a) fail('analysis', 'limInf', `the x² ratio is not the named trap: ${flat(p.q)}`);
+    if (p.strike) fail('analysis', 'limInf', 'a cubic limit marches as a quadratic one');
+  }
+  if (!(cub > n / 4 && cub < n * 3 / 4)) fail('analysis', 'limInf', `${cub} of ${n} depth-3 riddles are cubics, not about half`);
+}
 // at depth 3 Second Derivative asks the bend at a point about half the time, where the slope's sign says the opposite
 { let bend = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
