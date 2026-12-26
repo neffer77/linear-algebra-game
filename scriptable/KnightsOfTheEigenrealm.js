@@ -2754,7 +2754,24 @@ dot(d){
        [neg(u[0]*v[0]),'that is the first product alone; the second slots multiply and add to it too']],
     ex:\`Multiply matching slots and add the results: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} = \${neg(s)}. The dot product is a single number, never a vector — it measures how much the two arrows point the same way.\`};
 },
-mag(){
+mag(d){
+  /* At depth 3, half the time, an arrow in three dimensions: Pythagoras twice,
+     √(x² + y² + z²), on whole-number lengths. Leaving the third component out
+     is the trap a knight who has only met the plane falls into. */
+  if(d===3 && R.chance(0.5)){
+    const q=R.pick([[1,2,2,3],[2,3,6,7],[1,4,8,9],[4,4,7,9],[2,6,9,11],[6,6,7,11],[2,5,14,15],[2,10,11,15],[1,12,12,17],[8,9,12,17]]);
+    const order=R.shuffle([0,1,2]), v=order.map(i=>q[i]*(R.chance(.5)?1:-1)), L=q[3], [x,y,z]=v.map(Math.abs);
+    const two=x*x+y*y, rt=Math.round(Math.sqrt(two)), left=rt*rt===two ? String(rt) : \`√\${two}\`;   // a root worked out where it comes out whole
+    return {topic:'Vector Length',
+      q:\`‖\${vecR(v)}‖ = ?\`,
+      a:String(L),
+      codex:{rule:'In three dimensions the length is Pythagoras twice: ‖⟨x, y, z⟩‖ = √(x² + y² + z²).', eg:'‖⟨2, 3, 6⟩‖ = √(4 + 9 + 36) = √49 = 7'},
+      d:[[String(x+y+z),'that just adds the components; length needs the square root of the sum of their squares'],
+         [left,'the third component was left out; in three dimensions all three are squared and added'],
+         [String(L*L),'that is the sum of the squares; the length is its square root'],
+         [String(2*L),'twice the correct length; the square root was never taken properly']],
+      ex:\`Length in three dimensions is Pythagoras twice: √(\${x}² + \${y}² + \${z}²) = √(\${x*x} + \${y*y} + \${z*z}) = √\${L*L} = \${L}. Signs vanish because every component is squared.\`};
+  }
   const t=R.pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25],[20,21,29]]);
   const sx=R.chance(.5)?1:-1, sy=R.chance(.5)?1:-1;
   const v=[t[0]*sx,t[1]*sy];
