@@ -14438,7 +14438,7 @@ const Weak = {
   purse(B, g){
     this.ended=0;
     if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked){ this.ended=this.run>=2 ? this.run : 0; this.run=0; } return 0; }
-    this.run++;
+    this.run++; this.bestRun=Math.max(this.bestRun||0, this.run);
     const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);
     g.gold+=pay;
     if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean
@@ -14449,6 +14449,9 @@ const Weak = {
   /* A run of two or more broken by this fight's weak point is said on its
      card, so the knight knows what the next clean read starts again from. */
   ended: 0,
+  // the longest run of the sitting, on its tally beside the clean reads
+  bestRun: 0,
+  bestLine(){ return this.bestRun>=2 ? \`, <b>\${this.bestRun}</b> in a row at best\` : ''; },
   endLine(){ return this.ended>=2 ? \` Your run of \${this.ended} clean reads ends here; the next one starts it again at 🪙 \${this.READ}.\` : ''; },
   // a run of clean reads, three and more, is cheered with a banner as the victory card comes up
   cheer(paid){
@@ -17664,7 +17667,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 

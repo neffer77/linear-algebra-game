@@ -3186,7 +3186,10 @@ const weakNotes = (() => {
         want(Weak.ended === 0 && !Weak.tally(b, 0).includes('ends here'), 'run ended once', 'a run already broken is said to end again');
         Weak.purse(C(), g); b = C({ weakHits: 0 }); Weak.purse(b, g);
         want(Weak.ended === 0, 'run of one', 'a run of one is said to end');
-        Weak.run = r0; Weak.ended = 0; }
+        want(Weak.bestRun >= 2 && Weak.bestLine() === `, <b>${Weak.bestRun}</b> in a row at best`, 'best run', Weak.bestLine());
+        const br = Weak.bestRun; Weak.bestRun = 1; want(Weak.bestLine() === '', 'best run of one', 'a best run of one is said'); Weak.bestRun = br;
+        want(html.includes("${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}"), 'best run tallied', 'the sitting tally does not give the best run');
+        Weak.run = r0; Weak.ended = 0; Weak.bestRun = 0; }
       const vs = html.indexOf("    const wRead=Weak.purse(this, g);"), sv = html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');");
       want(vs > 0 && vs < sv, 'read wired', 'the clean read is not paid before the victory is saved');
       want(html.includes("land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>"), 'scout says', 'the scout\'s page does not say when the weak point is asked');
