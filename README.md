@@ -1198,6 +1198,9 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **🎯 A clean read.** A foe's weak point answered right every time it came up in a fight won pays 🪙 15, said on the
+  victory card's tally; a miss on it in the fight forfeits it.
+- **🔍 The scout says when.** The scout's page says the foe will ask its weak point by its second riddle.
 - **⚖️ The ratio test weighs cⁿ/nⁿ.** At depth 2 about one series in four is cⁿ/nⁿ, whose bottom's base grows too, so
   L = 0. The wrong answers treat nⁿ like a fixed power of n (L = c), see nⁿ⁺¹ and nⁿ as nearly alike (L = 1), turn
   the ratio over, or read it backwards.

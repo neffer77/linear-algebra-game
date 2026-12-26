@@ -14236,12 +14236,21 @@ const Weak = {
     if((B.asked||0)>=2){ B.weakAsked=true; return k; }
     return key;
   },
+  /* A clean read. A weak point answered right every time it came up in a
+     fight won pays a small purse, so knowing a foe's weakness cold is worth
+     something beyond the harder strike. A miss on it in the fight forfeits it. */
+  READ: 15,
+  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },
+  purse(B, g){
+    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;
+    g.gold+=this.READ; return this.READ;
+  },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */
-  tally(B){
+  tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\`;
+    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\${paid ? \` Every time it came up, a clean read: 🪙 +\${paid}.\` : ''}\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\`;
     return \`<div class="small" id="weakTally" style="color:\${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 \${say}</div>\`;
   }
 };
@@ -16835,7 +16844,7 @@ const Scout = {
     const c=RULES[k]||{};
     box.innerHTML=\`<div class="panel" id="scoutCard" style="text-align:left">
         <div class="crar" style="color:#7ff0a8">🔍 Scouting \${f.nm}</div>
-        <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>\${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×\${Weak.PREP} next fight.</div>
+        <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>\${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×\${Weak.PREP} next fight. It will ask it by its second riddle.</div>
         \${c.rule?\`<div class="cxrule">\${c.rule}</div>\`:''}
         \${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}
         <div id="scoutAsk"></div>
@@ -17674,7 +17683,7 @@ const Battle = {
     this.armour = f.elite==='armoured' ? 1 : 0;
     this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false;
     this.weakHit=false;              // the weak point is told once a fight
-    this.weakAsked=false; this.weakHits=0;   // and asked at least once in it, its hits counted for the victory card
+    this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
@@ -18394,6 +18403,7 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
+    Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -19010,6 +19020,8 @@ const Battle = {
     const letter=Letters.arrived(g); Letters.gift(g, letter);
     // in the midwinter feast, the sitting's first victory brings a draught from the feast table
     const yule=Midwinter.give(g, counted && Sitting.fresh());
+    // a weak point answered right every time it came up pays a clean read
+    const wRead=Weak.purse(this, g);
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
@@ -19070,7 +19082,7 @@ const Battle = {
           \${Sitting.freshLine(fXp)}
           \${Hearth.line(eGold, g)}
           \${Midwinter.line(yule)}
-          \${Weak.tally(this)}
+          \${Weak.tally(this, wRead)}
           \${Rekindle.fightLine(this)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
