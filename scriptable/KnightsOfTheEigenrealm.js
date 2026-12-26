@@ -304,6 +304,8 @@ details.skillRest[open]>summary{color:var(--dim)}
   display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:calc(100vw - 32px);max-width:480px}
 body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}
 body:has(#s-battle.on) .toast{font-size:13px;padding:8px 12px}
+body:has(#s-battle.on) #toasts.slim{gap:3px}
+body:has(#s-battle.on) #toasts.slim .toast{font-size:12px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .toast{text-align:center;
   background:#2b2247;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;
   font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6);animation:pop .3s ease}
@@ -8874,8 +8876,27 @@ const Anim = {
   },
   loop(ts){
     Anim.seen=performance.now();   // animation frames are arriving
-    Anim.frame(ts);
+    Anim.safe(ts);
     Anim.raf=requestAnimationFrame(Anim.loop);
+  },
+  /* One frame, kept from going blank. A frame that throws used to stop the
+     loop where it stood, and the arena stayed an empty box for the rest of
+     the fight (a play-tester saw it). Now the loop goes on, the arena is
+     painted plain with the realm's night behind it, and a small line says
+     what broke, so the next report can name it. The first good frame after
+     clears it. */
+  err: null,
+  safe(ts){
+    try { Anim.frame(ts); Anim.err=null; }
+    catch(e){
+      Anim.err=String((e && e.message) || e);
+      try {
+        const k=cv.width/W; cx.setTransform(k,0,0,k,0,0); cx.globalAlpha=1;
+        cx.fillStyle='#1b1430'; cx.fillRect(0,0,W,H);
+        cx.fillStyle='#9d8fc4'; cx.font='16px "Trebuchet MS",sans-serif'; cx.textAlign='left';
+        cx.fillText('The arena could not draw: '+Anim.err.slice(0,80), 16, H-16);
+      } catch(e2){}
+    }
   },
   /* one frame of the arena: move everything on by the time gone, then draw */
   frame(ts){
@@ -9097,8 +9118,8 @@ const Anim = {
      drawn at once, never left blank, and while frames are held back a slow
      timer keeps the arena drawn in their place. */
   go(){
-    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.frame(this.last); }
-    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.frame(performance.now()); }, 120);
+    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.safe(this.last); }
+    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.safe(performance.now()); }, 120);
   },
   stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } if(this.dog){ clearInterval(this.dog); this.dog=null; } }
 };
@@ -25941,8 +25962,21 @@ const UI = {
     const up=[...box.querySelectorAll('.toast:not(.out)')];
     if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }
     const d=document.createElement('div'); d.className='toast'; d.innerHTML=msg;
+    if(typeof UI!=='undefined' && UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
+  },
+  /* Where a fight's news sits. A toast in a fight sat a fixed way down the
+     screen, so with the fight scrolled to its riddle a Riposte or a gold moon
+     covered the graph (a play-tester saw it). Now it goes where a banner
+     goes: on the arena while the arena is in view, and when the arena has
+     scrolled off, slim at the very top of the screen, clear of the riddle. */
+  toastAt(box){
+    if(!box) return '';
+    const at=typeof Celebrate!=='undefined' ? Celebrate.over() : '';
+    box.classList.toggle('slim', at==='aside');
+    box.style.top = at==='aside' ? '4px' : at || '';
+    return at;
   },
   /* The next upgrade, under what is worn. The Gear screen showed the blade
      and plate in hand and nothing of what would beat them, so the reason to

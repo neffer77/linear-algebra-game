@@ -2162,6 +2162,43 @@ for (let d = 1; d <= 3; d++) {
 }
 
 /* ------------------------------------------------------------- knight codes */
+/* The arena never goes blank: a frame that throws leaves it painted, names the
+   fault, and the next good frame clears it. The loop and the watchdog both go
+   through the guard. Run here on the guard's own source, with a stub canvas. */
+(function checkArenaGuard() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  safe(ts){'), j = script.indexOf('\n  },', i);
+  if (i < 0) return fail('arena', 'guard', 'the frame guard is gone');
+  const calls = [];
+  const cx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => calls.push([k, ...a])), set: (o, k, v) => { o[k] = v; return true; } });
+  let A;
+  try { A = new Function('cv', 'cx', 'W', 'H', 'calls', 'const Anim={err:null,boom:true,frame(){ if(this.boom) throw new Error("a test fault"); calls.push(["frame"]); },' + script.slice(i, j) + '\n  }};return Anim;')({ width: 800 }, cx, 800, 400, calls); }
+  catch (e) { return fail('arena', 'guard', `could not load the guard: ${e.message}`); }
+  A.safe(0);
+  if (A.err !== 'a test fault') fail('arena', 'guard', `a throwing frame is not named: ${A.err}`);
+  if (!calls.some(c => c[0] === 'fillRect' && c[3] === 800 && c[4] === 400)) fail('arena', 'guard', 'a throwing frame leaves the arena unpainted');
+  if (!calls.some(c => c[0] === 'fillText' && String(c[1]).includes('a test fault'))) fail('arena', 'guard', 'the arena does not say what broke');
+  A.boom = false; A.safe(0);
+  if (A.err !== null) fail('arena', 'guard', 'a good frame does not clear the fault');
+  if (!/loop\(ts\)\{[^}]*Anim\.safe\(ts\)/.test(script) || (script.match(/this\.safe\((this\.last|performance\.now\(\))\)/g) || []).length !== 2)
+    fail('arena', 'guard', 'the loop or the watchdog draws without the guard');
+})();
+
+/* A fight's toast goes where a banner goes: over the arena in view, slim at the
+   top when the arena has scrolled off, and as the stylesheet has it elsewhere. */
+(function checkToastAt() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  toastAt(box){'), j = script.indexOf('\n  },', i);
+  if (i < 0 || !script.includes('UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle\n    box.appendChild(d);')) return fail('toast', 'place', 'a toast is not placed by toastAt');
+  for (const [over, top, slim] of [['aside', '4px', true], ['212px', '212px', false], ['', '', false]]) {
+    const box = { style: {}, classList: { on: false, toggle(c, v) { this.on = v; } } };
+    new Function('Celebrate', 'return {' + script.slice(i, j) + '\n  }};')({ over: () => over }).toastAt(box);
+    if (box.style.top !== top || box.classList.on !== slim) fail('toast', 'place', `with the banner at "${over}" a toast sits at "${box.style.top}", slim ${box.classList.on}`);
+  }
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
@@ -55160,7 +55197,7 @@ const playFixNotes = (() => {
     const ints = [], cleared = [];
     let now = 1000;
     const mk = () => new Function('performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'clearInterval',
-      'return { raf:null, seen:0, last:0, frames:0, loop(){}, frame(ts){ this.frames++; this.last=ts; },\n' + script.slice(a, b) + '\n};')(
+      'return { raf:null, seen:0, last:0, frames:0, loop(){}, frame(ts){ this.frames++; this.last=ts; }, safe(ts){ this.frame(ts); },\n' + script.slice(a, b) + '\n};')(
       { now: () => now }, () => 7, () => {}, (f, ms) => { ints.push([f, ms]); return ints.length; }, id => cleared.push(id));
     const A = mk();
     A.go();
@@ -55178,7 +55215,7 @@ const playFixNotes = (() => {
     W(A.raf === null && A.dog === null && cleared.length === 1, 'arena stop', 'stopping the arena leaves its timer running');
     now += 1000; ints[0][0]();
     W(A.frames === 2, 'arena stopped', 'a stopped arena is drawn');
-    W(/  loop\(ts\)\{\n    Anim\.seen=performance\.now\(\);[^\n]*\n    Anim\.frame\(ts\);\n    Anim\.raf=requestAnimationFrame\(Anim\.loop\);\n  \},/.test(script), 'arena loop', 'a frame from the browser does not mark frames as arriving'); }
+    W(/  loop\(ts\)\{\n    Anim\.seen=performance\.now\(\);[^\n]*\n    Anim\.safe\(ts\);\n    Anim\.raf=requestAnimationFrame\(Anim\.loop\);\n  \},/.test(script), 'arena loop', 'a frame from the browser does not mark frames as arriving'); }
   // the limits stand one above the other
   W(html.includes('sub:has(+ sup){display:inline-block;width:0;overflow:visible;white-space:nowrap}'), 'limits', 'a bottom limit still takes width beside its top limit');
   W(html.includes('sub + sup{display:inline-block;min-width:2.4ch;'), 'limits room', 'a top limit leaves no room for a wide bottom limit');
