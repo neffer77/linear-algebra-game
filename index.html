@@ -283,8 +283,10 @@ details.skillRest[open]>summary{color:var(--dim)}
    question and the buttons. */
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;pointer-events:none;
   display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:calc(100vw - 32px);max-width:480px}
-body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}
+body:has(#s-battle.on) #toasts{bottom:auto;top:84px;flex-direction:column}
 body:has(#s-battle.on) .toast{font-size:13px;padding:8px 12px}
+body:has(#s-battle.on) #toasts.slim{gap:3px}
+body:has(#s-battle.on) #toasts.slim .toast{font-size:12px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .toast{text-align:center;
   background:#2b2247;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;
   font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.6);animation:pop .3s ease}
@@ -4525,7 +4527,7 @@ linApprox(d){
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
-  const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):`(${show(u)})`;
+  const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):`(\u2060${show(u)}\u2060)`;   // word joiners: a bracket never ends a line alone (play-tester bug)
   const whole=R.chance(0.5);
   for(let g=0;;g++){
     let fs, fname, a, h, fa, sl, slipSl, why, exact=null;
@@ -8855,8 +8857,27 @@ const Anim = {
   },
   loop(ts){
     Anim.seen=performance.now();   // animation frames are arriving
-    Anim.frame(ts);
+    Anim.safe(ts);
     Anim.raf=requestAnimationFrame(Anim.loop);
+  },
+  /* One frame, kept from going blank. A frame that throws used to stop the
+     loop where it stood, and the arena stayed an empty box for the rest of
+     the fight (a play-tester saw it). Now the loop goes on, the arena is
+     painted plain with the realm's night behind it, and a small line says
+     what broke, so the next report can name it. The first good frame after
+     clears it. */
+  err: null,
+  safe(ts){
+    try { Anim.frame(ts); Anim.err=null; }
+    catch(e){
+      Anim.err=String((e && e.message) || e);
+      try {
+        const k=cv.width/W; cx.setTransform(k,0,0,k,0,0); cx.globalAlpha=1;
+        cx.fillStyle='#1b1430'; cx.fillRect(0,0,W,H);
+        cx.fillStyle='#9d8fc4'; cx.font='16px "Trebuchet MS",sans-serif'; cx.textAlign='left';
+        cx.fillText('The arena could not draw: '+Anim.err.slice(0,80), 16, H-16);
+      } catch(e2){}
+    }
   },
   /* one frame of the arena: move everything on by the time gone, then draw */
   frame(ts){
@@ -9078,8 +9099,8 @@ const Anim = {
      drawn at once, never left blank, and while frames are held back a slow
      timer keeps the arena drawn in their place. */
   go(){
-    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.frame(this.last); }
-    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.frame(performance.now()); }, 120);
+    if(!this.raf){ this.last=this.seen=performance.now(); this.raf=requestAnimationFrame(this.loop); this.safe(this.last); }
+    if(!this.dog) this.dog=setInterval(()=>{ if(this.raf && performance.now()-this.seen>250) this.safe(performance.now()); }, 120);
   },
   stop(){ if(this.raf){ cancelAnimationFrame(this.raf); this.raf=null; } if(this.dog){ clearInterval(this.dog); this.dog=null; } }
 };
@@ -17298,6 +17319,7 @@ const Revenge = {
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
+  dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   jBest: 0,   // the best pot cashed in at the juggler's stall this sitting
   /* The twists felled. Each elite twist felled this sitting is kept, in the
      order it first fell, so a sitting can set out to collect them: the
@@ -17410,7 +17432,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 
@@ -17739,6 +17761,7 @@ const Battle = {
     this.flourish=false;   // nor any flourish
     this.stance='even';   // and every fight starts even
     this.token=(this.token||0)+1;   // invalidates pending timers from a previous fight
+    this.dodged=0;   // nor any old trap walked past
     const bg=this.realm.bg;
     if(bg) Weather.set(...Midwinter.sky(bg));   // the realm's own weather, or the feast's snow
     Anim.reset();
@@ -17893,6 +17916,15 @@ const Battle = {
   },
 
   // the foe's blow as it lands: the omen in the sky and the stance taken soften it
+  /* Old traps walked past, this fight. A right answer with a slip on offer
+     that caught the knight before already said so under the riddle; the
+     victory card and the fall card now count them, so a fight that was won
+     by not falling for the same thing twice says so at its end. */
+  walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },
+  dodgedLine(){
+    const n=this.dodged||0; if(!n) return '';
+    return `<div class="small" id="dodgedLine" style="color:#9fe6c1;margin-top:4px">🪤 ${n===1 ? 'An old trap' : `${n} old traps`} on offer and walked past this fight: a slip that caught you before, not taken.</div>`;
+  },
   foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), roll))); },
   /* A blow the foe throws for missing an answer, run past everything that might
      stop it. Three things can, and the order they are tried in is the whole of
@@ -18705,7 +18737,7 @@ const Battle = {
     const miss = !ok && why[picked];
     const label = TOPIC_LABEL[this.cur.key]||this.cur.topic;
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), label)
-      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
+      : (ok ? Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices))) : '');
     const e=document.getElementById('explain');
 
     /* Shown rather than answered: the derivation replaces the verdict. No
@@ -19088,6 +19120,7 @@ const Battle = {
           ${Midwinter.line(yule)}
           ${Weak.tally(this, wRead)}
           ${Rekindle.fightLine(this)}
+          ${this.dodgedLine()}
           ${Gild.line(this.gildGold)}
           ${OldRiddle.line(this)}
           ${Elite.houndLine(this)}
@@ -19217,6 +19250,7 @@ const Battle = {
           ${Revenge.fell(this.foe.nm, held)}
           ${Weak.tally(this, 0)}
           ${Rekindle.fightLine(this)}
+          ${this.dodgedLine()}
           ${WarPath.ended(path)}
           ${Sitting.lostLine(sLost)}
           ${Rematch.html(kit)}
@@ -19694,6 +19728,7 @@ const Slips = {
       const g=this.sig(r);
       if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
+    if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;   // the map's tally of the sitting counts traps walked past
     return seen;
   },
   note(n, label){
@@ -25922,8 +25957,22 @@ const UI = {
     const up=[...box.querySelectorAll('.toast:not(.out)')];
     if(up.length>=3){ up[0].classList.add('out'); up[0].style.display='none'; }
     const d=document.createElement('div'); d.className='toast'; d.innerHTML=msg;
+    if(typeof UI!=='undefined' && UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle
     box.appendChild(d);
     setTimeout(()=>{ d.classList.add('out'); d.style.transition='opacity .3s'; d.style.opacity=0; setTimeout(()=>d.remove(),320); },1800);
+  },
+  /* Where a fight's news sits. A toast in a fight sat a fixed way down the
+     screen, so with the fight scrolled to its riddle a Riposte or a gold moon
+     covered the graph (a play-tester saw it). Now it goes where a banner
+     goes: on the arena while the arena is in view (the stylesheet's place),
+     and when the arena has scrolled off, slim at the very top of the screen,
+     clear of the riddle. */
+  toastAt(box){
+    if(!box) return '';
+    const at=typeof Celebrate!=='undefined' ? Celebrate.over() : '';
+    box.classList.toggle('slim', at==='aside');
+    box.style.top = at==='aside' ? '4px' : '';   // in view, the stylesheet's place over the arena, which a fight's layout does not move
+    return at;
   },
   /* The next upgrade, under what is worn. The Gear screen showed the blade
      and plate in hand and nothing of what would beat them, so the reason to
@@ -61876,6 +61925,24 @@ const Train = {
     return `<button class="btn sm" id="trainNew" data-k="${x.k}" onclick="Train.startPool('${x.k}')">🌱 Meet something new
         <span class="small" style="font-weight:400"><br>${TOPIC_LABEL[x.k]} · first asked in ${REALMS[x.ri].nm}</span></button>`;
   },
+  /* Your own slips, drilled. Every wrong answer in the game now names its
+     slip, and the sitting keeps count of the ones that caught the knight. The
+     yard offers a drill of just those topics, each named with how many times
+     a slip caught them there, worst first, so the drill goes straight at the
+     mistakes this sitting has shown; its slip-watch line then names each one
+     before the pick. It reads the sitting's slips; nothing is saved. */
+  // the topics a slip caught the knight on this sitting, with how often, worst first
+  slipKeys(){
+    if(typeof Slips==='undefined') return [];
+    const b=Slips.log[Slips.who()]||{}, n=k=>Object.values(b[k]||{}).reduce((a,v)=>a+v,0);
+    return Slips.topics().map(k=>[k, n(k)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  },
+  slipsBtn(){
+    const ks=Game.s ? this.slipKeys() : [];
+    if(!ks.length) return '';
+    return `<button class="btn sm" id="trainSlips" onclick="Train.startPool('slips')">🔁 Drill your slips
+        <span class="small" style="font-weight:400"><br>${ks.slice(0,4).map(([k,n])=>`${TOPIC_LABEL[k]||k} ×${n}`).join(' · ')}${ks.length>4?' …':''}</span></button>`;
+  },
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -61890,6 +61957,7 @@ const Train = {
       head += `<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 ${Rekindle.EACH} each</span>
         <span class="small" style="font-weight:400"><br>${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}${fading.length>4?' …':''}</span></button>`;
     }
+    head += this.slipsBtn();
     if(weak.length){
       head += `<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}${weak.length>4?' …':''}</span></button>`;
@@ -62091,6 +62159,7 @@ const Train = {
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
+    else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]); this.title='Your slips this sitting'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }

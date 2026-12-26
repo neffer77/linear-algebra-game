@@ -1180,7 +1180,8 @@ Object.assign(ANALYSIS, {
   // and L(x) = f(a) + f′(a)(x − a) at the x asked about. The answer is L(x),
   // not the exact f(x); the working names the tangent line and ends on it.
   linApprox: p => {
-    const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
+    if (/\((?!\u2060)<span class="frac">/.test(p.q)) fail('analysis', 'linApprox', `a bracket can end a line apart from its fraction: ${p.q}`);
+    const fl = v => String(v).replace(/\u2060/g, '').replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), N = '(-?\\d+(?:/\\d+)?)';
     const m = t.match(new RegExp(`^f\\(x\\) = (√x|∛x|x²|x³)\\. Use its tangent line at x = ${N} to estimate (?:([√∛])\\(?${N}\\)?|\\(?${N}\\)?([²³]))\\.$`));
@@ -2162,6 +2163,99 @@ for (let d = 1; d <= 3; d++) {
 }
 
 /* ------------------------------------------------------------- knight codes */
+/* The arena never goes blank: a frame that throws leaves it painted, names the
+   fault, and the next good frame clears it. The loop and the watchdog both go
+   through the guard. Run here on the guard's own source, with a stub canvas. */
+(function checkArenaGuard() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  safe(ts){'), j = script.indexOf('\n  },', i);
+  if (i < 0) return fail('arena', 'guard', 'the frame guard is gone');
+  const calls = [];
+  const cx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => calls.push([k, ...a])), set: (o, k, v) => { o[k] = v; return true; } });
+  let A;
+  try { A = new Function('cv', 'cx', 'W', 'H', 'calls', 'const Anim={err:null,boom:true,frame(){ if(this.boom) throw new Error("a test fault"); calls.push(["frame"]); },' + script.slice(i, j) + '\n  }};return Anim;')({ width: 800 }, cx, 800, 400, calls); }
+  catch (e) { return fail('arena', 'guard', `could not load the guard: ${e.message}`); }
+  A.safe(0);
+  if (A.err !== 'a test fault') fail('arena', 'guard', `a throwing frame is not named: ${A.err}`);
+  if (!calls.some(c => c[0] === 'fillRect' && c[3] === 800 && c[4] === 400)) fail('arena', 'guard', 'a throwing frame leaves the arena unpainted');
+  if (!calls.some(c => c[0] === 'fillText' && String(c[1]).includes('a test fault'))) fail('arena', 'guard', 'the arena does not say what broke');
+  A.boom = false; A.safe(0);
+  if (A.err !== null) fail('arena', 'guard', 'a good frame does not clear the fault');
+  if (!/loop\(ts\)\{[^}]*Anim\.safe\(ts\)/.test(script) || (script.match(/this\.safe\((this\.last|performance\.now\(\))\)/g) || []).length !== 2)
+    fail('arena', 'guard', 'the loop or the watchdog draws without the guard');
+})();
+
+/* A fight's toast goes where a banner goes: over the arena in view, slim at the
+   top when the arena has scrolled off, and as the stylesheet has it elsewhere. */
+(function checkToastAt() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  toastAt(box){'), j = script.indexOf('\n  },', i);
+  if (i < 0 || !script.includes('UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle\n    box.appendChild(d);')) return fail('toast', 'place', 'a toast is not placed by toastAt');
+  for (const [over, top, slim] of [['aside', '4px', true], ['212px', '', false], ['', '', false]]) {
+    const box = { style: {}, classList: { on: false, toggle(c, v) { this.on = v; } } };
+    new Function('Celebrate', 'return {' + script.slice(i, j) + '\n  }};')({ over: () => over }).toastAt(box);
+    if (box.style.top !== top || box.classList.on !== slim) fail('toast', 'place', `with the banner at "${over}" a toast sits at "${box.style.top}", slim ${box.classList.on}`);
+  }
+})();
+
+/* An old trap walked past is counted for the sitting: a slip that caught the
+   knight before, on offer again and not taken, adds one to the map's tally. */
+(function checkDodgeTally() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const Sitting = { dodged: 0 };
+  const S = new Function('Sitting', 'Profiles', script.slice(i, j) + '\n};return Slips;')(Sitting, undefined);
+  const why = { '7': 'the rows and columns crossed', '9': 'the signs turned' };
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 0) fail('slips', 'dodge', 'a trap that never caught the knight counts as walked past');
+  S.slip('dot', 'the rows and columns crossed');
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 1) fail('slips', 'dodge', `a trap that caught the knight before, walked past, is not counted (${Sitting.dodged})`);
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 1) fail('slips', 'dodge', 'a trap walked past once is counted again with no new slip');
+  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}") || !html.includes('  dodged: 0,'))
+    fail('slips', 'dodge', 'the sitting tally does not say the old traps walked past');
+})();
+
+/* The yard drills your slips: the topics a slip caught the knight on this
+   sitting, worst first, each with its count; none caught, no button. */
+(function checkSlipDrill() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  // the topics a slip caught the knight on this sitting'), j = script.indexOf('  renderPick(){', i);
+  if (i < 0 || j < 0) return fail('slips', 'drill', 'the slip drill is gone');
+  const Slips = { log: { _: { dot: { a: 1 }, det2: { b: 2, c: 1 }, mag: { d: 0 } } }, who: () => '_', topics() { return Object.keys(this.log._); } };
+  const T = new Function('Slips', 'Game', 'TOPIC_LABEL', 'return {' + script.slice(i, j) + '};')(Slips, { s: {} }, { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Vector Length' });
+  const ks = T.slipKeys();
+  if (JSON.stringify(ks) !== JSON.stringify([['det2', 3], ['dot', 1]])) fail('slips', 'drill', `the slip drill's topics are not the caught ones, worst first: ${JSON.stringify(ks)}`);
+  const btn = T.slipsBtn();
+  if (!btn.includes('id="trainSlips"') || !btn.includes('2×2 Determinant ×3 · Dot Product ×1') || btn.includes('Vector Length')) fail('slips', 'drill', `the drill's button does not name the caught topics: ${btn}`);
+  Slips.log._ = {};
+  if (T.slipsBtn() !== '') fail('slips', 'drill', 'with no slip this sitting the yard still offers a slip drill');
+  if (!script.includes("else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]);") || !script.includes('    head += this.slipsBtn();')) fail('slips', 'drill', 'the slip drill is not offered or does not drill the caught topics');
+})();
+
+/* Old traps walked past, this fight: counted from the answer's own dodge note,
+   reset as a fight begins, and said on the victory card and the fall card. */
+(function checkDodgedLine() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  walkedPast(said){'), j = script.indexOf('  foeBlow(roll){', i);
+  if (i < 0) return fail('slips', 'fight', 'the fight no longer counts old traps walked past');
+  const B = new Function('return {' + script.slice(i, j) + '};')();
+  if (B.dodgedLine() !== '') fail('slips', 'fight', 'a fight with no old trap walked past still says one was');
+  B.walkedPast(''); if (B.dodged) fail('slips', 'fight', 'a right answer with no old trap counts as one walked past');
+  if (B.walkedPast('the rows crossed') !== 'the rows crossed') fail('slips', 'fight', 'the dodge note loses its words on the way through');
+  if (!B.dodgedLine().includes('🪤 An old trap on offer')) fail('slips', 'fight', `one old trap is not said: ${B.dodgedLine()}`);
+  B.walkedPast('x'); if (!B.dodgedLine().includes('🪤 2 old traps on offer')) fail('slips', 'fight', `two old traps are not counted: ${B.dodgedLine()}`);
+  if (!script.includes('Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key') || !script.includes('    this.dodged=0;   // nor any old trap walked past')
+    || (script.match(/\$\{Rekindle\.fightLine\(this\)\}\n {10}\$\{this\.dodgedLine\(\)\}/g) || []).length !== 2)
+    fail('slips', 'fight', 'the count is not taken in the fight, reset as it begins, or said on both cards');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
@@ -6506,7 +6600,7 @@ const toastStackNotes = (() => {
   // the column: fixed, never takes a tap, stacks from the foot on a screen and from under the bars in a fight
   const css = html.slice(html.indexOf('#toasts{'), html.indexOf('@keyframes pop{'));
   want(/#toasts\{position:fixed;[^}]*pointer-events:none;[^}]*display:flex;flex-direction:column-reverse;[^}]*gap:6px;/.test(css), 'column', 'the toasts are not one column that lets taps through');
-  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:72px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
+  want(css.includes('body:has(#s-battle.on) #toasts{bottom:auto;top:84px;flex-direction:column}'), 'fight', 'in a fight the toasts do not hang over the scene');
   want(/\.toast\{text-align:center;/.test(css) && !/\.toast\{[^}]*position:fixed/.test(css) && !/\.toast\{[^}]*bottom:/.test(css), 'own', 'a toast still places itself, and so sits on the one before');
   want(html.includes('@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'), 'pop', 'the pop still shifts a toast half its width');
   // the call, on a stand-in page: one column made once, three in sight at most, the oldest stepping aside, each fading out
@@ -9194,7 +9288,7 @@ const slipWatchNotes = (() => {
   want(strip(S.dodgeNote(passed)) === '🎯 Not caught this time. The trap that got you before was right there: You added the components (5) instead of multiplying them. You walked past it.', 'dodge note', S.dodgeNote(passed));
   want(S.dodge('dot', { y: 'You added the components (2) instead of multiplying them' }, ['y']) === '' && S.dodgeNote('') === '', 'dodge twice', 'a trap passed once is told as passed again');
   want(S.dodge('dot', { z: 'A slip never made' }, ['z']) === '' && S.dodge('dot', null, ['z']) === '', 'dodge none', 'a trap never fallen into is told as passed');
-  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 3, 'dodge place', 'a verdict does not name the trap passed');
+  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 2 && html.split("(ok ? Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices))) : '')").length === 2, 'dodge place', 'a verdict does not name the trap passed');
   for (let n = 2; n <= 12; n++) {
     S = fresh();
     for (let i = 0; i < n; i++) S.slip('det', `You swapped the diagonals: ${i}`);
@@ -24237,7 +24331,7 @@ const strikeNotes = (() => {
     want(flat(lq.q).startsWith(`f(x) = ${f}. Use its tangent line at x = ${mi(A0)} to estimate `), lk, 'the lance rides another curve: ' + flat(lq.q));
     const x = add(a, h), step = mul(sl, h), ans = add(fa, step);
     const fx = { '√x': `√${inB(x)}`, 'x²': `${inB(x)}²`, 'x³': `${inB(x)}³`, '∛x': `∛${inB(x)}` }[f];
-    if (x[1] === 1) want(flat(lq.q).endsWith(`estimate ${fx}.`), lk, `the lance rides to ${fx}, the riddle asks ${flat(lq.q)}`);
+    if (x[1] === 1) want(flat(lq.q).replace(/\u2060/g, '').endsWith(`estimate ${fx}.`), lk, `the lance rides to ${fx}, the riddle asks ${flat(lq.q)}`);
     want(ansOf(lq.a) === sh(ans), lk, `the lance ends at ${sh(ans)}, the answer is ${flat(lq.a)}`);
     const wantL = [`${fx} ≈ ?`, `f(${mi(A0)}) = ${sh(fa)}`, `f′(${mi(A0)}) = ${sh(sl)}`, `${sh(fa)} + ${inB(sl)} × ${inB(h)}`, `${sh(fa)} + ${inB(step)}`, sh(ans)];
     const B = S.lance(ls);
@@ -55160,7 +55254,7 @@ const playFixNotes = (() => {
     const ints = [], cleared = [];
     let now = 1000;
     const mk = () => new Function('performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'clearInterval',
-      'return { raf:null, seen:0, last:0, frames:0, loop(){}, frame(ts){ this.frames++; this.last=ts; },\n' + script.slice(a, b) + '\n};')(
+      'return { raf:null, seen:0, last:0, frames:0, loop(){}, frame(ts){ this.frames++; this.last=ts; }, safe(ts){ this.frame(ts); },\n' + script.slice(a, b) + '\n};')(
       { now: () => now }, () => 7, () => {}, (f, ms) => { ints.push([f, ms]); return ints.length; }, id => cleared.push(id));
     const A = mk();
     A.go();
@@ -55178,7 +55272,7 @@ const playFixNotes = (() => {
     W(A.raf === null && A.dog === null && cleared.length === 1, 'arena stop', 'stopping the arena leaves its timer running');
     now += 1000; ints[0][0]();
     W(A.frames === 2, 'arena stopped', 'a stopped arena is drawn');
-    W(/  loop\(ts\)\{\n    Anim\.seen=performance\.now\(\);[^\n]*\n    Anim\.frame\(ts\);\n    Anim\.raf=requestAnimationFrame\(Anim\.loop\);\n  \},/.test(script), 'arena loop', 'a frame from the browser does not mark frames as arriving'); }
+    W(/  loop\(ts\)\{\n    Anim\.seen=performance\.now\(\);[^\n]*\n    Anim\.safe\(ts\);\n    Anim\.raf=requestAnimationFrame\(Anim\.loop\);\n  \},/.test(script), 'arena loop', 'a frame from the browser does not mark frames as arriving'); }
   // the limits stand one above the other
   W(html.includes('sub:has(+ sup){display:inline-block;width:0;overflow:visible;white-space:nowrap}'), 'limits', 'a bottom limit still takes width beside its top limit');
   W(html.includes('sub + sup{display:inline-block;min-width:2.4ch;'), 'limits room', 'a top limit leaves no room for a wide bottom limit');

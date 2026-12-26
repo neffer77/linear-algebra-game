@@ -43,6 +43,11 @@ module.exports = {
     d = await drawn(t);
     t.ok('a paid bounty\'s news still shows, at the top', d.length >= 1 && d[0] === '8px', JSON.stringify(d));
 
+    // a fight's toast: slim at the very top while the riddle is scrolled up, over the arena once it is back
+    const toastUp = await t.ev(() => { UI.toast('🤺 Riposte!'); const b = document.getElementById('toasts'), r = b.getBoundingClientRect(); return { slim: b.classList.contains('slim'), top: Math.round(r.top) }; });
+    t.ok('scrolled down to the riddle, a toast sits slim at the very top, clear of the riddle', toastUp.slim && toastUp.top <= 6, JSON.stringify(toastUp));
+    const toastArena = await t.ev(() => { scrollTo(0, 0); UI.toast('🌕 A gold moon'); const b = document.getElementById('toasts'), sc = document.getElementById('sceneWrap').getBoundingClientRect(), r = b.getBoundingClientRect(); return { slim: b.classList.contains('slim'), top: Math.round(r.top), arenaTop: Math.round(sc.top), arenaBottom: Math.round(sc.bottom) }; });
+    t.ok('with the arena in view, a toast sits on the arena', !toastArena.slim && toastArena.top >= toastArena.arenaTop && toastArena.top < toastArena.arenaBottom, JSON.stringify(toastArena));
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
     await t.ev(() => { Battle.flee(); scrollTo(0, 0); UI.go('s-title'); });
   }

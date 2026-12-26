@@ -1,45 +1,69 @@
 {
- "change": "Batch J+K: foes with more to say, and clean reads counted for the sitting",
+ "change": "Batch L: the arena never goes blank, news off the riddle, old traps counted, a drill of your slips, no bracket alone",
  "mutations": [
   {
-   "name": "again never said",
-   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'again')) moment='again';",
-   "replace": "false && this.line(f, 'again')) moment='again';",
+   "name": "arena guard swallowed",
+   "find": "    try { Anim.frame(ts); Anim.err=null; }",
+   "replace": "    try { Anim.frame(ts); }",
    "run": "verify"
   },
   {
-   "name": "scouted never said",
-   "find": "else if(moment==='meet' && Battle.prepared && this.line(f, 'scouted')) moment='scouted';",
-   "replace": "else if(false) moment='scouted';",
-   "run": "verify"
-  },
-  {
-   "name": "paid never said",
-   "find": "Revenge.of(Battle.ri+':'+Battle.fi)>0 && this.line(f, 'paid')) moment='paid';",
-   "replace": "false) moment='paid';",
-   "run": "verify"
-  },
-  {
-   "name": "cower at three blows",
-   "find": "(Reckon.of(f, Game.s)||{}).blows<=2",
-   "replace": "(Reckon.of(f, Game.s)||{}).blows<=3",
-   "run": "verify"
-  },
-  {
-   "name": "boss cowers",
-   "find": "Battle.mode==='campaign' && !f.boss && typeof Reckon",
-   "replace": "Battle.mode==='campaign' && typeof Reckon",
-   "run": "verify"
-  },
-  {
-   "name": "reads never counted",
-   "find": "    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n",
+   "name": "arena fallback unpainted",
+   "find": "        cx.fillStyle='#1b1430'; cx.fillRect(0,0,W,H);\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "reads never tallied",
-   "find": "${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}",
+   "name": "watchdog bypasses guard",
+   "find": "if(this.raf && performance.now()-this.seen>250) this.safe(performance.now());",
+   "replace": "if(this.raf && performance.now()-this.seen>250) this.frame(performance.now());",
+   "run": "verify"
+  },
+  {
+   "name": "toast never slim",
+   "find": "    box.classList.toggle('slim', at==='aside');",
+   "replace": "    box.classList.toggle('slim', false);",
+   "run": "verify"
+  },
+  {
+   "name": "toast not placed",
+   "find": "    if(typeof UI!=='undefined' && UI.toastAt) UI.toastAt(box);   // in a fight, clear of the riddle\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "dodges never counted",
+   "find": "    if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;",
+   "replace": "    if(false && seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;",
+   "run": "verify"
+  },
+  {
+   "name": "slip drill unsorted",
+   "find": "filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);",
+   "replace": "filter(x=>x[1]>0);",
+   "run": "verify"
+  },
+  {
+   "name": "slip drill offered empty",
+   "find": "    head += this.slipsBtn();\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "bracket alone again",
+   "find": "inB=u=>u[1]===1&&u[0]>=0?show(u):`(\\u2060${show(u)}\\u2060)`;",
+   "replace": "inB=u=>u[1]===1&&u[0]>=0?show(u):`(${show(u)})`;",
+   "run": "verify"
+  },
+  {
+   "name": "fight dodges uncounted",
+   "find": "  walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },",
+   "replace": "  walkedPast(said){ return said; },",
+   "run": "verify"
+  },
+  {
+   "name": "fight dodges not reset",
+   "find": "    this.dodged=0;   // nor any old trap walked past\n",
    "replace": "",
    "run": "verify"
   }
