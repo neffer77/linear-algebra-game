@@ -1749,9 +1749,11 @@ Object.assign(ANALYSIS, {
     const SUP = { '': 1, '²': 2, '³': 3 }, t = m[1];
     // L worked as the limit of the ratio of terms, numerically, far along the series
     let term;
-    const pm = t.match(/^1\/n([²³]?)$/), fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
+    const cm = t.match(/^\(n!\)²\/\(2n\)!$/), cu = t.match(/^\(2n\)!\/\(n!\)²$/), pm = t.match(/^1\/n([²³]?)$/), fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
     const lf = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
-    if (pm) term = n => -SUP[pm[1]] * Math.log(n);
+    if (cm) term = n => 2 * lf(n) - lf(2 * n);
+    else if (cu) term = n => lf(2 * n) - 2 * lf(n);
+    else if (pm) term = n => -SUP[pm[1]] * Math.log(n);
     else if (fm) term = n => n * Math.log(+fm[1]) - lf(n);
     else if (fu) term = n => lf(n) - n * Math.log(+fu[1]);
     else if (gm) { const p = t.startsWith('n') ? SUP[gm[1] || ''] : 0, a = gm[2] ? +gm[2] : 1, b = +gm[3]; term = n => p * Math.log(n) + n * Math.log(a) - n * Math.log(b); }
@@ -1773,7 +1775,10 @@ Object.assign(ANALYSIS, {
       else if (why.includes('reads the test backwards')) { if (D.L !== A.L || D.v === own) fail('analysis', 'ratioTest', `${fl(v)} is not the right L read backwards`); }
       else if (D.v !== own) fail('analysis', 'ratioTest', `${fl(v)} draws a conclusion its own L does not`);
       if (why.includes('takes aₙ over aₙ₊₁') && !(A.L === 0 ? D.L === Infinity : A.L === Infinity ? D.L === 0 : Math.abs(D.L - 1 / A.L) < 1e-9)) fail('analysis', 'ratioTest', `${fl(v)} is not the ratio turned over`);
-      if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
+      if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n') || why.includes('like powers of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
+      // (n!)²/(2n)!: one factor of (2n)! counted sends the ratio past all bounds, (n!)² unsquared sends it to 0 (and the other way round turned over)
+      if (why.includes('one new factor of (2n)!') && D.L !== (cm ? Infinity : 0)) fail('analysis', 'ratioTest', `${fl(v)} is not (2n)! counted one factor a step`);
+      if (why.includes('counts (n!)² as gaining n + 1') && D.L !== (cm ? 0 : Infinity)) fail('analysis', 'ratioTest', `${fl(v)} is not (n!)² counted unsquared`);
       if (D.L === A.L && D.v === A.v) fail('analysis', 'ratioTest', `a wrong answer is the right one: ${fl(v)}`);
     }
     covered.add('ratioTest');
@@ -1802,11 +1807,12 @@ Object.assign(ANALYSIS, {
       const r = rowOf(fl(v));
       if (!r || r.length !== truth.length) { fail('analysis', 'rowReduce', `a wrong answer does not read as a row: ${fl(v)}`); continue; }
       if (r.join() === truth.join()) fail('analysis', 'rowReduce', `a wrong answer is the right row: ${fl(v)}`);
-      const slips = { 'adds the rest': t.map((x, j) => j === 0 ? 0 : x + k * top[j]), 'adds': t.map((x, j) => x + k * top[j]), 'right-hand side': t.map((x, j) => j === n ? x : x - k * top[j]),
+      const slips = { 'the pivot row is R₁': n === 3 ? t.map((x, j) => x - k * rows[3 - ti][j]) : null, 'adds the rest': t.map((x, j) => j === 0 ? 0 : x + k * top[j]), 'adds': t.map((x, j) => x + k * top[j]), 'right-hand side': t.map((x, j) => j === n ? x : x - k * top[j]),
         'leaves the rest': t.map((x, j) => j === 0 ? 0 : x), 'away once': t.map((x, j) => j === 0 ? 0 : x - top[j]) };
       const named = Object.entries(slips).find(([w]) => why.includes(w));
       if (!named) fail('analysis', 'rowReduce', `a wrong answer's reason names no slip: ${why}`);
-      else if (named[1].join() !== r.join()) fail('analysis', 'rowReduce', `${fl(v)} is not the slip it is named as (${named[0]})`);
+      else if (!named[1] || named[1].join() !== r.join()) fail('analysis', 'rowReduce', `${fl(v)} is not the slip it is named as (${named[0]})`);
+      if (named && named[0] === 'the pivot row is R₁') { rowSeen.wrong = (rowSeen.wrong || 0) + 1; if (!why.includes(`takes k times R${'₁₂₃'[3 - ti]} away`)) fail('analysis', 'rowReduce', `the wrong-row slip names the wrong row: ${why}`); }
     }
     if (n === 2 && p.strike) {
       const s = p.strike, D = s.a * s.e - s.b * s.c;
@@ -2059,15 +2065,21 @@ for (const [key, check] of Object.entries(ANALYSIS)) {
 // Row reduction and the ratio test change form with depth (a 3×3 system, the
 // factorial), so their checks read every depth, not depth 2 alone.
 const pSeries = { n: 0, of: 0 };
+const central = { n: 0 };
 for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i = 0; i < REPS; i++) {
   const p = GEN[key](d);
-  if (key === 'ratioTest' && d === 3) { pSeries.of++; if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; }
+  if (key === 'ratioTest' && d === 3) { pSeries.of++; if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; if (String(p.q).includes('(2n)!')) central.n++; }
+  if (key === 'ratioTest' && d === 1 && String(p.q).includes('(2n)!')) fail('analysis', 'ratioTest', 'a (2n)! riddle comes at depth 1');
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
 
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
+// and (n!)²/(2n)!, whose ratio settles at a quarter, comes up at depth 3 too, about one riddle in five
+if (central.n < pSeries.of / 10) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
+// at depth 3 the slip that takes the wrong row away comes up among the wrong answers
+if (!(rowSeen.wrong > REPS / 8)) fail('analysis', 'rowReduce', `the wrong-row slip came up ${rowSeen.wrong || 0} times in ${REPS} depth-3 riddles`);
 if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of / 2) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
 // Euler's method at every depth, read straight off the generator: the answer
 // and its four slips are five different exact numbers, none of them 0. A slip
@@ -49384,6 +49396,9 @@ const roadAheadNotes = (() => {
     const RM = new Function('Sitting', 'Sphinx', 'Forger', 'Peddler', 'Dicer', 'Juggler', 'Midwinter', src + ';return Road;')(S, Sphinx, Forger, Peddler, Dicer, Juggler, feast);
     has.sphinx = has.forger = has.juggler = true;
     for (let w = 0; w < 10; w++) { S.wins = w; want(RM.ahead(realm).includes(' · ❄️ a midwinter draught from the feast table</div>') === (w === 0), 'feast ' + w, RM.ahead(realm)); }
+    // on the feast's last day the card foretells two
+    feast.left = () => 0; S.wins = 0; want(RM.ahead(realm).includes(' · ❄️ two midwinter draughts, the last of the feast table</div>'), 'feast last', RM.ahead(realm));
+    feast.left = () => 3; want(RM.ahead(realm).includes(' · ❄️ a midwinter draught from the feast table</div>'), 'feast not last', RM.ahead(realm)); delete feast.left;
     feast.day = false; S.wins = 0; want(!RM.ahead(realm).includes('❄️'), 'no feast', 'the feast draught is foretold outside the feast');
     S.wins = 0;
   }
@@ -49457,13 +49472,25 @@ const midwinterNotes = (() => {
   const at = (y, m, day) => { M.now = () => new Date(y, m, day, 12); };
   at(2026, 11, 25);
   let g = { items: { potion: 2 } };
-  want(M.give(g, true) === true && g.items.potion === 3, 'gift', 'the first victory in the feast brings no draught');
-  want(M.give(g, false) === false && g.items.potion === 3, 'later', 'a later victory of the sitting brings a draught too');
-  g = { items: {} }; want(M.give(g, true) && g.items.potion === 1, 'empty', 'an empty pack takes no draught');
-  want(M.line(true).includes('id="midwinterLine"') && M.line(true).includes('🧪 Healing Draught') && M.line(false) === '', 'line', 'the victory card says the gift wrongly');
+  want(M.give(g, true) === 1 && g.items.potion === 3, 'gift', 'the first victory in the feast brings no draught');
+  want(!M.give(g, false) && g.items.potion === 3, 'later', 'a later victory of the sitting brings a draught too');
+  g = { items: {} }; want(M.give(g, true) === 1 && g.items.potion === 1, 'empty', 'an empty pack takes no draught');
+  want(M.line(1).includes('id="midwinterLine"') && M.line(1).includes('gift from the feast table: a 🧪 Healing Draught. The feast table is laid for 7 more days.') && M.line(0) === '', 'line', `the victory card says the gift wrongly: ${M.line(1)}`);
+  // on its last day, 1 January, the feast shares out two draughts, and the card says it ends tonight
+  at(2027, 0, 1); g = { items: { potion: 1 } };
+  want(M.give(g, true) === 2 && g.items.potion === 3, 'last gift', 'the last day of the feast does not bring two draughts');
+  want(M.line(2).includes('gift from the feast table: two 🧪 Healing Draughts, the last of the feast table. The feast ends tonight.'), 'last line', M.line(2));
+  want(M.ahead().includes('the first victory of each sitting brings two 🧪 Healing Draughts, the last of the feast table.'), 'last card', M.ahead());
+  Sit.wins = 2; want(M.ahead().includes("this sitting's two 🧪 Healing Draughts are in your pack, and a new sitting today brings two more."), 'last had', M.ahead()); Sit.wins = 0;
+  at(2026, 11, 31); want(M.line(1).includes('The feast table is laid for 1 more day.') && M.give({ items: {} }, true) === 1, 'eve', M.line(1));
+  // a new word from Maren for each of the feast's thirteen days, in turn
   const notes = new Set();
-  for (let day = 20; day <= 31; day++) { at(2026, 11, day); const n = M.note(); notes.add(n); want(M.line(true).includes(`Maren writes: “${n}”`) && n === M.NOTES[day % M.NOTES.length], 'note', `the gift on ${day} December carries no word from Maren`); }
-  want(notes.size === M.NOTES.length && M.NOTES.length >= 4, 'notes', `the feast's ${notes.size} days carry ${notes.size} notes of ${M.NOTES.length}`);
+  for (let t = Date.UTC(2026, 11, 20, 12); t <= Date.UTC(2027, 0, 1, 12); t += 864e5) {
+    const d = new Date(t); at(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const n = M.note(); want(M.line(1).includes(`Maren writes: “${n}”`) && n === M.NOTES[notes.size], 'note', `the gift on ${d.toDateString()} carries the wrong word from Maren`); notes.add(n);
+  }
+  want(notes.size === 13 && M.NOTES.length === 13, 'notes', `the feast's 13 days carry ${notes.size} notes of ${M.NOTES.length}`);
+  want(M.NOTES[12].includes('Two draughts') && M.NOTES[11].includes('last night of the old year') && M.NOTES[0].includes('feast starts today'), 'note days', 'Maren writes of the wrong day');
   at(2026, 11, 25);
   want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('feast is on, until 1 January, 7 days to go:'), 'card', `the map card does not say the feast is on with its days to go: ${M.ahead()}`);
   for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
@@ -49478,7 +49505,7 @@ const midwinterNotes = (() => {
   want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'snow,#ffffff', 'snow on', 'snow does not fall at the feast');
   at(2026, 11, 19); g = { items: { potion: 0 } };
   want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'rain,#9fc4e8', 'own sky', 'the feast snows before 20 December');
-  want(M.give(g, true) === false && g.items.potion === 0 && M.ahead() === '', 'before', 'the feast is kept before 20 December');
+  want(M.give(g, true) === 0 && g.items.potion === 0 && M.ahead() === '', 'before', 'the feast is kept before 20 December');
   at(2027, 0, 2); want(M.ahead() === '' && !M.give({ items: {} }, true), 'after', 'the feast is kept after 1 January');
   at(2026, 11, 25); M.FROM = null; want(!M.on() && M.ahead() === '' && !M.give({ items: {} }, true), 'off', 'a feast switched off still gives');
   want(html.includes("const yule=Midwinter.give(g, counted && Sitting.fresh());") && html.indexOf('const yule=Midwinter.give(') < html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');"), 'hook', 'the gift is not given on the counted first victory before the save');

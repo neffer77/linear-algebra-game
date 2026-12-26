@@ -1198,6 +1198,19 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⚖️ The ratio test weighs (n!)²/(2n)!.** At depth 3 about one series in five is the central binomial one, (n!)²/(2n)!
+  or turned over, where the top gains (n + 1)² a step and the bottom two factors, (2n + 1)(2n + 2), so L settles
+  at a quarter (or 4). The wrong answers count one factor of (2n)! a step, leave (n!)² unsquared, turn the ratio
+  over, read it backwards, or treat the factorials like powers of n; the Ratio Scales strike says why.
+- **⚖️ Row Reduction's wrong row.** In a 3×3, a wrong answer now takes k times the other row away instead of R₁,
+  the row with the pivot on top.
+- **❄️ The feast's last day.** On 1 January, the last day of the midwinter feast, the first victory of each sitting
+  brings two 🧪 Healing Draughts, the last of the feast table, and the map card and the road ahead say so.
+- **❄️ The feast table, counted down.** The midwinter gift on the victory card says how many more days the feast
+  table is laid, or that the feast ends tonight.
+- **❄️ A word from Maren for every feast day.** Thirteen notes now, one for each day of the feast in turn: the
+  long tables out on the first day, the longest night on the 21st, the bells at midwinter, the last night of the
+  old year, and the new year's two draughts.
 - **❄️ The feast card keeps count.** Once a sitting's first victory is won, the map card says that sitting's draught is
   already in the pack and the next sitting brings another, instead of promising it again.
 - **⚖️ Row Reduction clears the middle row too.** At depth 3, half the systems ask for R₂ → R₂ − kR₁ rather than

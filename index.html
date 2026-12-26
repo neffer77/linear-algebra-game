@@ -5460,7 +5460,9 @@ rowReduce(d){
       [Rt.map((v,j)=>j===n?v:v-k*R1[j]),'that leaves the right-hand side as it was; a row operation changes the whole row, the number after the bar too'],
       [Rt.map((v,j)=>j===0?0:v),'that clears the first entry and leaves the rest of the row alone; every entry takes away k times the one above it'],
       [Rt.map((v,j)=>j===0?0:v+k*R1[j]),`that clears the pivot column but adds the rest; the same k times row 1 comes off every entry`],
-      [Rt.map((v,j)=>j===0?0:v-R1[j]),`that takes row 1 away once; k = ${neg(a*k)}/${a<0?'('+neg(a)+')':a} = ${neg(k)}, so ${neg(k)} times row 1 comes off`]
+      [Rt.map((v,j)=>j===0?0:v-R1[j]),`that takes row 1 away once; k = ${neg(a*k)}/${a<0?'('+neg(a)+')':a} = ${neg(k)}, so ${neg(k)} times row 1 comes off`],
+      // in a 3×3 the other row lies to hand too, but the pivot is on top
+      ...(n===3 ? [[Rt.map((v,j)=>v-k*mid[j]),`that takes k times R${SUB[t===2?3:2]} away; the pivot row is R${SUB[1]}, the row with the pivot on top, so k times R${SUB[1]} comes off`]] : [])
     ];
     const dist=[], seen=new Set([key(ans)]);
     for(const sl of R.shuffle(slips)){
@@ -5498,7 +5500,7 @@ ratioTest(d){
   const flip=u=>cmp(u)<0 ? 'so it diverges' : 'so it converges';
   const say=(u,v)=>`L = ${show(u)}, ${v||verdict(u)}`;
   for(let g=0;;g++){
-    const pser=d===3 && R.chance(1/3), fact=d===3 && !pser && R.chance(0.5);
+    const pser=d===3 && R.chance(1/3), rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1;
     let term, L, slips, step, ratio;
     if(pser){
       // 1/nᵖ: the ratio tends to 1 whatever p is, so the test cannot tell; the p-series test can
@@ -5511,6 +5513,20 @@ ratioTest(d){
         [[1,1], 'so it diverges', `that reads more into L = 1 than the test gives; ${p>1?'the series in fact converges, as the p-series test shows':'the series does diverge, but the p-series test shows it, not this one'}`],
         [[0,1], null, 'that takes the limit of the terms, not of their ratio; 1/nᵖ falls to 0, but each term is nearly as big as the last'],
         [F(1,2), null, 'that compares the second term with the first; the test takes the limit far along the series']
+      ];
+    } else if(cent){
+      // (n!)²/(2n)!: the top gains (n + 1)² each step and the bottom two factors, (2n + 1)(2n + 2), so L = 1/4
+      const up=R.chance(0.5);
+      term=up ? '(n!)²/(2n)!' : '(2n)!/(n!)²';
+      L=up ? [1,4] : [4,1];
+      ratio=up ? '(n + 1)²/((2n + 1)(2n + 2))' : '(2n + 1)(2n + 2)/(n + 1)²';
+      step=up ? 'aₙ₊₁/aₙ = (n + 1)²/((2n + 1)(2n + 2)), and n² over 4n² tends to 1/4' : 'aₙ₊₁/aₙ = (2n + 1)(2n + 2)/(n + 1)², and 4n² over n² tends to 4';
+      slips=[
+        [up ? [4,1] : [1,4], null, 'that takes aₙ over aₙ₊₁; the test divides the later term by the earlier one'],
+        [L, flip(L), `that reads the test backwards: L ${up?'under 1 means the terms shrink, so the sum converges':'over 1 means the terms grow, so the sum diverges'}`],
+        [up ? INF : [0,1], null, 'that counts one new factor of (2n)! a step; (2n + 2)! is (2n)! times (2n + 1)(2n + 2), two factors'],
+        [up ? [0,1] : INF, null, 'that counts (n!)² as gaining n + 1 a step; squared, it gains (n + 1)²'],
+        [[1,1], null, 'that treats the factorials like powers of n; their ratio is a ratio of whole polynomials, n² against 4n²']
       ];
     } else if(fact){
       const c=R.i(2,9), up=R.chance(0.5);   // cⁿ/n! or n!/cⁿ
@@ -10190,7 +10206,7 @@ const Strike = {
       {act:'line', toks:[tk(`aₙ₊₁/aₙ = ${s.ratio}`, 'rr')], cap:'Set the next term over this one.',
         why:'Everything that does not change from one term to the next cancels, and what is left is the factor each step brings.'},
       {act:'line', toks:[tk(`L = ${s.L}`, 'rr', 'num gold')], cap:`Far along, the ratio settles at ${s.L}.`,
-        why:'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
+        why:s.term.includes('(2n)!') ? 'n! gains n + 1 each step, so (n!)² gains (n + 1)², while (2n)! gains two factors, (2n + 1)(2n + 2): n² against 4n², a quarter.' : 'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
       {act:'blow', toks:[tk(`L = ${s.L}: ${s.even ? 'the test says nothing' : s.up ? 'converges' : 'diverges'}`, 'rr', 'num gold')], plain:true, cap:s.even ? 'Exactly 1: the scales balance, and another test must decide!' : s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
         why:s.even ? 'At L = 1 the ratio test cannot tell a series that converges from one that diverges; the p-series test settles 1/nᵖ.' : s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
     ];
@@ -14968,7 +14984,7 @@ const Road = {
     if(at(Juggler) && Juggler.keys(B).length) say.push('🤹 a juggler, with five cards: higher or lower'+(typeof Fair!=='undefined' && Fair.DAYS.length && Fair.on() ? ', his pot doubled for the fair' : ''));
     if(n%Sitting.EVERY===0) say.push('🎖️ a sure chest');
     // in the midwinter feast, the sitting's first victory brings a draught from the feast table
-    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push('❄️ a midwinter draught from the feast table');
+    if(n===1 && typeof Midwinter!=='undefined' && Midwinter.on()) say.push(Midwinter.left && Midwinter.left()===0 ? '❄️ two midwinter draughts, the last of the feast table' : '❄️ a midwinter draught from the feast table');
     // the letter from home comes with every tenth victory of all, so the card can say when the next one brings it
     if(typeof Letters!=='undefined' && Game.s && Letters.left(Game.s)===1) say.push('✉️ a letter from home, a draught tucked inside');
     return say.length ? `<div class="hd" id="heroRoad" style="color:#ffb37f">After your next victory: ${say.join(' · ')}</div>` : '';
@@ -14989,10 +15005,12 @@ const Midwinter = {
     if(!this.FROM) return false;
     return (m===this.FROM[0] && day>=this.FROM[1]) || (m===this.TO[0] && day<=this.TO[1]);
   },
-  // the gift of the sitting's first victory: a draught into the pack, while the feast is on
+  // the gift of the sitting's first victory: a draught into the pack while the feast is on,
+  // and two on its last day, 1 January, when the last of the feast table is shared out
   give(g, first){
-    if(!first || !g || !g.items || !this.on()) return false;
-    g.items.potion=(g.items.potion||0)+1; return true;
+    if(!first || !g || !g.items || !this.on()) return 0;
+    const n=this.left()===0 ? 2 : 1;
+    g.items.potion=(g.items.potion||0)+n; return n;
   },
   // days left to the feast's last day, the first of January: 0 on the day itself
   left(d){
@@ -15002,19 +15020,39 @@ const Midwinter = {
   },
   // snow falls over every realm's fights while the feast is on
   sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
-  // a word from Maren in Linden Ford with the gift, one for each day of the feast in turn
-  NOTES: ['The whole of Linden Ford is at the long table tonight, and your chair is kept by the fire.',
+  // a word from Maren in Linden Ford with the gift, a new one for each of the feast's thirteen days
+  NOTES: ['The long tables are out of the barn and on the green. The feast starts today, and your chair is kept by the fire.',
+    'Tonight is the longest night of the year. From tomorrow each day gains a little, the way a sum grows one careful line at a time.',
     'The children built a snow knight on the green and gave it a slate for a shield. It has your sums on it.',
     'The miller counted the feast loaves three times and got the same number each time. A midwinter wonder.',
-    'Snow on the bridge post right up to the second mark. Someone worked out it would, a long time ago.'],
-  note(d){ d=d||this.now(); return this.NOTES[d.getDate()%this.NOTES.length]; },
-  line(given){ return given ? `<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: a 🧪 Healing Draught.</div><div class="small" id="midwinterNote" style="color:#bfe3ff;margin-top:2px">Maren writes: “${this.note()}”</div>` : ''; },
+    'The children hung a string of paper stars across the schoolroom, spaced evenly. They measured every gap twice.',
+    'Midwinter Day. The bell rang twelve and the tavern counted every stroke aloud. Not one of them lost count.',
+    'The whole of Linden Ford is at the long table tonight, and your chair is still kept by the fire.',
+    'Snow on the bridge post right up to the second mark. Someone worked out it would, a long time ago.',
+    'Your cousin cut the feast cake into eight equal slices without a ruler and would not say how. I think I know.',
+    'The pond froze over and the skaters drew circles on it all afternoon. The best ones closed exactly.',
+    'The candles in the chapel window burn down at one finger a night. We worked out they will last to the new year.',
+    'The last night of the old year. We will raise a cup to you at midnight, and the miller will try to count the bells again.',
+    'A new year, and the last of the feast table shared out among everyone. Two draughts for you, since you are so far from home.'],
+  // the feast's own day, counted from 0 on 20 December to 12 on 1 January
+  day(d){ return 12-this.left(d); },
+  note(d){ d=d||this.now(); return this.NOTES[Math.max(0, Math.min(this.NOTES.length-1, this.day(d)))]; },
+  line(given){
+    if(!given) return '';
+    const n=this.left(), more=n===0 ? 'The feast ends tonight.' : `The feast table is laid for ${n===1 ? '1 more day' : n+' more days'}.`;
+    const gift=given===2 ? 'two 🧪 Healing Draughts, the last of the feast table' : 'a 🧪 Healing Draught';
+    return `<div id="midwinterLine" style="color:#bfe3ff;font-weight:800;margin-top:6px">❄️ A midwinter gift from the feast table: ${gift}. ${more}</div><div class="small" id="midwinterNote" style="color:#bfe3ff;margin-top:2px">Maren writes: “${this.note()}”</div>`;
+  },
   ahead(){
     if(!this.on()) return '';
     const n=this.left(), when=n===0 ? 'its last day, 1 January' : `until 1 January, ${n===1 ? '1 day' : n+' days'} to go`;
     // once the sitting's first victory is won, its draught is already in the pack
     const had=typeof Sitting!=='undefined' && Sitting.wins>0;
-    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${had ? 'this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another' : 'the first victory of each sitting brings a 🧪 Healing Draught'}.</div>`;
+    // on the last day the first victory of a sitting brings two
+    const say=n===0
+      ? (had ? 'this sitting\'s two 🧪 Healing Draughts are in your pack, and a new sitting today brings two more' : 'the first victory of each sitting brings two 🧪 Healing Draughts, the last of the feast table')
+      : (had ? 'this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another' : 'the first victory of each sitting brings a 🧪 Healing Draught');
+    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${say}.</div>`;
   }
 };
 
