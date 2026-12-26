@@ -34,5 +34,18 @@ module.exports = {
     t.eq('the fight counts it', r.read, 1);
     t.ok('for the victory card', /1 deeper riddle|A deeper riddle/.test(r.line) && r.line.includes('🪙 +5'), r.line);
     await t.ev(() => { Battle.flee(); UI.go('s-title'); });
+
+    // the yard's drill of the deeper turns, for the topics a knight is steady on
+    const y = await t.ev(() => {
+      const ready = Deeper.ready; Deeper.ready = () => ['dot'];
+      UI.go('s-train'); Train.renderPick();
+      const btn = document.getElementById('trainDeeper'), text = btn ? btn.innerText : null;
+      if (btn) btn.click();
+      const out = { text, deeper: !!(Train.cur && Train.cur.deeper), diff: Train.curDiff, title: Train.title };
+      Deeper.ready = ready; UI.go('s-title');
+      return out;
+    });
+    t.ok('the yard offers the deeper turns', !!y.text && /Go deeper/.test(y.text) && /Dot Product/.test(y.text), String(y.text));
+    t.ok('and drills each in its deeper form, at depth 3', y.deeper && y.diff === 3 && /Deeper/.test(y.title), JSON.stringify(y));
   }
 };

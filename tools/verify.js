@@ -2189,7 +2189,18 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
     globalThis.Game = was; }
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null;')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly']) {
+  const keys = ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
+  for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
+  { const was = [globalThis.Game, globalThis.Mastery];
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, det2: 0.9 })[k] };
+    if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
+    globalThis.Game = { s: null }; if (D.ready().length) fail('deeper', 'ready', 'a deeper drill is offered with no knight');
+    [globalThis.Game, globalThis.Mastery] = was; }
+  if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
+      || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
+    fail('deeper', 'drill', 'the yard does not drill the deeper turns');
+  for (const t of keys) {
     let deep = 0;
     for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
     if (!(deep > 5 && deep < 35)) fail('deeper', t, `${deep} of 40 depth-3 riddles go deeper, not about half`);

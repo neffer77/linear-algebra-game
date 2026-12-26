@@ -15618,6 +15618,13 @@ const Deeper = {
     if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
     return say;
   },
+  /* The topics with a turn at depth 3, and those of them a knight is ready
+     for: met, and at least steady, so the yard can offer their deeper turns. */
+  KEYS: ['vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  ready(){
+    const st=Game.s && Game.s.topicStats; if(!st) return [];
+    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
+  },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5,
@@ -62612,6 +62619,13 @@ const Train = {
     const b=Slips.log[Slips.who()]||{}, n=k=>Object.values(b[k]||{}).reduce((a,v)=>a+v,0);
     return Slips.topics().map(k=>[k, n(k)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
   },
+  // the depth-3 turns of the topics the knight is ready for, drilled at depth 3
+  deeperBtn(){
+    const ks=Game.s && typeof Deeper!=='undefined' ? Deeper.ready() : [];
+    if(!ks.length) return '';
+    return \`<button class="btn sm" id="trainDeeper" onclick="Train.startPool('deeper')">🌌 Go deeper: the depth-3 turns
+        <span class="small" style="font-weight:400"><br>\${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}\${ks.length>4?' …':''}</span></button>\`;
+  },
   slipsBtn(){
     const ks=Game.s ? this.slipKeys() : [];
     if(!ks.length) return '';
@@ -62633,6 +62647,7 @@ const Train = {
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
     head += this.slipsBtn();
+    head += this.deeperBtn();
     if(weak.length){
       head += \`<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
@@ -62835,6 +62850,7 @@ const Train = {
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]); this.title='Your slips this sitting'; }
+    else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title='Deeper: the depth-3 turns'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
@@ -62861,9 +62877,11 @@ const Train = {
        once; a second go is never followed by a third. Held for one question. */
     const again=this.redo; this.redo=null;
     const key = again ? again.key : this.pool.length>1 ? Mastery.pick(this.pool) : this.pool[0];
-    const diff = again ? again.diff : Game.s ? Lesson.diff(key, Mastery.adjustDiff(key, 2)) : R.i(1,3);
+    const diff = again ? again.diff : this.mode==='deeper' ? 3 : Game.s ? Lesson.diff(key, Mastery.adjustDiff(key, 2)) : R.i(1,3);
     this.curDiff=diff;
     this.cur=buildQuestion(key, diff);
+    // the deeper drill asks each topic's depth-3 turn, not its plainer form
+    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);
     if(again) this.cur.redo=true;
     /* The yard teaches the way a fight does — the same ladder, read off the
        same mastery — so drilling a topic here walks it up the same rungs, and
