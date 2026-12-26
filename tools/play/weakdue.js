@@ -32,5 +32,14 @@ module.exports = {
     t.eq('the first riddle is drawn as ever', r.first, r.other);
     t.eq("the second is the foe's weak point", r.second, r.weak);
     t.eq('and after that the draw goes on as before', r.third, r.other);
+    // a clean read: the weak point right every time it came up pays a purse, a miss on it forfeits it
+    const read = await t.ev(() => {
+      const g = { gold: 0 }, k = Weak.of(Battle);
+      Battle.weakHits = 2; Battle.weakMissed = false;
+      const paid = Weak.purse(Battle, g), line = Weak.tally(Battle, paid);
+      Battle.cur = { key: k }; Weak.missed(Battle, false);
+      return { paid, gold: g.gold, line, after: Weak.purse(Battle, { gold: 0 }) };
+    });
+    t.ok('a weak point right every time it came up pays a clean read, said on the card; a miss on it forfeits it', read.paid === 15 && read.gold === 15 && read.line.includes('a clean read: 🪙 +15.') && read.after === 0, JSON.stringify(read));
   }
 };

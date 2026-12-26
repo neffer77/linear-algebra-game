@@ -2718,7 +2718,7 @@ const weakNotes = (() => {
     b = D(2, { foe: { ...foe, elite: 'shifting' } }); want(Weak.due(b, other) === other, 'elite', 'an elite has its draw overridden');
     for (const mode of ['arena', 'dungeon', 'daily']) { b = D(2, { mode }); want(Weak.due(b, other) === other, 'due ' + mode, 'a weak point is forced outside the campaign'); }
     want(battle.includes("      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n      if(!this.old && !this.redo) key=Weak.due(this, key);") && battle.indexOf('key=Weak.due(this, key)') < battle.indexOf('key=Elite.hound(this, key)'), 'due hook', 'the draw does not ask the weak point');
-    want(/this\.weakAsked=false; this\.weakHits=0;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'due reset', 'the weak point is not owed afresh each fight');
+    want(/this\.weakAsked=false; this\.weakHits=0; this\.weakMissed=false;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'due reset', 'the weak point is not owed afresh each fight');
     // the victory card's tally: hits counted by the hit itself, and a weak point missed every time said
     const T = { mode: 'campaign', foe, cur: { key: k }, weakHit: true, weakAsked: true, weakHits: 0 };
     want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight.</div>`, 'tally missed', Weak.tally(T));
@@ -2728,7 +2728,21 @@ const weakNotes = (() => {
     want(Weak.tally({ ...T, prepared: true }).includes(', 3 times, prepared: each landed ×2.') && Weak.tally({ ...T, weakHits: 1, prepared: true }).includes(', once, prepared: it landed ×2.') && Weak.tally({ ...T, weakHits: 0, prepared: true }).includes('got past you'), 'tally prepared', Weak.tally({ ...T, prepared: true }));
     T.cur = { key: other }; Weak.hit(T); want(T.weakHits === 3, 'tally off', 'a hit on another topic is counted');
     want(Weak.tally({ ...T, weakAsked: false }) === '' && Weak.tally({ ...T, mode: 'arena' }) === '', 'tally quiet', 'the tally is said for a weak point never asked, or outside the campaign');
-    want(html.includes('          ${Midwinter.line(yule)}\n          ${Weak.tally(this)}\n'), 'tally shown', 'the victory card does not tally the weak point');
+    want(html.includes('          ${Midwinter.line(yule)}\n          ${Weak.tally(this, wRead)}\n'), 'tally shown', 'the victory card does not tally the weak point');
+    // a clean read: every weak-point riddle right in a fight won pays fifteen, a miss on it forfeits it
+    {
+      const C = (extra) => ({ mode: 'campaign', foe, cur: { key: k }, weakAsked: true, weakHits: 2, weakMissed: false, ...extra });
+      let g = { gold: 10 }, b = C();
+      want(Weak.READ === 15 && Weak.purse(b, g) === 15 && g.gold === 25, 'read pays', JSON.stringify(g));
+      want(Weak.tally(b, 15).endsWith(' Every time it came up, a clean read: 🪙 +15.</div>') && !Weak.tally(b, 0).includes('clean read'), 'read said', Weak.tally(b, 15));
+      b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');
+      b = C(); Weak.missed(b, true); b.cur = { key: other }; Weak.missed(b, false); want(!b.weakMissed && Weak.purse(b, g) === 15, 'read other', 'a miss on another topic forfeits the clean read');
+      want(Weak.purse(C({ weakHits: 0 }), g) === 0 && Weak.purse(C({ mode: 'arena' }), g) === 0 && Weak.purse(C(), null) === 0, 'read none', 'a clean read is paid with no hit, outside the campaign, or with no knight');
+      const vs = html.indexOf("    const wRead=Weak.purse(this, g);"), sv = html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');");
+      want(vs > 0 && vs < sv, 'read wired', 'the clean read is not paid before the victory is saved');
+      want(html.includes("land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>"), 'scout says', 'the scout\'s page does not say when the weak point is asked');
+      want(html.includes("    Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read\n"), 'read noted', 'a miss on the weak point is not noted');
+    }
   }
   return { checks, foes: names.size };
 })();
@@ -6477,7 +6491,7 @@ const rekindleNotes = (() => {
     // wired: read before the answer is recorded, paid after, listed on the victory card, emptied each fight
     const bw = html.indexOf("    const faded=!this.shownWork && Rekindle.was(this.cur.key);"), br = html.indexOf('Game.recordAnswer(this.cur.key, ok, weight)'), bp = html.indexOf("    Rekindle.fight(this, this.cur.key, faded, ok);");
     want(bw > 0 && bw < br && br < bp && bp - br < 2000, 'fight wired', 'whether the topic was fading is not read before the answer, or it is not paid after');
-    want(html.includes('          ${Weak.tally(this)}\n          ${Rekindle.fightLine(this)}\n'), 'fight shown', 'the victory card does not list what was brought back');
+    want(html.includes('          ${Weak.tally(this, wRead)}\n          ${Rekindle.fightLine(this)}\n'), 'fight shown', 'the victory card does not list what was brought back');
     want(html.includes('    this.rekindled=[];                // no fading topic brought back yet'), 'fight reset', 'a fight starts with topics already brought back');
     want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
     want(html.includes('<div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>'), 'fight card', 'the Fading card does not say a fight brings topics back too');

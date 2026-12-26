@@ -1,5 +1,5 @@
 {
- "change": "Batch: a fading topic brought back in any fight pays; cⁿ/nⁿ and the limit of the terms in the ratio test; the weak point prepared and when it is asked; the feast's eve",
+ "change": "Batch: a fading topic brought back in any fight pays; cⁿ/nⁿ and the limit of the terms in the ratio test; the weak point's clean read, prepared tally and when it is asked; the feast's eve",
  "mutations": [
   {
    "name": "fight never pays",
@@ -33,8 +33,8 @@
   },
   {
    "name": "victory card lists nothing",
-   "find": "          ${Weak.tally(this)}\n          ${Rekindle.fightLine(this)}\n",
-   "replace": "          ${Weak.tally(this)}\n",
+   "find": "          ${Weak.tally(this, wRead)}\n          ${Rekindle.fightLine(this)}\n",
+   "replace": "          ${Weak.tally(this, wRead)}\n",
    "run": "verify"
   },
   {
@@ -95,6 +95,42 @@
    "name": "ratio self fixed-power slip wrong",
    "find": "        [F(c), null, `that treats nⁿ like a fixed power of n;",
    "replace": "        [F(c+1), null, `that treats nⁿ like a fixed power of n;",
+   "run": "verify"
+  },
+  {
+   "name": "clean read never paid",
+   "find": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;\n    g.gold+=this.READ;",
+   "replace": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;\n    g.gold+=0;",
+   "run": "verify"
+  },
+  {
+   "name": "clean read ignores misses",
+   "find": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;",
+   "replace": "    if(!this.of(B) || !(B.weakHits>0) || !g) return 0;",
+   "run": "verify"
+  },
+  {
+   "name": "weak miss never noted",
+   "find": "  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },",
+   "replace": "  missed(B, ok){ },",
+   "run": "verify"
+  },
+  {
+   "name": "weak miss on any topic",
+   "find": "  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },",
+   "replace": "  missed(B, ok){ if(!ok) B.weakMissed=true; },",
+   "run": "verify"
+  },
+  {
+   "name": "clean read unsaid",
+   "find": "${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "scout silent on when",
+   "find": " It will ask it by its second riddle.</div>",
+   "replace": "</div>",
    "run": "verify"
   }
  ]
