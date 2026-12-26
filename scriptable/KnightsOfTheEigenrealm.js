@@ -3144,7 +3144,30 @@ eigen2(d){
        [\`\${neg(l1*l2)} only\`,'that is the determinant, the product of the eigenvalues; there are two of them, the diagonal entries']],
     ex:\`This matrix is triangular (a zero below the diagonal), and a triangular matrix wears its eigenvalues on the diagonal: \${neg(l1)} and \${neg(l2)}. Check with the characteristic equation det(A − λI) = (\${neg(l1)} − λ)(\${neg(l2)} − λ) = 0. Eigenvalues tell you how much each special direction is stretched.\`};
 },
-proj(){
+proj(d){
+  /* At depth 3, half the time, the shadow falls in three dimensions: the same
+     u·v / ‖v‖, with three products and Pythagoras twice for the length.
+     Dividing by the plane's length, the first two components only, is its trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const t=R.pick([[1,2,2,3],[2,3,6,7],[1,4,8,9],[4,4,7,9],[2,6,9,11],[6,6,7,11]]), o=R.shuffle([0,1,2]);
+      const v=o.map(i=>t[i]), L=t[3], u=[R.nz(-5,5),R.nz(-5,5),R.nz(-5,5)];
+      const dp=u[0]*v[0]+u[1]*v[1]+u[2]*v[2], two=v[0]*v[0]+v[1]*v[1], r2=Math.round(Math.sqrt(two));
+      if(dp===0 || Math.abs(dp)===L || r2*r2===two) continue;
+      const ds=[[rat(dp,L*L),'that divides by ‖v‖², which is the coefficient for the vector projection, not the scalar one'],
+                [neg(dp),'that is just u·v; it still needs dividing by the length of v'],
+                [\`\${neg(dp)}/√\${two}\`,'that length leaves out v’s third component; in three dimensions all three are squared and added'],
+                [rat(-dp,L),'the sign is turned; the shadow falls the way u·v says']];
+      const seen=new Set([rat(dp,L)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Scalar Projection',
+        q:\`How much of u = \${vecR(u)} points along v = \${vecR(v)}?<br><span class="small">(the scalar projection u·v / ‖v‖)</span>\`,
+        a:rat(dp,L),
+        codex:{rule:'In three dimensions the scalar projection is still u·v / ‖v‖: three products on top, and ‖v‖ = √(x² + y² + z²) below.', eg:'u = ⟨1, 1, 1⟩ along v = ⟨1, 2, 2⟩: u·v = 5, ‖v‖ = 3, so 5/3'},
+        d:d3,
+        ex:\`Scalar projection = u·v / ‖v‖. Here u·v = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} + \${par(u[2]*v[2])} = \${neg(dp)} and ‖v‖ = √(\${v[0]}² + \${v[1]}² + \${v[2]}²) = √\${L*L} = \${L}, giving \${neg(dp)}/\${L}\${gcd(dp,L)>1 ? \` = \${rat(dp,L)}\` : ''}.\`};
+    }
+  }
   const t=R.pick([[3,4,5],[6,8,10],[5,12,13]]);
   const v=[t[0],t[1]];
   // u·v of 0 is the perpendicular case (its own topic), and |u·v| = ‖v‖ makes

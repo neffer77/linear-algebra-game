@@ -797,10 +797,10 @@ const ANALYSIS = {
                           fail('analysis', 'limPoly', `the term values ${steps[steps.length - 2]} do not add up to ${p.a}`);
                       } },
   // u·v / ‖v‖ worked from the two vectors in the riddle.
-  proj:        p => { const vs = [...flat(p.q).matchAll(/⟨(−?\d+), (−?\d+)⟩/g)].map(m => [+m[1].replace('−', '-'), +m[2].replace('−', '-')]);
+  proj:        p => { const vs = vecsN(flat(p.q));
                       if (vs.length < 2) { fail('analysis', 'proj', `cannot read the vectors in: ${flat(p.q)}`); return; }
                       const [u, v] = vs;
-                      valueCheck('proj', (u[0] * v[0] + u[1] * v[1]) / Math.hypot(v[0], v[1]), p.a); },
+                      valueCheck('proj', dotN(u, v) / Math.hypot(...v), p.a); },
   // The worked solution is a hand elimination: a stated combination of the two
   // equations that really cancels x, the y equation it leaves, and y put back
   // into the first equation. Each number is recomputed from the riddle itself.
@@ -2135,6 +2135,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Scalar Projection casts its shadow in three dimensions about half the time, the plane's length its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.proj(3), [u, v] = vecsN(flat(p.q)); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /leaves out v’s third component/.test(x[1]));
+    if (!left || left[0] !== `${String(dotN(u, v)).replace('-', '−')}/√${v[0] * v[0] + v[1] * v[1]}`) fail('analysis', 'proj', `the plane's length is not the trap: ${left && left[0]} for ${flat(p.q)}`);
+    if (p.strike || p.fig) fail('analysis', 'proj', 'a three-dimensional shadow is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'proj', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
 }
 // at depth 3 Dot Product asks two arrows in three dimensions about half the time, the third pair left out its trap
 { let three = 0, n = 0;
