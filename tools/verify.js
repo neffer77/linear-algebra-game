@@ -2256,6 +2256,26 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'fight', 'the count is not taken in the fight, reset as it begins, or said on both cards');
 })();
 
+/* Your slips this fight, named: each wrong answer's own reason kept under its
+   topic, reset as a fight begins, folded into the victory card and the fall card. */
+(function checkSlipsNamed() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  noteSlip(k, why){'), j = script.indexOf('  walkedPast(said){', i);
+  if (i < 0) return fail('slips', 'named', 'the fight no longer names its slips');
+  const B = new Function('TOPIC_LABEL', 'return {' + script.slice(i, j) + '};')({ dot: 'Dot Product', det2: '2×2 Determinant' });
+  if (B.slipsNamedHtml() !== '') fail('slips', 'named', 'a fight with no slip still lists some');
+  B.noteSlip('dot', 'You chose <b>7</b>: the rows and columns are crossed');
+  B.noteSlip('det2', 'That is ad alone.');
+  B.noteSlip('dot', '');
+  const h = B.slipsNamedHtml();
+  if (!h.includes('Your 2 slips this fight, named') || !h.includes('<li><b>Dot Product:</b> You chose 7 : the rows and columns are crossed.</li>') || !h.includes('<li><b>2×2 Determinant:</b> That is ad alone.</li>'))
+    fail('slips', 'named', `the fight's slips are not each named under their topic: ${h}`);
+  if (!script.includes('    if(miss) this.noteSlip(this.cur.key, miss);') || !script.includes('    this.slipsNamed=[];   // nor any slip named')
+    || (script.match(/\n {10}\$\{this\.slipsNamedHtml\(\)\}\n/g) || []).length !== 2)
+    fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
