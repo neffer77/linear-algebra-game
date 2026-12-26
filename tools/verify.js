@@ -2135,6 +2135,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Scalar Multiplication scales an arrow in space about half the time, the third slot left its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecScale(3), [v] = vecsN(p.q), c = num(p.q.match(/^(−?\d+) ·/)[1]); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /third component was left unscaled/.test(x[1])), got = left && vecsN(left[0])[0];
+    if (!got || got[2] !== v[2] || got[0] !== c * v[0]) fail('analysis', 'vecScale', `the third slot left is not the trap: ${left && left[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecScale', 'an arrow in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecScale', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
 // at depth 3 Vector Addition adds in space about half the time, two slots added its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -24095,7 +24106,7 @@ const strikeNotes = (() => {
   // u + v as the March, c · v as the Banner Stretch, ‖v‖ as Squared Shields, worked again from the riddle
   let marchRounds = 0, shieldsRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
+    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 2 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
     marchRounds++;
     want(w && w.kind === (add ? 'vadd' : 'vsc'), key, 'the vector riddle marches nowhere');
     if (w) {
