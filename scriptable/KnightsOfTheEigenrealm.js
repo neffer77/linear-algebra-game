@@ -8661,6 +8661,11 @@ const Weather = {
       case 'dust':      return {x:r()*W, y:r()*H,        vx:(r()-.5)*8,  vy:-4-r()*8,   r:1+r()*1.6, ph:r()*7, life:6+r()*5};
       case 'shards':    return {x:r()*W, y:r()*H,        vx:(r()-.5)*26, vy:-10-r()*22, r:1.1+r()*1.7, ph:r()*7, life:5+r()*4};
       case 'motes':     return {x:r()*W, y:r()*H,        vx:(r()-.5)*6,  vy:(r()-.5)*6, r:1.3+r()*2.1, ph:r()*7, life:7+r()*7};
+      case 'fireworks': {   // sparks thrown out from a burst high over the field, the burst moving on now and then
+        if(!this.burst || r()<0.08) this.burst={x:W*.15+r()*W*.7, y:H*.12+r()*H*.3, col:['#ffd166','#ff8fa3','#8ad4ff','#b8f28b','#e0b0ff'][Math.floor(r()*5)]};
+        const a=r()*Math.PI*2, v=40+r()*70;
+        return {x:this.burst.x, y:this.burst.y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:1.2+r()*1.6, ph:r()*7, life:.9+r()*1.1, col:this.burst.col};
+      }
     }
     return null;
   },
@@ -8682,6 +8687,7 @@ const Weather = {
       q.x+=q.vx*dt; q.y+=q.vy*dt; q.ph+=dt*2.2;
       if(this.kind==='ash'||this.kind==='snow') q.x+=Math.sin(q.ph*.7)*12*dt;
       if(this.kind==='embers') q.vy-=6*dt;
+      if(this.kind==='fireworks'){ q.vy+=34*dt; q.vx*=1-dt*.8; }   // the sparks slow and fall
       if(q.age>q.life || q.y>H+16 || q.y<-30 || q.x<-30 || q.x>W+30){
         Object.assign(q, this.spawn(), {age:0});
       }
@@ -8700,12 +8706,12 @@ const Weather = {
       const fade=Math.min(1, q.age*2, (q.life-q.age)*2);
       const pulse = (this.kind==='fireflies'||this.kind==='motes') ? .35+.65*Math.abs(Math.sin(q.ph)) : 1;
       cx.globalAlpha=clamp(fade*pulse*(this.kind==='ash'?.5:.75),0,1);
-      if(this.kind==='fireflies'||this.kind==='embers'||this.kind==='shards'||this.kind==='motes'){
+      if(this.kind==='fireflies'||this.kind==='embers'||this.kind==='shards'||this.kind==='motes'||this.kind==='fireworks'){
         const a2=cx.globalAlpha; cx.globalAlpha=1;
-        glow(q.x,q.y,q.r*5,this.accent,a2*.5);
+        glow(q.x,q.y,q.r*5,q.col||this.accent,a2*.5);
         cx.globalAlpha=clamp(fade*pulse,0,1);
       }
-      dot(q.x,q.y,q.r,this.accent);
+      dot(q.x,q.y,q.r,q.col||this.accent);
     }
     cx.restore();
   }
@@ -15202,7 +15208,8 @@ const Midwinter = {
     return Math.round((end-day)/864e5);
   },
   // snow falls over every realm's fights while the feast is on
-  sky(bg){ return this.on() ? ['snow', '#ffffff'] : [bg.weather, bg.accent]; },
+  // and on the old year's last night and the new year's first day, fireworks
+  sky(bg){ return !this.on() ? [bg.weather, bg.accent] : this.left()<=1 ? ['fireworks', '#ffd166'] : ['snow', '#ffffff']; },
   // a word from Maren in Linden Ford with the gift, a new one for each of the feast's thirteen days
   NOTES: ['The long tables are out of the barn and on the green. The feast starts today, and your chair is kept by the fire.',
     'Tonight is the longest night of the year. From tomorrow each day gains a little, the way a sum grows one careful line at a time.',
@@ -18020,7 +18027,9 @@ const Battle = {
   slipsNamedHtml(){
     const r=this.slipsNamed||[]; if(!r.length) return '';
     return \`<details class="fellRule" id="slipsNamed" style="text-align:left;margin-top:10px"><summary>🔍 Your \${r.length===1 ? 'slip' : \`\${r.length} slips\`} this fight, named</summary>\`
-      +\`<ol style="margin:6px 0 0;padding-left:22px">\${r.map(x=>\`<li><b>\${TOPIC_LABEL[x.k]||x.k}:</b> \${x.t}\${/[.!?]$/.test(x.t)?'':'.'}</li>\`).join('')}</ol></details>\`;
+      +\`<ol style="margin:6px 0 0;padding-left:22px">\${r.map(x=>\`<li><b>\${TOPIC_LABEL[x.k]||x.k}:</b> \${x.t}\${/[.!?]$/.test(x.t)?'':'.'}</li>\`).join('')}</ol>\`
+      // a span, so the card's first button stays the way on
+      +\`<span class="slipsNameGo" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="SlipName.from(\${JSON.stringify([...new Set(r.map(x=>x.k))]).replace(/"/g,"'")})">🔍 Name these slips in the yard ▸</span></details>\`;
   },
   walkedPast(said){ if(said){ this.dodged=(this.dodged||0)+1; if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true); } return said; },   // the foe notices, once a fight
   dodgedLine(){
@@ -18525,6 +18534,7 @@ const Battle = {
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
     const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back
+    const sawIt=ok && !this.shownWork && Slips.oldOnOffer(this.cur.key, st !== this.cur ? (st._why||{}) : this.cur.why, st._choices || this.cur.choices);   // an old trap on offer and walked past, read before the verdict resets it
     const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
@@ -18644,11 +18654,12 @@ const Battle = {
       const bonus = Stance.deal(this) * (this.perfect?3:1) * (this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)
                   * (staked?3:1) * (this.nudged?0.5:1) * Flourish.bonus(this) * Phase.bonus(this) * Weak.bonus(this) * Riposte.bonus(this) * Elite.bonus(this) * SecondWind.bonus(this) * OldRiddle.bonus(this) * Reach.bonus(this) * ArenaBoon.loreBonus(this) * Elite.sharp(this) * Elite.corner(this) * Elite.doze(this) * Elite.lay(this) * Elite.doubt(this) * Elite.dust(this) * Elite.flit(this) * Elite.hoard(this) * Elite.omen(this) * Elite.mock(this) * Elite.pride(this) * Elite.weary(this) * Elite.green(this) * Elite.wary(this);
       const weak=Weak.hit(this), riposte=this.lastRiposte=Riposte.hit(this);
-      const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus,
+      const dmg = Combat.strike(w.dmg, speed, this.combo, crit, this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),   // an old trap seen and passed strikes harder
                                 0.9 + Math.random()*0.2);
       this.rage=false;
       this.strikeNames=StrikeLine.names(this.perfect, staked, Reach.on(this), this.finisher);   // what the line under the foe names beside the pace
       if(staked) Anim.float(220, H-290, 'PAID ×3', '#ffd479', true);
+      if(sawIt && Slips.WISE_HIT>1) Anim.float(600, H-300, '🪤 SAW IT COMING ×'+Slips.WISE_HIT, '#9fe6c1', true);
       if(Reach.on(this)) Anim.float(220, H-320, 'REACHED ×2', '#9be7a8', true);
       if(this.lore && !this.lore.live && !this.lore.said){ this.lore.said=true; Anim.float(220, H-350, '📖 LORE ×'+ArenaBoon.loreMul(), '#9ecbff', true); }
       Flourish.spend(this);   // a flourish lands once
@@ -19842,6 +19853,15 @@ const Slips = {
      brings 🪙 10, said as it happens. It is paid for a right answer with the
      trap on offer, never for anything a knight could farm without the maths. */
   WISE_EVERY: 3, WISE: 10,
+  /* Saw it coming. A right answer in a fight with a trap on offer that
+     caught the knight before strikes a quarter harder: the slip seen and
+     passed is worth a blow, said over the foe. Read before the verdict, so
+     the trap's count is still the one that caught them. */
+  WISE_HIT: 1.25,
+  oldOnOffer(key, why, offered){
+    if(!key || !why || !offered) return false;
+    return offered.some(c=>why[c] && this.made(key, why[c])>0);
+  },
   wise(){
     const n=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;
     if(!this.WISE || typeof Game==='undefined' || !Game.s || n<=0 || n%this.WISE_EVERY) return 0;
@@ -61081,8 +61101,16 @@ const SlipName = {
         <span class="small" style="font-weight:400"><br>See a wrong answer and say which slip made it</span></button>\`;
   },
   tally(){ return this.n ? \`Diagnosed \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  // the slips of one fight, named: a drill that asks only the topics it slipped on
+  pool:null,
+  from(keys){
+    const ks=(keys||[]).filter(k=>GEN[k]);
+    if(!ks.length) return false;
+    this.pool=[...new Set(ks)]; UI.go('s-train'); this.ask();
+    return true;
+  },
   ask(){
-    const met=NameRule.met(); if(!met.length) return;
+    const met=this.pool && this.pool.length ? this.pool : NameRule.met(); if(!met.length) return;
     let c=null;
     for(let i=0; i<16 && !c; i++) c=this.make(R.pick(met));
     if(!c) return;
@@ -61116,12 +61144,12 @@ const SlipName = {
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('nameSlipOut').innerHTML=\`<div id="nameSlipSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? '🔍 Named: that is the slip.' : 'Not that slip.'} The squire's <b>\${c.w}</b>: \${this.plain(c.st.why[c.w])}. The answer is <b>\${c.st.a}</b>.</div>\${purse}\${Bounty.drill(ok)}
-      <div class="small" id="nameSlipWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
+      <div class="small" id="nameSlipWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>\${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}
       <button class="btn gold" id="nameSlipNext" style="margin-top:8px" onclick="RuleMix.next(SlipName)">Next slip</button>
       \${ok ? '' : \`<button class="btn sm" id="nameSlipDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('nameSlipTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.pool=null; Train.renderPick(); }
 };
 
 /* Which is bigger? Two riddles of one met topic, side by side, and one

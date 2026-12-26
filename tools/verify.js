@@ -2269,6 +2269,7 @@ for (let d = 1; d <= 3; d++) {
   B.noteSlip('det2', 'That is ad alone.');
   B.noteSlip('dot', '');
   const h = B.slipsNamedHtml();
+  if (!h.includes(`onclick="SlipName.from(['dot','det2'])">🔍 Name these slips in the yard ▸</span></details>`)) fail('slips', 'named', `the list does not offer its slips to name in the yard: ${h}`);
   if (!h.includes('Your 2 slips this fight, named') || !h.includes('<li><b>Dot Product:</b> You chose 7 : the rows and columns are crossed.</li>') || !h.includes('<li><b>2×2 Determinant:</b> That is ad alone.</li>'))
     fail('slips', 'named', `the fight's slips are not each named under their topic: ${h}`);
   if (!script.includes('    if(miss) this.noteSlip(this.cur.key, miss);') || !script.includes('    this.slipsNamed=[];   // nor any slip named')
@@ -2348,6 +2349,18 @@ for (let d = 1; d <= 3; d++) {
   }
   if (made < Object.keys(GEN).length * 3) fail('name the slip', 'made', `only ${made} riddles could be asked as Name the slip`);
   if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
+  if (!script.includes("${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}")) fail('name the slip', 'traps', 'the reveal does not list the traps the topic sets');
+  { // a fight's own slips, named in the yard: only its topics are asked
+    const asked = [], doc = { getElementById: () => ({ style: {}, innerHTML: '' }) };
+    const S2 = new Function('buildQuestion', 'R', 'GEN', 'UI', 'NameRule', 'document', 'TOPIC_LABEL', 'RuleRun', 'Figure', script.slice(i, j) + '\n};return SlipName;')(
+      (k, d) => { asked.push(k); return buildQuestion(k, d); }, GameR, GEN, { go() {} }, { met: () => Object.keys(GEN) }, doc, {}, { say: () => '' }, { render() {} });
+    if (S2.from(['nope'])) fail('name the slip', 'from', 'a drill opens with no real topic');
+    S2.from(['dot', 'det2', 'dot']);
+    if (!asked.length || asked.some(k => k !== 'dot' && k !== 'det2') || JSON.stringify(S2.pool) !== '["dot","det2"]') fail('name the slip', 'from', `the fight's drill asks other topics: ${asked.join()}`);
+    S2.cur = { done: true }; S2.close = S2.close.bind(S2);
+    try { S2.close(); } catch (e) { /* the yard is not drawn here */ }
+    if (S2.pool !== null) fail('name the slip', 'from', 'leaving the drill keeps the fight\'s topics');
+  }
 })();
 
 /* The map card names the next foe's weak point and what a clean read pays now. */
@@ -2380,6 +2393,23 @@ for (let d = 1; d <= 3; d++) {
   W.purse({ k: 'dot', weakHits: 1, weakMissed: false, foe: f }, { gold: 0 });
   if (!W.readMark(f).includes('Read clean this sitting, 2 times')) fail('weak', 'read mark', `two clean reads are not counted: ${W.readMark(f)}`);
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
+})();
+
+/* Saw it coming: a right answer with an old trap on offer strikes a quarter harder,
+   read before the verdict resets the trap's count, said over the foe. */
+(function checkSawIt() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const S = new Function('Sitting', 'Profiles', script.slice(i, j) + '\n};return Slips;')({ dodged: 0 }, undefined);
+  const why = { '7': 'the rows crossed', '9': 'the signs turned' };
+  if (S.oldOnOffer('dot', why, ['5', '7', '9'])) fail('slips', 'saw it', 'a trap that never caught the knight counts as seen coming');
+  S.slip('dot', why['9']);
+  if (!S.oldOnOffer('dot', why, ['5', '7', '9']) || S.oldOnOffer('dot', why, ['5', '7']) || S.oldOnOffer('det2', why, ['9'])) fail('slips', 'saw it', 'an old trap on offer is not seen, or one not on offer is');
+  if (S.WISE_HIT !== 1.25) fail('slips', 'saw it', `the blow is not a quarter harder: ${S.WISE_HIT}`);
+  const a0 = script.indexOf('    const sawIt=ok && !this.shownWork && Slips.oldOnOffer('), ex = script.indexOf('    this.showExplain(ok, choice, st);', a0);
+  if (a0 < 0 || ex < a0 || !script.includes('this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),') || !script.includes("if(sawIt && Slips.WISE_HIT>1) Anim.float(600, H-300, '🪤 SAW IT COMING ×'+Slips.WISE_HIT"))
+    fail('slips', 'saw it', 'the old trap is not read before the verdict, does not strike harder, or is not said');
 })();
 
 /* The sitting's tally says how many more old traps bring the next trap-wise purse. */
@@ -49978,6 +50008,9 @@ const midwinterNotes = (() => {
   Sit.wins = 0; want(M.ahead().includes('the first victory of each sitting brings a 🧪 Healing Draught.'), 'fresh', M.ahead());
   const bg = { weather: 'rain', accent: '#9fc4e8' };
   want(M.sky(bg).join() === 'snow,#ffffff', 'snow', 'the feast day keeps the realm\'s own weather');
+  at(2027, 0, 1); want(M.sky(bg).join() === 'fireworks,#ffd166', 'fireworks', 'the new year\'s first day has no fireworks');
+  at(2026, 11, 31); want(M.sky(bg).join() === 'fireworks,#ffd166', 'fireworks eve', 'the old year\'s last night has no fireworks');
+  at(2026, 11, 30); want(M.sky(bg).join() === 'snow,#ffffff', 'snow before', 'fireworks come before the old year\'s last night');
   at(2026, 11, 25);
   want(M.sky({ weather: 'rain', accent: '#9fc4e8' }).join() === 'snow,#ffffff', 'snow on', 'snow does not fall at the feast');
   at(2026, 11, 19); g = { items: { potion: 0 } };
@@ -49987,6 +50020,13 @@ const midwinterNotes = (() => {
   at(2026, 11, 25); M.FROM = null; want(!M.on() && M.ahead() === '' && !M.give({ items: {} }, true), 'off', 'a feast switched off still gives');
   want(html.includes("const yule=Midwinter.give(g, counted && Sitting.fresh());") && html.indexOf('const yule=Midwinter.give(') < html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');"), 'hook', 'the gift is not given on the counted first victory before the save');
   want(html.includes('${Hearth.line(eGold, g)}\n          ${Midwinter.line(yule)}'), 'shown', 'the victory card does not say the gift');
+  { // the fireworks' sparks: thrown from one burst, coloured, slowing and falling
+    const wi = html.indexOf('const Weather = {'), we = html.indexOf('\n};', wi);
+    const Wt = new Function('W', 'H', 'Prefs', 'clamp', 'glow', 'dot', 'cx', html.slice(wi, we) + '\n};return Weather;')(800, 400, { d: { motion: true } }, (v, a, b) => Math.max(a, Math.min(b, v)), () => {}, () => {}, { save() {}, restore() {} });
+    Wt.set('fireworks', '#ffd166'); Wt.step(0.016);
+    want(Wt.p.length === 46 && Wt.p.every(q => q.col && q.life <= 2.1 && q.y < 400) && new Set(Wt.p.map(q => q.col)).size >= 1, 'fireworks sparks', `the fireworks do not throw coloured sparks: ${Wt.p.length}`);
+    const q = { x: 400, y: 100, vx: 20, vy: -10, age: 0, life: 5, ph: 0, r: 1, col: '#fff' }; Wt.p[0] = q; Wt.step(0.1); want(q.vy > -10 && q.vx < 20, 'fireworks fall', 'the sparks do not slow and fall');
+  }
   want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');
   want(html.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}'), 'map', 'the map card does not carry the feast');
   return checks;
