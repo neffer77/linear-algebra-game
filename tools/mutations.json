@@ -1,52 +1,64 @@
 {
- "change": "Batch Q: banners for clean reads and trap-wise, eigenvalues off the diagonal, vector length in three dimensions, dot product in three dimensions",
+ "change": "Batch R: scalar projection, matrix × vector and vector addition in three dimensions, a clean-read run ended, the best run on the tally",
  "mutations": [
   {
-   "name": "no clean-read banner",
-   "find": "    Celebrate.banner(`🎯 ${this.run} CLEAN READS`, `in a row · 🪙 +${paid}`, '#7ff0a8', null, true);\n",
+   "name": "no shadow in space",
+   "find": "     Dividing by the plane's length, the first two components only, is its trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Dividing by the plane's length, the first two components only, is its trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "plane length kept",
+   "find": "[`${neg(dp)}/√${two}`,'that length leaves out",
+   "replace": "[`${neg(dp)}/√${two+1}`,'that length leaves out",
+   "run": "verify"
+  },
+  {
+   "name": "run end unsaid",
+   "find": "{ this.ended=this.run>=2 ? this.run : 0; this.run=0; }",
+   "replace": "{ this.run=0; }",
+   "run": "verify"
+  },
+  {
+   "name": "run of one ends",
+   "find": "  endLine(){ return this.ended>=2 ?",
+   "replace": "  endLine(){ return this.ended>=0 ?",
+   "run": "verify"
+  },
+  {
+   "name": "no 3×3 on a vector",
+   "find": "     columns, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     columns, are the traps. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "two rows kept",
+   "find": "[vec([s[0],s[1],v[2]]),'only two rows were worked;",
+   "replace": "[vec([s[0],s[1],s[2]+1]),'only two rows were worked;",
+   "run": "verify"
+  },
+  {
+   "name": "best run never kept",
+   "find": "    this.run++; this.bestRun=Math.max(this.bestRun||0, this.run);",
+   "replace": "    this.run++;",
+   "run": "verify"
+  },
+  {
+   "name": "best run untallied",
+   "find": "${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no trap-wise banner",
-   "find": "    if(typeof Celebrate!=='undefined') Celebrate.banner('🪤 TRAP-WISE', `${n} old traps walked past · 🪙 +${this.WISE}`, '#9fe6c1', null, true);\n",
-   "replace": "",
+   "name": "no sum in space",
+   "find": "     stopping after two is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     stopping after two is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no full matrix",
-   "find": "     diagonal. The habit of reading them off the diagonal is the trap it sets. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     diagonal. The habit of reading them off the diagonal is the trap it sets. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "no diagonal trap",
-   "find": "      const d0=[[pair(A[0][0],A[1][1]),'those are the diagonal entries, but this matrix is not triangular; solve λ² − (trace)λ + det = 0'],\n                [",
-   "replace": "      const d0=[[",
-   "run": "verify"
-  },
-  {
-   "name": "no arrow in three dimensions",
-   "find": "     is the trap a knight who has only met the plane falls into. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     is the trap a knight who has only met the plane falls into. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "third component kept",
-   "find": "left=rt*rt===two ? String(rt) : `√${two}`",
-   "replace": "left=String(L+1)",
-   "run": "verify"
-  },
-  {
-   "name": "no dot in three dimensions",
-   "find": "     knight who has only met the plane falls into. */\n  if(d===3 && R.chance(0.5)){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
-   "replace": "     knight who has only met the plane falls into. */\n  if(false){\n    for(let g=0; g<40; g++){\n      const u=[R.nz(-7,7)",
-   "run": "verify"
-  },
-  {
-   "name": "third pair kept",
-   "find": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1];",
-   "replace": "      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2], two=p[0]+p[1]+1;",
+   "name": "two slots kept",
+   "find": "[vecR([s[0],s[1],u[2]]),\"only two slots were added;",
+   "replace": "[vecR([s[0],s[1],s[2]+1]),\"only two slots were added;",
    "run": "verify"
   }
  ]
