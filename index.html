@@ -5500,7 +5500,7 @@ ratioTest(d){
   const flip=u=>cmp(u)<0 ? 'so it diverges' : 'so it converges';
   const say=(u,v)=>`L = ${show(u)}, ${v||verdict(u)}`;
   for(let g=0;;g++){
-    const pser=d===3 && R.chance(1/3), rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1;
+    const pser=d===3 && R.chance(1/3), rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1, selfp=d===2 && R.chance(0.25);
     let term, L, slips, step, ratio;
     if(pser){
       // 1/nᵖ: the ratio tends to 1 whatever p is, so the test cannot tell; the p-series test can
@@ -5513,6 +5513,18 @@ ratioTest(d){
         [[1,1], 'so it diverges', `that reads more into L = 1 than the test gives; ${p>1?'the series in fact converges, as the p-series test shows':'the series does diverge, but the p-series test shows it, not this one'}`],
         [[0,1], null, 'that takes the limit of the terms, not of their ratio; 1/nᵖ falls to 0, but each term is nearly as big as the last'],
         [F(1,2), null, 'that compares the second term with the first; the test takes the limit far along the series']
+      ];
+    } else if(selfp){
+      // cⁿ/nⁿ: the bottom's base grows too, so each step divides by about n + 1 more and L = 0
+      const c=R.i(2,9);
+      term=`${c}ⁿ/nⁿ`; L=[0,1];
+      ratio=`${c} · nⁿ/(n + 1)ⁿ⁺¹`;
+      step=`aₙ₊₁/aₙ = ${c} · nⁿ/(n + 1)ⁿ⁺¹ = ${c}/(n + 1) · (n/(n + 1))ⁿ, and ${c}/(n + 1) falls to 0`;
+      slips=[
+        [INF, null, 'that takes aₙ over aₙ₊₁; the test divides the later term by the earlier one'],
+        [L, flip(L), 'that reads the test backwards: L under 1 means the terms shrink, so the sum converges'],
+        [F(c), null, `that treats nⁿ like a fixed power of n; its base grows too, so each step it gains about a factor n + 1 and outruns ${c}ⁿ`],
+        [[1,1], null, 'that sees nⁿ⁺¹ and nⁿ as nearly alike; the extra n + 1 grows without bound']
       ];
     } else if(cent){
       // (n!)²/(2n)!: the top gains (n + 1)² each step and the bottom two factors, (2n + 1)(2n + 2), so L = 1/4
@@ -10225,7 +10237,7 @@ const Strike = {
       {act:'line', toks:[tk(`aₙ₊₁/aₙ = ${s.ratio}`, 'rr')], cap:'Set the next term over this one.',
         why:'Everything that does not change from one term to the next cancels, and what is left is the factor each step brings.'},
       {act:'line', toks:[tk(`L = ${s.L}`, 'rr', 'num gold')], cap:`Far along, the ratio settles at ${s.L}.`,
-        why:s.term.includes('(2n)!') ? 'n! gains n + 1 each step, so (n!)² gains (n + 1)², while (2n)! gains two factors, (2n + 1)(2n + 2): n² against 4n², a quarter.' : 'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
+        why:s.term.endsWith('/nⁿ') ? 'nⁿ is no fixed power: its base grows too, so (n + 1)ⁿ⁺¹ over nⁿ is about e times n + 1, and the top gains only its fixed factor.' : s.term.includes('(2n)!') ? 'n! gains n + 1 each step, so (n!)² gains (n + 1)², while (2n)! gains two factors, (2n + 1)(2n + 2): n² against 4n², a quarter.' : 'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
       {act:'blow', toks:[tk(`L = ${s.L}: ${s.even ? 'the test says nothing' : s.up ? 'converges' : 'diverges'}`, 'rr', 'num gold')], plain:true, cap:s.even ? 'Exactly 1: the scales balance, and another test must decide!' : s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
         why:s.even ? 'At L = 1 the ratio test cannot tell a series that converges from one that diverges; the p-series test settles 1/nᵖ.' : s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
     ];
@@ -14192,7 +14204,7 @@ const Weak = {
     return true;
   },
   // the Bestiary's line for a beaten foe
-  line(f){ const k=this.OF[f.nm]; return k ? `🎯 Weak point: ${TOPIC_LABEL[k]||k}` : ''; },
+  line(f){ const k=this.OF[f.nm]; return k ? `🎯 Weak point: ${TOPIC_LABEL[k]||k}, asked by its second riddle` : ''; },
   /* A foe's weak point always comes up. The draw is weighted by what the
      knight knows, so a fight could pass without its weak point ever being
      asked, and the Bestiary then named a topic the fight never tested. Now a
@@ -14210,7 +14222,7 @@ const Weak = {
   tally(B){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}.` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
+    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
     return `<div class="small" id="weakTally" style="color:${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 ${say}</div>`;
   }
 };
@@ -15094,7 +15106,8 @@ const Midwinter = {
     const say=n===0
       ? (had ? 'this sitting\'s two 🧪 Healing Draughts are in your pack, and a new sitting today brings two more' : 'the first victory of each sitting brings two 🧪 Healing Draughts, the last of the feast table')
       : (had ? 'this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another' : 'the first victory of each sitting brings a 🧪 Healing Draught');
-    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${say}.</div>`;
+    // on the eve of the last day the card says tomorrow brings two
+    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${say}${n===1 ? '; tomorrow, its last day, brings two' : ''}.</div>`;
   }
 };
 

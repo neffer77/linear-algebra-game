@@ -1,5 +1,5 @@
 {
- "change": "Batch: a fading topic brought back in any fight pays as the yard does, said on the cards; the ratio test's limit-of-the-terms slip",
+ "change": "Batch: a fading topic brought back in any fight pays; cⁿ/nⁿ and the limit of the terms in the ratio test; the weak point prepared and when it is asked; the feast's eve",
  "mutations": [
   {
    "name": "fight never pays",
@@ -59,6 +59,42 @@
    "name": "ratio terms slip never offered",
    "find": "        [a<b ? [0,1] : INF, null, `that takes the limit of the terms, not of their ratio; the terms ${a<b ? 'fall to 0' : 'grow without bound'}, but the test weighs each term against the one before`],\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "midwinter eve silent",
+   "find": "${n===1 ? '; tomorrow, its last day, brings two' : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "tally prepared silent",
+   "find": "${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "bestiary silent on when",
+   "find": "`🎯 Weak point: ${TOPIC_LABEL[k]||k}, asked by its second riddle`",
+   "replace": "`🎯 Weak point: ${TOPIC_LABEL[k]||k}`",
+   "run": "verify"
+  },
+  {
+   "name": "ratio self never comes",
+   "find": ", selfp=d===2 && R.chance(0.25);",
+   "replace": ", selfp=false;",
+   "run": "verify"
+  },
+  {
+   "name": "ratio self wrong L",
+   "find": "      term=`${c}ⁿ/nⁿ`; L=[0,1];",
+   "replace": "      term=`${c}ⁿ/nⁿ`; L=[1,c];",
+   "run": "verify"
+  },
+  {
+   "name": "ratio self fixed-power slip wrong",
+   "find": "        [F(c), null, `that treats nⁿ like a fixed power of n;",
+   "replace": "        [F(c+1), null, `that treats nⁿ like a fixed power of n;",
    "run": "verify"
   }
  ]
