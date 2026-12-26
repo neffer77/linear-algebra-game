@@ -1,64 +1,58 @@
 {
- "change": "Batch M: your slips this fight named, read clean in the Bestiary, a drill counts its traps, your slips from the map, trap-wise",
+ "change": "Batch N: a run of clean reads, the next read foretold, Name the slip, foes notice old traps, trap-wise foretold",
  "mutations": [
   {
-   "name": "slips never kept",
-   "find": "    if(miss) this.noteSlip(this.cur.key, miss);   // kept for the fight's own list of slips, named\n",
+   "name": "read run never grows",
+   "find": "    const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);",
+   "replace": "    const pay=this.READ;",
+   "run": "verify"
+  },
+  {
+   "name": "read run never ends",
+   "find": "{ if(this.of(B) && B.weakAsked) this.run=0; return 0; }",
+   "replace": "{ return 0; }",
+   "run": "verify"
+  },
+  {
+   "name": "read run unsaid",
+   "find": "a clean read: 🪙 +${paid}.${this.runLine()}",
+   "replace": "a clean read: 🪙 +${paid}.",
+   "run": "verify"
+  },
+  {
+   "name": "read foretold off",
+   "find": "<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}",
+   "replace": "<div class=\"hd\" id=\"heroReckon\">${Reckon.line(nx.f, g)}</div>",
+   "run": "verify"
+  },
+  {
+   "name": "read foretold flat",
+   "find": "  next(){ return this.READ+this.RUN_STEP*(Math.min(this.run+1, this.RUN_MAX)-1); },",
+   "replace": "  next(){ return this.READ; },",
+   "run": "verify"
+  },
+  {
+   "name": "slip name offers answer",
+   "find": "const named=(st.choices||[]).filter(c=>c!==st.a && why[c]",
+   "replace": "const named=(st.choices||[]).filter(c=>why[c]||c===st.a",
+   "run": "verify"
+  },
+  {
+   "name": "slip name not offered",
+   "find": "+GapStep.btn()+SlipName.btn();",
+   "replace": "+GapStep.btn();",
+   "run": "verify"
+  },
+  {
+   "name": "wise talk silent",
+   "find": "if(typeof Talk!=='undefined' && !Talk.said.wise) Talk.say('wise', true);",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "slips not reset",
-   "find": "    this.slipsNamed=[];   // nor any slip named\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "slips list unnamed",
-   "find": "<li><b>${TOPIC_LABEL[x.k]||x.k}:</b> ${x.t}",
-   "replace": "<li>${x.t}",
-   "run": "verify"
-  },
-  {
-   "name": "read clean unmarked",
-   "find": "    if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "read mark hidden",
-   "find": "             ${Weak.readMark(f)}\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "drill dodges from zero",
-   "find": "    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "drill dodges unsaid",
-   "find": "${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;",
-   "replace": "${this.climbHtml(s)}</div>`;",
-   "run": "verify"
-  },
-  {
-   "name": "slip chip never shown",
-   "find": "    if(sl.length) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"slips\"",
-   "replace": "    if(false) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"slips\"",
-   "run": "verify"
-  },
-  {
-   "name": "trap-wise never pays",
-   "find": "    if(seen) this.wise();\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "trap-wise every dodge",
-   "find": "n<=0 || n%this.WISE_EVERY) return 0;",
-   "replace": "n<=0) return 0;",
+   "name": "wise foretold off",
+   "find": "    const k=Slips.WISE_EVERY-(this.dodged||0)%Slips.WISE_EVERY;",
+   "replace": "    const k=Slips.WISE_EVERY;",
    "run": "verify"
   }
  ]
