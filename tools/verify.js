@@ -2185,10 +2185,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
     B.cur = { key: 'dot', deeper: 'arrows in space' };
     if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
-    D2.fight(B, true);
+    D2.fight(B, true); B.deeperMissed = [];
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
+    B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
+    if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
+    if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     globalThis.Game = was; }
-  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null;')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
+  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
   const keys = ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }

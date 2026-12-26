@@ -15610,6 +15610,7 @@ const Deeper = {
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5,
   fight(B, ok){
+    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     Game.s.gold+=this.PAY;
@@ -15618,8 +15619,12 @@ const Deeper = {
     return this.PAY;
   },
   line(B){
-    const n=(B && B.deeperRead)||0; if(!n) return '';
-    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY}.</div>`;
+    const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
+    if(!n && !m.length) return '';
+    // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
+    const go="UI.go('s-train');Train.startPool('deeper')";
+    const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
+    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY}.` : ''}${miss}</div>`;
   }
 };
 
@@ -18239,7 +18244,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null;   // no deeper riddle read yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];   // no deeper riddle read or missed yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
