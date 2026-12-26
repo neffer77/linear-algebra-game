@@ -17,7 +17,7 @@
 
 const { sleep } = require('./harness');
 
-const MOMENTS = ['meet', 'gloat', 'reel', 'worry', 'low', 'fall'];
+const MOMENTS = ['meet', 'gloat', 'reel', 'worry', 'low', 'fall', 'weak', 'phew'];
 
 /* Stand a fight up against one foe, with a knight who cannot fall. */
 function fight(t, ri, fi) {
@@ -67,7 +67,7 @@ module.exports = {
       const gaps = [];
       for (const a of arts) for (const m of MOMENTS)
         if (!(Talk.ART[a] && Talk.ART[a][m] && Talk.ART[a][m].length)) gaps.push(a + ':' + m);
-      for (const b of bosses) for (const m of ['meet', 'low', 'fall'])
+      for (const b of bosses) for (const m of ['meet', 'low', 'fall', 'weak'])
         if (!(Talk.BOSS[b] && Talk.BOSS[b][m])) gaps.push(b + ':' + m);
       const all = [...Object.values(Talk.ART).flatMap(o => Object.values(o).flat()),
                    ...Object.values(Talk.BOSS).flatMap(o => Object.values(o))];

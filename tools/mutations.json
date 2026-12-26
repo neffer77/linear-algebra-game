@@ -1,136 +1,34 @@
 {
- "change": "Batch: a fading topic brought back in any fight pays; cⁿ/nⁿ and the limit of the terms in the ratio test; the weak point's clean read, prepared tally and when it is asked; the feast's eve",
+ "change": "Batch F: foes cry out at their weak point, sigh at a miss on it, and the Bestiary quotes the cry",
  "mutations": [
   {
-   "name": "fight never pays",
-   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;\n    Game.s.gold+=this.EACH;",
-   "replace": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;\n    Game.s.gold+=0;",
-   "run": "verify"
-  },
-  {
-   "name": "fight pays on a miss",
-   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;",
-   "replace": "    if(!was || !Game.s || Mastery.fading().includes(k)) return 0;",
-   "run": "verify"
-  },
-  {
-   "name": "fight pays when not brought back",
-   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;",
-   "replace": "    if(!was || !ok || !Game.s) return 0;",
-   "run": "verify"
-  },
-  {
-   "name": "fight read after the answer",
-   "find": "    const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back\n",
-   "replace": "    const faded=true;\n",
-   "run": "verify"
-  },
-  {
-   "name": "fight never wired",
-   "find": "    Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does\n",
-   "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "victory card lists nothing",
-   "find": "          ${Weak.tally(this, wRead)}\n          ${Rekindle.fightLine(this)}\n",
-   "replace": "          ${Weak.tally(this, wRead)}\n",
-   "run": "verify"
-  },
-  {
-   "name": "fall card lists nothing",
-   "find": "          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n",
-   "replace": "          ${Revenge.fell(this.foe.nm, held)}\n",
-   "run": "verify"
-  },
-  {
-   "name": "fading card silent on fights",
-   "find": "          <div class=\"small\" id=\"fadeFight\" style=\"color:#c9b7ff\">or bring one back in any fight: it pays the same</div>\n",
+   "name": "weak cry never said",
+   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "ratio terms slip wrong",
-   "find": "        [a<b ? [0,1] : INF, null, `that takes the limit of the terms",
-   "replace": "        [a<b ? INF : [0,1], null, `that takes the limit of the terms",
+   "name": "weak cry every time",
+   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);",
+   "replace": "      else if(weak) Talk.say('weak');",
    "run": "verify"
   },
   {
-   "name": "ratio terms slip never offered",
-   "find": "        [a<b ? [0,1] : INF, null, `that takes the limit of the terms, not of their ratio; the terms ${a<b ? 'fall to 0' : 'grow without bound'}, but the test weighs each term against the one before`],\n",
+   "name": "phew never said",
+   "find": "if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat');",
+   "replace": "Talk.say('gloat');",
+   "run": "verify"
+  },
+  {
+   "name": "bestiary cry unquoted",
+   "find": "             ${Weak.cry(f)}\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "midwinter eve silent",
-   "find": "${n===1 ? '; tomorrow, its last day, brings two' : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "tally prepared silent",
-   "find": "${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "bestiary silent on when",
-   "find": "`🎯 Weak point: ${TOPIC_LABEL[k]||k}, asked by its second riddle`",
-   "replace": "`🎯 Weak point: ${TOPIC_LABEL[k]||k}`",
-   "run": "verify"
-  },
-  {
-   "name": "ratio self never comes",
-   "find": ", selfp=d===2 && R.chance(0.25);",
-   "replace": ", selfp=false;",
-   "run": "verify"
-  },
-  {
-   "name": "ratio self wrong L",
-   "find": "      term=`${c}ⁿ/nⁿ`; L=[0,1];",
-   "replace": "      term=`${c}ⁿ/nⁿ`; L=[1,c];",
-   "run": "verify"
-  },
-  {
-   "name": "ratio self fixed-power slip wrong",
-   "find": "        [F(c), null, `that treats nⁿ like a fixed power of n;",
-   "replace": "        [F(c+1), null, `that treats nⁿ like a fixed power of n;",
-   "run": "verify"
-  },
-  {
-   "name": "clean read never paid",
-   "find": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;\n    g.gold+=this.READ;",
-   "replace": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;\n    g.gold+=0;",
-   "run": "verify"
-  },
-  {
-   "name": "clean read ignores misses",
-   "find": "    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;",
-   "replace": "    if(!this.of(B) || !(B.weakHits>0) || !g) return 0;",
-   "run": "verify"
-  },
-  {
-   "name": "weak miss never noted",
-   "find": "  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },",
-   "replace": "  missed(B, ok){ },",
-   "run": "verify"
-  },
-  {
-   "name": "weak miss on any topic",
-   "find": "  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },",
-   "replace": "  missed(B, ok){ if(!ok) B.weakMissed=true; },",
-   "run": "verify"
-  },
-  {
-   "name": "clean read unsaid",
-   "find": "${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.` : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "scout silent on when",
-   "find": " It will ask it by its second riddle.</div>",
-   "replace": "</div>",
+   "name": "bestiary cry not the boss's own",
+   "find": "    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ",
+   "replace": "    const t=",
    "run": "verify"
   }
  ]

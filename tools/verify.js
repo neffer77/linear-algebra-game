@@ -3045,6 +3045,23 @@ const riposteNotes = (() => {
   want(reset > -1 && reset < okAt && reset > ans.indexOf("if(this.mode==='daily'){"), 'answer', 'a riposte is not forgotten before the next answer');
   want((html.match(/Riposte\.bonus\(/g) || []).length === 1, 'answer', 'the riposte lands somewhere else too');
   want(ans.includes("else if(crit || weak || riposte) Talk.say('reel');"), 'answer', 'a riposte does not make the foe reel');
+  // the first weak point struck in a fight makes the foe cry out about it, in its own voice, once; after that it reels
+  want(ans.includes("      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it\n      else if(crit || weak || riposte) Talk.say('reel');"), 'weak cry', 'the weak point struck does not make the foe cry out first');
+  {
+    const ts = html.indexOf('const Talk = {'), T = new Function('Battle', html.slice(ts, html.indexOf('\n};\n', ts) + 3) + ';return Talk;')({});
+    for (const a in T.ART) want(Array.isArray(T.ART[a].weak) && T.ART[a].weak.length >= 2 && T.ART[a].weak.every(x => x.length <= 44) && new Set(T.ART[a].weak).size === T.ART[a].weak.length, 'weak ' + a, `the ${a} has no cry for its weak point, or one too long`);
+    for (const b in T.BOSS) want(typeof T.BOSS[b].weak === 'string' && T.BOSS[b].weak.length <= 44 && T.line({ boss: true, nm: b }, 'weak') === T.BOSS[b].weak, 'weak ' + b, `${b} has no cry of its own for its weak point`);
+    want(T.ART.slime.weak.includes(T.line({ art: 'slime', nm: 'Meadow Slime' }, 'weak')), 'weak art', 'a foe does not cry out in its own kind of voice');
+    want(!('weak' in T.ODDS), 'weak always', 'the weak cry is left to chance');
+    // the Bestiary page quotes the cry: a boss's own, else the first of its kind's; a foe with no weak point, none
+    const ws = html.indexOf('const Weak = {'), WK = new Function('Talk', 'TOPIC_LABEL', html.slice(ws, html.indexOf('\n};\n', ws) + 3) + ';return Weak;')(T, {});
+    want(WK.cry({ nm: 'Meadow Slime', art: 'slime' }) === `<div class="bestCry" style="font-size:12px;font-style:italic;margin-top:2px;color:#7ff0a8;opacity:.85">Struck there, it cries: “${T.ART.slime.weak[0]}”</div>`, 'cry page', WK.cry({ nm: 'Meadow Slime', art: 'slime' }));
+    want(WK.cry({ nm: 'The Vector Wyrm', boss: true, art: 'dragon' }).includes(`“${T.BOSS['The Vector Wyrm'].weak}”`) && WK.cry({ nm: 'Straw Knight', art: 'slime' }) === '', 'cry boss', 'a boss\'s page does not quote its own cry, or a stranger has one');
+    want(html.includes('${Weak.line(f)}</div>\n             ${Weak.cry(f)}\n'), 'cry shown', 'the Bestiary page does not quote the cry');
+    // and a miss on the weak point, the foe's relief, once a fight, in its own voice
+    for (const a in T.ART) want(Array.isArray(T.ART[a].phew) && T.ART[a].phew.length >= 1 && T.ART[a].phew.every(x => x.length <= 44), 'phew ' + a, `the ${a} has no relief for a missed weak point`);
+    want(html.includes("      if(Game.s.hp>0){ if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat'); }"), 'phew', 'a miss on the weak point brings no relief from the foe');
+  }
   const ex = Bt.slice(Bt.indexOf('\n  showExplain('), Bt.indexOf('\n  }', Bt.indexOf('\n  showExplain(') + 900));
   want(ex.includes('Riposte.line(!inRite && this.lastRiposte)+'), 'explain', 'the explanation does not say the riposte landed');
   want(!/(Game\.s|\bg|this\.s)\.(riposted|lastRiposte)\b/.test(html), 'save', 'the riposte is saved');
