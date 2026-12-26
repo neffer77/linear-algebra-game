@@ -1,52 +1,34 @@
 {
- "change": "Batch G: every wrong answer on eight topics named with its slip",
+ "change": "Batch H: five more topics' last wrong answers named",
  "mutations": [
   {
-   "name": "det2 ad alone wrong",
-   "find": "[neg(A[0][0]*A[1][1]),'that is ad alone;",
-   "replace": "[neg(A[0][0]*A[1][1]+1),'that is ad alone;",
+   "name": "trace sign slip wrong",
+   "find": "[neg(-s),'a sign turned: the trace adds",
+   "replace": "[neg(s+1),'a sign turned: the trace adds",
    "run": "verify"
   },
   {
-   "name": "det2 random again",
-   "find": "A[0][1]*A[1][0] ? [neg(A[0][0]*A[1][1]),",
-   "replace": "false ? [neg(A[0][0]*A[1][1]),",
+   "name": "limRational square wrong",
+   "find": "[neg(a*a),`that is ${neg(a)} squared;",
+   "replace": "[neg(a*a+1),`that is ${neg(a)} squared;",
    "run": "verify"
   },
   {
-   "name": "transpose quarter turn wrong",
-   "find": "[mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned",
-   "replace": "[mat([[A[0][1],A[0][0]],[A[1][1],A[1][0]]]),'that turned",
+   "name": "limRational unnamed again",
+   "find": "[neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],",
+   "replace": "neg(a*a)],",
    "run": "verify"
   },
   {
-   "name": "dot first product wrong",
-   "find": "[neg(u[0]*v[0]),'that is the first product alone;",
-   "replace": "[neg(u[1]*v[1]),'that is the first product alone;",
+   "name": "expLog unnamed again",
+   "find": "[frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],",
+   "replace": "frac('1','ln x')],",
    "run": "verify"
   },
   {
-   "name": "det3 first term wrong",
-   "find": "[neg(A[0][0]*m(0,0)),'that is the first cofactor term alone;",
-   "replace": "[neg(m(0,0)),'that is the first cofactor term alone;",
-   "run": "verify"
-  },
-  {
-   "name": "deriv power wrong",
-   "find": "z+c*a**(p-1),0)),'that lowers each power",
-   "replace": "z+c*p*a**(p-1),0)),'that lowers each power",
-   "run": "verify"
-  },
-  {
-   "name": "tangent power wrong",
-   "find": "[neg(t[0][0]*a+t[1][0]),'that lowers the power of x²",
-   "replace": "[neg(2*t[0][0]*a+t[1][0]),'that lowers the power of x²",
-   "run": "verify"
-  },
-  {
-   "name": "defPoly constant wrong",
-   "find": "[neg(c/2*hi*hi+b),`that leaves the constant",
-   "replace": "[neg(c/2*hi*hi+b*hi),`that leaves the constant",
+   "name": "quotient unnamed again",
+   "find": "[frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],",
+   "replace": "frac(1,`(x + ${a})²`)],",
    "run": "verify"
   }
  ]

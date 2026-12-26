@@ -2111,6 +2111,15 @@ for (let i = 0; i < REPS; i++) {
   const L = GEN.limPoly();
   if (!named(L, 'once where x² needs it twice') || L.d.some(x => !Array.isArray(x))) fail('analysis', 'limPoly', 'the square taken once is not named, or a wrong answer has no reason');
 }
+// and five more topics whose last wrong answer had no reason: each is named now
+for (const key of ['trace', 'limRational', 'limInf', 'expLog', 'quotient']) for (let i = 0; i < REPS / 4; i++) {
+  const p = GEN[key](2);
+  // expLog and limInf have other forms; the named slips belong to ln(kx) and to the bottom a power higher
+  const own = key === 'expLog' ? /ln\(/.test(p.q) : key === 'limInf' ? !!(p.strike && p.strike.kind === 'liminf' && p.a === '0') : true;
+  if (own && p.d.some(x => !Array.isArray(x) || !x[1])) fail('analysis', key, `a wrong answer has no reason: ${JSON.stringify(p.d.find(x => !Array.isArray(x) || !x[1]))}`);
+  if (key === 'trace' && num((p.d.find(x => Array.isArray(x) && x[1].includes('sign turned')) || [])[0]) !== -num(p.a)) fail('analysis', key, 'the turned sign is not the trace turned');
+  if (key === 'limRational') { const a = p.strike.a; if (num((p.d.find(x => Array.isArray(x) && x[1].includes('squared; cancel')) || [])[0]) !== a * a || num(p.a) !== 2 * a) fail('analysis', key, 'the square is not a squared'); }
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
