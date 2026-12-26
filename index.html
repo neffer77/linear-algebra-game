@@ -14617,7 +14617,7 @@ const Weak = {
   next(){ return this.READ+this.RUN_STEP*(Math.min(this.run+1, this.RUN_MAX)-1); },
   ahead(f){
     const k=f && this.OF[f.nm]; if(!k) return '';
-    return `<div class="hd" id="heroRead" style="color:#7ff0a8">🎯 Read its weak point, ${TOPIC_LABEL[k]||k}, clean: 🪙 +${this.next()}${this.run>=1 ? `, a run of ${this.run+1}` : ''}</div>`;
+    return `<div class="hd" id="heroRead" style="color:#7ff0a8">🎯 Read its weak point, ${TOPIC_LABEL[k]||k}, clean: 🪙 +${this.next()}${this.run>=1 ? `, a run of ${this.run+1}` : ''}${this.run+1>=this.RUN_MAX ? ', the purse at its fullest' : ''}</div>`;
   },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */
