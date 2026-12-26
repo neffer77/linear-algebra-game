@@ -2276,6 +2276,19 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* Two foes of one kind quote their own cries in the Bestiary, in the order met. */
+(function checkKinCries() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ws = html.indexOf('const Weak = {');
+  const Talk = { ART: { goblin: { weak: ['first cry', 'second cry'] } }, BOSS: {} };
+  const REALMS = [{ foes: [{ nm: 'Bramble Goblin', art: 'goblin' }, { nm: 'Thicket Brute', art: 'goblin' }, { nm: 'Wyrm', art: 'dragon', boss: true }] }, { foes: [{ nm: 'Ridge Goblin', art: 'goblin' }] }];
+  const WK = new Function('Talk', 'TOPIC_LABEL', 'REALMS', html.slice(ws, html.indexOf('\n};\n', ws) + 3) + ';return Weak;')(Talk, {}, REALMS);
+  WK.OF = { 'Bramble Goblin': 'a', 'Thicket Brute': 'b', 'Ridge Goblin': 'c' };
+  const said = n => (WK.cry({ nm: n, art: 'goblin' }).match(/“(.*)”/) || [])[1];
+  if (said('Bramble Goblin') !== 'first cry' || said('Thicket Brute') !== 'second cry' || said('Ridge Goblin') !== 'first cry')
+    fail('weak', 'kin cries', `two foes of one kind share a cry: ${said('Bramble Goblin')} / ${said('Thicket Brute')} / ${said('Ridge Goblin')}`);
+})();
+
 /* The Bestiary's head counts the weak points read clean this sitting. */
 (function checkReadCount() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
