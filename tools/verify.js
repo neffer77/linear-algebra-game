@@ -836,8 +836,8 @@ const ANALYSIS = {
                       if (!new RegExp(`x = ${ans[1]}\\.`).test(ex)) fail('analysis', 'solve2', `the worked solution does not end on x = ${ans[1]}`);
                       covered.add('solve2'); },
   defPoly:     p => { const f = compile(p.q.match(/\((.*?)\)\s*dx/)[1]);
-                      const hi = parseInt(p.q.match(/<sup>(\d+)<\/sup>/)[1], 10);
-                      valueCheck('defPoly', simpson(f, 0, hi), p.a, 1e-4); },
+                      const lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
+                      valueCheck('defPoly', simpson(f, lo, hi), p.a, 1e-4); },
   area:        p => { const a = parseInt(p.q.match(/from 0 to (\d+)/)[1], 10);
                       valueCheck('area', a * a * a / 3, p.a, 1e-9); },
   limInf:      p => { const f = compile(p.q.replace(/^lim<sub>.*?<\/sub>\s*/, '').replace(/\s*=\s*\?\s*$/, ''));
@@ -2135,6 +2135,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 a Definite Integral has a bottom limit other than 0 about half the time, F(top) alone its trap
+{ let off = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.defPoly(3), lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]); n++;
+    if (lo === 0) continue; off++;
+    const top = p.d.find(x => /the bottom limit is .*, not 0/.test(x[1]));
+    if (!top || !p.motes || p.motes.length !== 3 || !/bottom limit/.test(p.motes[2].q) || p.motes[2].a === '0') fail('analysis', 'defPoly', `a bottom limit other than 0 has no F(top) trap or no step for F(bottom): ${p.q}`);
+    if (p.strike) fail('analysis', 'defPoly', 'an integral off 0 is laid siege as one from 0');
+  }
+  if (!(off > n / 4 && off < n * 3 / 4)) fail('analysis', 'defPoly', `${off} of ${n} depth-3 integrals start off 0, not about half`);
 }
 // at depth 3 Trace asks a 3×3 about half the time, two diagonal entries its trap
 { let three = 0, n = 0;
