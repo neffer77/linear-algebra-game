@@ -1,64 +1,64 @@
 {
- "change": "Batch R: scalar projection, matrix × vector and vector addition in three dimensions, a clean-read run ended, the best run on the tally",
+ "change": "Batch S: scalar multiplication, linear combination, orthogonality and trace in three dimensions, the purse at its fullest",
  "mutations": [
   {
-   "name": "no shadow in space",
-   "find": "     Dividing by the plane's length, the first two components only, is its trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Dividing by the plane's length, the first two components only, is its trap. */\n  if(false){",
+   "name": "no scaling in space",
+   "find": "     three slots, and leaving the third unscaled is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     three slots, and leaving the third unscaled is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "plane length kept",
-   "find": "[`${neg(dp)}/√${two}`,'that length leaves out",
-   "replace": "[`${neg(dp)}/√${two+1}`,'that length leaves out",
+   "name": "third slot scaled",
+   "find": "[vecR([s[0],s[1],v[2]]),'the third component was left unscaled;",
+   "replace": "[vecR([s[0],s[1],v[2]+1]),'the third component was left unscaled;",
    "run": "verify"
   },
   {
-   "name": "run end unsaid",
-   "find": "{ this.ended=this.run>=2 ? this.run : 0; this.run=0; }",
-   "replace": "{ this.run=0; }",
+   "name": "no combination in space",
+   "find": "     away slot by slot, all three. Stopping after two slots is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     away slot by slot, all three. Stopping after two slots is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "run of one ends",
-   "find": "  endLine(){ return this.ended>=2 ?",
-   "replace": "  endLine(){ return this.ended>=0 ?",
+   "name": "third slot finished",
+   "find": "[vecR([s[0],s[1],a*u[2]]),`the third slot stopped",
+   "replace": "[vecR([s[0],s[1],a*u[2]+1]),`the third slot stopped",
    "run": "verify"
   },
   {
-   "name": "no 3×3 on a vector",
-   "find": "     columns, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     columns, are the traps. */\n  if(false){",
+   "name": "no right angle in space",
+   "find": "     trap, and it says yes to a pair that is not perpendicular. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     trap, and it says yes to a pair that is not perpendicular. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "two rows kept",
-   "find": "[vec([s[0],s[1],v[2]]),'only two rows were worked;",
-   "replace": "[vec([s[0],s[1],s[2]+1]),'only two rows were worked;",
+   "name": "no look-alikes",
+   "find": "      else { const a=R.nz(-2,2); v=[-a*u[1], a*u[0], R.nz(-5,5)]; }",
+   "replace": "      else { v=[R.nz(-5,5),R.nz(-5,5),R.nz(-5,5)]; }",
    "run": "verify"
   },
   {
-   "name": "best run never kept",
-   "find": "    this.run++; this.bestRun=Math.max(this.bestRun||0, this.run);",
-   "replace": "    this.run++;",
+   "name": "no 3×3 trace",
+   "find": "     entries, and stopping after two is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     entries, and stopping after two is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "best run untallied",
-   "find": "${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}",
-   "replace": "",
+   "name": "two diagonal entries kept",
+   "find": "[neg(A[0][0]+A[1][1]),'only two diagonal entries were added;",
+   "replace": "[neg(A[0][0]+A[1][1]+1),'only two diagonal entries were added;",
    "run": "verify"
   },
   {
-   "name": "no sum in space",
-   "find": "     stopping after two is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     stopping after two is the trap. */\n  if(false){",
+   "name": "purse never full",
+   "find": "  fullLine(){ return this.run===this.RUN_MAX ?",
+   "replace": "  fullLine(){ return false ?",
    "run": "verify"
   },
   {
-   "name": "two slots kept",
-   "find": "[vecR([s[0],s[1],u[2]]),\"only two slots were added;",
-   "replace": "[vecR([s[0],s[1],s[2]+1]),\"only two slots were added;",
+   "name": "purse full unsaid",
+   "find": "a clean read: 🪙 +${paid}.${this.runLine()}${this.fullLine()}` : this.endLine()}",
+   "replace": "a clean read: 🪙 +${paid}.${this.runLine()}` : this.endLine()}",
    "run": "verify"
   }
  ]

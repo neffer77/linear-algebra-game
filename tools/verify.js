@@ -436,7 +436,7 @@ const ALGEBRA = {
   matMul: p => { const [A, B] = mats(p.q), [C] = mats(p.a); return same(mm(A, B, 2), C) && entriesWorked(p.ex, A, B, C); },
   det2:   p => det2(mats(p.q)[0]) === num(p.a),
   det3:   p => det3(mats(p.q)[0]) === num(p.a),
-  trace:  p => { const M = mats(p.q)[0]; return M[0][0] + M[1][1] === num(p.a); },
+  trace:  p => { const M = mats(p.q)[0]; return M.reduce((t, r, i) => t + r[i], 0) === num(p.a); },
   transpose: p => { const [M] = mats(p.q), [T] = mats(p.a);
                     return same(T, [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]); },
   matVec: p => { const [A, v] = mats(p.q), [s] = mats(p.a);
@@ -464,6 +464,7 @@ const ALGEBRA = {
                    return L > 0 && L * L === dotN(v, v); },
   // Perpendicular means some quarter turn of u lies along v.
   orth:     p => { const [u, v] = vecsN(p.q.replace(/<\/?[a-z][^>]*>/gi, ' '));
+                   if (u.length === 3) return /^(Yes|No) /.test(p.a) && (p.a.startsWith('Yes') === (dotN(u, v) === 0));
                    const turned = [-u[1], u[0]];
                    const along = turned[0] * v[1] - turned[1] * v[0] === 0;
                    return /^(Yes|No) /.test(p.a) && (p.a.startsWith('Yes') === along); },
@@ -2135,6 +2136,56 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Trace asks a 3×3 about half the time, two diagonal entries its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.trace(3), [A] = mats(p.q); n++;
+    if (A.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two diagonal entries/.test(x[1]));
+    if (!two || num(two[0]) !== A[0][0] + A[1][1]) fail('analysis', 'trace', `two diagonal entries are not the trap: ${two && two[0]}`);
+    if (p.strike) fail('analysis', 'trace', 'a 3×3 is lit as a 2×2');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'trace', `${three} of ${n} depth-3 riddles are 3×3, not about half`);
+}
+// at depth 3 Orthogonality asks arrows in space about half the time: half of them only look perpendicular, the first two products cancelling
+{ let three = 0, look = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.orth(3), [u, v] = vecsN(flat(p.q)); n++;
+    if (u.length !== 3) continue; three++;
+    if (p.a.startsWith('No')) {
+      look++;
+      if (u[0] * v[0] + u[1] * v[1] !== 0) fail('analysis', 'orth', `a pair in space that is not perpendicular does not look it: ${flat(p.q)}`);
+      if (!p.d.some(x => x[0].startsWith('Yes') && /the first two products cancel/.test(x[1]))) fail('analysis', 'orth', 'the look of a right angle is not the named trap');
+    }
+    if (p.strike || p.fig) fail('analysis', 'orth', 'arrows in space are drawn on the plane or walled as flat ones');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'orth', `${three} of ${n} depth-3 riddles are in space, not about half`);
+  if (!(look > three / 4 && look < three * 3 / 4)) fail('analysis', 'orth', `${look} of ${three} pairs in space only look perpendicular, not about half`);
+}
+// at depth 3 Linear Combination works in space about half the time, the third slot unfinished its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecCombo(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const [, a, b] = flat(p.q).match(/(\d+)u − (\d+)v/).map(Number);
+    if (!same(vecsN(p.a)[0], u.map((x, i) => a * x - b * v[i]))) fail('analysis', 'vecCombo', `a combination in space is wrong: ${flat(p.q)} = ${p.a}`);
+    const left = p.d.find(x => /the third slot stopped/.test(x[1])), got = left && vecsN(left[0])[0];
+    if (!got || got[2] !== a * u[2]) fail('analysis', 'vecCombo', `the third slot unfinished is not the trap: ${left && left[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecCombo', 'a combination in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecCombo', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
+// at depth 3 Scalar Multiplication scales an arrow in space about half the time, the third slot left its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecScale(3), [v] = vecsN(p.q), c = num(p.q.match(/^(−?\d+) ·/)[1]); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /third component was left unscaled/.test(x[1])), got = left && vecsN(left[0])[0];
+    if (!got || got[2] !== v[2] || got[0] !== c * v[0]) fail('analysis', 'vecScale', `the third slot left is not the trap: ${left && left[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecScale', 'an arrow in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecScale', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
 // at depth 3 Vector Addition adds in space about half the time, two slots added its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2380,7 +2431,12 @@ for (let d = 1; d <= 3; d++) {
   if (k < 0) return fail('weak', 'run', 'clean reads no longer run');
   const W = new Function('Sitting', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 });
   const clean = () => W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
-  const pays = [clean(), clean(), clean(), clean(), clean()];
+  const pays = [clean(), clean(), clean()];
+  if (W.fullLine() !== '') fail('weak', 'run', 'the purse is said full at a run of three');
+  pays.push(clean());
+  if (W.fullLine() !== ' The purse is at its fullest: 🪙 30 a clean read for as long as the run lasts.') fail('weak', 'run', `the purse is not said full at the top: ${W.fullLine()}`);
+  pays.push(clean());
+  if (W.fullLine() !== '') fail('weak', 'run', 'the purse is said full again past the top');
   if (JSON.stringify(pays) !== '[15,20,25,30,30]') fail('weak', 'run', `a run of clean reads does not pay 15, 20, 25, 30, 30: ${JSON.stringify(pays)}`);
   if (W.runLine() !== ' 5 clean reads in a row this sitting.') fail('weak', 'run', `the run is not said: ${W.runLine()}`);
   W.purse({ k: 'dot', weakHits: 1, weakMissed: true, weakAsked: true }, { gold: 0 });
@@ -2388,6 +2444,7 @@ for (let d = 1; d <= 3; d++) {
   W.purse({ k: null }, { gold: 0 });
   if (W.run !== 1) fail('weak', 'run', 'a fight with no weak point ends the run');
   if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}")) fail('weak', 'run', 'the victory card does not say the run');
+  if (!script.includes("a clean read: 🪙 +${paid}.${this.runLine()}${this.fullLine()}")) fail('weak', 'run', 'the victory card does not say the purse is full');
 })();
 
 /* A foe notices an old trap walked past: every kind has its own line, said
@@ -24054,7 +24111,7 @@ const strikeNotes = (() => {
   // tr A as the Torch Line and u · v as Paired Duels, worked again from the riddle
   let torchRounds = 0, duelRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const tq = GEN.trace(), tk = `torch#${i}`, ts = tq.strike;
+    const tq = GEN.trace(1 + i % 2), tk = `torch#${i}`, ts = tq.strike;   // a 3×3 at depth 3 lights no torches
     torchRounds++;
     want(ts && ts.kind === 'tr', tk, 'the trace riddle lights no torches');
     if (ts) {
@@ -24095,7 +24152,7 @@ const strikeNotes = (() => {
   // u + v as the March, c · v as the Banner Stretch, ‖v‖ as Squared Shields, worked again from the riddle
   let marchRounds = 0, shieldsRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
+    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 2 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
     marchRounds++;
     want(w && w.kind === (add ? 'vadd' : 'vsc'), key, 'the vector riddle marches nowhere');
     if (w) {

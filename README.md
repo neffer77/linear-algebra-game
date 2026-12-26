@@ -1214,6 +1214,11 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **💰 The purse at its fullest.** The fight a run of clean reads reaches the top of its purse, the card says so: 🪙 30 a clean read for as long as the run lasts.
+- **🔦 Trace of a 3×3.** At depth 3, half the time, the trace runs down three diagonal entries, and stopping after two is a named trap.
+- **📐 Orthogonality in three dimensions.** At depth 3, half the time, arrows in space; half of those only look perpendicular, their first two products cancelling, and stopping there is a named trap.
+- **🧭 Linear Combination in three dimensions.** At depth 3, half the time, au − bv in space, slot by slot, and leaving the third slot unfinished is a named trap.
+- **📏 Scalar Multiplication in three dimensions.** At depth 3, half the time, the scalar reaches three slots, and leaving the third unscaled is a named trap.
 - **➕ Vector Addition in three dimensions.** At depth 3, half the time, two arrows in space: three slots added, and stopping after two is a named trap.
 - **🏅 The best run of clean reads, on the sitting's tally.** Beside the clean reads, the longest run of them in a row this sitting.
 - **🧊 Matrix × Vector in three dimensions.** At depth 3, half the time, a 3×3 matrix on a vector in space: three rows dotted with it, and working only two is a named trap.
