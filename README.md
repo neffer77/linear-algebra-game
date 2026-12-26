@@ -1211,6 +1211,7 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🎯 Read clean, in the Bestiary.** A foe whose weak point you read clean this sitting is marked so on its Bestiary page, with how many times.
 - **🔍 Your slips this fight, named.** The victory card and the fall card fold every slip of the fight into one list, each in its own words under its topic, to read back while they are still yours.
 - **🔗 No bracket left alone.** A Linear Approximation riddle no longer breaks a line between its opening bracket and the number inside.
 - **🪤 Old traps on the victory card.** The victory card and the fall card say how many old traps were on offer and walked past in that fight.
