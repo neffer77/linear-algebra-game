@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **🌾 An area off the y-axis.** At depth 3, half the time, the area under x² runs from 1 or 2, and stopping at the area from 0 is a named trap.
 - **🌌 Go deeper, from the map.** Once three or more topics are steady enough for their depth-3 turn, the map card offers the deeper drill.
 - **🫓 Rows that squash space flat.** At depth 3, half the time, a 3×3 determinant has a row that is a multiple of another: 0 before any arithmetic, and giving the multiple is a named trap.
 - **⚔️ Parallel blades.** At depth 3, half the time, the Cross Product's second arrow is a multiple of the first: the zero vector, and expecting the multiple back is a named trap.
