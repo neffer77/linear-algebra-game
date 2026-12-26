@@ -2675,6 +2675,25 @@ const GEN = {
 
 /* ---------- Realm 1 : vectors ---------- */
 vecAdd(d){
+  /* At depth 3, half the time, two arrows in space: three slots to add, and
+     stopping after two is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const u=[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)], v=[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)], s=u.map((x,i)=>x+v[i]);
+      const ds=[[vecR([s[0],s[1],u[2]]),"only two slots were added; v's third component adds to u's third too"],
+                [vecR(u.map((x,i)=>x-v[i])),'that subtracts v instead of adding it'],
+                [vecR([u[0]+v[1],u[1]+v[2],u[2]+v[0]]),'the components got crossed; first pairs with first, second with second, third with third'],
+                [vecR(u.map((x,i)=>x*v[i])),'that multiplies the components; addition is what was asked']];
+      const seen=new Set([vecR(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Vector Addition',
+        q:\`\${vecR(u)} + \${vecR(v)} = ?\`,
+        a:vecR(s),
+        codex:{rule:'In three dimensions vectors still add slot by slot: ⟨a, b, c⟩ + ⟨x, y, z⟩ = ⟨a + x, b + y, c + z⟩.', eg:'⟨1, −2, 3⟩ + ⟨4, 5, −1⟩ = ⟨5, 3, 2⟩'},
+        d:d3,
+        ex:\`Add matching slots, all three. \${neg(u[0])} + \${par(v[0])} = \${neg(s[0])}, \${neg(u[1])} + \${par(v[1])} = \${neg(s[1])}, \${neg(u[2])} + \${par(v[2])} = \${neg(s[2])}. In space you still walk along u, then along v from where you landed.\`};
+    }
+  }
   const k=[6,9,12][d-1]||9;
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=[u[0]+v[0],u[1]+v[1]];
