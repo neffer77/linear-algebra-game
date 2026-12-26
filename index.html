@@ -4527,7 +4527,7 @@ linApprox(d){
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
-  const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):`(${show(u)})`;
+  const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], inB=u=>u[1]===1&&u[0]>=0?show(u):`(\u2060${show(u)}\u2060)`;   // word joiners: a bracket never ends a line alone (play-tester bug)
   const whole=R.chance(0.5);
   for(let g=0;;g++){
     let fs, fname, a, h, fa, sl, slipSl, why, exact=null;

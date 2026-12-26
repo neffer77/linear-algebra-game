@@ -1180,7 +1180,8 @@ Object.assign(ANALYSIS, {
   // and L(x) = f(a) + f′(a)(x − a) at the x asked about. The answer is L(x),
   // not the exact f(x); the working names the tangent line and ends on it.
   linApprox: p => {
-    const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
+    if (/\((?!\u2060)<span class="frac">/.test(p.q)) fail('analysis', 'linApprox', `a bracket can end a line apart from its fraction: ${p.q}`);
+    const fl = v => String(v).replace(/\u2060/g, '').replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), N = '(-?\\d+(?:/\\d+)?)';
     const m = t.match(new RegExp(`^f\\(x\\) = (√x|∛x|x²|x³)\\. Use its tangent line at x = ${N} to estimate (?:([√∛])\\(?${N}\\)?|\\(?${N}\\)?([²³]))\\.$`));
@@ -24312,7 +24313,7 @@ const strikeNotes = (() => {
     want(flat(lq.q).startsWith(`f(x) = ${f}. Use its tangent line at x = ${mi(A0)} to estimate `), lk, 'the lance rides another curve: ' + flat(lq.q));
     const x = add(a, h), step = mul(sl, h), ans = add(fa, step);
     const fx = { '√x': `√${inB(x)}`, 'x²': `${inB(x)}²`, 'x³': `${inB(x)}³`, '∛x': `∛${inB(x)}` }[f];
-    if (x[1] === 1) want(flat(lq.q).endsWith(`estimate ${fx}.`), lk, `the lance rides to ${fx}, the riddle asks ${flat(lq.q)}`);
+    if (x[1] === 1) want(flat(lq.q).replace(/\u2060/g, '').endsWith(`estimate ${fx}.`), lk, `the lance rides to ${fx}, the riddle asks ${flat(lq.q)}`);
     want(ansOf(lq.a) === sh(ans), lk, `the lance ends at ${sh(ans)}, the answer is ${flat(lq.a)}`);
     const wantL = [`${fx} ≈ ?`, `f(${mi(A0)}) = ${sh(fa)}`, `f′(${mi(A0)}) = ${sh(sl)}`, `${sh(fa)} + ${inB(sl)} × ${inB(h)}`, `${sh(fa)} + ${inB(step)}`, sh(ans)];
     const B = S.lance(ls);
