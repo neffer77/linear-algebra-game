@@ -1198,6 +1198,15 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **⟳ Brought back in a fight.** Only the yard paid for bringing a fading topic back. Now a right answer in any fight
+  that brings a fading topic back pays the same 🪙 10, said at once ("⟳ Dot Product is back, brought back in the
+  fight. 🪙 +10"); a miss pays nothing.
+- **⟳ Brought back, on the cards.** The victory card and the fall card list the topics a fight brought back and
+  what they paid.
+- **⟳ The Fading card says so.** Under the fading topics, the map's Fading card says a fight brings one back too and
+  pays the same.
+- **⚖️ The ratio test's limit of the terms.** A geometric series' wrong answers now include the limit of the terms
+  read as L: 0 where they fall away, ∞ where they grow, as if the test weighed the terms instead of their ratio.
 - **🎯 A foe's weak point always comes up.** The draw is weighted by what the knight knows, so a fight could pass
   without its weak point ever being asked, and the Bestiary then named a topic the fight never tested. Now a
   campaign foe asks it by the second riddle at the latest; an elite keeps its own rules.

@@ -5572,6 +5572,7 @@ ratioTest(d){
         [L, flip(L), \`that reads the test backwards: L \${cmp(L)<0?'under 1 means the terms shrink like a geometric series, so the sum converges':'over 1 means the terms grow, so the sum diverges'}\`],
         ...(p ? [[[1,1], null, \`that lets n\${SUP[p]||''} decide; its ratio tends to 1, so L is the ratio of the powers alone\`]] : []),
         [F(a), null, \`that keeps only the top power; the \${b}ⁿ below divides each step too\`],
+        [a<b ? [0,1] : INF, null, \`that takes the limit of the terms, not of their ratio; the terms \${a<b ? 'fall to 0' : 'grow without bound'}, but the test weighs each term against the one before\`],
         [F(1,b), null, \`that keeps only the bottom power; the \${a}ⁿ above multiplies each step too\`]
       ];
     }
@@ -6367,6 +6368,24 @@ const Rekindle = {
     const purse = n===1 ? \`\${TOPIC_LABEL[list[0]]} is fading · earn 🪙 \${this.all(1)} to bring it back\`
       : \`\${n} topics are fading · earn 🪙 \${this.EACH} each, 🪙 \${this.all(n)} for all of them\`;
     return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${purse}</button>\`;
+  },
+  /* Brought back in a fight. Only the yard paid for bringing a fading topic
+     back, so a knight who simply played on was charged nothing and paid
+     nothing for the same work. Now a right answer in any fight that brings a
+     fading topic back pays the same 🪙 10, said as it happens and listed on
+     the victory card. Whether the topic was fading is read before the answer,
+     and it is paid only if the answer truly brought it back. */
+  was(k){ return !!(Game.s && Mastery.fading().includes(k)); },
+  fight(B, k, was, ok){
+    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;
+    Game.s.gold+=this.EACH; Sfx.coin(2);
+    (B.rekindled=B.rekindled||[]).push(k);
+    UI.toast(\`⟳ \${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +\${this.EACH}\`);
+    return this.EACH;
+  },
+  fightLine(B){
+    const r=(B && B.rekindled)||[]; if(!r.length) return '';
+    return \`<div class="small" id="rekindleLine" style="color:#c9b7ff;margin-top:4px">⟳ Brought back in this fight: \${r.map(k=>TOPIC_LABEL[k]||k).join(', ')}, 🪙 +\${r.length*this.EACH}.</div>\`;
   }
 };
 
@@ -17643,6 +17662,7 @@ const Battle = {
     this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false;
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0;   // and asked at least once in it, its hits counted for the victory card
+    this.rekindled=[];                // no fading topic brought back yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -18345,6 +18365,7 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back
     const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
@@ -18359,6 +18380,7 @@ const Battle = {
     Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
+    Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -19036,6 +19058,7 @@ const Battle = {
           \${Hearth.line(eGold, g)}
           \${Midwinter.line(yule)}
           \${Weak.tally(this)}
+          \${Rekindle.fightLine(this)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
@@ -19163,6 +19186,7 @@ const Battle = {
           <div style="font-weight:800">−\${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           \${Revenge.fell(this.foe.nm, held)}
+          \${Rekindle.fightLine(this)}
           \${WarPath.ended(path)}
           \${Sitting.lostLine(sLost)}
           \${Rematch.html(kit)}
@@ -26167,6 +26191,7 @@ const UI = {
         <div style="flex:1">
           <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span> <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span></div>
           <div class="dt fadeline">\${show}</div>
+          <div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;

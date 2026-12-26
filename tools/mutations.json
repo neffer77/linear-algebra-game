@@ -1,63 +1,63 @@
 {
- "change": "Batch: the play-tester's Dec 25 bugs: the Shield Wall's words, the fading purse, and a foe's weak point that always comes up",
+ "change": "Batch: a fading topic brought back in any fight pays as the yard does, said on the cards; the ratio test's limit-of-the-terms slip",
  "mutations": [
   {
-   "name": "wall speaks of duels",
-   "find": "cap:wall ? 'Raise the Shield Wall: pair the slots.' : 'Pair off for the duels.',",
-   "replace": "cap:'Pair off for the duels.',",
+   "name": "fight never pays",
+   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;\n    Game.s.gold+=this.EACH;",
+   "replace": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;\n    Game.s.gold+=0;",
    "run": "verify"
   },
   {
-   "name": "wall shields called duels",
-   "find": "cap:`${nth[i]} ${wall ? 'shield' : 'duel'}: ",
-   "replace": "cap:`${nth[i]} duel: ",
+   "name": "fight pays on a miss",
+   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;",
+   "replace": "    if(!was || !Game.s || Mastery.fading().includes(k)) return 0;",
    "run": "verify"
   },
   {
-   "name": "fading purse not said as earned",
-   "find": "`${n} topics are fading · earn 🪙 ${this.EACH} each,",
-   "replace": "`${n} topics are fading · 🪙 ${this.EACH} each,",
+   "name": "fight pays when not brought back",
+   "find": "    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;",
+   "replace": "    if(!was || !ok || !Game.s) return 0;",
    "run": "verify"
   },
   {
-   "name": "weak point never forced",
-   "find": "    if((B.asked||0)>=2){ B.weakAsked=true; return k; }\n    return key;\n  },",
-   "replace": "    if((B.asked||0)>=2){ B.weakAsked=true; return key; }\n    return key;\n  },",
+   "name": "fight read after the answer",
+   "find": "    const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back\n",
+   "replace": "    const faded=true;\n",
    "run": "verify"
   },
   {
-   "name": "weak point forced on the first riddle",
-   "find": "    if((B.asked||0)>=2){ B.weakAsked=true; return k; }",
-   "replace": "    if((B.asked||0)>=1){ B.weakAsked=true; return k; }",
-   "run": "verify"
-  },
-  {
-   "name": "weak point forced for elites",
-   "find": "    if(!k || (B.foe && B.foe.elite)) return key;",
-   "replace": "    if(!k) return key;",
-   "run": "verify"
-  },
-  {
-   "name": "weak point forced every riddle",
-   "find": "    if(key===k || B.weakAsked){ B.weakAsked=true; return key; }",
-   "replace": "    if(key===k){ B.weakAsked=true; return key; }",
-   "run": "verify"
-  },
-  {
-   "name": "practise chip ignores the weak point",
-   "find": "      if(wk && met(wk) && Mastery.eff(wk)<0.6) return wk;",
-   "replace": "      if(false) return wk;",
-   "run": "verify"
-  },
-  {
-   "name": "weak hits not counted",
-   "find": "    B.weakHits=(B.weakHits||0)+1;\n",
+   "name": "fight never wired",
+   "find": "    Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "weak tally not shown",
-   "find": "          ${Weak.tally(this)}\n",
+   "name": "victory card lists nothing",
+   "find": "          ${Weak.tally(this)}\n          ${Rekindle.fightLine(this)}\n",
+   "replace": "          ${Weak.tally(this)}\n",
+   "run": "verify"
+  },
+  {
+   "name": "fall card lists nothing",
+   "find": "          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n",
+   "replace": "          ${Revenge.fell(this.foe.nm, held)}\n",
+   "run": "verify"
+  },
+  {
+   "name": "fading card silent on fights",
+   "find": "          <div class=\"small\" id=\"fadeFight\" style=\"color:#c9b7ff\">or bring one back in any fight: it pays the same</div>\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "ratio terms slip wrong",
+   "find": "        [a<b ? [0,1] : INF, null, `that takes the limit of the terms",
+   "replace": "        [a<b ? INF : [0,1], null, `that takes the limit of the terms",
+   "run": "verify"
+  },
+  {
+   "name": "ratio terms slip never offered",
+   "find": "        [a<b ? [0,1] : INF, null, `that takes the limit of the terms, not of their ratio; the terms ${a<b ? 'fall to 0' : 'grow without bound'}, but the test weighs each term against the one before`],\n",
    "replace": "",
    "run": "verify"
   }
