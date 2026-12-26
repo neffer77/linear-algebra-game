@@ -777,6 +777,8 @@ const ANALYSIS = {
                       valueCheck('evalDeriv', ddx(f, 'x', { x: at }), p.a, 5e-4);
                       workedSum('evalDeriv', p.ex, p.a); },
   tangent:     p => { const f = compile(fnLine(p.q));
+                      if (/y = mx \+ c/.test(p.q)) { const a = num(p.q.match(/at x = (−?\d+) is/)[1]), m = ddx(f, 'x', { x: a });
+                        valueCheck('tangent', f({ x: a }) - m * a, p.a, 5e-4); return; }
                       const at = parseFloat(p.q.match(/at x = (.*?)\?/)[1].replace('−', '-'));
                       valueCheck('tangent', ddx(f, 'x', { x: at }), p.a, 5e-4);
                       workedSum('tangent', p.ex, p.a); },
@@ -2135,6 +2137,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Tangent Line asks for the whole line about half the time, the height at the point as intercept its trap
+{ let whole = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.tangent(3); n++;
+    if (!/y = mx \+ c/.test(p.q)) continue; whole++;
+    if (!p.d.some(x => /the height at the point/.test(x[1]))) fail('analysis', 'tangent', 'the height at the point is not the named trap');
+    if (!p.motes || p.motes.length !== 2) fail('analysis', 'tangent', 'the whole tangent line has no ladder of slope and height');
+    if (p.strike) fail('analysis', 'tangent', 'the whole tangent line is struck as its slope alone');
+  }
+  if (!(whole > n / 4 && whole < n * 3 / 4)) fail('analysis', 'tangent', `${whole} of ${n} depth-3 riddles ask the whole line, not about half`);
 }
 // at depth 3 a Definite Integral has a bottom limit other than 0 about half the time, F(top) alone its trap
 { let off = 0, n = 0;
