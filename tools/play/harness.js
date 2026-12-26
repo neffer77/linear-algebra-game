@@ -199,12 +199,14 @@ async function runSuite(browser, suite) {
     if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];
     if (!opts.midwinter && typeof Midwinter !== 'undefined') Midwinter.FROM = null;
     // a campaign foe's weak point is put in as the second riddle; suites that set their own riddles keep the draw
-    if (!opts.weakdue && typeof Weak !== 'undefined' && Weak.due) Weak.due = (B, k) => k;
+    if (!opts.weakdue && typeof Weak !== 'undefined' && Weak.due) { Weak.due = (B, k) => k; Weak.purse = () => 0; }   // and pays no clean read into a suite's sums
+    // a fading topic brought back in a fight pays gold; suites that count gold keep their sums
+    if (!opts.rekindlefight && typeof Rekindle !== 'undefined' && Rekindle.fight) Rekindle.fight = () => 0;
     if (!opts.old && typeof OldRiddle !== 'undefined') OldRiddle.CHANCE = 0;
     if (!opts.hearth && typeof Hearth !== 'undefined') Hearth.STEP = 0;
     if (!opts.letters && typeof Letters !== 'undefined') Letters.EVERY = Infinity;
     if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;
-  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
+  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
   let crash = null;
   try {
     await page.goto(URL);

@@ -79,7 +79,7 @@ module.exports = {
     await t.tap('btnBest');
     await sleep(100);
     const rows = await t.ev(() => ({ slime: document.getElementById('best-0-0').innerText, goblin: document.getElementById('best-0-1').innerText }));
-    t.ok('the Bestiary lists a beaten foe\'s weak point', rows.slime.includes(`🎯 Weak point: ${foe.label}`), rows.slime);
+    t.ok('the Bestiary lists a beaten foe\'s weak point', rows.slime.includes(`🎯 Weak point: ${foe.label}, asked by its second riddle`), rows.slime);
     t.ok('but not one still in the shadow', !/Weak point/.test(rows.goblin), rows.goblin);
 
     t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);

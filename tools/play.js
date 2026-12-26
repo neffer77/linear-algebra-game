@@ -196,6 +196,7 @@ const SUITES = [
   require('./play/roadahead'),   // the map card names who waits at the roadside after the next victory
   require('./play/midwinter'),   // the midwinter feast on the map card, and its draught
   require('./play/weakdue'),     // a campaign foe's weak point comes up by the second riddle
+  require('./play/rekindlefight'), // a fading topic brought back in a fight pays as the yard does
   require('./play/hearth'),      // a day streak pays the first victory of each sitting more gold
   require('./play/letters'),     // every tenth victory brings a letter from home, with a draught inside
   require('./play/herald'),      // a realm's boss arrives announced, its name across the screen

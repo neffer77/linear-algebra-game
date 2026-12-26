@@ -5500,7 +5500,7 @@ ratioTest(d){
   const flip=u=>cmp(u)<0 ? 'so it diverges' : 'so it converges';
   const say=(u,v)=>`L = ${show(u)}, ${v||verdict(u)}`;
   for(let g=0;;g++){
-    const pser=d===3 && R.chance(1/3), rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1;
+    const pser=d===3 && R.chance(1/3), rest=d===3 && !pser ? R.i(0,2) : -1, fact=rest===0, cent=rest===1, selfp=d===2 && R.chance(0.25);
     let term, L, slips, step, ratio;
     if(pser){
       // 1/nᵖ: the ratio tends to 1 whatever p is, so the test cannot tell; the p-series test can
@@ -5513,6 +5513,18 @@ ratioTest(d){
         [[1,1], 'so it diverges', `that reads more into L = 1 than the test gives; ${p>1?'the series in fact converges, as the p-series test shows':'the series does diverge, but the p-series test shows it, not this one'}`],
         [[0,1], null, 'that takes the limit of the terms, not of their ratio; 1/nᵖ falls to 0, but each term is nearly as big as the last'],
         [F(1,2), null, 'that compares the second term with the first; the test takes the limit far along the series']
+      ];
+    } else if(selfp){
+      // cⁿ/nⁿ: the bottom's base grows too, so each step divides by about n + 1 more and L = 0
+      const c=R.i(2,9);
+      term=`${c}ⁿ/nⁿ`; L=[0,1];
+      ratio=`${c} · nⁿ/(n + 1)ⁿ⁺¹`;
+      step=`aₙ₊₁/aₙ = ${c} · nⁿ/(n + 1)ⁿ⁺¹ = ${c}/(n + 1) · (n/(n + 1))ⁿ, and ${c}/(n + 1) falls to 0`;
+      slips=[
+        [INF, null, 'that takes aₙ over aₙ₊₁; the test divides the later term by the earlier one'],
+        [L, flip(L), 'that reads the test backwards: L under 1 means the terms shrink, so the sum converges'],
+        [F(c), null, `that treats nⁿ like a fixed power of n; its base grows too, so each step it gains about a factor n + 1 and outruns ${c}ⁿ`],
+        [[1,1], null, 'that sees nⁿ⁺¹ and nⁿ as nearly alike; the extra n + 1 grows without bound']
       ];
     } else if(cent){
       // (n!)²/(2n)!: the top gains (n + 1)² each step and the bottom two factors, (2n + 1)(2n + 2), so L = 1/4
@@ -5553,6 +5565,7 @@ ratioTest(d){
         [L, flip(L), `that reads the test backwards: L ${cmp(L)<0?'under 1 means the terms shrink like a geometric series, so the sum converges':'over 1 means the terms grow, so the sum diverges'}`],
         ...(p ? [[[1,1], null, `that lets n${SUP[p]||''} decide; its ratio tends to 1, so L is the ratio of the powers alone`]] : []),
         [F(a), null, `that keeps only the top power; the ${b}ⁿ below divides each step too`],
+        [a<b ? [0,1] : INF, null, `that takes the limit of the terms, not of their ratio; the terms ${a<b ? 'fall to 0' : 'grow without bound'}, but the test weighs each term against the one before`],
         [F(1,b), null, `that keeps only the bottom power; the ${a}ⁿ above multiplies each step too`]
       ];
     }
@@ -6348,6 +6361,24 @@ const Rekindle = {
     const purse = n===1 ? `${TOPIC_LABEL[list[0]]} is fading · earn 🪙 ${this.all(1)} to bring it back`
       : `${n} topics are fading · earn 🪙 ${this.EACH} each, 🪙 ${this.all(n)} for all of them`;
     return `<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ ${purse}</button>`;
+  },
+  /* Brought back in a fight. Only the yard paid for bringing a fading topic
+     back, so a knight who simply played on was charged nothing and paid
+     nothing for the same work. Now a right answer in any fight that brings a
+     fading topic back pays the same 🪙 10, said as it happens and listed on
+     the victory card. Whether the topic was fading is read before the answer,
+     and it is paid only if the answer truly brought it back. */
+  was(k){ return !!(Game.s && Mastery.fading().includes(k)); },
+  fight(B, k, was, ok){
+    if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;
+    Game.s.gold+=this.EACH; Sfx.coin(2);
+    (B.rekindled=B.rekindled||[]).push(k);
+    UI.toast(`⟳ ${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +${this.EACH}`);
+    return this.EACH;
+  },
+  fightLine(B){
+    const r=(B && B.rekindled)||[]; if(!r.length) return '';
+    return `<div class="small" id="rekindleLine" style="color:#c9b7ff;margin-top:4px">⟳ Brought back in this fight: ${r.map(k=>TOPIC_LABEL[k]||k).join(', ')}, 🪙 +${r.length*this.EACH}.</div>`;
   }
 };
 
@@ -10206,7 +10237,7 @@ const Strike = {
       {act:'line', toks:[tk(`aₙ₊₁/aₙ = ${s.ratio}`, 'rr')], cap:'Set the next term over this one.',
         why:'Everything that does not change from one term to the next cancels, and what is left is the factor each step brings.'},
       {act:'line', toks:[tk(`L = ${s.L}`, 'rr', 'num gold')], cap:`Far along, the ratio settles at ${s.L}.`,
-        why:s.term.includes('(2n)!') ? 'n! gains n + 1 each step, so (n!)² gains (n + 1)², while (2n)! gains two factors, (2n + 1)(2n + 2): n² against 4n², a quarter.' : 'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
+        why:s.term.endsWith('/nⁿ') ? 'nⁿ is no fixed power: its base grows too, so (n + 1)ⁿ⁺¹ over nⁿ is about e times n + 1, and the top gains only its fixed factor.' : s.term.includes('(2n)!') ? 'n! gains n + 1 each step, so (n!)² gains (n + 1)², while (2n)! gains two factors, (2n + 1)(2n + 2): n² against 4n², a quarter.' : 'A power of n has ratio (n + 1)/n raised up, which tends to 1. A factorial gains n + 1 each step, which grows without bound.'},
       {act:'blow', toks:[tk(`L = ${s.L}: ${s.even ? 'the test says nothing' : s.up ? 'converges' : 'diverges'}`, 'rr', 'num gold')], plain:true, cap:s.even ? 'Exactly 1: the scales balance, and another test must decide!' : s.up ? 'Under 1, the sum holds, strike home!' : 'Over 1, the terms grow, strike home!',
         why:s.even ? 'At L = 1 the ratio test cannot tell a series that converges from one that diverges; the p-series test settles 1/nᵖ.' : s.up ? 'Each term is at most a fixed fraction under 1 of the last, so the sum is held under a geometric one.' : 'The terms do not even fall to 0, so the sum cannot settle.'}
     ];
@@ -14173,7 +14204,7 @@ const Weak = {
     return true;
   },
   // the Bestiary's line for a beaten foe
-  line(f){ const k=this.OF[f.nm]; return k ? `🎯 Weak point: ${TOPIC_LABEL[k]||k}` : ''; },
+  line(f){ const k=this.OF[f.nm]; return k ? `🎯 Weak point: ${TOPIC_LABEL[k]||k}, asked by its second riddle` : ''; },
   /* A foe's weak point always comes up. The draw is weighted by what the
      knight knows, so a fight could pass without its weak point ever being
      asked, and the Bestiary then named a topic the fight never tested. Now a
@@ -14186,12 +14217,21 @@ const Weak = {
     if((B.asked||0)>=2){ B.weakAsked=true; return k; }
     return key;
   },
+  /* A clean read. A weak point answered right every time it came up in a
+     fight won pays a small purse, so knowing a foe's weakness cold is worth
+     something beyond the harder strike. A miss on it in the fight forfeits it. */
+  READ: 15,
+  missed(B, ok){ if(!ok && this.on(B)) B.weakMissed=true; },
+  purse(B, g){
+    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;
+    g.gold+=this.READ; return this.READ;
+  },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */
-  tally(B){
+  tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}.` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
+    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.` : ''}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
     return `<div class="small" id="weakTally" style="color:${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 ${say}</div>`;
   }
 };
@@ -15075,7 +15115,8 @@ const Midwinter = {
     const say=n===0
       ? (had ? 'this sitting\'s two 🧪 Healing Draughts are in your pack, and a new sitting today brings two more' : 'the first victory of each sitting brings two 🧪 Healing Draughts, the last of the feast table')
       : (had ? 'this sitting\'s 🧪 Healing Draught is in your pack, and the next sitting brings another' : 'the first victory of each sitting brings a 🧪 Healing Draught');
-    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${say}.</div>`;
+    // on the eve of the last day the card says tomorrow brings two
+    return `<div class="hd" id="heroMidwinter" style="color:#bfe3ff">❄️ The midwinter feast is on, ${when}: ${say}${n===1 ? '; tomorrow, its last day, brings two' : ''}.</div>`;
   }
 };
 
@@ -16784,7 +16825,7 @@ const Scout = {
     const c=RULES[k]||{};
     box.innerHTML=`<div class="panel" id="scoutCard" style="text-align:left">
         <div class="crar" style="color:#7ff0a8">🔍 Scouting ${f.nm}</div>
-        <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×${Weak.PREP} next fight.</div>
+        <div class="small" style="margin:4px 0 6px">🎯 It cannot stand <b>${TOPIC_LABEL[k]||k}</b>. Study the rule, then answer one question on it: get it right and your strikes on its weak point land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>
         ${c.rule?`<div class="cxrule">${c.rule}</div>`:''}
         ${c.eg?`<div class="cxeg">${c.eg}</div>`:''}
         <div id="scoutAsk"></div>
@@ -17623,7 +17664,8 @@ const Battle = {
     this.armour = f.elite==='armoured' ? 1 : 0;
     this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false;
     this.weakHit=false;              // the weak point is told once a fight
-    this.weakAsked=false; this.weakHits=0;   // and asked at least once in it, its hits counted for the victory card
+    this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
+    this.rekindled=[];                // no fading topic brought back yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -18326,6 +18368,7 @@ const Battle = {
     /* Being shown the working tells the mastery model nothing at all — not a
        wrong answer, not a question answered, and not a fresh timestamp. See the
        Working module: recency is what pages buy, and this must not be a bench. */
+    const faded=!this.shownWork && Rekindle.was(this.cur.key);   // whether this riddle's topic was fading, before the answer brings it back
     const c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // the topic's true strikes before this answer, to see a skill seasoned here
     const met0=((Game.s.topicStats||{})[this.cur.key]||{}).seen||0;   // a first meeting learns its knight skill
     Elite.dustArm(this);   // whether a dusty elite finds this riddle's topic due for review, before the answer sweeps it
@@ -18340,6 +18383,8 @@ const Battle = {
     Elite.mockArm(this);   // and whether a mocking elite mocks this answer, the knight below half their health
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
+    Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
+    Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -18956,6 +19001,8 @@ const Battle = {
     const letter=Letters.arrived(g); Letters.gift(g, letter);
     // in the midwinter feast, the sitting's first victory brings a draught from the feast table
     const yule=Midwinter.give(g, counted && Sitting.fresh());
+    // a weak point answered right every time it came up pays a clean read
+    const wRead=Weak.purse(this, g);
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
@@ -19016,7 +19063,8 @@ const Battle = {
           ${Sitting.freshLine(fXp)}
           ${Hearth.line(eGold, g)}
           ${Midwinter.line(yule)}
-          ${Weak.tally(this)}
+          ${Weak.tally(this, wRead)}
+          ${Rekindle.fightLine(this)}
           ${Gild.line(this.gildGold)}
           ${OldRiddle.line(this)}
           ${Elite.houndLine(this)}
@@ -19144,6 +19192,7 @@ const Battle = {
           <div style="font-weight:800">−${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           ${Revenge.fell(this.foe.nm, held)}
+          ${Rekindle.fightLine(this)}
           ${WarPath.ended(path)}
           ${Sitting.lostLine(sLost)}
           ${Rematch.html(kit)}
@@ -26148,6 +26197,7 @@ const UI = {
         <div style="flex:1">
           <div class="nm">Fading <span class="tag">${f.length} topic${f.length>1?'s':''}</span> <span class="tag purse">earn 🪙 ${Rekindle.EACH} each</span></div>
           <div class="dt fadeline">${show}</div>
+          <div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>`;

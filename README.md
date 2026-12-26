@@ -1198,6 +1198,25 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **🎯 A clean read.** A foe's weak point answered right every time it came up in a fight won pays 🪙 15, said on the
+  victory card's tally; a miss on it in the fight forfeits it.
+- **🔍 The scout says when.** The scout's page says the foe will ask its weak point by its second riddle.
+- **⚖️ The ratio test weighs cⁿ/nⁿ.** At depth 2 about one series in four is cⁿ/nⁿ, whose bottom's base grows too, so
+  L = 0. The wrong answers treat nⁿ like a fixed power of n (L = c), see nⁿ⁺¹ and nⁿ as nearly alike (L = 1), turn
+  the ratio over, or read it backwards.
+- **🎯 The weak point, prepared.** When the foe was scouted first, the victory card's tally says the hits on its weak
+  point landed ×2.
+- **🎯 The Bestiary says when.** A beaten foe's page names its weak point and that it is asked by its second riddle.
+- **❄️ The feast's eve.** On 31 December the map card says tomorrow, the feast's last day, brings two draughts.
+- **⟳ Brought back in a fight.** Only the yard paid for bringing a fading topic back. Now a right answer in any fight
+  that brings a fading topic back pays the same 🪙 10, said at once ("⟳ Dot Product is back, brought back in the
+  fight. 🪙 +10"); a miss pays nothing.
+- **⟳ Brought back, on the cards.** The victory card and the fall card list the topics a fight brought back and
+  what they paid.
+- **⟳ The Fading card says so.** Under the fading topics, the map's Fading card says a fight brings one back too and
+  pays the same.
+- **⚖️ The ratio test's limit of the terms.** A geometric series' wrong answers now include the limit of the terms
+  read as L: 0 where they fall away, ∞ where they grow, as if the test weighed the terms instead of their ratio.
 - **🎯 A foe's weak point always comes up.** The draw is weighted by what the knight knows, so a fight could pass
   without its weak point ever being asked, and the Bestiary then named a topic the fight never tested. Now a
   campaign foe asks it by the second riddle at the latest; an elite keeps its own rules.
