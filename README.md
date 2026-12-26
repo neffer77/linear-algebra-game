@@ -1212,6 +1212,7 @@ The game is built so that losing teaches you as much as winning.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
+- **🎆 Fireworks for the new year.** On 31 December and 1 January the feast's snow gives way to fireworks over every realm's fights.
 - **🔍 Scout the traps too.** Scouting a foe's weak point lists the traps that topic sets, under its rule.
 - **🗣️ It noticed.** Walk past an old trap in a fight and the foe says so, every kind in its own voice ("You won't fall for that twice, eh?").
 - **🔍 Name the slip, a new rule drill.** A riddle, a squire's wrong answer, and the slips its wrong answers come from: which slip made that answer? The reveal gives the answer and its working.
