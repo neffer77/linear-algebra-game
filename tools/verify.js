@@ -2721,8 +2721,10 @@ const weakNotes = (() => {
     want(/this\.weakAsked=false; this\.weakHits=0; this\.weakMissed=false;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'due reset', 'the weak point is not owed afresh each fight');
     // the victory card's tally: hits counted by the hit itself, and a weak point missed every time said
     const T = { mode: 'campaign', foe, cur: { key: k }, weakHit: true, weakAsked: true, weakHits: 0 };
-    want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight.</div>`, 'tally missed', Weak.tally(T));
-    Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`), 'tally once', Weak.tally(T));
+    const go = `UI.go('s-train');Train.startPool('${k}')`;
+    want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight. <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Drill it ▸</span></div>`, 'tally missed', Weak.tally(T));
+    Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`) && !Weak.tally(T).includes('weakDrill'), 'tally once', Weak.tally(T));
+    want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Weak.tally(this, 0)}\n'), 'tally fallen', 'the fall card does not tally the weak point');
     Weak.hit(T); Weak.hit(T); want(T.weakHits === 3 && Weak.tally(T).includes(', 3 times.'), 'tally three', Weak.tally(T));
     // scouted first, the tally says the hits landed at the prepared mark
     want(Weak.tally({ ...T, prepared: true }).includes(', 3 times, prepared: each landed ×2.') && Weak.tally({ ...T, weakHits: 1, prepared: true }).includes(', once, prepared: it landed ×2.') && Weak.tally({ ...T, weakHits: 0, prepared: true }).includes('got past you'), 'tally prepared', Weak.tally({ ...T, prepared: true }));
@@ -6510,7 +6512,7 @@ const rekindleNotes = (() => {
     want(bw > 0 && bw < br && br < bp && bp - br < 2000, 'fight wired', 'whether the topic was fading is not read before the answer, or it is not paid after');
     want(html.includes('          ${Weak.tally(this, wRead)}\n          ${Rekindle.fightLine(this)}\n'), 'fight shown', 'the victory card does not list what was brought back');
     want(html.includes('    this.rekindled=[];                // no fading topic brought back yet'), 'fight reset', 'a fight starts with topics already brought back');
-    want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
+    want(html.includes('          ${Weak.tally(this, 0)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
     want(html.includes('<div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>'), 'fight card', 'the Fading card does not say a fight brings topics back too');
   }
   return checks;

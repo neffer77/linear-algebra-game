@@ -1198,6 +1198,9 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **🎯 Drill the weak point that got past you.** When a foe's weak point came up and every answer on it missed, the
+  tally offers "Drill it ▸", which opens a drill on it in the yard.
+- **🎯 The weak point on the fall card.** A fall now tallies the foe's weak point too, with the drill when it got past.
 - **🗣️ A foe cries out at its weak point.** The first time a fight strikes a foe's weak point, the foe cries out
   about it in its own voice ("Not the length! Never the length!"), every kind of foe and every boss with lines of
   its own; after that it reels as before.

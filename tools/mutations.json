@@ -1,5 +1,5 @@
 {
- "change": "Batch F: foes cry out at their weak point, sigh at a miss on it, and the Bestiary quotes the cry",
+ "change": "Batch F: foes cry out at their weak point and sigh at a miss on it, the Bestiary quotes the cry, and a missed weak point offers a drill on both cards",
  "mutations": [
   {
    "name": "weak cry never said",
@@ -29,6 +29,18 @@
    "name": "bestiary cry not the boss's own",
    "find": "    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ",
    "replace": "    const t=",
+   "run": "verify"
+  },
+  {
+   "name": "weak drill gone",
+   "find": "    const drill=n ? '' : ` <span class=\"weakDrill\"",
+   "replace": "    const drill=true ? '' : ` <span class=\"weakDrill\"",
+   "run": "verify"
+  },
+  {
+   "name": "fall card no weak tally",
+   "find": "          ${Weak.tally(this, 0)}\n",
+   "replace": "",
    "run": "verify"
   }
  ]
