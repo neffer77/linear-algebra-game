@@ -2696,6 +2696,27 @@ const weakNotes = (() => {
   want(/\* Phase\.bonus\(this\) \* Weak\.bonus\(this\)[ ;]/.test(battle), 'damage', 'the weak point is not folded into the strike');
   want(/this\.weakHit=false;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'reset', 'the weak point is not told afresh each fight');
   want(/Weak\.chip\(this\)/.test(battle), 'shown', 'the question never shows the weak point chip');
+  // the weak point comes up by the second riddle: drawn on its own, or put in place of the second draw, once
+  {
+    const D = (asked, extra) => ({ mode: 'campaign', foe, asked, weakAsked: false, ...extra });
+    let b = D(1); want(Weak.due(b, other) === other && !b.weakAsked, 'due first', 'the first riddle is taken from the draw');
+    b.asked = 2; want(Weak.due(b, other) === k && b.weakAsked, 'due second', 'the second riddle is not the weak point');
+    b.asked = 3; want(Weak.due(b, other) === other, 'due once', 'the weak point is forced again once asked');
+    b = D(1); want(Weak.due(b, k) === k && b.weakAsked, 'drawn', 'a weak point drawn on its own is not counted');
+    b.asked = 2; want(Weak.due(b, other) === other, 'drawn once', 'a weak point already drawn is forced again');
+    b = D(2, { foe: { ...foe, elite: 'shifting' } }); want(Weak.due(b, other) === other, 'elite', 'an elite has its draw overridden');
+    for (const mode of ['arena', 'dungeon', 'daily']) { b = D(2, { mode }); want(Weak.due(b, other) === other, 'due ' + mode, 'a weak point is forced outside the campaign'); }
+    want(battle.includes("      key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic\n      if(!this.old && !this.redo) key=Weak.due(this, key);") && battle.indexOf('key=Weak.due(this, key)') < battle.indexOf('key=Elite.hound(this, key)'), 'due hook', 'the draw does not ask the weak point');
+    want(/this\.weakAsked=false; this\.weakHits=0;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'due reset', 'the weak point is not owed afresh each fight');
+    // the victory card's tally: hits counted by the hit itself, and a weak point missed every time said
+    const T = { mode: 'campaign', foe, cur: { key: k }, weakHit: true, weakAsked: true, weakHits: 0 };
+    want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight.</div>`, 'tally missed', Weak.tally(T));
+    Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`), 'tally once', Weak.tally(T));
+    Weak.hit(T); Weak.hit(T); want(T.weakHits === 3 && Weak.tally(T).includes(', 3 times.'), 'tally three', Weak.tally(T));
+    T.cur = { key: other }; Weak.hit(T); want(T.weakHits === 3, 'tally off', 'a hit on another topic is counted');
+    want(Weak.tally({ ...T, weakAsked: false }) === '' && Weak.tally({ ...T, mode: 'arena' }) === '', 'tally quiet', 'the tally is said for a weak point never asked, or outside the campaign');
+    want(html.includes('          ${Midwinter.line(yule)}\n          ${Weak.tally(this)}\n'), 'tally shown', 'the victory card does not tally the weak point');
+  }
   return { checks, foes: names.size };
 })();
 /* The Bestiary: every campaign foe has a tale, every tale is a foe's, and
@@ -6420,7 +6441,7 @@ const rekindleNotes = (() => {
   want((html.match(/Rekindle\.pay\(/g) || []).length === 1, 'single', 'Rekindle pays from somewhere else too');
   want(ts.includes('🪙 +${gold}`+') && ts.includes(', ${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.`') && ts.includes('`. ${this.pool.length} more to bring back.`'), 'said', 'the yard does not say what bringing a topic back paid');
   // the map promises it on the Fading card, beside the count
-  want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
+  want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">earn 🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
   return checks;
 })();
 const trainSignNotes = (() => {
@@ -6435,7 +6456,7 @@ const trainSignNotes = (() => {
   want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back and 🪙 ${run} for a run of five in a rule drill.</div>`)
     && !html.includes('no gold earned — just repetitions'), 'sign', 'the yard still says no gold is earned there, or names another purse');
   // the button into the fading review carries the purse, beside its name
-  want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
+  want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
   // and no other drill in the yard claims a purse
   const rp = html.indexOf('\n  renderPick(){'), rsrc = html.slice(rp, html.indexOf('\n  },\n', rp));
   want((rsrc.match(/tag purse/g) || []).length === 1, 'only', 'a drill that pays nothing says it pays');
@@ -6499,14 +6520,15 @@ const practiseFirstNotes = (() => {
   const a = html.indexOf('\n  practiseFirst(nx){'), src = a > 0 ? html.slice(a, html.indexOf('\n  },\n', a) + 4) : '';
   want(!!src, 'found', 'the map has no choice of what to practise');
   // By default the next realm is the second, after one whose topics are x and y.
-  const run = (stats, eff, pool, realms) => {
+  const run = (stats, eff, pool, realms, foeNm) => {
     const REALMS = realms || [{ pool: ['x', 'y'] }, { pool: pool || [] }];
     const ri = realms ? realms.findIndex(r => r.pool === pool) : 1;
     const Game = { s: { topicStats: stats } };
     const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D', x: 'X', y: 'Y' };
     const Mastery = { eff: k => eff[k], weakest: n => Object.keys(stats).filter(k => stats[k].seen > 0).sort((p, q) => eff[p] - eff[q]).slice(0, n) };
-    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'REALMS', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery, REALMS);
-    return U.practiseFirst(pool ? { r: REALMS[ri], ri, f: { nm: 'Foe' } } : null);
+    const Weak = { OF: { Brute: 'b' } };
+    const U = new Function('Game', 'TOPIC_LABEL', 'Mastery', 'REALMS', 'Weak', 'return {' + src.replace(/\n  },\n?$/, '\n  }') + '};')(Game, TOPIC_LABEL, Mastery, REALMS, Weak);
+    return U.practiseFirst(pool ? { r: REALMS[ri], ri, f: { nm: foeNm || 'Foe' } } : null);
   };
   const seen = n => ({ seen: n });
   // a shaky topic of the next realm wins over a weaker one elsewhere
@@ -6528,12 +6550,16 @@ const practiseFirstNotes = (() => {
   want(run({ a: seen(3), c: seen(4) }, { a: 0.1, c: 0.9 }, ahead2, [{ pool: here }, { pool: ahead2 }]) === 'a', 'behind', 'a weak topic of a realm already crossed is not offered');
   // none met in reach: nothing offered
   want(run({ c: seen(4) }, { c: 0.1 }, here, [{ pool: here }, { pool: ahead2 }]) === undefined, 'none', 'a topic met only ahead is offered when nothing in reach is');
+  // the next foe's weak point, met and shaky, comes before a shakier topic of its realm; steady, or unmet, it does not
+  want(run({ a: seen(3), b: seen(3) }, { a: 0.1, b: 0.5 }, ['a', 'b'], null, 'Brute') === 'b', 'weak point', 'the next foe\'s shaky weak point is not offered first');
+  want(run({ a: seen(3), b: seen(3) }, { a: 0.1, b: 0.7 }, ['a', 'b'], null, 'Brute') === 'a', 'weak steady', 'a steady weak point crowds out a shaky topic');
+  want(run({ a: seen(3), b: seen(0) }, { a: 0.1, b: 0 }, ['a', 'b'], null, 'Brute') === 'a', 'weak unmet', 'an unmet weak point is offered as weak');
   // no next foe (campaign won): the weakest anywhere
   want(run({ a: seen(3), x: seen(5) }, { a: 0.5, x: 0.1 }, null) === 'x', 'won', 'with no next foe the weakest topic is not offered');
   // the chip names the foe only when its topic is the realm's
   const hs = html.indexOf('\n  hero(){'), hsrc = html.slice(hs, html.indexOf('\n  },\n', hs));
   want(hsrc.includes('const weak=this.practiseFirst(nx);'), 'used', 'the map card does not ask which topic to offer');
-  want(hsrc.includes("soon=!!(nx && nx.r.pool.includes(weak))") && hsrc.includes("${soon?` · ${nx.f.nm} asks it`:''}"), 'says', 'the chip does not say the next foe asks it, or says so when it does not');
+  want(hsrc.includes("soon=!!(nx && nx.r.pool.includes(weak))") && hsrc.includes("${soon ? (Weak.OF[nx.f.nm]===weak ? ` · ${nx.f.nm}'s weak point` : ` · ${nx.f.nm} may ask it`) : ''}"), 'says', 'the chip does not say the next foe asks it, or says so when it does not');
   return checks;
 })();
 
@@ -7029,15 +7055,15 @@ const titleFadingNotes = (() => {
   const R = new Function('TOPIC_LABEL', 'return {EACH:10,LOT:25,' + html.slice(s0 > rs && s0 < a ? s0 : a, re) + '};')({ dot: 'Dot product', det: 'Determinants' });
   const strip = x => x.replace(/<[^>]+>/g, '');
   want(R.title([]) === '' && R.title(null) === '', 'none', 'a title with nothing fading offers a drill');
-  want(strip(R.title(['dot'])) === '⟳ Dot product is fading · 🪙 35 to bring back', 'one', strip(R.title(['dot'])));
-  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · 🪙 10 each, 🪙 55 for all of them', 'many', strip(R.title(['dot', 'det', 'x'])));
+  want(strip(R.title(['dot'])) === '⟳ Dot product is fading · earn 🪙 35 to bring it back', 'one', strip(R.title(['dot'])));
+  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · earn 🪙 10 each, 🪙 55 for all of them', 'many', strip(R.title(['dot', 'det', 'x'])));
   // the whole purse said is what the yard pays, bringing every one back in turn
   const ps = html.indexOf('\n  pay(last){', rs), pay = html.slice(ps, html.indexOf('\n  },\n', ps) + 5);
   for (let n = 1; n <= 40; n++) {
     const g = { gold: 0 }, P = new Function('Game', 'Sfx', 'return {EACH:10,LOT:25,' + pay + '};')({ s: g, save() {} }, { coin() {} });
     for (let i = 1; i <= n; i++) P.pay(i === n);
     const said = strip(R.title(Array.from({ length: n }, (_, i) => i ? 'k' + i : 'dot')));
-    want(said === (n === 1 ? `⟳ Dot product is fading · 🪙 ${g.gold} to bring back` : `⟳ ${n} topics are fading · 🪙 10 each, 🪙 ${g.gold} for all of them`) && g.gold === R.all(n), 'whole ' + n, said + ' / ' + g.gold);
+    want(said === (n === 1 ? `⟳ Dot product is fading · earn 🪙 ${g.gold} to bring it back` : `⟳ ${n} topics are fading · earn 🪙 10 each, 🪙 ${g.gold} for all of them`) && g.gold === R.all(n), 'whole ' + n, said + ' / ' + g.gold);
   }
   want(R.title(['dot']).includes(`onclick="UI.go('s-train');Train.startPool('fading')"`), 'press', 'the offer does not start the drill');
   want((R.title(['dot']).match(/id="titleFading"/g) || []).length === 1, 'one id', 'the offer is written twice');
@@ -23568,6 +23594,9 @@ const strikeNotes = (() => {
     want(B.map(x => x.act).join() === 'line,duel,duel,rally,lock,blow', ok, 'the wall is out of order');
     const want6 = [line, `${line} = ${nm(p[0])}`, `${line} = ${nm(p[0])} + ${P(p[1])}`, `${line} = ${nm(t)}`, `${line} = ${nm(t)} ${t === 0 ? '⟂' : '≠ 0'}`, t === 0 ? 'Perpendicular' : 'Not perpendicular'];
     B.forEach((x, j) => want(S.text(x) === want6[j], ok, `the ${x.act} reads ${S.text(x)}, worked again it is ${want6[j]}`));
+    // the wall keeps its own words: shields that brace and a wall that closes, never the Paired Duels' duels and rally
+    want(B[0].cap === 'Raise the Shield Wall: pair the slots.' && [1, 2].every(j => B[j].cap === `${['First', 'Second'][j - 1]} shield: ${nm(u[j - 1])} × ${P(v[j - 1])} = ${nm(p[j - 1])}.`) && B[3].cap === `Close the wall: ${nm(p[0])} + ${P(p[1])} = ${nm(t)}.`
+      && B[5].cap === (t === 0 ? 'The wall holds, strike home!' : 'No wall stands, strike home!') && B.every(x => !/duel|Rally/i.test(x.cap + ' ' + (x === B[5] ? '' : x.why))), ok, `the wall speaks of duels: ${B.map(x => x.cap).join(' | ')}`);
     want(B[4].cap === (t === 0 ? 'Zero: the shields lock square.' : `${nm(t)}, not 0: no right angle.`) && (t === 0 || B[4].why.includes(t > 0 ? 'same way' : 'apart')), ok, 'the lock says another verdict');
     B.forEach(x => { longest = Math.max(longest, x.cap.length); want(x.cap.length <= 40 && x.why.length > 20, ok, `the ${x.act} caption runs long or its why is thin`); });
     env.motion = true;

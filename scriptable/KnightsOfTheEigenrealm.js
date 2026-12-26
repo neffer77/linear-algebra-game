@@ -6364,8 +6364,8 @@ const Rekindle = {
   all(n){ return n*this.EACH+this.LOT; },
   title(list){
     const n=(list||[]).length; if(!n) return '';
-    const purse = n===1 ? \`\${TOPIC_LABEL[list[0]]} is fading · 🪙 \${this.all(1)} to bring back\`
-      : \`\${n} topics are fading · 🪙 \${this.EACH} each, 🪙 \${this.all(n)} for all of them\`;
+    const purse = n===1 ? \`\${TOPIC_LABEL[list[0]]} is fading · earn 🪙 \${this.all(1)} to bring it back\`
+      : \`\${n} topics are fading · earn 🪙 \${this.EACH} each, 🪙 \${this.all(n)} for all of them\`;
     return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${purse}</button>\`;
   }
 };
@@ -10782,20 +10782,22 @@ const Strike = {
     const {u, v}=s, p=u.map((x, i)=>x*v[i]), t=p[0]+p[1], P=x=>x<0 ? \`(\${neg(x)})\` : neg(x);
     const line=lit=>[...this.vt(u, 'u', lit), {k:'dot', t:' · ', cls:'sgn'}, ...this.vt(v, 'v', lit)];
     const eq={k:'eq', t:' = ', cls:'sgn'}, q0={k:'q0', t:neg(p[0]), cls:'num gold'}, pl={k:'pl', t:' + ', cls:'sgn'}, q1={k:'q1', t:P(p[1]), cls:'num gold'};
-    const nth=['First', 'Second'];
+    const nth=['First', 'Second'], wall=s.kind==='orth';   // the Shield Wall keeps its own words, not the duels'
     return [
-      {act:'line', toks:line(-1), cap:'Pair off for the duels.',
-        why:'A dot product pairs the vectors slot by slot: first with first, second with second. Each pair duels, and the duels add into one number.'},
-      ...[0, 1].map(i=>({act:'duel', at:i, toks:[...line(i), eq, q0, ...(i ? [pl, q1] : [])], cap:\`\${nth[i]} duel: \${neg(u[i])} × \${P(v[i])} = \${neg(p[i])}.\`,
-        why:\`The \${nth[i].toLowerCase()} slots meet: \${neg(u[i])} times \${neg(v[i])} is \${neg(p[i])}.\`})),
-      {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:\`Rally: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}.\`,
-        why:\`The two duels add into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}. A dot product is never a vector.\`},
+      {act:'line', toks:line(-1), cap:wall ? 'Raise the Shield Wall: pair the slots.' : 'Pair off for the duels.',
+        why:wall ? 'Two arrows meet square when their dot product is 0. Pair the slots, first with first and second with second, and set each pair as a shield.'
+          : 'A dot product pairs the vectors slot by slot: first with first, second with second. Each pair duels, and the duels add into one number.'},
+      ...[0, 1].map(i=>({act:'duel', at:i, toks:[...line(i), eq, q0, ...(i ? [pl, q1] : [])], cap:\`\${nth[i]} \${wall ? 'shield' : 'duel'}: \${neg(u[i])} × \${P(v[i])} = \${neg(p[i])}.\`,
+        why:\`The \${nth[i].toLowerCase()} slots \${wall ? 'brace' : 'meet'}: \${neg(u[i])} times \${neg(v[i])} is \${neg(p[i])}.\`})),
+      {act:'rally', toks:[...line(-1), eq, {...q0, t:neg(t)}], cap:\`\${wall ? 'Close the wall' : 'Rally'}: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}.\`,
+        why:wall ? \`The two shields close into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}, the dot product, and only 0 locks the wall square.\`
+          : \`The two duels add into one number: \${neg(p[0])} + \${P(p[1])} = \${neg(t)}. A dot product is never a vector.\`},
       ...(s.kind==='orth' ? [
         {act:'lock', toks:[...line(-1), eq, {...q0, t:neg(t)}, {k:'ra', t:t===0 ? ' ⟂' : ' ≠ 0', cls:t===0 ? 'num gold' : 'sgn redm'}],
           cap:t===0 ? 'Zero: the shields lock square.' : \`\${neg(t)}, not 0: no right angle.\`,
           why:t===0 ? 'A dot product of 0 means the two arrows meet at a right angle: they are perpendicular.'
             : \`Only a dot product of 0 makes a right angle. \${t>0 ? 'Above 0, the arrows lean the same way.' : 'Below 0, the arrows lean apart.'}\`},
-        {act:'blow', toks:[{...q0, t:t===0 ? 'Perpendicular' : 'Not perpendicular'}], plain:true, cap:'Rally, and strike home!', why:'The dot product settles it.'}]
+        {act:'blow', toks:[{...q0, t:t===0 ? 'Perpendicular' : 'Not perpendicular'}], plain:true, cap:t===0 ? 'The wall holds, strike home!' : 'No wall stands, strike home!', why:'The dot product settles it.'}]
       : [{act:'blow', toks:[{...q0, t:neg(t)}], plain:true, cap:'Rally, and strike home!', why:'That number is the dot product.'}])
     ];
   },
@@ -14184,12 +14186,33 @@ const Weak = {
   // a right answer on it: said on the scene every time, and told once a fight
   hit(B){
     if(!this.on(B)) return false;
+    B.weakHits=(B.weakHits||0)+1;
     Anim.float(610, H-330, 'WEAK POINT', '#7ff0a8', true);
     if(!B.weakHit){ B.weakHit=true; UI.toast(\`🎯 Weak point! \${B.foe.nm} cannot stand \${TOPIC_LABEL[this.of(B)]}.\`); }
     return true;
   },
   // the Bestiary's line for a beaten foe
-  line(f){ const k=this.OF[f.nm]; return k ? \`🎯 Weak point: \${TOPIC_LABEL[k]||k}\` : ''; }
+  line(f){ const k=this.OF[f.nm]; return k ? \`🎯 Weak point: \${TOPIC_LABEL[k]||k}\` : ''; },
+  /* A foe's weak point always comes up. The draw is weighted by what the
+     knight knows, so a fight could pass without its weak point ever being
+     asked, and the Bestiary then named a topic the fight never tested. Now a
+     campaign foe asks it by the second riddle at the latest: drawn on its own,
+     or put in place of the second draw. An elite keeps its own rules. */
+  due(B, key){
+    const k=this.of(B);
+    if(!k || (B.foe && B.foe.elite)) return key;
+    if(key===k || B.weakAsked){ B.weakAsked=true; return key; }
+    if((B.asked||0)>=2){ B.weakAsked=true; return k; }
+    return key;
+  },
+  /* On the victory card, how the weak point went: struck, and how often, or
+     asked and missed every time, which is worth a drill before the next fight. */
+  tally(B){
+    const k=this.of(B); if(!k || !B.weakAsked) return '';
+    const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
+    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}.\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\`;
+    return \`<div class="small" id="weakTally" style="color:\${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 \${say}</div>\`;
+  }
 };
 
 const Bestiary = {
@@ -17619,6 +17642,7 @@ const Battle = {
     this.armour = f.elite==='armoured' ? 1 : 0;
     this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false;
     this.weakHit=false;              // the weak point is told once a fight
+    this.weakAsked=false; this.weakHits=0;   // and asked at least once in it, its hits counted for the victory card
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -17945,6 +17969,7 @@ const Battle = {
       key=this.old ? this.old.key : this.foe.elite==='scholarly' ? Elite.weak(pool) : Mastery.pick(pool, prefer);
       key=Arena.roadKey(this, key);   // an Arena wave on the hard road keeps to its topic, two riddles in three
       key=ArenaBoon.loreKey(this, key);   // and with Lore held, a wave opens on the weakest topic
+      if(!this.old && !this.redo) key=Weak.due(this, key);   // a campaign foe's weak point comes up by the second riddle
       key=Elite.hound(this, key);   // a relentless elite keeps on a topic missed until a fresh one is right
       const k0=key;
       if(!this.old) key=Elite.shift(this, key, pool, prefer);   // a shifting elite never asks one topic twice running
@@ -19010,6 +19035,7 @@ const Battle = {
           \${Sitting.freshLine(fXp)}
           \${Hearth.line(eGold, g)}
           \${Midwinter.line(yule)}
+          \${Weak.tally(this)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
@@ -26033,6 +26059,9 @@ const UI = {
     if(nx){
       const met=k=>TOPIC_LABEL[k] && g.topicStats[k] && g.topicStats[k].seen>0;
       const shakiest=keys=>keys.filter(met).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0];
+      // the next foe's weak point comes first, since every campaign fight now asks it
+      const wk=typeof Weak!=='undefined' && nx.f && Weak.OF[nx.f.nm];
+      if(wk && met(wk) && Mastery.eff(wk)<0.6) return wk;
       const ahead=shakiest(nx.r.pool);
       if(ahead && Mastery.eff(ahead)<0.6) return ahead;
       return shakiest([...new Set(REALMS.slice(0, nx.ri+1).flatMap(r=>r.pool))]);
@@ -26102,7 +26131,7 @@ const UI = {
     if(weak && Mastery.eff(weak)<0.6){
       const st=Lesson.stage(weak), soon=!!(nx && nx.r.pool.includes(weak));
       chips.push(\`<button type="button" class="hchip" data-chip="weak" data-key="\${weak}"\${soon?' data-soon="1"':''}
-        onclick="UI.go('s-train');Train.startPool('\${weak}')">\${st!=='free'?Lesson.ICON[st]:'🎯'} Practise \${TOPIC_LABEL[weak]}\${soon?\` · \${nx.f.nm} asks it\`:''}</button>\`);
+        onclick="UI.go('s-train');Train.startPool('\${weak}')">\${st!=='free'?Lesson.ICON[st]:'🎯'} Practise \${TOPIC_LABEL[weak]}\${soon ? (Weak.OF[nx.f.nm]===weak ? \` · \${nx.f.nm}'s weak point\` : \` · \${nx.f.nm} may ask it\`) : ''}</button>\`);
     }
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
@@ -26136,7 +26165,7 @@ const UI = {
     return \`<div class="node" id="fadingNode" style="margin:0 0 8px;border-color:#7b5aa6" onclick="Train.review()">
         <div class="ico" style="font-size:24px">⟳</div>
         <div style="flex:1">
-          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span> <span class="tag purse">🪙 \${Rekindle.EACH} each</span></div>
+          <div class="nm">Fading <span class="tag">\${f.length} topic\${f.length>1?'s':''}</span> <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span></div>
           <div class="dt fadeline">\${show}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -61803,7 +61832,7 @@ const Train = {
     const fading = Game.s ? Mastery.fading() : [];
     let head = '<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Sharpen where it counts</h2>';
     if(fading.length){
-      head += \`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">🪙 \${Rekindle.EACH} each</span>
+      head += \`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span>
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
     if(weak.length){
