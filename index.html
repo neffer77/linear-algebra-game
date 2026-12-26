@@ -17348,6 +17348,12 @@ const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
+  // how many more old traps walked past bring the next trap-wise purse
+  wiseIn(){
+    if(typeof Slips==='undefined' || !Slips.WISE) return '';
+    const k=Slips.WISE_EVERY-(this.dodged||0)%Slips.WISE_EVERY;
+    return `, ${k} more for 🪙 ${Slips.WISE}`;
+  },
   jBest: 0,   // the best pot cashed in at the juggler's stall this sitting
   /* The twists felled. Each elite twist felled this sitting is kept, in the
      order it first fell, so a sitting can set out to collect them: the
@@ -17460,7 +17466,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 

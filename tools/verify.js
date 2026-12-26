@@ -2216,7 +2216,7 @@ for (let d = 1; d <= 3; d++) {
   if (Sitting.dodged !== 1) fail('slips', 'dodge', `a trap that caught the knight before, walked past, is not counted (${Sitting.dodged})`);
   S.dodge('dot', why, ['5', '7', '9']);
   if (Sitting.dodged !== 1) fail('slips', 'dodge', 'a trap walked past once is counted again with no new slip');
-  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}") || !html.includes('  dodged: 0,'))
+  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}") || !html.includes('  dodged: 0,'))
     fail('slips', 'dodge', 'the sitting tally does not say the old traps walked past');
 })();
 
@@ -2354,6 +2354,17 @@ for (let d = 1; d <= 3; d++) {
   W.purse({ k: 'dot', weakHits: 1, weakMissed: false, foe: f }, { gold: 0 });
   if (!W.readMark(f).includes('Read clean this sitting, 2 times')) fail('weak', 'read mark', `two clean reads are not counted: ${W.readMark(f)}`);
   if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
+})();
+
+/* The sitting's tally says how many more old traps bring the next trap-wise purse. */
+(function checkWiseIn() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  wiseIn(){'), j = html.indexOf('\n  },', i);
+  if (i < 0) return fail('slips', 'wise in', 'the sitting tally no longer foretells trap-wise');
+  for (const [d, want, on] of [[1, ', 2 more for 🪙 10', 10], [2, ', 1 more for 🪙 10', 10], [3, ', 3 more for 🪙 10', 10], [4, ', 2 more for 🪙 10', 10], [1, '', 0]]) {
+    const got = new Function('Slips', 'return {dodged:' + d + ',' + html.slice(i, j) + '\n  }}.wiseIn();')({ WISE: on, WISE_EVERY: 3 });
+    if (got !== want) fail('slips', 'wise in', `with ${d} walked past the tally says "${got}", not "${want}"`);
+  }
 })();
 
 /* Trap-wise: every third old trap walked past in a sitting pays 🪙 10, said. */
