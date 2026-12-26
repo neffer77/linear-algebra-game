@@ -3028,7 +3028,26 @@ matMul(d){
       return \`Entry (row i, col j) = row i of the first matrix dotted with column j of the second.<br>Top-left, row 1 · column 1: \${entry(0,0)}<br>Top-right, row 1 · column 2: \${entry(0,1)}<br>Bottom-left, row 2 · column 1: \${entry(1,0)}<br>Bottom-right, row 2 · column 2: \${entry(1,1)}<br>Note it is <i>not</i> entrywise multiplication.\`;
     })()};
 },
-trace(){
+trace(d){
+  /* At depth 3, half the time, a 3×3: the trace runs down all three diagonal
+     entries, and stopping after two is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const A=[0,1,2].map(i=>[0,1,2].map(j=>i===j ? R.nz(-9,9) : R.i(-9,9))), s=A[0][0]+A[1][1]+A[2][2];
+      const ds=[[neg(A[0][0]+A[1][1]),'only two diagonal entries were added; a 3×3 has three on its diagonal'],
+                [neg(A[0][2]+A[1][1]+A[2][0]),'that sums the other diagonal; the trace runs top left to bottom right'],
+                [neg(A[0][0]*A[1][1]*A[2][2]),'the diagonal entries were multiplied instead of added'],
+                [neg(-s),'a sign turned: the trace adds the diagonal entries just as they stand']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Trace',
+        q:\`tr \${mat(A)} = ?\`,
+        a:neg(s),
+        codex:{rule:'The trace of any square matrix is the sum down its main diagonal, top left to bottom right: three entries for a 3×3.', eg:'tr of a 3×3 with diagonal 2, −1, 5 is 2 − 1 + 5 = 6'},
+        d:d3,
+        ex:\`The trace is the sum down the main diagonal, all three entries: \${neg(A[0][0])} + \${par(A[1][1])} + \${par(A[2][2])} = \${neg(s)}.\`};
+    }
+  }
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const s=A[0][0]+A[1][1];
   return {topic:'Trace',
