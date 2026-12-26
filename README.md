@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **∫ A Definite Integral off 0.** At depth 3, half the time, the bottom limit is not 0, with its own step for F(bottom), and stopping at F(top) is a named trap.
 - **💰 The purse at its fullest.** The fight a run of clean reads reaches the top of its purse, the card says so: 🪙 30 a clean read for as long as the run lasts.
 - **🔦 Trace of a 3×3.** At depth 3, half the time, the trace runs down three diagonal entries, and stopping after two is a named trap.
 - **📐 Orthogonality in three dimensions.** At depth 3, half the time, arrows in space; half of those only look perpendicular, their first two products cancelling, and stopping there is a named trap.

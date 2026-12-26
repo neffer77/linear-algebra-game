@@ -3539,7 +3539,44 @@ indefPower(){
        [`${poly([[c*(n+1),n+1]])} + C`,'multiplied by the new power instead of dividing by it']],
     ex:`Reverse the power rule: raise the power by one, then divide by the new power. x${supP(n)} → x${sup(n+1)}/${n+1}, so ${lin(c,'x'+supP(n))} → ${lin(c/(n+1),'x'+sup(n+1))}. Never forget the + C — every constant differentiates to zero, so infinitely many antiderivatives fit.`};
 },
-defPoly(){
+defPoly(d){
+  /* At depth 3, half the time, the bottom limit is not 0, so F(bottom) is no
+     longer nothing: it has to be worked out and taken away. Stopping at F(top)
+     is the trap a knight used to a 0 at the bottom falls into. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const c=R.i(1,4)*2, b=R.nz(-5,5), lo=R.pick([-2,-1,1,2]), hi=lo+R.i(1,3);
+      const t=[[c,1],[b,0]], F=[[c/2,2],[b,1]], Fh=evalPoly(F,hi), Fl=evalPoly(F,lo), s=Fh-Fl;
+      if(Fl===0 || s===0 || hi===0) continue;
+      const nb=x=>x<0 ? `(${neg(x)})` : neg(x), F2=[[c,2],[b,1]];
+      const three=(ans, xs)=>{ const seen=new Set([ans]), out=[]; for(const x of xs) if(!seen.has(x[0]) && out.length<3){ seen.add(x[0]); out.push(x); } return out.length===3 ? out : null; };
+      const ds=three(neg(s), [[neg(Fh),`that is F(${hi}) alone; the bottom limit is ${neg(lo)}, not 0, so F(${neg(lo)}) = ${neg(Fl)} must be taken away`],
+        [neg(-s),'the limits were subtracted the wrong way; it is F(top) − F(bottom)'],
+        [neg(evalPoly(F2,hi)-evalPoly(F2,lo)),'the x² term was not divided by 2 when antidifferentiating'],
+        [neg(evalPoly(t,hi)-evalPoly(t,lo)),'that takes the integrand at the limits; antidifferentiate first']]);
+      const m1=three(neg(Fh), [[neg(evalPoly(t,hi)),'that evaluates the integrand, not the antiderivative'],[neg(evalPoly(F2,hi)),'the x² term is c/2 · x², halved'],[neg(-Fh),'a sign slipped in the substitution']]);
+      const m2=three(neg(Fl), [['0',`the bottom limit is ${neg(lo)} here, not 0, so F(${neg(lo)}) is not 0`],[neg(evalPoly(t,lo)),'that evaluates the integrand, not the antiderivative'],[neg(-Fl),'a sign slipped substituting the bottom limit']]);
+      const m0=three(poly(F), [[poly(F2),'the x² term must be divided by its new power, 2'],[poly(t),'that is the integrand, unchanged'],[poly([[c,0]]),'that differentiates rather than integrates']]);
+      if(!ds || !m0 || !m1 || !m2) continue;
+      return {topic:'Definite Integral',
+        complexity:3,
+        codex:{rule:'Antidifferentiate, evaluate at the top limit, then subtract the value at the bottom limit; when the bottom limit is not 0, F(bottom) is not 0 either.',
+               eg:'∫₁³ 2x dx = [x²]₁³ = 9 − 1 = 8'},
+        motes:[
+          {q:`An antiderivative of ${poly(t)} is?`, a:poly(F), d:m0,
+           ex:`Raise each power and divide by the new one: ${lin(c,'x')} → ${lin(c/2,'x²')}, and ${neg(b)} → ${lin(b,'x')}.`},
+          {q:`Evaluate ${poly(F)} at x = ${neg(hi)}.`, a:neg(Fh), d:m1,
+           ex:`Substituting x = ${neg(hi)} into ${poly(F)} gives ${neg(Fh)}.`},
+          {q:`Evaluate ${poly(F)} at the bottom limit, x = ${neg(lo)}.`, a:neg(Fl), d:m2,
+           ex:`The bottom limit is ${neg(lo)}, not 0, so F(${neg(lo)}) = ${neg(Fl)} is something to take away.`}
+        ],
+        q:`∫<sub>${neg(lo)}</sub><sup>${neg(hi)}</sup> (${poly(t)}) dx = ?`,
+        a:neg(s),
+        fig:{kind:'region', f:{poly:t}, lo, hi, caption:'The shaded area is what the integral measures.'},
+        d:ds,
+        ex:`Antidifferentiate: F(x) = ${poly(F)}. Then F(top) − F(bottom): F(${neg(hi)}) − F(${neg(lo)}) = ${neg(Fh)} − ${nb(Fl)} = ${neg(s)}. With a bottom limit other than 0, F(bottom) has to be worked out too.`};
+    }
+  }
   const c=R.i(1,4)*2, b=R.nz(-5,5), hi=R.i(2,4);
   const t=[[c,1],[b,0]];
   const F=[[c/2,2],[b,1]];
