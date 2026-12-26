@@ -61017,6 +61017,75 @@ const CheckWork = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Name the slip. Every wrong answer in the game now names the slip that
+   makes it, so the slip itself can be the riddle: a met topic's riddle, one
+   of its wrong answers, and the reasons of its wrong answers to choose from.
+   Which slip makes this answer? Knowing a mistake by its result is how a
+   knight catches it in their own working. The reveal gives the right answer
+   and its working. Nothing is recorded and nothing saved: the tally is the
+   sitting's. */
+const SlipName = {
+  n:0, right:0, run:0, cur:null,
+  plain(t){ return String(t||'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim(); },
+  make(k){
+    let st=null;
+    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    if(!st || !st.q || st.a==null) return null;
+    const why=st.why||{}, seen=new Set();
+    const named=(st.choices||[]).filter(c=>c!==st.a && why[c] && !seen.has(this.plain(why[c])) && seen.add(this.plain(why[c])));
+    if(named.length<2) return null;
+    const w=R.pick(named), opts=R.shuffle(named.slice(0,3).includes(w) ? named.slice(0,3) : [w, ...named.filter(c=>c!==w).slice(0,2)]);
+    return {k, st, w, opts, done:false};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return \`<button class="btn sm" id="trainNameSlip" onclick="SlipName.ask()">🔍 Name the slip
+        <span class="small" style="font-weight:400"><br>See a wrong answer and say which slip made it</span></button>\`;
+  },
+  tally(){ return this.n ? \`Diagnosed \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    for(let i=0; i<16 && !c; i++) c=this.make(R.pick(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="nameSlipDrill"><h2 style="font-size:15px;color:var(--gold)">🔍 Name the slip</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}. A squire answered this one wrongly. Which slip made that answer?</div>
+        <div id="nameSlipQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.st.q}</div><div id="nameSlipFig"></div>
+        <div class="cxeg" id="nameSlipShown" style="text-align:center">The squire's answer: <b>\${c.w}</b></div>
+        <div id="nameSlipOpts" style="margin-top:8px">\${c.opts.map((o,i)=>\`<button class="btn choice nameSlipOpt" style="text-align:left" data-i="\${i}"\${o===c.w?' data-correct="1"':''} onclick="SlipName.pick(\${i})">\${c.st.why[o]}</button>\`).join('')}</div>
+        <div id="nameSlipOut"></div>
+        <div class="small" id="nameSlipTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="nameSlipBack" onclick="RuleMix.stop(); SlipName.close()">← Other drills</button>\`;
+    if(c.st.fig) Figure.render(c.st.fig, document.getElementById('nameSlipFig'));
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done) return;
+    c.done=true;
+    const ok=c.opts[i]===c.w;
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('nameslip', this.run);
+    document.querySelectorAll('#nameSlipOpts .nameSlipOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      else if(+b.dataset.i===i){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('nameSlipOut').innerHTML=\`<div id="nameSlipSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? '🔍 Named: that is the slip.' : 'Not that slip.'} The squire's <b>\${c.w}</b>: \${this.plain(c.st.why[c.w])}. The answer is <b>\${c.st.a}</b>.</div>\${purse}\${Bounty.drill(ok)}
+      <div class="small" id="nameSlipWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
+      <button class="btn gold" id="nameSlipNext" style="margin-top:8px" onclick="RuleMix.next(SlipName)">Next slip</button>
+      \${ok ? '' : \`<button class="btn sm" id="nameSlipDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('nameSlipTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* Which is bigger? Two riddles of one met topic, side by side, and one
    question: which answer is bigger? Judging the size and sign of an answer
    before working it is the check that catches a slip a sum hides: a
@@ -61941,7 +62010,7 @@ const GapStep = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -61970,7 +62039,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.sitting()}</div>\`;
@@ -61978,7 +62047,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }
