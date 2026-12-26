@@ -2363,6 +2363,23 @@ for (let d = 1; d <= 3; d++) {
   }
 })();
 
+/* Cheers: a run of three clean reads and more, and a trap-wise purse, each get a banner. */
+(function checkCheers() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('  run: 0, RUN_STEP: 5, RUN_MAX: 4,'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  const banners = [], Celebrate = { banner: (t, sub, c, snd, keep) => banners.push([t, sub, keep]) };
+  const W = new Function('Sitting', 'Celebrate', 'return { READ: 15, readFoes: {}, of: B => B.k, ' + script.slice(k, l) + '};')({ reads: 0 }, Celebrate);
+  W.run = 2; if (W.cheer(20) || banners.length) fail('cheers', 'reads', 'a run of two clean reads is cheered');
+  W.run = 3; if (!W.cheer(25) || JSON.stringify(banners[0]) !== JSON.stringify(['🎯 3 CLEAN READS', 'in a row · 🪙 +25', true])) fail('cheers', 'reads', `a run of three is not cheered: ${JSON.stringify(banners)}`);
+  if (W.cheer(0)) fail('cheers', 'reads', 'a fight with no clean read is cheered');
+  if (!script.includes('    const wRead=Weak.purse(this, g);\n    Weak.cheer(wRead);')) fail('cheers', 'reads', 'the victory does not cheer the run');
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const b2 = [], S = new Function('Sitting', 'Profiles', 'Game', 'UI', 'Sfx', 'Celebrate', script.slice(i, j) + '\n};return Slips;')({ dodged: 3 }, undefined, { s: { gold: 0 } }, { toast() {} }, { coin() {} }, { banner: (t, sub) => b2.push(t + ' | ' + sub) });
+  S.wise();
+  if (b2[0] !== '🪤 TRAP-WISE | 3 old traps walked past · 🪙 +10') fail('cheers', 'trap-wise', `trap-wise is not cheered: ${JSON.stringify(b2)}`);
+})();
+
 /* The map card names the next foe's weak point and what a clean read pays now. */
 (function checkReadAhead() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

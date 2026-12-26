@@ -14297,6 +14297,12 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? ` ${this.run} clean reads in a row this sitting.` : ''; },
+  // a run of clean reads, three and more, is cheered with a banner as the victory card comes up
+  cheer(paid){
+    if(!paid || this.run<3 || typeof Celebrate==='undefined') return false;
+    Celebrate.banner(`🎯 ${this.run} CLEAN READS`, `in a row · 🪙 +${paid}`, '#7ff0a8', null, true);
+    return true;
+  },
   /* The next clean read, on the map card. The purse grows with a run, so the
      card under the next foe names its weak point and what reading it clean
      will pay now, with the run so far. */
@@ -19153,6 +19159,7 @@ const Battle = {
     const yule=Midwinter.give(g, counted && Sitting.fresh());
     // a weak point answered right every time it came up pays a clean read
     const wRead=Weak.purse(this, g);
+    Weak.cheer(wRead);   // a run of three clean reads and more is cheered
 
     // loot — rolled now, revealed by the chest once the victory panel is up
     const sChest=Sitting.runChest(this, counted);   // a third win at S in a row: a sure chest
@@ -19849,6 +19856,7 @@ const Slips = {
     Game.s.gold+=this.WISE;
     if(typeof Sfx!=='undefined') Sfx.coin(2);
     UI.toast(`🪤 Trap-wise: ${n} old traps walked past this sitting. 🪙 +${this.WISE}`);
+    if(typeof Celebrate!=='undefined') Celebrate.banner('🪤 TRAP-WISE', `${n} old traps walked past · 🪙 +${this.WISE}`, '#9fe6c1', null, true);
     return this.WISE;
   },
   note(n, label){
