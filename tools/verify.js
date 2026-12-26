@@ -2147,6 +2147,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   for (let i = 0; i < REPS; i++) {
     const p = GEN.critical(3); n++;
     if (!p.deeper) continue; pk++;
+    { const fp = compile(p.q.match(/f′\(x\) = (.*?)<br>/)[1]), x = num(p.a.match(/x = (−?\d+)/)[1]);
+      if (!fp || Math.abs(fp({ x })) > 1e-9 || !(fp({ x: x - 0.1 }) > 0 && fp({ x: x + 0.1 }) < 0)) fail('analysis', 'critical', `${p.a} is not a local maximum of ${flat(p.q)}`); }
     if (!/local maximum/.test(p.q) || !p.d.some(x => /a minimum$/.test(x[1]))) fail('analysis', 'critical', `which point is a peak has no named trap: ${flat(p.q)}`);
     if (p.strike) fail('analysis', 'critical', 'a question of peaks is levelled as one of roots');
   }
