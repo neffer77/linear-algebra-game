@@ -3736,7 +3736,27 @@ area(){
 },
 
 /* ---------- Realm 5 : mixed mastery ---------- */
-secondDeriv(){
+secondDeriv(d){
+  /* At depth 3, half the time, what the second derivative says: is the curve
+     bending up or down at a point? The sign of f″ there decides it, and the
+     points are picked where the slope's sign says the opposite, so reading
+     f′ instead is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const t=[[R.nz(-2,2),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-5,5),0]], a=R.nz(-2,2);
+      const d1=dPoly(t), d2=dPoly(d1), m=evalPoly(d1,a), k=evalPoly(d2,a);
+      if(k===0 || m===0 || Math.sign(m)===Math.sign(k)) continue;
+      const up=k>0, A=up ? 'Concave up' : 'Concave down', B=up ? 'Concave down' : 'Concave up';
+      return {topic:'Second Derivative',
+        q:`f(x) = ${poly(t)}<br>At x = ${neg(a)}, is the curve concave up or concave down?`,
+        a:A,
+        codex:{rule:'Concavity is the sign of the second derivative: f″ > 0 bends up like a bowl, f″ < 0 bends down like a cap. The sign of f′ says only which way the curve is heading.', eg:'f(x) = x³ at x = 1: f″(1) = 6 > 0, concave up'},
+        d:[[B,`that reads the sign of f′(${neg(a)}) = ${neg(m)}, the slope; concavity is the sign of f″(${neg(a)}) = ${neg(k)}`],
+           ['Neither: it is a turning point',`a turning point needs f′ = 0, and f′(${neg(a)}) = ${neg(m)}`],
+           ['It depends on f(a)','the height of the curve says nothing about how it bends']],
+        ex:`Differentiate twice: f′(x) = ${poly(d1)}, f″(x) = ${poly(d2)}. At x = ${neg(a)}, f″ = ${neg(k)}, ${up ? 'above' : 'below'} 0, so the curve bends ${up ? 'up, like a bowl' : 'down, like a cap'} there, even though it is ${m>0 ? 'rising' : 'falling'}.`};
+    }
+  }
   const t=[[R.nz(1,4),4],[R.nz(-5,5),3],[R.nz(-6,6),2],[R.i(-9,9),1]];
   const d1=dPoly(t), d2=dPoly(d1);
   return {topic:'Second Derivative',

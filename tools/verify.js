@@ -765,7 +765,10 @@ const ANALYSIS = {
   productRule: p => derivCheck('productRule', stripD(p.q), p.a),
   quotient:    p => derivCheck('quotient', stripD(p.q), p.a),
   chainRule:   p => derivCheck('chainRule', stripD(p.q), p.a),
-  secondDeriv: p => derivCheck('secondDeriv', fnLine(p.q), p.a, 2),
+  secondDeriv: p => { if (!/concave up or concave down/.test(p.q)) return derivCheck('secondDeriv', fnLine(p.q), p.a, 2);
+                      const f = compile(fnLine(p.q)), a = num(p.q.match(/At x = (−?\d+),/)[1]), h = 1e-3;
+                      const k = (f({ x: a + h }) - 2 * f({ x: a }) + f({ x: a - h })) / (h * h);
+                      valueCheck('secondDeriv', k > 0 ? 1 : -1, p.a === 'Concave up' ? '1' : '−1', 1e-9); },
 
   indefPower:  p => integCheck('indefPower', integrand(p.q), p.a),
   uSub:        p => integCheck('uSub', integrand(p.q), p.a),
@@ -2137,6 +2140,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
+// at depth 3 Second Derivative asks the bend at a point about half the time, where the slope's sign says the opposite
+{ let bend = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.secondDeriv(3); n++;
+    if (!/concave up or concave down/.test(p.q)) continue; bend++;
+    if (!p.d.some(x => /reads the sign of f′/.test(x[1]) && x[0] !== p.a && /^Concave/.test(x[0]))) fail('analysis', 'secondDeriv', 'reading the slope is not the named trap');
+    if (p.strike) fail('analysis', 'secondDeriv', 'a question of concavity is struck as a derivative');
+  }
+  if (!(bend > n / 4 && bend < n * 3 / 4)) fail('analysis', 'secondDeriv', `${bend} of ${n} depth-3 riddles ask the bend, not about half`);
 }
 // at depth 3 Tangent Line asks for the whole line about half the time, the height at the point as intercept its trap
 { let whole = 0, n = 0;
