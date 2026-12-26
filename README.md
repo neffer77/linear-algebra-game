@@ -1211,6 +1211,7 @@ The game is built so that losing teaches you as much as winning.
 - **📝 Five more named.** The last unnamed wrong answer on five more topics is a named slip too: the trace's sign
   turned, a 0/0 limit's point squared before cancelling, a limit at infinity's leading numbers turned upside down,
   the logarithm left under 1 when differentiating ln(kx), and the a dropped from a quotient's top.
+- **🎯 Clean reads, counted.** The map's tally of the sitting counts its clean reads of a foe's weak point.
 - **🗣️ Back for your gold.** A campaign foe that felled you and still holds your gold opens the rematch by saying so,
   every kind in its own voice ("You again? I kept your gold warm.").
 - **🗣️ It knows it was scouted.** A foe you scouted first opens by noticing ("You've counted my scales, I see.").

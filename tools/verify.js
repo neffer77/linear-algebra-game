@@ -2791,6 +2791,8 @@ const weakNotes = (() => {
       const C = (extra) => ({ mode: 'campaign', foe, cur: { key: k }, weakAsked: true, weakHits: 2, weakMissed: false, ...extra });
       let g = { gold: 10 }, b = C();
       want(Weak.READ === 15 && Weak.purse(b, g) === 15 && g.gold === 25, 'read pays', JSON.stringify(g));
+      want(html.includes("    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n    return this.READ;"), 'read counted', 'a clean read is not counted for the sitting');
+      want(html.includes("${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}") && html.includes('  reads: 0,   // clean reads'), 'read tallied', 'the sitting tally does not count clean reads');
       want(Weak.tally(b, 15).endsWith(' Every time it came up, a clean read: 🪙 +15.</div>') && !Weak.tally(b, 0).includes('clean read'), 'read said', Weak.tally(b, 15));
       b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');
       b = C(); Weak.missed(b, true); b.cur = { key: other }; Weak.missed(b, false); want(!b.weakMissed && Weak.purse(b, g) === 15, 'read other', 'a miss on another topic forfeits the clean read');

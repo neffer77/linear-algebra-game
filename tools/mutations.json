@@ -1,5 +1,5 @@
 {
- "change": "Batch J: foes with more to say",
+ "change": "Batch J+K: foes with more to say, and clean reads counted for the sitting",
  "mutations": [
   {
    "name": "again never said",
@@ -29,6 +29,18 @@
    "name": "boss cowers",
    "find": "Battle.mode==='campaign' && !f.boss && typeof Reckon",
    "replace": "Battle.mode==='campaign' && typeof Reckon",
+   "run": "verify"
+  },
+  {
+   "name": "reads never counted",
+   "find": "    if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "reads never tallied",
+   "find": "${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
