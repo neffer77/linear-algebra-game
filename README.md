@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **📉 A falling exponential.** At depth 3, half the time, ∫ e⁻ᵏˣ dx: divide by the negative inner number, and keeping the sign is a named trap.
 - **🌌 Deeper, said.** The first time a sitting meets a topic's new turn at depth 3, a toast says what is new: arrows in space, a 3×3, a bottom limit other than 0.
 - **➖ Integrating a negative power.** At depth 3, half the time, ∫ cx⁻ⁿ dx: the new power is negative so the sign turns, and losing that sign, lowering the power, or reaching for ln are named traps.
 - **♾️ The highest power decides.** At depth 3, half the time, a Limit at Infinity writes cubics with bigger x² terms first, and taking their ratio is a named trap.

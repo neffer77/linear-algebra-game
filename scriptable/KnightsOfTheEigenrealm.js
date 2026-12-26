@@ -3772,8 +3772,21 @@ intTrig(){
        [\`−\${which}(\${k}x) + C\`,'integrating swaps sin and cos and divides by the inner number; a sign alone does neither']],
     ex:\`Antiderivatives run the derivative rules backwards: ∫sin = −cos, ∫cos = sin. Because the inside is \${k}x you must also divide by \${k} to undo the chain rule. Answer: \${a}.\`};
 },
-intExp(){
+intExp(d){
   const k=R.i(2,6);
+  /* At depth 3, half the time, a falling exponential, e to the −kx: still
+     divide by the inner number, and that number is negative, so the sign
+     turns. Dividing by k and keeping the sign is the trap. */
+  if(d===3 && R.chance(0.5)){ const k=R.i(3,6); return {topic:'Integrating eˣ',
+    q:\`∫ e<sup>−\${k}x</sup> dx = ?\`,
+    a:\`−\${frac(1,k)}e<sup>−\${k}x</sup> + C\`,
+    deeper:'a falling exponential, e to a negative power',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'∫ e^(ax) dx = e^(ax)/a + C for any a other than 0; when a is negative, dividing by it turns the sign.', eg:'∫ e^(−2x) dx = −½e^(−2x) + C'},
+    d:[[\`\${frac(1,k)}e<sup>−\${k}x</sup> + C\`,\`the inner number is −\${k}, not \${k}; dividing by it turns the sign\`],
+       [\`e<sup>−\${k}x</sup> + C\`,\`the −\${k} from the inner function was never divided out\`],
+       [\`−\${k}e<sup>−\${k}x</sup> + C\`,\`multiplied by −\${k} instead of divided; that is what differentiating does\`],
+       [\`\${frac(1,k-1)}e<sup>\${1-k}x</sup> + C\`,'the exponent was raised as if this were the power rule; exponentials keep their exponent']],
+    ex:\`Differentiating e<sup>−\${k}x</sup> multiplies by −\${k}, so integrating must divide by −\${k}: the answer is −\${frac(1,k)}e<sup>−\${k}x</sup> + C. Check: −\${frac(1,k)}·(−\${k})e<sup>−\${k}x</sup> = e<sup>−\${k}x</sup>. ✓\`}; }
   return {topic:'Integrating eˣ',
     strike:{kind:'iexp', k},   // the mirror, run backwards
     q:\`∫ e<sup>\${k}x</sup> dx = ?\`,
