@@ -2199,6 +2199,44 @@ for (let d = 1; d <= 3; d++) {
   }
 })();
 
+/* An old trap walked past is counted for the sitting: a slip that caught the
+   knight before, on offer again and not taken, adds one to the map's tally. */
+(function checkDodgeTally() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const Sitting = { dodged: 0 };
+  const S = new Function('Sitting', 'Profiles', script.slice(i, j) + '\n};return Slips;')(Sitting, undefined);
+  const why = { '7': 'the rows and columns crossed', '9': 'the signs turned' };
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 0) fail('slips', 'dodge', 'a trap that never caught the knight counts as walked past');
+  S.slip('dot', 'the rows and columns crossed');
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 1) fail('slips', 'dodge', `a trap that caught the knight before, walked past, is not counted (${Sitting.dodged})`);
+  S.dodge('dot', why, ['5', '7', '9']);
+  if (Sitting.dodged !== 1) fail('slips', 'dodge', 'a trap walked past once is counted again with no new slip');
+  if (!html.includes("${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past` : ''}") || !html.includes('  dodged: 0,'))
+    fail('slips', 'dodge', 'the sitting tally does not say the old traps walked past');
+})();
+
+/* The yard drills your slips: the topics a slip caught the knight on this
+   sitting, worst first, each with its count; none caught, no button. */
+(function checkSlipDrill() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  // the topics a slip caught the knight on this sitting'), j = script.indexOf('  renderPick(){', i);
+  if (i < 0 || j < 0) return fail('slips', 'drill', 'the slip drill is gone');
+  const Slips = { log: { _: { dot: { a: 1 }, det2: { b: 2, c: 1 }, mag: { d: 0 } } }, who: () => '_', topics() { return Object.keys(this.log._); } };
+  const T = new Function('Slips', 'Game', 'TOPIC_LABEL', 'return {' + script.slice(i, j) + '};')(Slips, { s: {} }, { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Vector Length' });
+  const ks = T.slipKeys();
+  if (JSON.stringify(ks) !== JSON.stringify([['det2', 3], ['dot', 1]])) fail('slips', 'drill', `the slip drill's topics are not the caught ones, worst first: ${JSON.stringify(ks)}`);
+  const btn = T.slipsBtn();
+  if (!btn.includes('id="trainSlips"') || !btn.includes('2×2 Determinant ×3 · Dot Product ×1') || btn.includes('Vector Length')) fail('slips', 'drill', `the drill's button does not name the caught topics: ${btn}`);
+  Slips.log._ = {};
+  if (T.slipsBtn() !== '') fail('slips', 'drill', 'with no slip this sitting the yard still offers a slip drill');
+  if (!script.includes("else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]);") || !script.includes('    head += this.slipsBtn();')) fail('slips', 'drill', 'the slip drill is not offered or does not drill the caught topics');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.

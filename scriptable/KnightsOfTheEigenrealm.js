@@ -17338,6 +17338,7 @@ const Revenge = {
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
+  dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   jBest: 0,   // the best pot cashed in at the juggler's stall this sitting
   /* The twists felled. Each elite twist felled this sitting is kept, in the
      order it first fell, so a sitting can set out to collect them: the
@@ -17450,7 +17451,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
@@ -19734,6 +19735,7 @@ const Slips = {
       const g=this.sig(r);
       if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
+    if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;   // the map's tally of the sitting counts traps walked past
     return seen;
   },
   note(n, label){
@@ -61929,6 +61931,24 @@ const Train = {
     return \`<button class="btn sm" id="trainNew" data-k="\${x.k}" onclick="Train.startPool('\${x.k}')">🌱 Meet something new
         <span class="small" style="font-weight:400"><br>\${TOPIC_LABEL[x.k]} · first asked in \${REALMS[x.ri].nm}</span></button>\`;
   },
+  /* Your own slips, drilled. Every wrong answer in the game now names its
+     slip, and the sitting keeps count of the ones that caught the knight. The
+     yard offers a drill of just those topics, each named with how many times
+     a slip caught them there, worst first, so the drill goes straight at the
+     mistakes this sitting has shown; its slip-watch line then names each one
+     before the pick. It reads the sitting's slips; nothing is saved. */
+  // the topics a slip caught the knight on this sitting, with how often, worst first
+  slipKeys(){
+    if(typeof Slips==='undefined') return [];
+    const b=Slips.log[Slips.who()]||{}, n=k=>Object.values(b[k]||{}).reduce((a,v)=>a+v,0);
+    return Slips.topics().map(k=>[k, n(k)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  },
+  slipsBtn(){
+    const ks=Game.s ? this.slipKeys() : [];
+    if(!ks.length) return '';
+    return \`<button class="btn sm" id="trainSlips" onclick="Train.startPool('slips')">🔁 Drill your slips
+        <span class="small" style="font-weight:400"><br>\${ks.slice(0,4).map(([k,n])=>\`\${TOPIC_LABEL[k]||k} ×\${n}\`).join(' · ')}\${ks.length>4?' …':''}</span></button>\`;
+  },
   renderPick(){
     document.getElementById('trainRun').style.display='none';
     document.getElementById('trainPick').style.display='';
@@ -61943,6 +61963,7 @@ const Train = {
       head += \`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span>
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
+    head += this.slipsBtn();
     if(weak.length){
       head += \`<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
@@ -62144,6 +62165,7 @@ const Train = {
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
+    else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]); this.title='Your slips this sitting'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
