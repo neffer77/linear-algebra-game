@@ -14238,7 +14238,10 @@ const Weak = {
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
     const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.` : ''}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
-    return `<div class="small" id="weakTally" style="color:${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 ${say}</div>`;
+    // missed every time: a tap drills it in the yard (a span, so the card's first button stays the way on)
+    const go=`UI.go('s-train');Train.startPool('${k}')`;
+    const drill=n ? '' : ` <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Drill it ▸</span>`;
+    return `<div class="small" id="weakTally" style="color:${n ? '#7ff0a8' : '#ffb37f'};margin-top:4px">🎯 ${say}${drill}</div>`;
   }
 };
 
@@ -19200,6 +19203,7 @@ const Battle = {
           <div style="font-weight:800">−${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
           ${Revenge.fell(this.foe.nm, held)}
+          ${Weak.tally(this, 0)}
           ${Rekindle.fightLine(this)}
           ${WarPath.ended(path)}
           ${Sitting.lostLine(sLost)}
