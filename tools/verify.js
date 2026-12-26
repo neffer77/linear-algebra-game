@@ -756,7 +756,7 @@ let crWhole = 0, crSeen = new Set(), crAsk = {};   // Cramer's rule: whole answe
 let ntKey = 0, ntWhole = 0, ntBelow = 0, ntSeen = new Set();   // Newton's method: how often the commonest slips are offered, the guess starts below the root, and the answer is whole
 let lsWhole = 0, lsFour = 0, lsSeen = new Set();   // least squares: how often the answer is whole, how often there are four points, and which slips turn up
 let lgKey = 0, lgWhole = 0;   // logistic growth: how often each depth's commonest slip is offered, and how often the answer is whole
-const termSlip = { n: 0 };   // the ratio test's limit-of-the-terms slip, counted outside the p-series
+const termSlip = { n: 0 }, selfSeen = { n: 0 };   // and its cⁿ/nⁿ series, counted at depth 2   // the ratio test's limit-of-the-terms slip, counted outside the p-series
 const rowSeen = {};   // the rows Row Reduction clears, by size and row
 const ANALYSIS = {
   powerRule:   p => derivCheck('powerRule', parens(p.q), p.a),
@@ -1750,9 +1750,10 @@ Object.assign(ANALYSIS, {
     const SUP = { '': 1, '²': 2, '³': 3 }, t = m[1];
     // L worked as the limit of the ratio of terms, numerically, far along the series
     let term;
-    const cm = t.match(/^\(n!\)²\/\(2n\)!$/), cu = t.match(/^\(2n\)!\/\(n!\)²$/), pm = t.match(/^1\/n([²³]?)$/), fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
+    const sm = t.match(/^(\d+)ⁿ\/nⁿ$/), cm = t.match(/^\(n!\)²\/\(2n\)!$/), cu = t.match(/^\(2n\)!\/\(n!\)²$/), pm = t.match(/^1\/n([²³]?)$/), fm = t.match(/^(\d+)ⁿ\/n!$/), fu = t.match(/^n!\/(\d+)ⁿ$/), gm = t.match(/^(?:n([²³]?)·?)?(?:(\d+)ⁿ|1)?\/(\d+)ⁿ$/);
     const lf = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
-    if (cm) term = n => 2 * lf(n) - lf(2 * n);
+    if (sm) { term = n => n * Math.log(+sm[1]) - n * Math.log(n); selfSeen.n++; }
+    else if (cm) term = n => 2 * lf(n) - lf(2 * n);
     else if (cu) term = n => lf(2 * n) - 2 * lf(n);
     else if (pm) term = n => -SUP[pm[1]] * Math.log(n);
     else if (fm) term = n => n * Math.log(+fm[1]) - lf(n);
@@ -1779,6 +1780,8 @@ Object.assign(ANALYSIS, {
       // the limit of the terms read for L: 0 where the terms fall away, ∞ where they grow
       if (why.includes('limit of the terms') && !(D.L === 0 ? term(4000) < term(10) : D.L === Infinity && term(4000) > term(10))) fail('analysis', 'ratioTest', `${fl(v)} is not the limit of the terms`);
       if (why.includes('limit of the terms') && !pm) termSlip.n++;
+      if (why.includes('like a fixed power of n') && D.L !== +sm[1]) fail('analysis', 'ratioTest', `${fl(v)} is not cⁿ's own ratio`);
+      if (why.includes('nearly alike') && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
       if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n') || why.includes('like powers of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
       // (n!)²/(2n)!: one factor of (2n)! counted sends the ratio past all bounds, (n!)² unsquared sends it to 0 (and the other way round turned over)
       if (why.includes('one new factor of (2n)!') && D.L !== (cm ? Infinity : 0)) fail('analysis', 'ratioTest', `${fl(v)} is not (2n)! counted one factor a step`);
@@ -2080,6 +2083,8 @@ for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
+// cⁿ/nⁿ comes up at depth 2, about one riddle in four
+if (selfSeen.n < REPS / 8) fail('analysis', 'ratioTest', `cⁿ/nⁿ came up ${selfSeen.n} times at depth 2`);
 // the limit of the terms comes up among the geometric series' wrong answers too
 if (termSlip.n < REPS / 4) fail('analysis', 'ratioTest', `the limit-of-the-terms slip came up ${termSlip.n} times outside the p-series`);
 // and (n!)²/(2n)!, whose ratio settles at a quarter, comes up at depth 3 too, about one riddle in five
@@ -2678,7 +2683,7 @@ const weakNotes = (() => {
       want(!k || typeof TOPIC_LABEL[k] === 'string', f.nm, `its weak point ${k} has no name in the Tome`);
       want(!k || !seen.has(k), f.nm, `shares its weak point ${k} with another foe of ${r.nm}`);
       seen.add(k);
-      want(Weak.line(f) === '🎯 Weak point: ' + TOPIC_LABEL[k], f.nm, 'the Bestiary does not name its weak point');
+      want(Weak.line(f) === '🎯 Weak point: ' + TOPIC_LABEL[k] + ', asked by its second riddle', f.nm, 'the Bestiary does not name its weak point, or when it is asked');
     });
   });
   for (const nm of Object.keys(Weak.OF)) want(names.has(nm), nm, 'a weak point for a foe the game does not have');
@@ -2719,6 +2724,8 @@ const weakNotes = (() => {
     want(Weak.tally(T) === `<div class="small" id="weakTally" style="color:#ffb37f;margin-top:4px">🎯 ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, came up and got past you: worth a drill before the next fight.</div>`, 'tally missed', Weak.tally(T));
     Weak.hit(T); want(T.weakHits === 1 && Weak.tally(T).includes(`🎯 You struck ${foe.nm}'s weak point, ${TOPIC_LABEL[k]}, once.`), 'tally once', Weak.tally(T));
     Weak.hit(T); Weak.hit(T); want(T.weakHits === 3 && Weak.tally(T).includes(', 3 times.'), 'tally three', Weak.tally(T));
+    // scouted first, the tally says the hits landed at the prepared mark
+    want(Weak.tally({ ...T, prepared: true }).includes(', 3 times, prepared: each landed ×2.') && Weak.tally({ ...T, weakHits: 1, prepared: true }).includes(', once, prepared: it landed ×2.') && Weak.tally({ ...T, weakHits: 0, prepared: true }).includes('got past you'), 'tally prepared', Weak.tally({ ...T, prepared: true }));
     T.cur = { key: other }; Weak.hit(T); want(T.weakHits === 3, 'tally off', 'a hit on another topic is counted');
     want(Weak.tally({ ...T, weakAsked: false }) === '' && Weak.tally({ ...T, mode: 'arena' }) === '', 'tally quiet', 'the tally is said for a weak point never asked, or outside the campaign');
     want(html.includes('          ${Midwinter.line(yule)}\n          ${Weak.tally(this)}\n'), 'tally shown', 'the victory card does not tally the weak point');
@@ -49556,7 +49563,8 @@ const midwinterNotes = (() => {
   at(2026, 11, 25);
   want(M.ahead().includes('id="heroMidwinter"') && M.ahead().includes('feast is on, until 1 January, 7 days to go:'), 'card', `the map card does not say the feast is on with its days to go: ${M.ahead()}`);
   for (const [m, day, n] of [[11, 20, 12], [11, 31, 1], [0, 1, 0]]) { at(m === 0 ? 2027 : 2026, m, day); want(M.left() === n, 'left', `on ${day}/${m + 1} the feast has ${M.left()} days to go, not ${n}`); }
-  at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:'), 'one day', M.ahead());
+  at(2026, 11, 31); want(M.ahead().includes('until 1 January, 1 day to go:') && M.ahead().endsWith('brings a 🧪 Healing Draught; tomorrow, its last day, brings two.</div>'), 'one day', M.ahead());
+  at(2026, 11, 30); want(!M.ahead().includes('tomorrow'), 'not eve', 'the card foretells two draughts before the eve');
   at(2027, 0, 1); want(M.ahead().includes('feast is on, its last day, 1 January:'), 'last day', M.ahead());
   at(2026, 11, 25); Sit.wins = 1;
   want(M.ahead().includes("this sitting's 🧪 Healing Draught is in your pack, and the next sitting brings another.") && !M.ahead().includes('the first victory of each sitting'), 'had', `after the sitting's first victory the card still promises its draught: ${M.ahead()}`);
