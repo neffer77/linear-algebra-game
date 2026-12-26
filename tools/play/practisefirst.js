@@ -35,7 +35,7 @@ module.exports = {
     await set('dot', 0.2); await set('matVec', 0.45);
     const ahead = await chip();
     t.eq('a shaky topic of the next realm is offered before a weaker one behind', ahead && ahead.key, 'matVec');
-    t.ok('and the chip names the foe that asks it', ahead && ahead.text.endsWith(`· ${foe} asks it`) && ahead.soon === '1', ahead && ahead.text);
+    t.ok('and the chip names the foe that may ask it', ahead && ahead.text.endsWith(`· ${foe} may ask it`) && ahead.soon === '1', ahead && ahead.text);
     t.ok('and fits a phone', ahead && ahead.wide && ahead.fits, JSON.stringify(ahead));
 
     await t.ev(() => document.querySelector('#heroCard [data-chip="weak"]').click());
@@ -45,7 +45,7 @@ module.exports = {
     await set('matVec', 0.9);
     const behind = await chip();
     t.ok('once the realm is steady the weakest topic anywhere is offered, without naming a foe',
-      behind && behind.key === 'dot' && !behind.soon && !/asks it/.test(behind.text), behind && behind.text);
+      behind && behind.key === 'dot' && !behind.soon && !/ask it|weak point/.test(behind.text), behind && behind.text);
 
     await set('dot', 0.9);
     t.eq('with nothing shaky there is no chip', await chip(), null);

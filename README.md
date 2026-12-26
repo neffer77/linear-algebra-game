@@ -1198,6 +1198,17 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **🎯 A foe's weak point always comes up.** The draw is weighted by what the knight knows, so a fight could pass
+  without its weak point ever being asked, and the Bestiary then named a topic the fight never tested. Now a
+  campaign foe asks it by the second riddle at the latest; an elite keeps its own rules.
+- **🎯 The weak point, tallied.** The victory card says how many times the foe's weak point was struck, or that it
+  came up and got past you and is worth a drill.
+- **🎯 The practise chip names the weak point.** The map's practise chip offers the next foe's weak point first
+  when it is shaky, and says so; another topic of its realm is one the foe "may ask", not one it asks.
+- **🛡️ The Shield Wall's own words.** A right angle riddle's strike raises the Shield Wall, braces shields and
+  closes the wall, instead of borrowing the Paired Duels' duels and rally.
+- **⟳ The fading purse, earned.** The title, the map's Fading card and the yard's button say the gold for bringing
+  a fading topic back is earned ("earn 🪙 10 each"), so it no longer reads as a price.
 - **⚖️ The ratio test weighs (n!)²/(2n)!.** At depth 3 about one series in five is the central binomial one, (n!)²/(2n)!
   or turned over, where the top gains (n + 1)² a step and the bottom two factors, (2n + 1)(2n + 2), so L settles
   at a quarter (or 4). The wrong answers count one factor of (2n)! a step, leave (n!)² unsquared, turn the ratio
