@@ -756,6 +756,7 @@ let crWhole = 0, crSeen = new Set(), crAsk = {};   // Cramer's rule: whole answe
 let ntKey = 0, ntWhole = 0, ntBelow = 0, ntSeen = new Set();   // Newton's method: how often the commonest slips are offered, the guess starts below the root, and the answer is whole
 let lsWhole = 0, lsFour = 0, lsSeen = new Set();   // least squares: how often the answer is whole, how often there are four points, and which slips turn up
 let lgKey = 0, lgWhole = 0;   // logistic growth: how often each depth's commonest slip is offered, and how often the answer is whole
+const termSlip = { n: 0 };   // the ratio test's limit-of-the-terms slip, counted outside the p-series
 const rowSeen = {};   // the rows Row Reduction clears, by size and row
 const ANALYSIS = {
   powerRule:   p => derivCheck('powerRule', parens(p.q), p.a),
@@ -1775,6 +1776,9 @@ Object.assign(ANALYSIS, {
       else if (why.includes('reads the test backwards')) { if (D.L !== A.L || D.v === own) fail('analysis', 'ratioTest', `${fl(v)} is not the right L read backwards`); }
       else if (D.v !== own) fail('analysis', 'ratioTest', `${fl(v)} draws a conclusion its own L does not`);
       if (why.includes('takes aₙ over aₙ₊₁') && !(A.L === 0 ? D.L === Infinity : A.L === Infinity ? D.L === 0 : Math.abs(D.L - 1 / A.L) < 1e-9)) fail('analysis', 'ratioTest', `${fl(v)} is not the ratio turned over`);
+      // the limit of the terms read for L: 0 where the terms fall away, ∞ where they grow
+      if (why.includes('limit of the terms') && !(D.L === 0 ? term(4000) < term(10) : D.L === Infinity && term(4000) > term(10))) fail('analysis', 'ratioTest', `${fl(v)} is not the limit of the terms`);
+      if (why.includes('limit of the terms') && !pm) termSlip.n++;
       if ((why.includes('decide; its ratio tends to 1') || why.includes('like a power of n') || why.includes('like powers of n')) && D.L !== 1) fail('analysis', 'ratioTest', `${fl(v)} is not L = 1`);
       // (n!)²/(2n)!: one factor of (2n)! counted sends the ratio past all bounds, (n!)² unsquared sends it to 0 (and the other way round turned over)
       if (why.includes('one new factor of (2n)!') && D.L !== (cm ? Infinity : 0)) fail('analysis', 'ratioTest', `${fl(v)} is not (2n)! counted one factor a step`);
@@ -2076,6 +2080,8 @@ for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
+// the limit of the terms comes up among the geometric series' wrong answers too
+if (termSlip.n < REPS / 4) fail('analysis', 'ratioTest', `the limit-of-the-terms slip came up ${termSlip.n} times outside the p-series`);
 // and (n!)²/(2n)!, whose ratio settles at a quarter, comes up at depth 3 too, about one riddle in five
 if (central.n < pSeries.of / 10) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
 // at depth 3 the slip that takes the wrong row away comes up among the wrong answers
@@ -6442,6 +6448,33 @@ const rekindleNotes = (() => {
   want(ts.includes('🪙 +${gold}`+') && ts.includes(', ${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.`') && ts.includes('`. ${this.pool.length} more to bring back.`'), 'said', 'the yard does not say what bringing a topic back paid');
   // the map promises it on the Fading card, beside the count
   want(html.includes('<span class="tag">${f.length} topic${f.length>1?\'s\':\'\'}</span> <span class="tag purse">earn 🪙 ${Rekindle.EACH} each</span></div>') && html.includes('.tag.purse{color:var(--gold)}'), 'card', 'the Fading card does not say what each topic pays');
+  // brought back in a fight: paid once, only for a topic fading before the answer and brought back by it
+  {
+    const mk = (fading, gold) => {
+      const env = { toasts: [], coins: 0, fading: fading.slice() }, g = { gold };
+      const R = new Function('Game', 'Sfx', 'Mastery', 'UI', 'TOPIC_LABEL', src + ';return Rekindle;')({ s: g }, { coin() { env.coins++; } }, { fading: () => env.fading }, { toast: m => env.toasts.push(m) }, { dot: 'Dot Product', det2: '2×2 Determinant' });
+      return { R, env, g };
+    };
+    let { R, env, g } = mk(['dot', 'det2'], 50); const B = { rekindled: [] };
+    const was = R.was('dot'); want(was === true && R.was('mag') === false, 'fight was', 'whether a topic was fading is read wrong');
+    env.fading = ['det2'];   // the right answer restored it
+    want(R.fight(B, 'dot', was, true) === 10 && g.gold === 60 && env.coins === 1 && env.toasts[0] === '⟳ Dot Product is back, brought back in the fight. 🪙 +10' && B.rekindled.join() === 'dot', 'fight pays', JSON.stringify([g, env, B]));
+    want(R.fight(B, 'det2', true, false) === 0 && g.gold === 60, 'fight miss', 'a miss on a fading topic pays');
+    env.fading = []; want(R.fight(B, 'mag', true, false) === 0 && g.gold === 60 && B.rekindled.join() === 'dot', 'fight miss off', 'a miss that takes a topic off the list pays'); env.fading = ['det2'];
+    want(R.fight(B, 'det2', true, true) === 0 && g.gold === 60, 'fight not back', 'a right answer that did not bring the topic back pays');
+    want(R.fight(B, 'mag', false, true) === 0 && g.gold === 60, 'fight not fading', 'a topic that was not fading pays');
+    env.fading = []; want(R.fight(B, 'det2', true, true) === 10 && g.gold === 70, 'fight second', 'a second topic brought back is not paid');
+    want(R.fightLine(B) === '<div class="small" id="rekindleLine" style="color:#c9b7ff;margin-top:4px">⟳ Brought back in this fight: Dot Product, 2×2 Determinant, 🪙 +20.</div>' && R.fightLine({ rekindled: [] }) === '', 'fight line', R.fightLine(B));
+    const R1 = new Function('Game', 'Sfx', 'Mastery', 'UI', 'TOPIC_LABEL', src + ';return Rekindle;')({ s: null }, {}, { fading: () => ['dot'] }, {}, {});
+    want(R1.was('dot') === false && R1.fight({}, 'dot', true, true) === 0, 'fight none', 'a fight with no knight pays');
+    // wired: read before the answer is recorded, paid after, listed on the victory card, emptied each fight
+    const bw = html.indexOf("    const faded=!this.shownWork && Rekindle.was(this.cur.key);"), br = html.indexOf('Game.recordAnswer(this.cur.key, ok, weight)'), bp = html.indexOf("    Rekindle.fight(this, this.cur.key, faded, ok);");
+    want(bw > 0 && bw < br && br < bp && bp - br < 2000, 'fight wired', 'whether the topic was fading is not read before the answer, or it is not paid after');
+    want(html.includes('          ${Weak.tally(this)}\n          ${Rekindle.fightLine(this)}\n'), 'fight shown', 'the victory card does not list what was brought back');
+    want(html.includes('    this.rekindled=[];                // no fading topic brought back yet'), 'fight reset', 'a fight starts with topics already brought back');
+    want(html.includes('          ${Revenge.fell(this.foe.nm, held)}\n          ${Rekindle.fightLine(this)}\n'), 'fight fallen', 'the fall card does not list what was brought back');
+    want(html.includes('<div class="small" id="fadeFight" style="color:#c9b7ff">or bring one back in any fight: it pays the same</div>'), 'fight card', 'the Fading card does not say a fight brings topics back too');
+  }
   return checks;
 })();
 const trainSignNotes = (() => {
