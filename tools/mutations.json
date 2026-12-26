@@ -1,64 +1,58 @@
 {
- "change": "Batch S: scalar multiplication, linear combination, orthogonality and trace in three dimensions, the purse at its fullest",
+ "change": "Batch T: an integral off 0, the whole tangent line, the full purse foretold, concave up or down, cubic limits at infinity",
  "mutations": [
   {
-   "name": "no scaling in space",
-   "find": "     three slots, and leaving the third unscaled is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     three slots, and leaving the third unscaled is the trap. */\n  if(false){",
+   "name": "no integral off 0",
+   "find": "     is the trap a knight used to a 0 at the bottom falls into. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     is the trap a knight used to a 0 at the bottom falls into. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "third slot scaled",
-   "find": "[vecR([s[0],s[1],v[2]]),'the third component was left unscaled;",
-   "replace": "[vecR([s[0],s[1],v[2]+1]),'the third component was left unscaled;",
+   "name": "F(top) unnamed",
+   "find": "[neg(Fh),`that is F(${hi}) alone; the bottom limit",
+   "replace": "[neg(Fh+1),`that is F(${hi}) alone; the bottom limit",
    "run": "verify"
   },
   {
-   "name": "no combination in space",
-   "find": "     away slot by slot, all three. Stopping after two slots is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     away slot by slot, all three. Stopping after two slots is the trap. */\n  if(false){",
+   "name": "no whole tangent",
+   "find": "     the trap. */\n  if(d===3 && R.chance(0.5)){\n    for(let g=0; g<60; g++){\n      const t=[[R.nz(1,3),2]",
+   "replace": "     the trap. */\n  if(false){\n    for(let g=0; g<60; g++){\n      const t=[[R.nz(1,3),2]",
    "run": "verify"
   },
   {
-   "name": "third slot finished",
-   "find": "[vecR([s[0],s[1],a*u[2]]),`the third slot stopped",
-   "replace": "[vecR([s[0],s[1],a*u[2]+1]),`the third slot stopped",
+   "name": "height trap unnamed",
+   "find": "[neg(y),`that is f(${neg(a)}), the height at the point;",
+   "replace": "[neg(y),`that is f(${neg(a)});",
    "run": "verify"
   },
   {
-   "name": "no right angle in space",
-   "find": "     trap, and it says yes to a pair that is not perpendicular. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     trap, and it says yes to a pair that is not perpendicular. */\n  if(false){",
+   "name": "full purse unforetold",
+   "find": "${this.run+1>=this.RUN_MAX ? ', the purse at its fullest' : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "no look-alikes",
-   "find": "      else { const a=R.nz(-2,2); v=[-a*u[1], a*u[0], R.nz(-5,5)]; }",
-   "replace": "      else { v=[R.nz(-5,5),R.nz(-5,5),R.nz(-5,5)]; }",
+   "name": "no bend",
+   "find": "     f′ instead is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     f′ instead is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no 3×3 trace",
-   "find": "     entries, and stopping after two is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     entries, and stopping after two is the trap. */\n  if(false){",
+   "name": "bend wrong way",
+   "find": "      const up=k>0, A=up ? 'Concave up' : 'Concave down'",
+   "replace": "      const up=m>0, A=up ? 'Concave up' : 'Concave down'",
    "run": "verify"
   },
   {
-   "name": "two diagonal entries kept",
-   "find": "[neg(A[0][0]+A[1][1]),'only two diagonal entries were added;",
-   "replace": "[neg(A[0][0]+A[1][1]+1),'only two diagonal entries were added;",
+   "name": "no cubics at infinity",
+   "find": "     bigger-looking x² numbers is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     bigger-looking x² numbers is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "purse never full",
-   "find": "  fullLine(){ return this.run===this.RUN_MAX ?",
-   "replace": "  fullLine(){ return false ?",
-   "run": "verify"
-  },
-  {
-   "name": "purse full unsaid",
-   "find": "a clean read: 🪙 +${paid}.${this.runLine()}${this.fullLine()}` : this.endLine()}",
-   "replace": "a clean read: 🪙 +${paid}.${this.runLine()}` : this.endLine()}",
+   "name": "x² ratio unnamed",
+   "find": "[rat(c,e),'those are the x² terms, written first and bigger;",
+   "replace": "[rat(c+1,e),'those are the x² terms;",
    "run": "verify"
   }
  ]

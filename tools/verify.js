@@ -768,7 +768,7 @@ const ANALYSIS = {
   secondDeriv: p => { if (!/concave up or concave down/.test(p.q)) return derivCheck('secondDeriv', fnLine(p.q), p.a, 2);
                       const f = compile(fnLine(p.q)), a = num(p.q.match(/At x = (−?\d+),/)[1]), h = 1e-3;
                       const k = (f({ x: a + h }) - 2 * f({ x: a }) + f({ x: a - h })) / (h * h);
-                      valueCheck('secondDeriv', k > 0 ? 1 : -1, p.a === 'Concave up' ? '1' : '−1', 1e-9); },
+                      analysisChecks++; if ((k > 0) !== (p.a === 'Concave up')) fail('analysis', 'secondDeriv', `the curve bends the other way at ${a}: ${p.a}`); },
 
   indefPower:  p => integCheck('indefPower', integrand(p.q), p.a),
   uSub:        p => integCheck('uSub', integrand(p.q), p.a),
@@ -2146,8 +2146,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   for (let i = 0; i < REPS; i++) {
     const p = GEN.limInf(3); n++;
     if (!/x³/.test(p.q)) continue; cub++;
-    const t = p.d.find(x => /those are the x² terms/.test(x[1]));
-    if (!t || t[0] === p.a) fail('analysis', 'limInf', `the x² ratio is not the named trap: ${flat(p.q)}`);
+    const t = p.d.find(x => /those are the x² terms/.test(x[1])), [, c, e] = p.q.match(/(\d+)x² \+ \d+x³<\/span><span>(\d+)x² \+/) || [];
+    const val = h => { const f = String(h).match(/<span>(−?\d+)<\/span><span>(\d+)<\/span>/); return f ? num(f[1]) / +f[2] : num(h); };
+    if (!t || t[0] === p.a || !c || Math.abs(val(t[0]) - c / e) > 1e-9) fail('analysis', 'limInf', `the x² ratio is not the named trap: ${flat(p.q)} · ${t && flat(t[0])}`);
     if (p.strike) fail('analysis', 'limInf', 'a cubic limit marches as a quadratic one');
   }
   if (!(cub > n / 4 && cub < n * 3 / 4)) fail('analysis', 'limInf', `${cub} of ${n} depth-3 riddles are cubics, not about half`);
@@ -2157,6 +2158,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   for (let i = 0; i < REPS; i++) {
     const p = GEN.secondDeriv(3); n++;
     if (!/concave up or concave down/.test(p.q)) continue; bend++;
+    { const f = compile(fnLine(p.q)), a = num(p.q.match(/At x = (−?\d+),/)[1]), h = 1e-3;
+      const k = f && (f({ x: a + h }) - 2 * f({ x: a }) + f({ x: a - h })) / (h * h);
+      if (!f || (k > 0) !== (p.a === 'Concave up')) fail('analysis', 'secondDeriv', `the curve bends the other way at ${a}: ${p.a} for ${flat(p.q)}`); }
     if (!p.d.some(x => /reads the sign of f′/.test(x[1]) && x[0] !== p.a && /^Concave/.test(x[0]))) fail('analysis', 'secondDeriv', 'reading the slope is not the named trap');
     if (p.strike) fail('analysis', 'secondDeriv', 'a question of concavity is struck as a derivative');
   }
