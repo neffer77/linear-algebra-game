@@ -2276,6 +2276,19 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
 })();
 
+/* The Bestiary's head counts the weak points read clean this sitting. */
+(function checkReadCount() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  readCount(fs){'), j = html.indexOf('  readMark(f){', i);
+  if (i < 0) return fail('weak', 'read count', 'the Bestiary no longer counts clean reads');
+  const W = new Function('return { OF: { A: 1, B: 1, C: 1 }, readFoes: { A: 2 }, ' + html.slice(i, j) + '};')();
+  const fs_ = [{ nm: 'A' }, { nm: 'B' }, { nm: 'Wyrm' }];
+  if (!W.readCount(fs_).includes('🎯 1 of 2 weak points read clean this sitting')) fail('weak', 'read count', W.readCount(fs_));
+  W.readFoes = {};
+  if (W.readCount(fs_) !== '') fail('weak', 'read count', 'with nothing read clean the Bestiary still counts');
+  if (!html.includes('+Weak.readCount(this.all().filter(e=>e.beaten).map(e=>e.f));')) fail('weak', 'read count', 'the Bestiary head does not show the count');
+})();
+
 /* A run of clean reads pays more: 15, 20, 25, 30, 30; a missed weak point ends it. */
 (function checkReadRun() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -7751,7 +7764,7 @@ const bestChaseNotes = (() => {
     want(btn.includes(`onclick="Battle.begin(${got.ri},${got.fi})"`) && btn.replace(/<[^>]+>/g, '') === `⚔️ Go for an S on ${got.f.boss ? '👑 ' : ''}${got.f.nm} · 🪙 ${got.f.gold}` && G.sBonus(k(got), 'S', got.f) === got.f.gold, `btn${n}`, btn);
   }
   const r = html.slice(html.indexOf('\n  render(){', bs), html.indexOf('\n};\n', bs));
-  want(r.includes("this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl));"), 'render', 'the Bestiary does not show the chase');
+  want(r.includes("this.sLeft(this.all(), cl)+this.chaseBtn(this.chase(this.all(), cl))"), 'render', 'the Bestiary does not show the chase');
   return checks;
 })();
 
