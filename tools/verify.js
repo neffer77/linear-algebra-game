@@ -3168,6 +3168,15 @@ const weakNotes = (() => {
       b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');
       b = C(); Weak.missed(b, true); b.cur = { key: other }; Weak.missed(b, false); want(!b.weakMissed && Weak.purse(b, g) === 15, 'read other', 'a miss on another topic forfeits the clean read');
       want(Weak.purse(C({ weakHits: 0 }), g) === 0 && Weak.purse(C({ mode: 'arena' }), g) === 0 && Weak.purse(C(), null) === 0, 'read none', 'a clean read is paid with no hit, outside the campaign, or with no knight');
+      // a run of two or more broken on the weak point is said on the card, and only then
+      { const r0 = Weak.run; Weak.run = 0; Weak.purse(C(), g); Weak.purse(C(), g);
+        b = C(); Weak.missed(b, false); Weak.purse(b, g);
+        want(Weak.run === 0 && Weak.ended === 2 && Weak.tally(b, 0).includes('Your run of 2 clean reads ends here; the next one starts it again at 🪙 15.'), 'run ended', Weak.tally(b, 0));
+        b = C(); Weak.missed(b, false); Weak.purse(b, g);
+        want(Weak.ended === 0 && !Weak.tally(b, 0).includes('ends here'), 'run ended once', 'a run already broken is said to end again');
+        Weak.purse(C(), g); b = C({ weakHits: 0 }); Weak.purse(b, g);
+        want(Weak.ended === 0, 'run of one', 'a run of one is said to end');
+        Weak.run = r0; Weak.ended = 0; }
       const vs = html.indexOf("    const wRead=Weak.purse(this, g);"), sv = html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');");
       want(vs > 0 && vs < sv, 'read wired', 'the clean read is not paid before the victory is saved');
       want(html.includes("land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>"), 'scout says', 'the scout\'s page does not say when the weak point is asked');

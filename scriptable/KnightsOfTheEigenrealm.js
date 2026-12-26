@@ -14414,7 +14414,8 @@ const Weak = {
      saved. */
   run: 0, RUN_STEP: 5, RUN_MAX: 4,
   purse(B, g){
-    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked) this.run=0; return 0; }
+    this.ended=0;
+    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked){ this.ended=this.run>=2 ? this.run : 0; this.run=0; } return 0; }
     this.run++;
     const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);
     g.gold+=pay;
@@ -14423,6 +14424,10 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? \` \${this.run} clean reads in a row this sitting.\` : ''; },
+  /* A run of two or more broken by this fight's weak point is said on its
+     card, so the knight knows what the next clean read starts again from. */
+  ended: 0,
+  endLine(){ return this.ended>=2 ? \` Your run of \${this.ended} clean reads ends here; the next one starts it again at 🪙 \${this.READ}.\` : ''; },
   // a run of clean reads, three and more, is cheered with a banner as the victory card comes up
   cheer(paid){
     if(!paid || this.run<3 || typeof Celebrate==='undefined') return false;
@@ -14442,7 +14447,7 @@ const Weak = {
   tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\${paid ? \` Every time it came up, a clean read: 🪙 +\${paid}.\${this.runLine()}\` : ''}\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\`;
+    const say=n ? \`You struck \${B.foe.nm}'s weak point, \${nm}, \${n===1 ? 'once' : n+' times'}\${B.prepared ? \`, prepared: \${n===1 ? 'it' : 'each'} landed ×\${this.PREP}\` : ''}.\${paid ? \` Every time it came up, a clean read: 🪙 +\${paid}.\${this.runLine()}\` : this.endLine()}\` : \`\${B.foe.nm}'s weak point, \${nm}, came up and got past you: worth a drill before the next fight.\${this.endLine()}\`;
     // missed every time: a tap drills it in the yard (a span, so the card's first button stays the way on)
     const go=\`UI.go('s-train');Train.startPool('\${k}')\`;
     const drill=n ? '' : \` <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Drill it ▸</span>\`;
