@@ -1211,6 +1211,7 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🎯 A run of clean reads.** Read a foe's weak point clean fight after fight and the purse grows, 🪙 15, 20, 25 and up to 30, said on the victory card; a missed weak point ends the run.
 - **🪤 Trap-wise.** Every third old trap walked past in a sitting pays 🪙 10: not falling for the same thing twice is worth gold.
 - **🔁 Your slips, a tap from the map.** The map card offers a drill of the topics a slip caught you on this sitting.
 - **🪤 A drill counts its traps.** Leaving a drill says how many old traps were walked past in it; the drill of your own slips says they were yours.
