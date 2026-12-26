@@ -1,58 +1,58 @@
 {
- "change": "Batch T: an integral off 0, the whole tangent line, the full purse foretold, concave up or down, cubic limits at infinity",
+ "change": "Batch U: a negative power, a falling exponential, a cubic at a negative point, a deeper riddle said and paid",
  "mutations": [
   {
-   "name": "no integral off 0",
-   "find": "     is the trap a knight used to a 0 at the bottom falls into. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     is the trap a knight used to a 0 at the bottom falls into. */\n  if(false){",
+   "name": "no negative powers",
+   "find": "     dividing by a negative number turns the sign. Going the wrong way down the\n     powers, losing that sign, and reaching for ln are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     dividing by a negative number turns the sign. Going the wrong way down the\n     powers, losing that sign, and reaching for ln are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "F(top) unnamed",
-   "find": "[neg(Fh),`that is F(${hi}) alone; the bottom limit",
-   "replace": "[neg(Fh+1),`that is F(${hi}) alone; the bottom limit",
+   "name": "ln trap unnamed",
+   "find": "[`${neg(c)} ln|x| + C`,'ln|x| is the integral of x⁻¹ alone;",
+   "replace": "[`${neg(c)} ln|x| + C`,'ln|x| is not it;",
    "run": "verify"
   },
   {
-   "name": "no whole tangent",
-   "find": "     the trap. */\n  if(d===3 && R.chance(0.5)){\n    for(let g=0; g<60; g++){\n      const t=[[R.nz(1,3),2]",
-   "replace": "     the trap. */\n  if(false){\n    for(let g=0; g<60; g++){\n      const t=[[R.nz(1,3),2]",
+   "name": "deeper never said",
+   "find": "    if(!q || !q.deeper || this.seen[key]) return '';",
+   "replace": "    if(true) return '';",
    "run": "verify"
   },
   {
-   "name": "height trap unnamed",
-   "find": "[neg(y),`that is f(${neg(a)}), the height at the point;",
-   "replace": "[neg(y),`that is f(${neg(a)});",
+   "name": "deeper said every time",
+   "find": "    this.seen[key]=true;\n    const say=`🌌 Deeper:",
+   "replace": "    const say=`🌌 Deeper:",
    "run": "verify"
   },
   {
-   "name": "full purse unforetold",
-   "find": "${this.run+1>=this.RUN_MAX ? ', the purse at its fullest' : ''}",
-   "replace": "",
+   "name": "no falling exponential",
+   "find": "     divide by the inner number, and that number is negative, so the sign\n     turns. Dividing by k and keeping the sign is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     divide by the inner number, and that number is negative, so the sign\n     turns. Dividing by k and keeping the sign is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no bend",
-   "find": "     f′ instead is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     f′ instead is the trap. */\n  if(false){",
+   "name": "falling sign kept",
+   "find": "    a:`−${frac(1,k)}e<sup>−${k}x</sup> + C`,",
+   "replace": "    a:`${frac(1,k)}e<sup>−${k}x</sup> + C`,",
    "run": "verify"
   },
   {
-   "name": "bend wrong way",
-   "find": "      const up=k>0, A=up ? 'Concave up' : 'Concave down'",
-   "replace": "      const up=m>0, A=up ? 'Concave up' : 'Concave down'",
+   "name": "deeper unpaid",
+   "find": "    Game.s.gold+=this.PAY;\n    B.deeperRead=",
+   "replace": "    B.deeperRead=",
    "run": "verify"
   },
   {
-   "name": "no cubics at infinity",
-   "find": "     bigger-looking x² numbers is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     bigger-looking x² numbers is the trap. */\n  if(false){",
+   "name": "deeper paid each step",
+   "find": "    B.deeperFor=B.cur;   // once a riddle",
+   "replace": "    B.deeperFor=null;   // once a riddle",
    "run": "verify"
   },
   {
-   "name": "x² ratio unnamed",
-   "find": "[rat(c,e),'those are the x² terms, written first and bigger;",
-   "replace": "[rat(c+1,e),'those are the x² terms;",
+   "name": "no cubic limit",
+   "find": "     substitution, but a negative cubed stays negative, and dropping that sign\n     is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     substitution, but a negative cubed stays negative, and dropping that sign\n     is the trap. */\n  if(false){",
    "run": "verify"
   }
  ]
