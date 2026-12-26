@@ -3319,7 +3319,29 @@ proj(d){
 },
 
 /* ---------- Realm 3 : limits & derivatives ---------- */
-limPoly(){
+limPoly(d){
+  /* At depth 3, half the time, a cubic at a negative point: still plain
+     substitution, but a negative cubed stays negative, and dropping that sign
+     is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const t=[[R.nz(1,3),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-8,8),0]], a=-R.i(2,3), s=evalPoly(t,a);
+      const flip=t[0][0]*(-a)**3+t[1][0]*a*a+t[2][0]*a+t[3][0];
+      const ds=[[neg(flip),\`(\${neg(a)})³ was taken as positive; a negative number cubed stays negative\`],
+                [neg(evalPoly(dPoly(t),a)),'that evaluates the derivative; a limit of a polynomial is plain substitution'],
+                ['Does not exist','polynomials are continuous everywhere, so this limit always exists'],
+                [neg(-s),'a sign slipped somewhere in the substitution']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Limit by Substitution',
+        q:\`lim<sub>x→\${neg(a)}</sub> ( \${poly(t)} ) = ?\`,
+        a:neg(s),
+        deeper:'a cubic at a negative point',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'A polynomial is continuous, so its limit is its value: substitute. Watch the odd powers of a negative number, which stay negative.', eg:'lim x→−2 of x³ + x = −8 − 2 = −10'},
+        d:d3,
+        ex:\`Polynomials are continuous everywhere, so substitute x = \${neg(a)}: \${plugIn(t,a)} = \${neg(s)}. The cube of a negative number stays negative: (\${neg(a)})³ = \${neg(a**3)}.\`};
+    }
+  }
   const t=[[R.nz(1,4),2],[R.nz(-6,6),1],[R.i(-8,8),0]];
   const a=R.nz(-3,3);
   const s=evalPoly(t,a);
