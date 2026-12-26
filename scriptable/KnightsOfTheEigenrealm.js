@@ -2749,7 +2749,7 @@ dot(d){
     d:[[neg(u[0]*v[0]-u[1]*v[1]),'the two products were subtracted — the dot product adds them'],
        [neg(u[0]*v[1]+u[1]*v[0]),'the components got crossed; multiply first with first, second with second'],
        [neg(-s),'a sign slipped somewhere in the products'],
-       neg(s+R.nz(-6,6))],
+       [neg(u[0]*v[0]),'that is the first product alone; the second slots multiply and add to it too']],
     ex:\`Multiply matching slots and add the results: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} = \${neg(s)}. The dot product is a single number, never a vector — it measures how much the two arrows point the same way.\`};
 },
 mag(){
@@ -2823,7 +2823,8 @@ det2(d){
     d:[[neg(A[0][0]*A[1][1]+A[0][1]*A[1][0]),'the two products were added — the determinant subtracts the second'],
        [neg(-s),'the subtraction ran backwards; it is ad − bc, in that order'],
        [neg(A[0][0]+A[1][1]),'that is the trace (the diagonal sum), not the determinant'],
-       neg(s+R.nz(-7,7))],
+       // the main diagonal's product alone, named, where a number picked near the answer once stood with no reason
+       A[0][1]*A[1][0] ? [neg(A[0][0]*A[1][1]),'that is ad alone; the determinant takes the other diagonal\\'s product, bc, away from it'] : neg(s+R.nz(-7,7))],
     ex:\`For a 2×2 it's (top-left)(bottom-right) − (top-right)(bottom-left) = (\${neg(A[0][0])})(\${neg(A[1][1])}) − (\${neg(A[0][1])})(\${neg(A[1][0])}) = \${neg(s)}. \${detMeans(s)}\`};
 },
 transpose(){
@@ -2836,7 +2837,7 @@ transpose(){
     d:[[mat([[A[1][1],A[0][1]],[A[1][0],A[0][0]]]),'that swapped the diagonal entries — transposing leaves those alone and swaps the other two'],
        [mat([[A[0][0],A[0][1]],[A[1][0],A[1][1]]]),'that is the original matrix, unchanged'],
        [mat([[-A[0][0],-A[1][0]],[-A[0][1],-A[1][1]]]),'transposing never changes any signs'],
-       mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]])],
+       [mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned the matrix a quarter turn; transposing flips it across the main diagonal instead, so the diagonal stays where it is']],
     ex:\`Transposing flips the matrix across its main diagonal: rows become columns. The diagonal entries \${neg(A[0][0])} and \${neg(A[1][1])} stay put, while \${neg(A[0][1])} and \${neg(A[1][0])} swap places.\`};
 },
 matMul(d){
@@ -2977,7 +2978,7 @@ det3(){
     d:[[neg(-s),'the alternating signs ran the wrong way — the pattern is + − +'],
        [neg(A[0][0]*A[1][1]*A[2][2]),'that is only the diagonal product; a 3×3 determinant needs all the cofactor terms'],
        [neg(A[0][0]*m(0,0)+A[0][1]*m(0,1)+A[0][2]*m(0,2)),'the middle term must be subtracted, not added'],
-       neg(s+R.nz(-9,9))],
+       [neg(A[0][0]*m(0,0)),'that is the first cofactor term alone; the second and third terms of the row count too']],
     ex:\`Expand along the top row with alternating signs + − +: \${neg(A[0][0])}·\${par(m(0,0))} − \${par(A[0][1])}·\${par(m(0,1))} + \${par(A[0][2])}·\${par(m(0,2))} = \${neg(s)}. Each small number is the 2×2 determinant left after deleting that entry's row and column. \${detMeans(s, true)}\`};
 },
 cross(){
@@ -3092,7 +3093,7 @@ limPoly(){
     d:[[neg(evalPoly(dPoly(t),a)),'that evaluates the derivative — a limit of a continuous function is plain substitution'],
        ['Does not exist','polynomials are continuous everywhere, so this limit always exists'],
        [neg(-s),'a sign slipped — watch the negative value being squared'],
-       neg(s+R.nz(-6,6))],
+       [neg(t[0][0]*a+t[1][0]*a+t[2][0]),\`that multiplies by \${neg(a)} once where x² needs it twice: the x² term is \${t[0][0]} × (\${neg(a)})²\`]],
     ex:\`Polynomials are continuous everywhere, so you may simply plug in x = \${neg(a)}: \${plugIn(t,a)} = \${neg(s)}. Substitution only fails when it produces something like 0/0.\`};
 },
 limRational(){
@@ -3164,7 +3165,7 @@ evalDeriv(){
     d:[[neg(evalPoly(t,a)),'that is f(a) — the height of the curve, not its slope'],
        [neg(evalPoly(dPoly(dt),a)),'that is f″(a), the second derivative'],
        [neg(-s),'a sign slipped while substituting a negative value'],
-       neg(s+R.nz(-9,9))],
+       [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor: the derivative of 3x² is 6x, not 3x']],
     ex:\`First differentiate: f′(x) = \${poly(dt)}. Then substitute x = \${neg(a)}: f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(s)}. That number is the slope of the curve at that exact point — and the instantaneous rate of change.\`};
 },
 trigDeriv(){
@@ -3311,7 +3312,7 @@ tangent(){
     d:[[neg(y),'that is f at that point — the height of the curve, not the slope of the tangent'],
        [neg(-m),'a sign slipped while substituting'],
        [neg(evalPoly(t,a)+m),'the function value and the slope were added together'],
-       neg(m+R.nz(-6,6))],
+       [neg(t[0][0]*a+t[1][0]),'that lowers the power of x² but never brings the 2 down as a factor: its slope is 2 times the coefficient times x']],
     ex:\`The tangent slope <i>is</i> the derivative. f′(x) = \${poly(dt)}, so f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(m)}. (The full tangent line would be \${m===0 ? \`y = \${neg(y)}, flat\` : \`y\${less(y)} = \${m===1 ? \`x\${less(a)}\` : \`\${m===-1?'−':neg(m)}(x\${less(a)})\`}\`}.)\`};
 },
 
@@ -3365,7 +3366,7 @@ defPoly(){
     d:[[neg(evalPoly(t,hi)),'that evaluates the integrand at the top limit — you must antidifferentiate first'],
        [neg(evalPoly([[c,2],[b,1]],hi)),\`the x² term was not divided by 2 when antidifferentiating\`],
        [neg(-s),'the limits were subtracted the wrong way; it is F(top) − F(bottom)'],
-       neg(s+R.nz(-8,8))],
+       [neg(c/2*hi*hi+b),\`that leaves the constant \${neg(b)} as it is; it integrates to \${poly([[b,1]])}, so it counts \${neg(b)} times the top limit\`]],
     ex:\`Antidifferentiate: F(x) = \${poly(F)}. Then the Fundamental Theorem says evaluate F at the top and subtract F at the bottom: F(\${hi}) − F(0) = \${neg(evalPoly(F,hi))} − \${neg(evalPoly(F,0))} = \${neg(s)}. That's the signed area under the curve.\`};
 },
 uSub(){

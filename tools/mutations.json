@@ -1,76 +1,58 @@
 {
- "change": "Batch F+H: foes cry out at their weak point, a missed weak point offers a drill, and five more topics' wrong answers named",
+ "change": "Batch G+I: every wrong answer in the game names its slip",
  "mutations": [
   {
-   "name": "weak cry never said",
-   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);   // the first weak point struck makes the foe cry out about it\n",
-   "replace": "",
+   "name": "det2 ad alone wrong",
+   "find": "[neg(A[0][0]*A[1][1]),'that is ad alone;",
+   "replace": "[neg(A[0][0]*A[1][1]+1),'that is ad alone;",
    "run": "verify"
   },
   {
-   "name": "weak cry every time",
-   "find": "      else if(weak && !Talk.said.weak) Talk.say('weak', true);",
-   "replace": "      else if(weak) Talk.say('weak');",
+   "name": "transpose quarter turn wrong",
+   "find": "[mat([[A[1][0],A[0][0]],[A[1][1],A[0][1]]]),'that turned",
+   "replace": "[mat([[A[0][1],A[0][0]],[A[1][1],A[1][0]]]),'that turned",
    "run": "verify"
   },
   {
-   "name": "phew never said",
-   "find": "if(Weak.on(this) && !Talk.said.phew) Talk.say('phew', true); else Talk.say('gloat');",
-   "replace": "Talk.say('gloat');",
+   "name": "deriv power wrong",
+   "find": "z+c*a**(p-1),0)),'that lowers each power",
+   "replace": "z+c*p*a**(p-1),0)),'that lowers each power",
    "run": "verify"
   },
   {
-   "name": "bestiary cry unquoted",
-   "find": "             ${Weak.cry(f)}\n",
-   "replace": "",
+   "name": "defPoly constant wrong",
+   "find": "[neg(c/2*hi*hi+b),`that leaves the constant",
+   "replace": "[neg(c/2*hi*hi+b*hi),`that leaves the constant",
    "run": "verify"
   },
   {
-   "name": "bestiary cry not the boss's own",
-   "find": "    const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ",
-   "replace": "    const t=",
+   "name": "mag sum of squares wrong",
+   "find": "[String(t[2]*t[2]),'that is the sum of the squares;",
+   "replace": "[String(t[2]*t[2]+1),'that is the sum of the squares;",
    "run": "verify"
   },
   {
-   "name": "weak drill gone",
-   "find": "    const drill=n ? '' : ` <span class=\"weakDrill\"",
-   "replace": "    const drill=true ? '' : ` <span class=\"weakDrill\"",
+   "name": "vecAdd first slots wrong",
+   "find": "[vecR([u[0]+v[0],u[1]]),\"only the first slots",
+   "replace": "[vecR([u[0]+v[0],u[1]+1]),\"only the first slots",
    "run": "verify"
   },
   {
-   "name": "fall card no weak tally",
-   "find": "          ${Weak.tally(this, 0)}\n",
-   "replace": "",
+   "name": "solve2 unnamed again",
+   "find": "[`x = ${neg(x)}, y = ${neg(-y)}`,'the sign of y is wrong — substitute back into the second equation and it fails']],",
+   "replace": "`x = ${neg(x+1)}, y = ${neg(y-1)}`],",
    "run": "verify"
   },
   {
-   "name": "trace sign slip wrong",
-   "find": "[neg(-s),'a sign turned: the trace adds",
-   "replace": "[neg(s+1),'a sign turned: the trace adds",
+   "name": "powerRule unnamed again",
+   "find": "[poly(t.map(([c,p])=>[c*(p+1),p+1])),'the power went up instead of down; differentiating lowers each power by one']],",
+   "replace": "poly(t.map(([c,p])=>[c*(p+1),p+1]))],",
    "run": "verify"
   },
   {
-   "name": "limRational square wrong",
-   "find": "[neg(a*a),`that is ${neg(a)} squared;",
-   "replace": "[neg(a*a+1),`that is ${neg(a)} squared;",
-   "run": "verify"
-  },
-  {
-   "name": "limRational unnamed again",
-   "find": "[neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],",
-   "replace": "neg(a*a)],",
-   "run": "verify"
-  },
-  {
-   "name": "expLog unnamed again",
-   "find": "[frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],",
-   "replace": "frac('1','ln x')],",
-   "run": "verify"
-  },
-  {
-   "name": "quotient unnamed again",
-   "find": "[frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],",
-   "replace": "frac(1,`(x + ${a})²`)],",
+   "name": "area unnamed again",
+   "find": "[String(a*a*a*2),'that doubles x³ where it should divide by 3: ∫x² dx is x³/3']],",
+   "replace": "String(a*a*a*2)],",
    "run": "verify"
   }
  ]
