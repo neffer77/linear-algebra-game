@@ -3927,12 +3927,25 @@ secondDeriv(d){
        [poly(d1.map(([c,p])=>[c*2,p])),'that doubles the first derivative; the second derivative differentiates it, lowering each power']],
     ex:`Differentiate twice. f′(x) = ${poly(d1)}, then f″(x) = ${poly(d2)}. The second derivative measures concavity — positive means the curve bends upward like a bowl.`};
 },
-critical(){
+critical(d){
   const r1=R.nz(-4,4);
   let r2=R.nz(-4,4), guard=0;
   while((r2===r1 || r2===0) && guard++<30) r2=R.nz(-4,4);
   if(r2===r1||r2===0) r2 = r1===3?-3:3;
   const a=Math.min(r1,r2), b=Math.max(r1,r2);
+  /* At depth 3, half the time, which of the two is a peak? f′ = 3(x − a)(x − b)
+     is positive left of a, negative between and positive past b, so the curve
+     climbs to a and falls after: a is the local maximum, b the minimum.
+     Picking the bigger x as the maximum is the trap. */
+  if(d===3 && R.chance(0.5)) return {topic:'Critical Points',
+    q:`f′(x) = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)})<br>Which critical point is a local maximum?`,
+    a:`x = ${neg(a)}`,
+    deeper:'which point is a peak',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'At a local maximum f′ changes from positive to negative: the curve climbs, then falls. Read the sign of f′ on each side of each critical point.', eg:'f′ = 3(x + 1)(x − 2): + then − at −1, a maximum; − then + at 2, a minimum'},
+    d:[[`x = ${neg(b)}`,`at ${neg(b)} f′ turns from negative to positive: the curve stops falling and climbs, a minimum`],
+       ['Neither: both are minima',`f′ is positive left of ${neg(a)} and negative just after, so ${neg(a)} is a peak`],
+       [`x = ${neg(-a)}`,`the sign is flipped; the factor vanishes at x = ${neg(a)}`]],
+    ex:`f′ = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)}) is positive left of ${neg(a)}, negative between ${neg(a)} and ${neg(b)}, and positive past ${neg(b)}. So f climbs to x = ${neg(a)} and falls after it: a local maximum. At ${neg(b)} it stops falling and climbs: a minimum.`};
   return {topic:'Critical Points',
     strike:{kind:'crit', a, b},   // level ground
     q:`f′(x) = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)})<br>Where are the critical points?`,
@@ -15675,7 +15688,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
