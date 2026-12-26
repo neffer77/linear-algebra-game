@@ -1211,6 +1211,7 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🎯 Clean reads, counted.** The map's tally of the sitting counts its clean reads of a foe's weak point.
 - **🗣️ Back for your gold.** A campaign foe that felled you and still holds your gold opens the rematch by saying so,
   every kind in its own voice ("You again? I kept your gold warm.").
 - **🗣️ It knows it was scouted.** A foe you scouted first opens by noticing ("You've counted my scales, I see.").
