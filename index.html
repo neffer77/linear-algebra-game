@@ -2877,7 +2877,7 @@ trace(){
     d:[[neg(A[0][1]+A[1][0]),'that sums the off-diagonal entries — the trace uses the main diagonal'],
        [neg(A[0][0]*A[1][1]),'the diagonal entries were multiplied instead of added'],
        [neg(A[0][0]*A[1][1]-A[0][1]*A[1][0]),'that is the determinant, not the trace'],
-       neg(-s)],
+       [neg(-s),'a sign turned: the trace adds the diagonal entries just as they stand']],
     ex:`The trace is just the sum down the main diagonal: ${neg(A[0][0])} + ${par(A[1][1])} = ${neg(s)}. It also equals the sum of the eigenvalues, which is why it shows up everywhere.`};
 },
 solve2(d){
@@ -3088,7 +3088,7 @@ limRational(){
     d:[[neg(a),`that is x itself; after cancelling you are left with x + ${a}, not x`],
        ['0','both parts vanish, but their ratio does not — factor before you judge'],
        ['Does not exist','the 0/0 form only means substitution is premature; factoring reveals a perfectly good limit'],
-       neg(a*a)],
+       [neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],
     ex:`Substituting gives 0/0, so factor first: x² − ${a*a} = (x − ${a})(x + ${a}). Cancel the (x − ${a}) and you're left with x + ${a}, which at x = ${a} equals ${neg(s)}. The hole in the graph doesn't affect the limit.`};
 },
 limInf(){
@@ -3116,7 +3116,7 @@ limInf(){
     d:[['∞','the denominator grows faster, so the fraction shrinks rather than blows up'],
        [rat(a,b),'that would be right if the powers matched, but the bottom is a whole power higher'],
        ['1','the two sides grow at different rates, so the ratio never settles at 1'],
-       rat(b,a)],
+       [rat(b,a),'that turns the leading numbers upside down, and even right way up they would not decide it: the bottom is a whole power higher']],
     ex:`The bottom grows like x² while the top only grows like x, so the denominator wins by a whole power of x and the fraction is crushed to 0.`};
 },
 powerRule(d){
@@ -3181,7 +3181,7 @@ expLog(){
     d:[[frac(1,k+'x'),`the chain rule gives ${k} on top, and it cancels the ${k} underneath — leaving 1/x`],
        [frac(k,'x'),`the ${k} was applied on top without cancelling the ${k} in the denominator`],
        [`${k}ln(x)`,'that is not a derivative at all — ln does not survive differentiation'],
-       frac('1','ln x')],
+       [frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],
     ex:`Chain rule: derivative of ln(u) is u′/u = ${k}/(${k}x), and the ${k}s cancel to give 1/x. Interesting fact: ln(${k}x) = ln ${k} + ln x, and the constant ln ${k} has derivative 0 — same answer.`};
 },
 productRule(){
@@ -3234,7 +3234,7 @@ quotient(){
     d:[[frac(-a,`(x + ${a})²`),'the numerator ran backwards; it is f′g − fg′, in that order'],
        ['1','the derivative of a quotient is not the quotient of the derivatives'],
        [frac(`2x + ${a}`,`(x + ${a})²`),'the x terms cancel in the numerator — recompute f′g − fg′'],
-       frac(1,`(x + ${a})²`)],
+       [frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],
     ex:`(f/g)′ = (f′g − fg′)/g². With f = x, g = x + ${a}: numerator = 1·(x + ${a}) − x·1 = ${a}. So the derivative is ${a}/(x + ${a})², which is always positive — the function is increasing everywhere it's defined.`};
 },
 chainRule(){

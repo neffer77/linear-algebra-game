@@ -1,5 +1,5 @@
 {
- "change": "Batch F: foes cry out at their weak point and sigh at a miss on it, the Bestiary quotes the cry, and a missed weak point offers a drill on both cards",
+ "change": "Batch F+H: foes cry out at their weak point, a missed weak point offers a drill, and five more topics' wrong answers named",
  "mutations": [
   {
    "name": "weak cry never said",
@@ -41,6 +41,36 @@
    "name": "fall card no weak tally",
    "find": "          ${Weak.tally(this, 0)}\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "trace sign slip wrong",
+   "find": "[neg(-s),'a sign turned: the trace adds",
+   "replace": "[neg(s+1),'a sign turned: the trace adds",
+   "run": "verify"
+  },
+  {
+   "name": "limRational square wrong",
+   "find": "[neg(a*a),`that is ${neg(a)} squared;",
+   "replace": "[neg(a*a+1),`that is ${neg(a)} squared;",
+   "run": "verify"
+  },
+  {
+   "name": "limRational unnamed again",
+   "find": "[neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],",
+   "replace": "neg(a*a)],",
+   "run": "verify"
+  },
+  {
+   "name": "expLog unnamed again",
+   "find": "[frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],",
+   "replace": "frac('1','ln x')],",
+   "run": "verify"
+  },
+  {
+   "name": "quotient unnamed again",
+   "find": "[frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],",
+   "replace": "frac(1,`(x + ${a})²`)],",
    "run": "verify"
   }
  ]

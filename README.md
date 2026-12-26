@@ -1198,6 +1198,9 @@ The game is built so that losing teaches you as much as winning.
   will bring and its half price, as the map card does.
 - **🧳 The peddler's ware, foretold.** When the peddler waits after your next victory, the map card names
   the ware he will bring, the one your pack holds fewest of, and its half price.
+- **📝 Five more named.** The last unnamed wrong answer on five more topics is a named slip too: the trace's sign
+  turned, a 0/0 limit's point squared before cancelling, a limit at infinity's leading numbers turned upside down,
+  the logarithm left under 1 when differentiating ln(kx), and the a dropped from a quotient's top.
 - **🎯 Drill the weak point that got past you.** When a foe's weak point came up and every answer on it missed, the
   tally offers "Drill it ▸", which opens a drill on it in the yard.
 - **🎯 The weak point on the fall card.** A fall now tallies the foe's weak point too, with the drill when it got past.
