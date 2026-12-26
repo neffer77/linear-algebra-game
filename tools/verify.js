@@ -2141,6 +2141,18 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Indefinite Integral asks a negative power about half the time, with the sign it turns and ln as its traps
+{ let negp = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.indefPower(3); n++;
+    if (!/x⁻/.test(p.q)) continue; negp++;
+    if (/x⁻¹ dx/.test(p.q)) fail('analysis', 'indefPower', 'x⁻¹ is asked as a power');
+    for (const [w, why] of [[/turns the sign/, 'the sign'], [/ln\|x\| is the integral of x⁻¹ alone/, 'ln']])
+      if (!p.d.some(x => w.test(x[1]))) fail('analysis', 'indefPower', `a negative power has no ${why} trap`);
+    if (p.strike) fail('analysis', 'indefPower', 'a negative power is forged as a positive one');
+  }
+  if (!(negp > n / 4 && negp < n * 3 / 4)) fail('analysis', 'indefPower', `${negp} of ${n} depth-3 riddles are negative powers, not about half`);
+}
 // at depth 3 Limit at Infinity writes cubics with their bigger x² terms first about half the time, their ratio the trap
 { let cub = 0, n = 0;
   for (let i = 0; i < REPS; i++) {

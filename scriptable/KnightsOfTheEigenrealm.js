@@ -3598,7 +3598,23 @@ tangent(d){
 },
 
 /* ---------- Realm 4 : integrals ---------- */
-indefPower(){
+indefPower(d){
+  /* At depth 3, half the time, a negative power: the same rule, raise by one
+     and divide by the new power, but raising −n by one gives −(n − 1), and
+     dividing by a negative number turns the sign. Going the wrong way down the
+     powers, losing that sign, and reaching for ln are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const n=R.i(2,4), c=(n-1)*R.i(1,4), q=1-n, k=c/q;
+    return {topic:'Indefinite Integral',
+      q:\`∫ \${poly([[c,-n]])} dx = ?\`,
+      a:\`\${poly([[k,q]])} + C\`,
+      codex:{rule:'The power rule runs backwards for negative powers too, except x⁻¹: raise the power by one and divide by the new power, which is negative, so the sign turns.', eg:'∫ 6x⁻³ dx = 6x⁻²/(−2) + C = −3x⁻² + C'},
+      d:[[\`\${poly([[-k,q]])} + C\`,\`the new power is \${neg(q)}, a negative number, so dividing by it turns the sign\`],
+         [\`\${poly([[c/(-n-1),-n-1]])} + C\`,\`that lowered the power; raising \${neg(-n)} by one gives \${neg(q)}, closer to 0\`],
+         [\`\${neg(c)} ln|x| + C\`,'ln|x| is the integral of x⁻¹ alone; any other power keeps the power rule'],
+         [\`\${poly([[c,q]])} + C\`,'the power went up but the coefficient was never divided by the new power']],
+      ex:\`Raise the power by one and divide by the new power: x\${sup(-n)} → x\${sup(q)}/(\${neg(q)}), so \${poly([[c,-n]])} → \${poly([[k,q]])}. The new power is negative, so the sign turns. Add the + C.\`};
+  }
   const n=R.i(1,4), c=(n+1)*R.i(1,4);
   return {topic:'Indefinite Integral',
     strike:{kind:'forge', c, n},   // the power rule run backwards: the Forge
