@@ -1,46 +1,46 @@
 {
- "change": "Batch O: the traps a topic sets, clean reads counted in the Bestiary, each foe its own cry",
+ "change": "Batch P: new-year fireworks, a fight's slips named in the yard, the reveal shows the traps, saw it coming",
  "mutations": [
   {
-   "name": "traps keep numbers",
-   "find": "        if(r && !/\\d/.test(r)) seen.add(r);",
-   "replace": "        if(r) seen.add(r);",
+   "name": "no fireworks",
+   "find": "this.left()<=1 ? ['fireworks', '#ffd166'] : ['snow', '#ffffff']",
+   "replace": "['snow', '#ffffff']",
    "run": "verify"
   },
   {
-   "name": "traps never drawn",
-   "find": "return `<details class=\"fellRule\" id=\"fellRule\"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${t}</details>`;",
-   "replace": "return `<details class=\"fellRule\" id=\"fellRule\"><summary>📜 The rule for ${TOPIC_LABEL[k]||k}, before you go back in</summary><div class=\"cxrule\">${c.rule}</div>${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
-   "run": "verify"
-  },
-  {
-   "name": "traps one is enough",
-   "find": "    return (this._traps[k]=t.length>=2 ? t : []);",
-   "replace": "    return (this._traps[k]=t);",
-   "run": "verify"
-  },
-  {
-   "name": "yard traps off",
-   "find": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}</details>`;",
-   "replace": "${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}</details>`;",
-   "run": "verify"
-  },
-  {
-   "name": "read count hidden",
-   "find": "+Weak.readCount(this.all().filter(e=>e.beaten).map(e=>e.f));",
-   "replace": ";",
-   "run": "verify"
-  },
-  {
-   "name": "kin share a cry",
-   "find": "cries[cries.length ? at%cries.length : 0];",
-   "replace": "cries[0];",
-   "run": "verify"
-  },
-  {
-   "name": "scout traps off",
-   "find": "        ${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(k) : ''}\n",
+   "name": "fireworks never fall",
+   "find": "      if(this.kind==='fireworks'){ q.vy+=34*dt; q.vx*=1-dt*.8; }   // the sparks slow and fall\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "slips from any topic",
+   "find": "    const met=this.pool && this.pool.length ? this.pool : NameRule.met(); if(!met.length) return;",
+   "replace": "    const met=NameRule.met(); if(!met.length) return;",
+   "run": "verify"
+  },
+  {
+   "name": "slips pool kept",
+   "find": "  close(){ this.cur=null; this.pool=null; Train.renderPick(); }",
+   "replace": "  close(){ this.cur=null; Train.renderPick(); }",
+   "run": "verify"
+  },
+  {
+   "name": "reveal traps off",
+   "find": "${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}",
+   "replace": "${c.st.ex||''}</div>",
+   "run": "verify"
+  },
+  {
+   "name": "saw it no harder",
+   "find": "this.rage, bonus * (sawIt ? Slips.WISE_HIT : 1),",
+   "replace": "this.rage, bonus,",
+   "run": "verify"
+  },
+  {
+   "name": "saw it any trap",
+   "find": "    return offered.some(c=>why[c] && this.made(key, why[c])>0);",
+   "replace": "    return offered.some(c=>why[c]);",
    "run": "verify"
   }
  ]
