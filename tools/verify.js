@@ -2120,6 +2120,21 @@ for (const key of ['trace', 'limRational', 'limInf', 'expLog', 'quotient']) for 
   if (key === 'trace' && num((p.d.find(x => Array.isArray(x) && x[1].includes('sign turned')) || [])[0]) !== -num(p.a)) fail('analysis', key, 'the turned sign is not the trace turned');
   if (key === 'limRational') { const a = p.strike.a; if (num((p.d.find(x => Array.isArray(x) && x[1].includes('squared; cancel')) || [])[0]) !== a * a || num(p.a) !== 2 * a) fail('analysis', key, 'the square is not a squared'); }
 }
+// every wrong answer in the game names its slip: none is a number picked near the answer with no reason to give
+// (a 2×2 determinant with bc = 0 alone keeps one, since ad alone is then the answer itself)
+for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i < 12; i++) {
+  let p; try { p = GEN[key](d); } catch (e) { continue; }
+  const bare = (p.d || []).find(x => !Array.isArray(x) || !x[1]);
+  if (bare !== undefined && !(key === 'det2' && /ad alone/.test(JSON.stringify(p.d)) === false)) { fail('analysis', key, `a wrong answer has no reason: ${JSON.stringify(bare)}`); break; }
+}
+{ // and a few of the new names worked again from the strike's own numbers
+  const M = GEN.mag(2), [x, y] = M.strike.v, L = Math.round(Math.hypot(x, y));
+  if (num((M.d.find(d => d[1].includes('sum of the squares')) || [])[0]) !== L * L) fail('analysis', 'mag', 'the sum of the squares is not named as it is');
+  const V = GEN.vecAdd(2), { u, v } = V.strike, first = (V.d.find(d => d[1].includes('only the first slots')) || [])[0];
+  if (first !== undefined && String(first).replace(/−/g, '-') !== `⟨${u[0] + v[0]}, ${u[1]}⟩`) fail('analysis', 'vecAdd', `${first} is not the first slots alone`);
+  const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
+  if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
+}
 // at depth 3 Row Reduction clears the middle row about as often as the last
 if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing

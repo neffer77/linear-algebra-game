@@ -1,34 +1,34 @@
 {
- "change": "Batch H: five more topics' last wrong answers named",
+ "change": "Batch I: the last unnamed wrong answers named",
  "mutations": [
   {
-   "name": "trace sign slip wrong",
-   "find": "[neg(-s),'a sign turned: the trace adds",
-   "replace": "[neg(s+1),'a sign turned: the trace adds",
+   "name": "mag sum of squares wrong",
+   "find": "[String(t[2]*t[2]),'that is the sum of the squares;",
+   "replace": "[String(t[2]*t[2]+1),'that is the sum of the squares;",
    "run": "verify"
   },
   {
-   "name": "limRational square wrong",
-   "find": "[neg(a*a),`that is ${neg(a)} squared;",
-   "replace": "[neg(a*a+1),`that is ${neg(a)} squared;",
+   "name": "vecAdd first slots wrong",
+   "find": "[vecR([u[0]+v[0],u[1]]),\"only the first slots",
+   "replace": "[vecR([u[0]+v[0],u[1]+1]),\"only the first slots",
    "run": "verify"
   },
   {
-   "name": "limRational unnamed again",
-   "find": "[neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],",
-   "replace": "neg(a*a)],",
+   "name": "solve2 unnamed again",
+   "find": "[`x = ${neg(x)}, y = ${neg(-y)}`,'the sign of y is wrong — substitute back into the second equation and it fails']],",
+   "replace": "`x = ${neg(x+1)}, y = ${neg(y-1)}`],",
    "run": "verify"
   },
   {
-   "name": "expLog unnamed again",
-   "find": "[frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],",
-   "replace": "frac('1','ln x')],",
+   "name": "powerRule unnamed again",
+   "find": "[poly(t.map(([c,p])=>[c*(p+1),p+1])),'the power went up instead of down; differentiating lowers each power by one']],",
+   "replace": "poly(t.map(([c,p])=>[c*(p+1),p+1]))],",
    "run": "verify"
   },
   {
-   "name": "quotient unnamed again",
-   "find": "[frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],",
-   "replace": "frac(1,`(x + ${a})²`)],",
+   "name": "area unnamed again",
+   "find": "[String(a*a*a*2),'that doubles x³ where it should divide by 3: ∫x² dx is x³/3']],",
+   "replace": "String(a*a*a*2)],",
    "run": "verify"
   }
  ]
