@@ -2238,6 +2238,24 @@ for (let d = 1; d <= 3; d++) {
   if (!script.includes("else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]);") || !script.includes('    head += this.slipsBtn();')) fail('slips', 'drill', 'the slip drill is not offered or does not drill the caught topics');
 })();
 
+/* Old traps walked past, this fight: counted from the answer's own dodge note,
+   reset as a fight begins, and said on the victory card and the fall card. */
+(function checkDodgedLine() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  walkedPast(said){'), j = script.indexOf('  foeBlow(roll){', i);
+  if (i < 0) return fail('slips', 'fight', 'the fight no longer counts old traps walked past');
+  const B = new Function('return {' + script.slice(i, j) + '};')();
+  if (B.dodgedLine() !== '') fail('slips', 'fight', 'a fight with no old trap walked past still says one was');
+  B.walkedPast(''); if (B.dodged) fail('slips', 'fight', 'a right answer with no old trap counts as one walked past');
+  if (B.walkedPast('the rows crossed') !== 'the rows crossed') fail('slips', 'fight', 'the dodge note loses its words on the way through');
+  if (!B.dodgedLine().includes('🪤 An old trap on offer')) fail('slips', 'fight', `one old trap is not said: ${B.dodgedLine()}`);
+  B.walkedPast('x'); if (!B.dodgedLine().includes('🪤 2 old traps on offer')) fail('slips', 'fight', `two old traps are not counted: ${B.dodgedLine()}`);
+  if (!script.includes('Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key') || !script.includes('    this.dodged=0;   // nor any old trap walked past')
+    || (script.match(/\$\{Rekindle\.fightLine\(this\)\}\n {10}\$\{this\.dodgedLine\(\)\}/g) || []).length !== 2)
+    fail('slips', 'fight', 'the count is not taken in the fight, reset as it begins, or said on both cards');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
@@ -9270,7 +9288,7 @@ const slipWatchNotes = (() => {
   want(strip(S.dodgeNote(passed)) === '🎯 Not caught this time. The trap that got you before was right there: You added the components (5) instead of multiplying them. You walked past it.', 'dodge note', S.dodgeNote(passed));
   want(S.dodge('dot', { y: 'You added the components (2) instead of multiplying them' }, ['y']) === '' && S.dodgeNote('') === '', 'dodge twice', 'a trap passed once is told as passed again');
   want(S.dodge('dot', { z: 'A slip never made' }, ['z']) === '' && S.dodge('dot', null, ['z']) === '', 'dodge none', 'a trap never fallen into is told as passed');
-  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 3, 'dodge place', 'a verdict does not name the trap passed');
+  want(html.split("(ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '')").length === 2 && html.split("(ok ? Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices))) : '')").length === 2, 'dodge place', 'a verdict does not name the trap passed');
   for (let n = 2; n <= 12; n++) {
     S = fresh();
     for (let i = 0; i < n; i++) S.slip('det', `You swapped the diagonals: ${i}`);

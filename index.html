@@ -17761,6 +17761,7 @@ const Battle = {
     this.flourish=false;   // nor any flourish
     this.stance='even';   // and every fight starts even
     this.token=(this.token||0)+1;   // invalidates pending timers from a previous fight
+    this.dodged=0;   // nor any old trap walked past
     const bg=this.realm.bg;
     if(bg) Weather.set(...Midwinter.sky(bg));   // the realm's own weather, or the feast's snow
     Anim.reset();
@@ -17915,6 +17916,15 @@ const Battle = {
   },
 
   // the foe's blow as it lands: the omen in the sky and the stance taken soften it
+  /* Old traps walked past, this fight. A right answer with a slip on offer
+     that caught the knight before already said so under the riddle; the
+     victory card and the fall card now count them, so a fight that was won
+     by not falling for the same thing twice says so at its end. */
+  walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },
+  dodgedLine(){
+    const n=this.dodged||0; if(!n) return '';
+    return `<div class="small" id="dodgedLine" style="color:#9fe6c1;margin-top:4px">🪤 ${n===1 ? 'An old trap' : `${n} old traps`} on offer and walked past this fight: a slip that caught you before, not taken.</div>`;
+  },
   foeBlow(roll){ return Stance.take(this, Sky.take(this, Combat.foeHit(Phase.atk(this, this.foe.atk), this.defStat(), roll))); },
   /* A blow the foe throws for missing an answer, run past everything that might
      stop it. Three things can, and the order they are tried in is the whole of
@@ -18727,7 +18737,7 @@ const Battle = {
     const miss = !ok && why[picked];
     const label = TOPIC_LABEL[this.cur.key]||this.cur.topic;
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), label)
-      : (ok ? Slips.dodgeNote(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices)) : '');
+      : (ok ? Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices))) : '');
     const e=document.getElementById('explain');
 
     /* Shown rather than answered: the derivation replaces the verdict. No
@@ -19110,6 +19120,7 @@ const Battle = {
           ${Midwinter.line(yule)}
           ${Weak.tally(this, wRead)}
           ${Rekindle.fightLine(this)}
+          ${this.dodgedLine()}
           ${Gild.line(this.gildGold)}
           ${OldRiddle.line(this)}
           ${Elite.houndLine(this)}
@@ -19239,6 +19250,7 @@ const Battle = {
           ${Revenge.fell(this.foe.nm, held)}
           ${Weak.tally(this, 0)}
           ${Rekindle.fightLine(this)}
+          ${this.dodgedLine()}
           ${WarPath.ended(path)}
           ${Sitting.lostLine(sLost)}
           ${Rematch.html(kit)}

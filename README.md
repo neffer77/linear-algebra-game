@@ -1212,6 +1212,7 @@ The game is built so that losing teaches you as much as winning.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
 - **🔗 No bracket left alone.** A Linear Approximation riddle no longer breaks a line between its opening bracket and the number inside.
+- **🪤 Old traps on the victory card.** The victory card and the fall card say how many old traps were on offer and walked past in that fight.
 - **🪤 Old traps walked past, counted.** The map's tally of the sitting counts each time a slip that caught you before was on offer again and you walked past it.
 - **🔁 Drill your slips.** The Training Grounds offer a drill of just the topics a slip caught you on this sitting, worst first, each with its count.
 - **🖼️ The arena never goes blank.** A frame that breaks no longer leaves the arena an empty box for the rest of the fight: it is painted plain and says what broke, and the next good frame draws as ever.
