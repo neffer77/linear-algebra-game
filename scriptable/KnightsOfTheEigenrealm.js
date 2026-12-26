@@ -14253,6 +14253,15 @@ const Weak = {
     return true;
   },
   // and its cry when struck there, quoted on its Bestiary page: a boss's own, else the first of its kind's
+  /* Read clean, on the Bestiary page. A clean read paid on the victory card
+     and was gone; the foe's own page now marks it, for this sitting, so the
+     Bestiary shows which weak points the knight has already read clean and
+     which are still to read. Nothing is saved. */
+  readFoes: {},
+  readMark(f){
+    const n=f && this.OF[f.nm] ? this.readFoes[f.nm]||0 : 0;
+    return n ? \`<div class="bestRead" style="font-size:12px;margin-top:2px;color:var(--gold)">🎯 Read clean this sitting\${n>1 ? \`, \${n} times\` : ''}</div>\` : '';
+  },
   cry(f){
     if(!f || !this.OF[f.nm]) return '';
     const t=(f.boss && Talk.BOSS[f.nm] && Talk.BOSS[f.nm].weak) || ((Talk.ART[f.art]||Talk.ART.goblin).weak||[])[0];
@@ -14280,6 +14289,7 @@ const Weak = {
   purse(B, g){
     if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g) return 0;
     g.gold+=this.READ;
+    if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean
     if(typeof Sitting!=='undefined') Sitting.reads=(Sitting.reads||0)+1;   // the sitting's tally counts it
     return this.READ;
   },
@@ -14478,6 +14488,7 @@ const Bestiary = {
              \${f.boss&&Talk.BOSS[f.nm]?\`<div style="font-size:13px;margin-top:3px;color:var(--gold)">“\${Talk.BOSS[f.nm].meet}”</div>\`:''}
              <div class="bestWeak" style="font-size:13px;margin-top:3px;color:#7ff0a8">\${Weak.line(f)}</div>
              \${Weak.cry(f)}
+             \${Weak.readMark(f)}
              \${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(\${ri},\${fi})" aria-label="Fight \${f.nm} again">⚔️ Fight again</button>
              \${this.scoutHtml(f, ri, fi)}
@@ -17781,6 +17792,7 @@ const Battle = {
     this.stance='even';   // and every fight starts even
     this.token=(this.token||0)+1;   // invalidates pending timers from a previous fight
     this.dodged=0;   // nor any old trap walked past
+    this.slipsNamed=[];   // nor any slip named
     const bg=this.realm.bg;
     if(bg) Weather.set(...Midwinter.sky(bg));   // the realm's own weather, or the feast's snow
     Anim.reset();
@@ -17939,6 +17951,22 @@ const Battle = {
      that caught the knight before already said so under the riddle; the
      victory card and the fall card now count them, so a fight that was won
      by not falling for the same thing twice says so at its end. */
+  /* Your slips this fight, named. A wrong answer is explained as it
+     happens, and then the next riddle comes and the reason is gone. Every
+     wrong answer in the game now names its slip, so the victory card and the
+     fall card can fold the fight's slips into one list, each in its own words
+     under its topic, closed until tapped: the fight's mistakes to read back
+     while they are still the knight's own. Nothing is saved. */
+  noteSlip(k, why){
+    const t=String(why||'').replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();
+    if(t) (this.slipsNamed=this.slipsNamed||[]).push({k, t});
+    return t;
+  },
+  slipsNamedHtml(){
+    const r=this.slipsNamed||[]; if(!r.length) return '';
+    return \`<details class="fellRule" id="slipsNamed" style="text-align:left;margin-top:10px"><summary>🔍 Your \${r.length===1 ? 'slip' : \`\${r.length} slips\`} this fight, named</summary>\`
+      +\`<ol style="margin:6px 0 0;padding-left:22px">\${r.map(x=>\`<li><b>\${TOPIC_LABEL[x.k]||x.k}:</b> \${x.t}\${/[.!?]$/.test(x.t)?'':'.'}</li>\`).join('')}</ol></details>\`;
+  },
   walkedPast(said){ if(said) this.dodged=(this.dodged||0)+1; return said; },
   dodgedLine(){
     const n=this.dodged||0; if(!n) return '';
@@ -18755,6 +18783,7 @@ const Battle = {
     const met = !inRite && this.lessonIs('meet');
     const miss = !ok && why[picked];
     const label = TOPIC_LABEL[this.cur.key]||this.cur.topic;
+    if(miss) this.noteSlip(this.cur.key, miss);   // kept for the fight's own list of slips, named
     const slipNote = miss ? Slips.note(Slips.slip(this.cur.key, miss), label)
       : (ok ? Slips.dodgeNote(this.walkedPast(Slips.dodge(this.cur.key, why, st._choices || this.cur.choices))) : '');
     const e=document.getElementById('explain');
@@ -19205,6 +19234,7 @@ const Battle = {
           \${Bounty.movedLine(this.mode==='campaign' ? Bounty.moved(this.bounty0) : [])}
           \${this.learnedHtml()}
           \${SkillBook.wonHtml(this.learned)}
+          \${this.slipsNamedHtml()}
           \${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}
         </div>
         \${this.foe.boss&&first?Saga.card(this.ri):''}
@@ -19276,6 +19306,7 @@ const Battle = {
           \${this.learnedHtml()}
           \${SkillBook.wonHtml(this.learned)}
           \${FellRule.html(fell[0])}
+          \${this.slipsNamedHtml()}
         </div>
         \${g.gold>=Game.restCost()
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
@@ -19748,7 +19779,21 @@ const Slips = {
       if(b[g]>0){ b[g]=0; seen=seen || this.said[this.who()+'|'+key+'|'+g] || r; }
     }
     if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;   // the map's tally of the sitting counts traps walked past
+    if(seen) this.wise();
     return seen;
+  },
+  /* Trap-wise. Not falling for the same thing twice is the whole point of
+     naming a slip, so it pays: every third old trap walked past in a sitting
+     brings 🪙 10, said as it happens. It is paid for a right answer with the
+     trap on offer, never for anything a knight could farm without the maths. */
+  WISE_EVERY: 3, WISE: 10,
+  wise(){
+    const n=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;
+    if(!this.WISE || typeof Game==='undefined' || !Game.s || n<=0 || n%this.WISE_EVERY) return 0;
+    Game.s.gold+=this.WISE;
+    if(typeof Sfx!=='undefined') Sfx.coin(2);
+    UI.toast(\`🪤 Trap-wise: \${n} old traps walked past this sitting. 🪙 +\${this.WISE}\`);
+    return this.WISE;
   },
   note(n, label){
     if(n<2) return '';
@@ -26255,6 +26300,10 @@ const UI = {
       chips.push(\`<button type="button" class="hchip" data-chip="weak" data-key="\${weak}"\${soon?' data-soon="1"':''}
         onclick="UI.go('s-train');Train.startPool('\${weak}')">\${st!=='free'?Lesson.ICON[st]:'🎯'} Practise \${TOPIC_LABEL[weak]}\${soon ? (Weak.OF[nx.f.nm]===weak ? \` · \${nx.f.nm}'s weak point\` : \` · \${nx.f.nm} may ask it\`) : ''}</button>\`);
     }
+    // the sitting's own slips, a tap from a drill of just those topics
+    const sl=typeof Train!=='undefined' && Train.slipKeys ? Train.slipKeys() : [];
+    if(sl.length) chips.push(\`<button type="button" class="hchip" data-chip="slips" data-n="\${sl.length}"
+        onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill your slips · \${sl.length===1 ? TOPIC_LABEL[sl[0][0]]||sl[0][0] : \`\${sl.length} topics\`}</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);
@@ -62188,6 +62237,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
+    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
     document.getElementById('trainPick').style.display='none';
@@ -62330,7 +62380,8 @@ const Train = {
       .map(k=>({k, from:this.from[k], to:Mastery.eff(k)}))
       .filter(x=>pc(x.to)!==pc(x.from))
       .sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from))[0];
-    return {c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};
+    const dodged=(typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0)-(this.dodged0||0);   // old traps walked past in this drill
+    return {dodged, c:this.c, n, top, best:this.best, mode:this.mode, title:this.title, slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};
   },
   /* What climbed a band. Every topic of the drill that left it in a higher
      band than it came in at (weak, shaky, steady, solid), in the drill's
@@ -62342,6 +62393,13 @@ const Train = {
       const a=Mastery.label(from[k]), b=Mastery.label(Mastery.eff(k));
       return B.indexOf(b)>B.indexOf(a) ? {k, band:b} : null;
     }).filter(Boolean);
+  },
+  /* Old traps walked past in the drill, said as you leave it: a slip that
+     caught the knight before, on offer again in the yard and not taken. The
+     drill of your own slips is where it counts most. */
+  dodgeSumHtml(s){
+    const n=(s && s.dodged) || 0; if(n<=0) return '';
+    return \`<div class="small" id="trainDodged" style="margin-top:4px;color:#9fe6c1">🪤 \${n===1 ? 'An old trap' : \`\${n} old traps\`} walked past in this drill\${s.mode==='slips' ? ': your own slips, not taken this time' : ''}</div>\`;
   },
   climbHtml(s){
     const c=(s && s.climbed) || [];
@@ -62412,7 +62470,7 @@ const Train = {
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return \`<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: \${s.c} of \${s.n} right\${s.top
       ? \` · \${TOPIC_LABEL[s.top.k]} <span style="color:\${up?'var(--green)':'var(--red)'};white-space:nowrap">\${pc(s.top.from)}% → \${pc(s.top.to)}%</span>\`:''}\${s.best>=3
-      ? \` · <span style="white-space:nowrap">🔥 best run \${s.best}</span>\`:''}\${this.redoSumHtml(s)}\${this.climbHtml(s)}</div>\`;
+      ? \` · <span style="white-space:nowrap">🔥 best run \${s.best}</span>\`:''}\${this.redoSumHtml(s)}\${this.climbHtml(s)}\${this.dodgeSumHtml(s)}</div>\`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run

@@ -2256,6 +2256,90 @@ for (let d = 1; d <= 3; d++) {
     fail('slips', 'fight', 'the count is not taken in the fight, reset as it begins, or said on both cards');
 })();
 
+/* Your slips this fight, named: each wrong answer's own reason kept under its
+   topic, reset as a fight begins, folded into the victory card and the fall card. */
+(function checkSlipsNamed() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  noteSlip(k, why){'), j = script.indexOf('  walkedPast(said){', i);
+  if (i < 0) return fail('slips', 'named', 'the fight no longer names its slips');
+  const B = new Function('TOPIC_LABEL', 'return {' + script.slice(i, j) + '};')({ dot: 'Dot Product', det2: '2×2 Determinant' });
+  if (B.slipsNamedHtml() !== '') fail('slips', 'named', 'a fight with no slip still lists some');
+  B.noteSlip('dot', 'You chose <b>7</b>: the rows and columns are crossed');
+  B.noteSlip('det2', 'That is ad alone.');
+  B.noteSlip('dot', '');
+  const h = B.slipsNamedHtml();
+  if (!h.includes('Your 2 slips this fight, named') || !h.includes('<li><b>Dot Product:</b> You chose 7 : the rows and columns are crossed.</li>') || !h.includes('<li><b>2×2 Determinant:</b> That is ad alone.</li>'))
+    fail('slips', 'named', `the fight's slips are not each named under their topic: ${h}`);
+  if (!script.includes('    if(miss) this.noteSlip(this.cur.key, miss);') || !script.includes('    this.slipsNamed=[];   // nor any slip named')
+    || (script.match(/\n {10}\$\{this\.slipsNamedHtml\(\)\}\n/g) || []).length !== 2)
+    fail('slips', 'named', 'the slips are not kept from the answer, reset as a fight begins, or folded into both cards');
+})();
+
+/* A weak point read clean marks the foe's Bestiary page for the sitting. */
+(function checkReadMark() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  readFoes: {},'), j = script.indexOf('  cry(f){', i);
+  const k = script.indexOf('  purse(B, g){'), l = script.indexOf('  /* On the victory card, how the weak point went', k);
+  if (i < 0 || k < 0) return fail('weak', 'read mark', 'the Bestiary no longer marks a clean read');
+  const W = new Function('Sitting', 'return { READ: 15, OF: { Slime: "dot" }, of: B => B.k, ' + script.slice(i, j) + script.slice(k, l) + '};')({ reads: 0 });
+  const f = { nm: 'Slime' };
+  if (W.readMark(f) !== '') fail('weak', 'read mark', 'a foe not yet read clean is marked');
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: true, foe: f }, { gold: 0 });
+  if (W.readMark(f) !== '') fail('weak', 'read mark', 'a weak point missed once is marked read clean');
+  W.purse({ k: 'dot', weakHits: 2, weakMissed: false, foe: f }, { gold: 0 });
+  if (!W.readMark(f).includes('🎯 Read clean this sitting</div>')) fail('weak', 'read mark', `a clean read is not marked: ${W.readMark(f)}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, foe: f }, { gold: 0 });
+  if (!W.readMark(f).includes('Read clean this sitting, 2 times')) fail('weak', 'read mark', `two clean reads are not counted: ${W.readMark(f)}`);
+  if (!script.includes('             ${Weak.cry(f)}\n             ${Weak.readMark(f)}')) fail('weak', 'read mark', 'the Bestiary page does not show the mark');
+})();
+
+/* Trap-wise: every third old trap walked past in a sitting pays 🪙 10, said. */
+(function checkTrapWise() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('const Slips = {'), j = script.indexOf('\n};', i);
+  const Sitting = { dodged: 0 }, Game = { s: { gold: 0 } }, said = [];
+  const S = new Function('Sitting', 'Profiles', 'Game', 'UI', 'Sfx', script.slice(i, j) + '\n};return Slips;')(Sitting, undefined, Game, { toast: t => said.push(t) }, { coin() {} });
+  const why = { '7': 'the rows and columns crossed' };
+  const paid = [];
+  for (let n = 1; n <= 7; n++) { S.slip('dot', why['7']); S.dodge('dot', why, ['7', '9']); paid.push(Game.s.gold); }
+  if (JSON.stringify(paid) !== JSON.stringify([0, 0, 10, 10, 10, 20, 20])) fail('slips', 'trap-wise', `every third old trap walked past does not pay 10: ${JSON.stringify(paid)}`);
+  if (said.length !== 2 || !said[0].includes('🪤 Trap-wise: 3 old traps walked past this sitting. 🪙 +10')) fail('slips', 'trap-wise', `the pay is not said: ${JSON.stringify(said)}`);
+  S.WISE = 0; S.slip('dot', why['7']); S.slip('dot', why['7']); S.slip('dot', why['7']);
+  for (let n = 0; n < 2; n++) { S.dodge('dot', why, ['7']); S.slip('dot', why['7']); }
+  if (Game.s.gold !== 20) fail('slips', 'trap-wise', 'with the pay off, walking past old traps still pays');
+})();
+
+/* The map card's chip for a drill of the sitting's own slips. */
+(function checkSlipChip() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('    // the sitting\'s own slips, a tap from a drill of just those topics'), j = html.indexOf('    const lit=ROOMS.filter', i);
+  if (i < 0 || j < 0) return fail('slips', 'chip', 'the map card no longer offers a drill of your slips');
+  for (const [keys, want] of [[[], null], [[['dot', 2]], '🔁 Drill your slips · Dot Product'], [[['dot', 2], ['det2', 1]], '🔁 Drill your slips · 2 topics']]) {
+    const chips = [];
+    new Function('Train', 'TOPIC_LABEL', 'chips', html.slice(i, j))({ slipKeys: () => keys }, { dot: 'Dot Product', det2: '2×2 Determinant' }, chips);
+    const got = chips.length ? chips[0].replace(/^[\s\S]*>/, '').replace(/<\/button>$/, '') : null;
+    if (chips.length && !/Train\.startPool\('slips'\)/.test(chips[0])) fail('slips', 'chip', 'the chip does not open the drill of your slips');
+    if (got !== want && !(chips[0] || '').includes(want)) fail('slips', 'chip', `with slips on ${JSON.stringify(keys)} the chip reads ${JSON.stringify(chips[0] || null)}`);
+  }
+})();
+
+/* A drill says, as it is left, the old traps walked past in it. */
+(function checkDrillDodges() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const i = script.indexOf('  dodgeSumHtml(s){'), j = script.indexOf('  climbHtml(s){', i);
+  if (i < 0) return fail('slips', 'drill sum', 'a drill no longer says the old traps walked past');
+  const T = new Function('return {' + script.slice(i, j) + '};')();
+  if (T.dodgeSumHtml({ dodged: 0, mode: 'weak' }) !== '') fail('slips', 'drill sum', 'a drill with no old trap walked past says one was');
+  if (!T.dodgeSumHtml({ dodged: 1, mode: 'weak' }).includes('🪤 An old trap walked past in this drill</div>')) fail('slips', 'drill sum', 'one old trap is not said');
+  if (!T.dodgeSumHtml({ dodged: 3, mode: 'slips' }).includes('🪤 3 old traps walked past in this drill: your own slips, not taken this time')) fail('slips', 'drill sum', 'the slip drill does not say its traps were the knight\'s own');
+  if (!script.includes("    const dodged=(typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0)-(this.dodged0||0);   // old traps walked past in this drill\n    return {dodged, c:this.c,") || !script.includes("    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;") || !script.includes('${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;'))
+    fail('slips', 'drill sum', 'the drill does not count its own old traps from where it began, or does not say them as it is left');
+})();
+
 /* A knight code is the one thing this game emits that has to be readable by a
    *different copy* of the game, possibly a different build of it. So the two
    things that would silently corrupt one are pinned here.
@@ -6846,7 +6930,7 @@ const guessNotes = (() => {
   const one = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n', a + 1)) : ''; };
   const ex = { style: { display: 'none' } }, btn = { hidden: false, textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
   const document = { getElementById: id => id === 'tExplain' ? ex : id === 'tGuess' ? btn : null };
-  const T = new Function('document', 'return {GUESS:0.5, guess:false, cur:null, lesson:null,' + one('canGuess(){') + method('showGuess(){') + ',' + one('markGuess(){') + method('guessHtml(ok, g){') + ',' + method('redoSumHtml(s){') + '};')(document);
+  const T = new Function('document', 'return {GUESS:0.5, guess:false, cur:null, lesson:null,' + one('canGuess(){') + method('showGuess(){') + ',' + one('markGuess(){') + method('guessHtml(ok, g){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')(document);
   want(T.GUESS === 0.5 && html.includes('  GUESS:0.5, guess:false, guesses:null,'), 'half', 'a right guess does not count as half an answer');
   // what can be marked
   want(!T.canGuess() && T.markGuess() === false && !T.guess, 'no riddle', 'a guess is marked with no riddle');
@@ -6944,7 +7028,7 @@ const drillSummaryNotes = (() => {
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
   const Mastery = { eff: k => now[k], label: () => 'steady' };   // no band crossed: what climbed a band is checked on its own
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + '};')(TOPIC_LABEL, Mastery);
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -7253,7 +7337,7 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
   want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
@@ -11319,7 +11403,7 @@ const bandClimbNotes = (() => {
   }
   want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
   want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};"), 'kept', 'the summary does not keep the climb');
-  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
+  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
 /* What a level adds. A victory that brings a level says how much more health

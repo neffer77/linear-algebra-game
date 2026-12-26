@@ -1211,6 +1211,11 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🪤 Trap-wise.** Every third old trap walked past in a sitting pays 🪙 10: not falling for the same thing twice is worth gold.
+- **🔁 Your slips, a tap from the map.** The map card offers a drill of the topics a slip caught you on this sitting.
+- **🪤 A drill counts its traps.** Leaving a drill says how many old traps were walked past in it; the drill of your own slips says they were yours.
+- **🎯 Read clean, in the Bestiary.** A foe whose weak point you read clean this sitting is marked so on its Bestiary page, with how many times.
+- **🔍 Your slips this fight, named.** The victory card and the fall card fold every slip of the fight into one list, each in its own words under its topic, to read back while they are still yours.
 - **🔗 No bracket left alone.** A Linear Approximation riddle no longer breaks a line between its opening bracket and the number inside.
 - **🪤 Old traps on the victory card.** The victory card and the fall card say how many old traps were on offer and walked past in that fight.
 - **🪤 Old traps walked past, counted.** The map's tally of the sitting counts each time a slip that caught you before was on offer again and you walked past it.
