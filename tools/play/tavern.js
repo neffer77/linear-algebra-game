@@ -412,6 +412,12 @@ module.exports = {
         Battle.emax = Battle.ehp = 1e6; Battle.over = null;
         Battle.nextQuestion();
         if (Battle.rite) { Battle.rite = null; Battle.renderStep(); }
+        /* Every wrong answer in the game now names its slip, so a question
+           comes with no plain wrong answer of its own. Make one: take the
+           reason off one of three named wrong answers, and draw again. */
+        { const st = Battle.step(), off = st._choices || Battle.cur.choices, why = st.why || {};
+          const named = off.filter(c => c !== st.a && why[c]);
+          if (named.length === 3) { const c = named[0]; delete why[c]; if (Battle.cur.why) delete Battle.cur.why[c]; Battle.renderStep(); } }
         const wrong = [...document.querySelectorAll('#choices .choice')]
           .filter(b => b.dataset.correct !== '1');
         const traps = wrong.filter(b => b.dataset.trap === '1');
