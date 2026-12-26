@@ -1211,6 +1211,7 @@ The game is built so that losing teaches you as much as winning.
   - **Derivatives at a point:** each power lowered but never brought down as a factor.
   - **Tangent slopes:** the 2 of x² never brought down.
   - **Definite integrals:** the constant left as it is instead of integrated to bx.
+- **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🗣️ It noticed.** Walk past an old trap in a fight and the foe says so, every kind in its own voice ("You won't fall for that twice, eh?").
 - **🔍 Name the slip, a new rule drill.** A riddle, a squire's wrong answer, and the slips its wrong answers come from: which slip made that answer? The reveal gives the answer and its working.
 - **🎯 A run of clean reads.** Read a foe's weak point clean fight after fight and the purse grows, 🪙 15, 20, 25 and up to 30, said on the victory card; a missed weak point ends the run.

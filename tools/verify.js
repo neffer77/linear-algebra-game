@@ -8700,6 +8700,25 @@ const sittingSoonNotes = (() => {
    worked instance on the fall screen, folded under one line: the rule its own
    questions show, or the card that stands in for it, and nothing for a topic
    with no rule or no topic at all. */
+/* The traps a topic sets, under its rule: two to four of its own slips, none
+   with a riddle's numbers in it, on the fall card's fold and the win's. */
+(function checkTraps() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const i = html.indexOf('  _traps:{},'), j = html.indexOf('  html(k){', i);
+  if (i < 0) return fail('traps', 'found', 'the rule no longer lists the traps a topic sets');
+  const F = new Function('buildQuestion', 'return {' + html.slice(i, j) + '};')(buildQuestion);
+  let shown = 0;
+  for (const k of Object.keys(GEN)) {
+    const t = F.traps(k);
+    if (t.length) shown++;
+    if (t.length === 1 || t.length > 4 || t.some(x => /\d/.test(x)) || new Set(t).size !== t.length) { fail('traps', k, `the traps listed are not two to four plain slips: ${JSON.stringify(t)}`); break; }
+  }
+  if (shown < Object.keys(GEN).length * 0.7) fail('traps', 'count', `only ${shown} topics list the traps they set`);
+  if (!F.traps('det2').some(x => /trace/.test(x))) fail('traps', 'det2', `the determinant's traps leave out the trace: ${JSON.stringify(F.traps('det2'))}`);
+  if (!F.trapsHtml('det2').startsWith('<div class="cxtraps"') || F.trapsHtml(null) !== '') fail('traps', 'html', 'the traps are not drawn, or drawn for no topic');
+  if (!html.includes("${c.eg?`<div class=\"cxeg\">${c.eg}</div>`:''}${t}</details>`;") && !html.includes('${c.eg?`<div class="cxeg">${c.eg}</div>`:\'\'}${t}</details>`;')) fail('traps', 'fell', 'the fall card\'s rule does not list the traps');
+  if (!html.includes("${FellRule.trapsHtml ? FellRule.trapsHtml(x.k) : ''}</details>`;")) fail('traps', 'win', 'the win\'s rule does not list the traps');
+})();
 const fellRuleNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const FellRule = {'), html.indexOf("/* The victory card's ways home."));
