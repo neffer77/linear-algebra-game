@@ -440,8 +440,7 @@ const ALGEBRA = {
   transpose: p => { const [M] = mats(p.q), [T] = mats(p.a);
                     return same(T, [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]); },
   matVec: p => { const [A, v] = mats(p.q), [s] = mats(p.a);
-                 return same([[A[0][0] * v[0][0] + A[0][1] * v[1][0]],
-                              [A[1][0] * v[0][0] + A[1][1] * v[1][0]]], s); },
+                 return same(A.map(r => [r.reduce((t, x, j) => t + x * v[j][0], 0)]), s); },
   // The inverse is displayed as n/k times a matrix (or the matrix alone when
   // the determinant is ±1), so verify A · (n/k)B = I, read as n·(A·B) = k·I.
   inv2:   p => { const M = mats(p.q)[0], B = mats(p.a)[0];
@@ -797,10 +796,10 @@ const ANALYSIS = {
                           fail('analysis', 'limPoly', `the term values ${steps[steps.length - 2]} do not add up to ${p.a}`);
                       } },
   // u·v / ‖v‖ worked from the two vectors in the riddle.
-  proj:        p => { const vs = [...flat(p.q).matchAll(/⟨(−?\d+), (−?\d+)⟩/g)].map(m => [+m[1].replace('−', '-'), +m[2].replace('−', '-')]);
+  proj:        p => { const vs = vecsN(flat(p.q));
                       if (vs.length < 2) { fail('analysis', 'proj', `cannot read the vectors in: ${flat(p.q)}`); return; }
                       const [u, v] = vs;
-                      valueCheck('proj', (u[0] * v[0] + u[1] * v[1]) / Math.hypot(v[0], v[1]), p.a); },
+                      valueCheck('proj', dotN(u, v) / Math.hypot(...v), p.a); },
   // The worked solution is a hand elimination: a stated combination of the two
   // equations that really cancels x, the y equation it leaves, and y put back
   // into the first equation. Each number is recomputed from the riddle itself.
@@ -2136,6 +2135,39 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Vector Addition adds in space about half the time, two slots added its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecAdd(3), [u, v] = vecsN(p.q); n++;
+    if (u.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two slots were added/.test(x[1])), got = two && vecsN(two[0])[0];
+    if (!got || got[2] !== u[2] || got[0] !== u[0] + v[0] || got[1] !== u[1] + v[1]) fail('analysis', 'vecAdd', `the two slots added are not the trap: ${two && two[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'vecAdd', 'a sum in space is drawn on the plane or marched as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'vecAdd', `${three} of ${n} depth-3 riddles are in space, not about half`);
+}
+// at depth 3 Matrix × Vector asks a 3×3 about half the time, two rows worked its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.matVec(3), [A, v] = mats(p.q); n++;
+    if (A.length !== 3) continue; three++;
+    const two = p.d.find(x => /only two rows were worked/.test(x[1])), got = two && mats(two[0])[0];
+    if (!got || got[2][0] !== v[2][0] || got[0][0] !== A[0].reduce((t, x, j) => t + x * v[j][0], 0)) fail('analysis', 'matVec', `the two rows worked are not the trap: ${two && two[0]}`);
+    if (p.strike || p.fig) fail('analysis', 'matVec', 'a 3×3 is drawn on the plane or charged as a 2×2');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'matVec', `${three} of ${n} depth-3 riddles are 3×3, not about half`);
+}
+// at depth 3 Scalar Projection casts its shadow in three dimensions about half the time, the plane's length its trap
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.proj(3), [u, v] = vecsN(flat(p.q)); n++;
+    if (v.length !== 3) continue; three++;
+    const left = p.d.find(x => /leaves out v’s third component/.test(x[1]));
+    if (!left || left[0] !== `${String(dotN(u, v)).replace('-', '−')}/√${v[0] * v[0] + v[1] * v[1]}`) fail('analysis', 'proj', `the plane's length is not the trap: ${left && left[0]} for ${flat(p.q)}`);
+    if (p.strike || p.fig) fail('analysis', 'proj', 'a three-dimensional shadow is drawn on the plane or struck as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'proj', `${three} of ${n} depth-3 riddles are three-dimensional, not about half`);
+}
 // at depth 3 Dot Product asks two arrows in three dimensions about half the time, the third pair left out its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -3157,6 +3189,18 @@ const weakNotes = (() => {
       b = C(); Weak.missed(b, false); want(b.weakMissed && Weak.purse(b, g) === 0 && g.gold === 25, 'read forfeit', 'a miss on the weak point still pays the clean read');
       b = C(); Weak.missed(b, true); b.cur = { key: other }; Weak.missed(b, false); want(!b.weakMissed && Weak.purse(b, g) === 15, 'read other', 'a miss on another topic forfeits the clean read');
       want(Weak.purse(C({ weakHits: 0 }), g) === 0 && Weak.purse(C({ mode: 'arena' }), g) === 0 && Weak.purse(C(), null) === 0, 'read none', 'a clean read is paid with no hit, outside the campaign, or with no knight');
+      // a run of two or more broken on the weak point is said on the card, and only then
+      { const r0 = Weak.run; Weak.run = 0; Weak.purse(C(), g); Weak.purse(C(), g);
+        b = C(); Weak.missed(b, false); Weak.purse(b, g);
+        want(Weak.run === 0 && Weak.ended === 2 && Weak.tally(b, 0).includes('Your run of 2 clean reads ends here; the next one starts it again at 🪙 15.'), 'run ended', Weak.tally(b, 0));
+        b = C(); Weak.missed(b, false); Weak.purse(b, g);
+        want(Weak.ended === 0 && !Weak.tally(b, 0).includes('ends here'), 'run ended once', 'a run already broken is said to end again');
+        Weak.purse(C(), g); b = C({ weakHits: 0 }); Weak.purse(b, g);
+        want(Weak.ended === 0, 'run of one', 'a run of one is said to end');
+        want(Weak.bestRun >= 2 && Weak.bestLine() === `, <b>${Weak.bestRun}</b> in a row at best`, 'best run', Weak.bestLine());
+        const br = Weak.bestRun; Weak.bestRun = 1; want(Weak.bestLine() === '', 'best run of one', 'a best run of one is said'); Weak.bestRun = br;
+        want(html.includes("${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}"), 'best run tallied', 'the sitting tally does not give the best run');
+        Weak.run = r0; Weak.ended = 0; Weak.bestRun = 0; }
       const vs = html.indexOf("    const wRead=Weak.purse(this, g);"), sv = html.indexOf("    Game.save();\n\n    setTimeout(()=>{\n      UI.go('s-result');");
       want(vs > 0 && vs < sv, 'read wired', 'the clean read is not paid before the victory is saved');
       want(html.includes("land ×${Weak.PREP} next fight. It will ask it by its second riddle.</div>"), 'scout says', 'the scout\'s page does not say when the weak point is asked');
@@ -23849,7 +23893,7 @@ const strikeNotes = (() => {
   // a matrix times a vector: the Cavalry Charge, each row's ride and clash worked again from the riddle
   let chargeRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const q = GEN.matVec(1 + i % 3), key = `charge#${i}`, c = q.strike;
+    const q = GEN.matVec(1 + i % 2), key = `charge#${i}`, c = q.strike;   // a 3×3 at depth 3 is not charged
     chargeRounds++;
     want(c && c.kind === 'mv', key, 'the matrix and vector riddle has no charge');
     if (!c) continue;
@@ -24051,7 +24095,7 @@ const strikeNotes = (() => {
   // u + v as the March, c · v as the Banner Stretch, ‖v‖ as Squared Shields, worked again from the riddle
   let marchRounds = 0, shieldsRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 3 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;
+    const add = i % 2 === 0, q = add ? GEN.vecAdd(i % 2 + 1) : GEN.vecScale(i % 3 + 1), key = `march#${i}`, w = q.strike;   // a sum in space at depth 3 does not march
     marchRounds++;
     want(w && w.kind === (add ? 'vadd' : 'vsc'), key, 'the vector riddle marches nowhere');
     if (w) {
@@ -49855,7 +49899,7 @@ const tickNotes = (() => {
         T(t.some(o => o.s === 'x') && t.some(o => o.s === 'y'), key, 'the axes are not named x and y');
         if (spec.kind === 'plane') for (const [px, py] of tips) T(px >= 0 && px <= FIG_W && py >= 0 && py <= FIG_H, key, 'a vector tip is off the numbered figure');
     };
-    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 4; r++) {
+    for (const topic of Object.keys(GEN)) for (let d = 1; d <= 3; d++) for (let r = 0; r < 6; r++) {   // six a depth: arrows in space at depth 3 draw no plane
       let q; try { q = buildQuestion(topic, d); } catch (e) { continue; }
       for (const spec of [q.fig, q.figAnswer]) {
         if (!spec || spec.kind !== 'plane') continue;
@@ -55257,7 +55301,7 @@ const slideNotes = (() => {
   const real = Figure.arrow;
   try {
     for (let i = 0; i < 120; i++) {
-      const q = buildQuestion('vecAdd', 1 + (i % 3)), A = q.figAnswer, F = q.fig;
+      const q = buildQuestion('vecAdd', 1 + (i % 2)), A = q.figAnswer, F = q.fig;   // a sum in space at depth 3 has no figure
       W(A && A.slide === 1, 'slides', 'a vector addition answer figure does not slide v');
       W(F && F.slide === undefined, 'hidden', 'the question figure slides v, showing the sum');
       W(/slide v to u’s tip/.test(A.caption), 'caption', `the caption does not say the walk drawn: ${A.caption}`);

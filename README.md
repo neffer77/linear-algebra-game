@@ -1214,6 +1214,11 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **➕ Vector Addition in three dimensions.** At depth 3, half the time, two arrows in space: three slots added, and stopping after two is a named trap.
+- **🏅 The best run of clean reads, on the sitting's tally.** Beside the clean reads, the longest run of them in a row this sitting.
+- **🧊 Matrix × Vector in three dimensions.** At depth 3, half the time, a 3×3 matrix on a vector in space: three rows dotted with it, and working only two is a named trap.
+- **💔 A run of clean reads, ended.** A run of two or more broken by a fight's weak point is said on its card, with what the next clean read starts again from.
+- **🌗 Scalar Projection in three dimensions.** At depth 3, half the time, the shadow falls in space: three products over Pythagoras twice, and dividing by the plane's length alone is a named trap.
 - **✖️ Dot Product in three dimensions.** At depth 3, half the time, the arrows have three slots: three products added, and stopping after two is a named trap.
 - **📐 Vector Length in three dimensions.** At depth 3, half the time, the arrow has three components: Pythagoras twice, and leaving the third out is a named trap.
 - **🧮 Eigenvalues off the diagonal.** At depth 3, half the time, the matrix is not triangular: its eigenvalues come from λ² − (trace)λ + det = 0, with a three-step ladder, and reading them off the diagonal is a named trap.

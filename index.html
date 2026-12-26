@@ -2656,6 +2656,25 @@ const GEN = {
 
 /* ---------- Realm 1 : vectors ---------- */
 vecAdd(d){
+  /* At depth 3, half the time, two arrows in space: three slots to add, and
+     stopping after two is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const u=[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)], v=[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)], s=u.map((x,i)=>x+v[i]);
+      const ds=[[vecR([s[0],s[1],u[2]]),"only two slots were added; v's third component adds to u's third too"],
+                [vecR(u.map((x,i)=>x-v[i])),'that subtracts v instead of adding it'],
+                [vecR([u[0]+v[1],u[1]+v[2],u[2]+v[0]]),'the components got crossed; first pairs with first, second with second, third with third'],
+                [vecR(u.map((x,i)=>x*v[i])),'that multiplies the components; addition is what was asked']];
+      const seen=new Set([vecR(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Vector Addition',
+        q:`${vecR(u)} + ${vecR(v)} = ?`,
+        a:vecR(s),
+        codex:{rule:'In three dimensions vectors still add slot by slot: ⟨a, b, c⟩ + ⟨x, y, z⟩ = ⟨a + x, b + y, c + z⟩.', eg:'⟨1, −2, 3⟩ + ⟨4, 5, −1⟩ = ⟨5, 3, 2⟩'},
+        d:d3,
+        ex:`Add matching slots, all three. ${neg(u[0])} + ${par(v[0])} = ${neg(s[0])}, ${neg(u[1])} + ${par(v[1])} = ${neg(s[1])}, ${neg(u[2])} + ${par(v[2])} = ${neg(s[2])}. In space you still walk along u, then along v from where you landed.`};
+    }
+  }
   const k=[6,9,12][d-1]||9;
   const u=[R.nz(-k,k),R.nz(-k,k)], v=[R.nz(-k,k),R.nz(-k,k)];
   const s=[u[0]+v[0],u[1]+v[1]];
@@ -2814,6 +2833,28 @@ orth(){
 
 /* ---------- Realm 2 : matrices ---------- */
 matVec(d){
+  /* At depth 3, half the time, a 3×3 matrix on a vector in space: three rows,
+     each dotted with the vector. Working only two rows, or dotting with the
+     columns, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const A=[0,1,2].map(()=>[R.i(-4,4),R.i(-4,4),R.i(-4,4)]), v=[R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)];
+      const s=A.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]), c=[0,1,2].map(j=>A[0][j]*v[0]+A[1][j]*v[1]+A[2][j]*v[2]);
+      const ds=[[vec(c),'that dotted the vector with the columns; each output entry uses a row'],
+                [vec([s[0],s[1],v[2]]),'only two rows were worked; the third row dots with the vector too'],
+                [vec([A[0][0]*v[0],A[1][1]*v[1],A[2][2]*v[2]]),'only the diagonal entries were used; each row contributes all three of its terms'],
+                [vec([s[2],s[1],s[0]]),'the output components are in the wrong order']];
+      const seen=new Set([vec(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4 || A.some(r=>r.every(x=>x===0))) continue;
+      const row=i=>`(${neg(A[i][0])})(${neg(v[0])}) + (${neg(A[i][1])})(${neg(v[1])}) + (${neg(A[i][2])})(${neg(v[2])}) = ${neg(s[i])}`;
+      return {topic:'Matrix × Vector',
+        q:`${mat(A)}${vec(v)} = ?`,
+        a:vec(s),
+        codex:{rule:'A 3×3 matrix times a vector: each of the three rows is dotted with the vector, and gives one entry of the answer.', eg:'Row ⟨1, 0, 2⟩ on ⟨3, 1, 1⟩ gives 3 + 0 + 2 = 5, the first entry'},
+        d:d3,
+        ex:`Each output entry is that row dotted with the vector. Top: ${row(0)}. Middle: ${row(1)}. Bottom: ${row(2)}.`};
+    }
+  }
   const k=[5,7,9][d-1]||7;
   const A=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]], v=[R.nz(-6,6),R.nz(-6,6)];
   const s=[A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]];
@@ -3125,7 +3166,30 @@ eigen2(d){
        [`${neg(l1*l2)} only`,'that is the determinant, the product of the eigenvalues; there are two of them, the diagonal entries']],
     ex:`This matrix is triangular (a zero below the diagonal), and a triangular matrix wears its eigenvalues on the diagonal: ${neg(l1)} and ${neg(l2)}. Check with the characteristic equation det(A − λI) = (${neg(l1)} − λ)(${neg(l2)} − λ) = 0. Eigenvalues tell you how much each special direction is stretched.`};
 },
-proj(){
+proj(d){
+  /* At depth 3, half the time, the shadow falls in three dimensions: the same
+     u·v / ‖v‖, with three products and Pythagoras twice for the length.
+     Dividing by the plane's length, the first two components only, is its trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const t=R.pick([[1,2,2,3],[2,3,6,7],[1,4,8,9],[4,4,7,9],[2,6,9,11],[6,6,7,11]]), o=R.shuffle([0,1,2]);
+      const v=o.map(i=>t[i]), L=t[3], u=[R.nz(-5,5),R.nz(-5,5),R.nz(-5,5)];
+      const dp=u[0]*v[0]+u[1]*v[1]+u[2]*v[2], two=v[0]*v[0]+v[1]*v[1], r2=Math.round(Math.sqrt(two));
+      if(dp===0 || Math.abs(dp)===L || r2*r2===two) continue;
+      const ds=[[rat(dp,L*L),'that divides by ‖v‖², which is the coefficient for the vector projection, not the scalar one'],
+                [neg(dp),'that is just u·v; it still needs dividing by the length of v'],
+                [`${neg(dp)}/√${two}`,'that length leaves out v’s third component; in three dimensions all three are squared and added'],
+                [rat(-dp,L),'the sign is turned; the shadow falls the way u·v says']];
+      const seen=new Set([rat(dp,L)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Scalar Projection',
+        q:`How much of u = ${vecR(u)} points along v = ${vecR(v)}?<br><span class="small">(the scalar projection u·v / ‖v‖)</span>`,
+        a:rat(dp,L),
+        codex:{rule:'In three dimensions the scalar projection is still u·v / ‖v‖: three products on top, and ‖v‖ = √(x² + y² + z²) below.', eg:'u = ⟨1, 1, 1⟩ along v = ⟨1, 2, 2⟩: u·v = 5, ‖v‖ = 3, so 5/3'},
+        d:d3,
+        ex:`Scalar projection = u·v / ‖v‖. Here u·v = ${neg(u[0]*v[0])} + ${par(u[1]*v[1])} + ${par(u[2]*v[2])} = ${neg(dp)} and ‖v‖ = √(${v[0]}² + ${v[1]}² + ${v[2]}²) = √${L*L} = ${L}, giving ${neg(dp)}/${L}${gcd(dp,L)>1 ? ` = ${rat(dp,L)}` : ''}.`};
+    }
+  }
   const t=R.pick([[3,4,5],[6,8,10],[5,12,13]]);
   const v=[t[0],t[1]];
   // u·v of 0 is the perpendicular case (its own topic), and |u·v| = ‖v‖ makes
@@ -14372,8 +14436,9 @@ const Weak = {
      saved. */
   run: 0, RUN_STEP: 5, RUN_MAX: 4,
   purse(B, g){
-    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked) this.run=0; return 0; }
-    this.run++;
+    this.ended=0;
+    if(!this.of(B) || !(B.weakHits>0) || B.weakMissed || !g){ if(this.of(B) && B.weakAsked){ this.ended=this.run>=2 ? this.run : 0; this.run=0; } return 0; }
+    this.run++; this.bestRun=Math.max(this.bestRun||0, this.run);
     const pay=this.READ+this.RUN_STEP*(Math.min(this.run, this.RUN_MAX)-1);
     g.gold+=pay;
     if(B.foe && B.foe.nm) this.readFoes[B.foe.nm]=(this.readFoes[B.foe.nm]||0)+1;   // the Bestiary marks the foe read clean
@@ -14381,6 +14446,13 @@ const Weak = {
     return pay;
   },
   runLine(){ return this.run>=2 ? ` ${this.run} clean reads in a row this sitting.` : ''; },
+  /* A run of two or more broken by this fight's weak point is said on its
+     card, so the knight knows what the next clean read starts again from. */
+  ended: 0,
+  // the longest run of the sitting, on its tally beside the clean reads
+  bestRun: 0,
+  bestLine(){ return this.bestRun>=2 ? `, <b>${this.bestRun}</b> in a row at best` : ''; },
+  endLine(){ return this.ended>=2 ? ` Your run of ${this.ended} clean reads ends here; the next one starts it again at 🪙 ${this.READ}.` : ''; },
   // a run of clean reads, three and more, is cheered with a banner as the victory card comes up
   cheer(paid){
     if(!paid || this.run<3 || typeof Celebrate==='undefined') return false;
@@ -14400,7 +14472,7 @@ const Weak = {
   tally(B, paid){
     const k=this.of(B); if(!k || !B.weakAsked) return '';
     const n=B.weakHits||0, nm=TOPIC_LABEL[k]||k;
-    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.${this.runLine()}` : ''}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.`;
+    const say=n ? `You struck ${B.foe.nm}'s weak point, ${nm}, ${n===1 ? 'once' : n+' times'}${B.prepared ? `, prepared: ${n===1 ? 'it' : 'each'} landed ×${this.PREP}` : ''}.${paid ? ` Every time it came up, a clean read: 🪙 +${paid}.${this.runLine()}` : this.endLine()}` : `${B.foe.nm}'s weak point, ${nm}, came up and got past you: worth a drill before the next fight.${this.endLine()}`;
     // missed every time: a tap drills it in the yard (a span, so the card's first button stays the way on)
     const go=`UI.go('s-train');Train.startPool('${k}')`;
     const drill=n ? '' : ` <span class="weakDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Drill it ▸</span>`;
@@ -17595,7 +17667,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 
