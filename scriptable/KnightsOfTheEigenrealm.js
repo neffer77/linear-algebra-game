@@ -2863,7 +2863,32 @@ mag(d){
        [String(t[2]*t[2]),'that is the sum of the squares; the length is its square root']],
     ex:\`Length is Pythagoras: √(\${t[0]}² + \${t[1]}²) = √(\${t[0]*t[0]} + \${t[1]*t[1]}) = √\${t[2]*t[2]} = \${t[2]}. Signs vanish because the components get squared — length is never negative.\`};
 },
-orth(){
+orth(d){
+  /* At depth 3, half the time, two arrows in space. Half of those meet at a
+     right angle; the other half only look it: their first two products cancel
+     and the third does not. Stopping the dot product after two pairs is the
+     trap, and it says yes to a pair that is not perpendicular. */
+  if(d===3 && R.chance(0.5)){
+    const truth=R.chance(.5);
+    for(let g=0; g<80; g++){
+      const u=[R.nz(-5,5),R.nz(-5,5),R.nz(-5,5)];
+      let v;
+      if(truth){ v=[R.nz(-5,5),R.nz(-5,5),0]; const r=-(u[0]*v[0]+u[1]*v[1]); if(r===0 || r%u[2]!==0) continue; v[2]=r/u[2]; }   // the third slot tipped to cancel
+      else { const a=R.nz(-2,2); v=[-a*u[1], a*u[0], R.nz(-5,5)]; }   // the first two cancel, the third pair is left over
+      const p=u.map((x,i)=>x*v[i]), s=p[0]+p[1]+p[2];
+      if(v.some(x=>Math.abs(x)>15) || (truth ? s!==0 : s===0)) continue;
+      return {topic:'Orthogonality',
+        q:\`Are u = \${vecR(u)} and v = \${vecR(v)} perpendicular?\`,
+        a: truth ? 'Yes — they are perpendicular' : 'No — they are not perpendicular',
+        codex:{rule:'In three dimensions two vectors are perpendicular exactly when all three products, added, give 0.', eg:'⟨1, 2, 1⟩ · ⟨2, −1, 3⟩ = 2 − 2 + 3 = 3, so not perpendicular'},
+        d:[ truth ? ['No — they are not perpendicular','all three products add to 0, and a zero dot product is exactly what perpendicular means']
+                  : ['Yes — they are perpendicular',\`the first two products cancel, but the third pair adds \${neg(p[2])}; in three dimensions all three count\`],
+            ['Only if both are unit vectors','length is irrelevant here; perpendicularity is decided by the dot product alone'],
+            ['You would need the angle between them','you never need the angle; the dot product settles it'],
+            ['Only if they have the same length','equal length has nothing to do with meeting at a right angle']],
+        ex:\`Two vectors are perpendicular exactly when their dot product is zero, all three slots of it. Here u·v = \${neg(p[0])} + \${par(p[1])} + \${par(p[2])} = \${neg(s)}, so they \${truth ? 'are' : 'are not'} perpendicular.\`};
+    }
+  }
   const u=[R.nz(-6,6),R.nz(-6,6)];
   const wantPerp=R.chance(.5);
   const v = wantPerp ? [-u[1],u[0]] : [R.nz(-6,6),R.nz(-6,6)];
