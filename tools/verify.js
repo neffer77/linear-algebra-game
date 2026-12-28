@@ -15305,6 +15305,17 @@ const checkWorkNotes = (() => {
     if (c.slip) slipNamed++;
   }
   want(made >= keys.length * 12 * 0.95, 'made', `${made} of ${keys.length * 12}`);
+  { let d3 = 0, deep = 0;   // a steady topic's riddle checked at depth 3, a deeper turn's among them
+    for (const k of keys) for (let r = 0; r < 6; r++) { const c = CW.make(k, 3); if (!c) continue; d3++; if (c.st.deeper) deep++;
+      want(c.d === 3 && (c.slip === null ? c.shown === c.st.a : c.shown !== c.st.a), 'depth 3 ' + k, c.shown); }
+    want(d3 >= keys.length * 6 * 0.9 && deep > 0 && CW.make('dot').d === 2, 'depth 3', `${d3} riddles checked at depth 3, ${deep} deeper`);
+    const src = html.slice(c0, html.indexOf('\n};\n', c0));
+    want(src.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && src.includes("${c.st.deeper ? ` <span style=\"color:#a9c8ff\">· 🌌 deeper: ${c.st.deeper}</span>` : c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. A squire"), 'depth 3 dealt', 'Check the work never deals depth 3, or does not say so');
+    let nd = 0; for (const k of keys) for (let r = 0; r < 4; r++) { const c = NR.make(k, 3); if (!c) continue; nd++; want(c.d === 3 && !c.st.deeper && c.opts.some(o => o.k === k), 'name depth 3 ' + k, c.st.q); }
+    const nsrc = html.slice(n0, html.indexOf('\n};\n', n0));
+    want(nd >= keys.length * 4 * 0.3 && NR.make('dot').d === 2 && nsrc.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && nsrc.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Which rule solves this?`), 'name depth 3', `Name the rule does not deal steady topics at depth 3: ${nd}`);
+    const bq = buildQuestion, NR3 = new Function('GEN', 'buildQuestion', 'R', 'TOPIC_LABEL', 'STRANDS', 'FellRule', 'Game', nsrc + '\n};\n;return NameRule;')(GEN, () => Object.assign(bq('dot', 2), { deeper: 'x' }), R, TOPIC_LABEL, STRANDS, FellRule, Game);
+    want(NR3.make('dot', 3) === null, 'name no deeper', 'Name the rule deals a deeper turn\'s riddle under the topic\'s rule'); }
   // about half and half, and most slips are named
   want(shownRight > made * 0.35 && slipShown > made * 0.35, 'half', `${shownRight} right, ${slipShown} slips of ${made}`);
   want(slipNamed > slipShown * 0.5, 'named', `${slipNamed} of ${slipShown} slips named`);

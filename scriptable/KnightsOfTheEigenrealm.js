@@ -62859,11 +62859,12 @@ const NameRule = {
     add(this.strand(k)); add(Object.keys(GEN));
     return out.length===4 ? R.shuffle(out) : null;
   },
-  make(k){
+  make(k, d){
     const opts=this.options(k); if(!opts) return null;
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
-    return st && st.q ? {k, st, opts, eg:this.rule(k).eg||'', done:false} : null;
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's
+    return st && st.q ? {k, st, opts, eg:this.rule(k).eg||'', done:false, d:d||2} : null;
   },
   btn(){
     if(!Game.s || !this.met().length) return '';
@@ -62875,13 +62876,16 @@ const NameRule = {
   ask(){
     const met=this.met(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's riddle is asked at depth 3: the same rule, a harder look
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="ruleDrill"><h2 style="font-size:15px;color:var(--gold)">📜 Name the rule</h2>
-        <div class="sub" style="margin-top:4px">Which rule solves this? Name it; there is no sum to do yet.</div>
+        <div class="sub" style="margin-top:4px">\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Which rule solves this? Name it; there is no sum to do yet.</div>
         <div id="ruleQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.st.q}</div><div id="ruleFig"></div>
         <div id="ruleOpts" style="margin-top:8px">\${c.opts.map((o,i)=>\`<button class="btn choice ruleOpt" data-i="\${i}"\${o.k===c.k?' data-correct="1"':''} style="text-align:left;font-size:14px" onclick="NameRule.pick(\${i})">\${o.rule}</button>\`).join('')}</div>
         <div id="ruleOut"></div>
@@ -62993,15 +62997,15 @@ const FindQ = {
    saved: the tally is the sitting's. */
 const CheckWork = {
   n:0, right:0, run:0, cur:null,
-  make(k){
+  make(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
     if(!st || !st.q || st.a==null) return null;
     const why=st.why||{}, wrong=(st.choices||[]).filter(c=>c!==st.a);
     const named=wrong.filter(c=>why[c]), mine=named.filter(c=>Slips.made(k, why[c])>0);
     const pool=mine.length ? mine : named.length ? named : wrong;
     const slip=pool.length && R.chance(0.5) ? R.pick(pool) : null;
-    return {k, st, shown: slip===null ? st.a : slip, slip: slip===null ? null : (why[slip]||''), mine: slip!==null && mine.includes(slip), done:false};
+    return {k, st, shown: slip===null ? st.a : slip, slip: slip===null ? null : (why[slip]||''), mine: slip!==null && mine.includes(slip), done:false, d:d||2};
   },
   /* Your own slips, checked. A slip that caught the knight this sitting comes
      back here as the squire's: half the time the topic is one where a slip
@@ -63021,13 +63025,16 @@ const CheckWork = {
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's riddle is checked at depth 3, a deeper turn's among them
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(this.topic(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="checkDrill"><h2 style="font-size:15px;color:var(--gold)">🧐 Check the work</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}. A squire answered this one. Right, or a slip?</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}\${c.st.deeper ? \` <span style="color:#a9c8ff">· 🌌 deeper: \${c.st.deeper}</span>\` : c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. A squire answered this one. Right, or a slip?</div>
         <div id="checkQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.st.q}</div><div id="checkFig"></div>
         <div class="cxeg" id="checkShown" style="text-align:center">The squire's answer: <b>\${c.shown}</b></div>
         <div id="checkOpts" style="margin-top:8px">
