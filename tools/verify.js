@@ -2275,6 +2275,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!(sq > n / 4 && sq < n * 3 / 4)) fail('analysis', 'gramSchmidt', `${sq} of ${n} depth-3 riddles are already square, not about half`);
   if (GEN.gramSchmidt(1).deeper || GEN.gramSchmidt(2).deeper) fail('analysis', 'gramSchmidt', 'a shallow riddle takes the deeper turn');
 }
+// a vector on a basis line asks for c₁ (its multiple) and for c₂ (0), each now and then
+{ const asked = new Set(); for (let i = 0; i < REPS * 2; i++) { const p = GEN.changeBasis(3); if (p.deeper) asked.add(p.q.slice(-3, -1)); }
+  if (asked.size !== 2) fail('analysis', 'changeBasis', `a vector on a basis line asks only ${[...asked]}`); }
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
