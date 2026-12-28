@@ -3690,7 +3690,23 @@ expLog(d){
        [frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],
     ex:\`Chain rule: derivative of ln(u) is u′/u = \${k}/(\${k}x), and the \${k}s cancel to give 1/x. Interesting fact: ln(\${k}x) = ln \${k} + ln x, and the constant ln \${k} has derivative 0 — same answer.\`};
 },
-productRule(){
+productRule(d){
+  /* At depth 3, half the time, x times e^(kx): f′g + fg′ = e^(kx) + kx·e^(kx)
+     = (1 + kx)e^(kx). Multiplying the two derivatives, 1 × ke^(kx), is the
+     trap, and so is keeping only the second term. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,5), E=\`e<sup>\${k}x</sup>\`;
+    return {topic:'Product Rule',
+      q:\`\${frac('d','dx')} x·\${E} = ?\`,
+      a:\`(1 + \${k}x)\${E}\`,
+      deeper:'a product with an exponential',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'(fg)′ = f′g + fg′ whatever the factors: for x·e^(kx), f′ = 1 and g′ = ke^(kx), so the derivative is (1 + kx)e^(kx).', eg:'d/dx x·e^(2x) = e^(2x) + 2x·e^(2x) = (1 + 2x)e^(2x)'},
+      d:[[\`\${k}\${E}\`,\`that multiplies the two derivatives, 1 × \${k}\${E}; the rule adds f′g and fg′\`],
+         [\`\${k}x·\${E}\`,\`that is only fg′; f′g, which is 1 × \${E}, comes in too\`],
+         [E,\`that is only f′g; fg′, which is x × \${k}\${E}, comes in too\`],
+         [\`(x + \${k})\${E}\`,\`the \${k} multiplies the x, not the 1: fg′ = x·\${k}\${E}\`]],
+      ex:\`(fg)′ = f′g + fg′ with f = x and g = \${E}: f′ = 1 and g′ = \${k}\${E}. So the derivative is 1·\${E} + x·\${k}\${E} = (1 + \${k}x)\${E}.\`};
+  }
   const a=R.nz(2,5), c=R.nz(2,5);
   let b=R.nz(-6,6), e=R.nz(-6,6), guard=0;
   // A zero constant term would collapse one distractor onto the answer.
@@ -16399,7 +16415,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

@@ -1220,6 +1220,7 @@ The game is built so that losing teaches you as much as winning.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🌌 Every depth.** The first descent of the last topic, every topic with a deeper turn read deeper, is cheered with a banner and pays 🪙 100, and the knight card on the title screen says every depth.
 - **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been; the map's Go deeper chip counts them too.
+- **👯 A product with an exponential.** At depth 3, half the time, d/dx x·e^(kx): (1 + kx)e^(kx), and multiplying the two derivatives is a named trap.
 - **📏 Wider than tall.** At depth 3, half the time, the column space of a 2 × 4 matrix: dimension 2, however many columns, and counting the columns is a named trap.
 - **↔️ An eigenline, not one arrow.** At depth 3, half the time, one eigenvector is given and another asked: any non-zero multiple, and an arrow shifted off the line is a named trap.
 - **🪞 A symmetric matrix.** At depth 3, half the time, whether a symmetric matrix diagonalises: always yes, its discriminant (a − c)² + 4b² never negative, and complex eigenvalues are a named trap.
