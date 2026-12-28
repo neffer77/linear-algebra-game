@@ -4619,6 +4619,24 @@ colSpace(d){
       : 'The determinant is non-zero, so no column is a combination of the others and the three of them span all of ℝ³.'} Rank \${want} also fixes the nullity at \${3-want}.\`};
 },
 gramSchmidt(d){
+  /* At depth 3, half the time, u₂ already perpendicular to u₁: its projection
+     on u₁ is 0, so Gram–Schmidt leaves it as it is. Taking all of u₂ away, or
+     u₁ itself, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    let a, b, m, u1, u2;
+    do{ a=R.nz(-4,4); b=R.nz(-4,4); m=R.nz(-3,3); u1=[a,b]; u2=[-m*b, m*a]; }
+    while(new Set([vecR(u2), vecR([0,0]), vecR(u1), vecR([u2[0]-a,u2[1]-b]), vecR([-u2[0],-u2[1]])]).size!==5);
+    return {topic:'Gram–Schmidt',
+      q:\`u₁ = \${vecR(u1)}, u₂ = \${vecR(u2)}.<br>Gram–Schmidt keeps u₁ and makes u₂ perpendicular to it. What does u₂ become?\`,
+      a:vecR(u2),
+      deeper:'already square',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Gram–Schmidt takes away u₂\\'s projection on u₁, (u₂ · u₁ / u₁ · u₁) u₁. When u₂ · u₁ = 0 that projection is the zero vector, so u₂ is left as it is.', eg:'u₁ = ⟨1, 2⟩, u₂ = ⟨−2, 1⟩: u₂ · u₁ = 0, so u₂ stays ⟨−2, 1⟩'},
+      d:[[vecR([0,0]),'that takes away all of u₂; only its projection on u₁ goes, and that is the zero vector here'],
+         [vecR([u2[0]-a,u2[1]-b]),'that takes away u₁ itself, not u₂\\'s projection on it, which is 0 here'],
+         [vecR(u1),'that is u₁, which is kept; it is u₂ that is made perpendicular'],
+         [vecR([-u2[0],-u2[1]]),'that turns u₂ round; with nothing to take away it stays as it is']],
+      ex:\`u₂ · u₁ = (\${neg(u2[0])})(\${neg(a)}) + (\${neg(u2[1])})(\${neg(b)}) = 0, so u₂'s projection on u₁ is 0 · u₁, the zero vector. Taking that away leaves u₂ as it was: it is already perpendicular to u₁.\`};
+  }
   let a,b,k,m,u1,u2,w,nn;
   do{
     a=R.nz(-4,4); b=R.nz(-4,4); k=R.nz(-3,3); m=R.nz(-3,3);
@@ -16776,7 +16794,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16794,7 +16812,7 @@ const Deeper = {
   tome(g){
     if(!g) return '';
     const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
-    const rows=ks.map(k=>{ const r=this.ruleOf(k); const now=typeof Sitting!=='undefined' && (Sitting.descended||[]).includes(k); return r ? \`<li><b>\${TOPIC_LABEL[k]||k}</b>\${now ? ' <span style="color:#a9c8ff">✨ new this sitting</span>' : ''}, \${r.turn}. \${r.rule}\${r.eg ? \` <span style="color:var(--dim)">For example: \${r.eg.replace(/[.!?]+$/,'')}.</span>\` : ''}</li>\` : ''; }).join('');   // the rule and a worked example, as the Codex gives them
+    const rows=ks.map(k=>{ const r=this.ruleOf(k); const now=typeof Sitting!=='undefined' && (Sitting.descended||[]).includes(k); return r ? \`<li><b>\${TOPIC_LABEL[k]||k}</b>\${now ? ' <span style="color:#a9c8ff">✨ new this sitting</span>' : ''}, \${r.turn}. \${r.rule}\${r.eg ? \` <span style="color:var(--dim)">For example: \${r.eg.replace(/[.!?]+$/,'')}.</span>\` : ''} <span class="tomeDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:\${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:\${k}')}">Drill ▸</span></li>\` : ''; }).join('');   // the rule and a worked example, as the Codex gives them
     const bar=\`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="\${this.KEYS.length}" aria-valuenow="\${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:\${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>\`;   // how far down, at a glance
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
@@ -64131,12 +64149,14 @@ const Train = {
     return \`<div class="miss" id="tGuessSay">\${ok ? '🤔 Right, by a guess, so it counts as half an answer toward the topic. Work the next one through.' : '🤔 A guess that missed. The rule below is the way to the answer.'}</div>\`;
   },
   startPool(what){
+    let only=null;
+    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }   // one topic's deeper turn, from the Tome
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]); this.title='Your slips this sitting'; }
-    else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title='Deeper: the depth-3 turns'; }
+    else if(what==='deeper'){ this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? \`Deeper: \${TOPIC_LABEL[only]||only}\` : 'Deeper: the depth-3 turns'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
