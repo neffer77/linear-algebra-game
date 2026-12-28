@@ -6294,6 +6294,21 @@ newton(d){
    the ratio's limit taken for R, the interval's width, its two ends, and on
    the third the square root forgotten. */
 radiusConv(d){
+  /* At depth 3, half the time, Σ (kx)ⁿ/n!: the ratio is k|x|/(n + 1), which
+     tends to 0 for every x, so R = ∞. Taking R as the limit 0 itself is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,5);
+    return {topic:'Radius of Convergence',
+      q:`What is the radius of convergence of Σ (n = 0 to ∞) ${frac(`(${k}x)<sup>n</sup>`,'n!')}?`,
+      a:'∞',
+      deeper:'a factorial below',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'With n! below, the ratio of terms is k|x|/(n + 1), which tends to 0 whatever x is: the series converges everywhere, so R = ∞.', eg:'Σ xⁿ/n! = eˣ converges for every x'},
+      d:[['0','that is the limit of the ratio; R is its reciprocal, and 1/0 means no bound at all'],
+         [frac(1,k),`that is the radius of Σ (${k}x)ⁿ without the n!; the factorial outgrows any ${k}ⁿ`],
+         ['1','the ratio k|x|/(n + 1) does not settle at |x|: the n + 1 below keeps growing'],
+         ['e','e is a sum of the series at x = 1, not how far from 0 it reaches']],
+      ex:`The ratio of one term to the one before is ${frac(`${k}|x|`,'n + 1')}. Whatever x is, that tends to 0 as n grows, which is under 1, so the series converges for every x and R = ∞.`};
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const SUP=['','','²','³'], whole=R.chance(0.5);
@@ -6659,6 +6674,22 @@ separable(d){
    turned for a transpose, a power multiplied instead of raised, and the
    determinants added instead of multiplied. */
 detRules(d){
+  /* At depth 3, half the time, det(A + B): the determinant is not additive, and
+     det A and det B alone do not fix it. Adding them is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let a, b;
+    do{ a=R.i(2,6); b=R.pick([2,3,4,5,-2,-3]); }while(a+b===0 || a===b || a+b===a*b || a-b===a*b);
+    return {topic:'Determinant Rules',
+      q:`A and B are 2×2 matrices with det A = ${neg(a)} and det B = ${neg(b)}. What is det(A + B)?`,
+      a:'it cannot be found from det A and det B alone',
+      deeper:'a sum, not a product',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'det(AB) = det A × det B, but det(A + B) follows no such rule: two matrices with the same determinants can have sums with different ones.', eg:'det I = det(−I) = 1, yet I + (−I) = 0 has det 0, while I + I = 2I has det 4'},
+      d:[[neg(a+b),'the determinant does not add: I and −I each have det 1, and their sum has det 0'],
+         [neg(a*b),'that is det(AB); a product of matrices multiplies determinants, a sum does not'],
+         ['0','only some A and B give a sum with det 0; these numbers alone do not say'],
+         [neg(a-b),'that takes one from the other; no rule, adding or taking away, fixes det(A + B)']],
+      ex:`The rules cover products, powers, transposes and inverses, not sums. Take A = I and B = I: det(A + B) = det 2I = 4. Take A = I and B = −I: det(A + B) = det 0 = 0. Both pairs have det A = det B = 1, so det A and det B cannot fix det(A + B).`};
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const mulF=(x,y)=>F(x[0]*y[0],x[1]*y[1]), powF=(x,p)=>p>=0 ? F(x[0]**p,x[1]**p) : F(x[1]**-p,x[0]**-p);
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
@@ -16575,7 +16606,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16664,7 +16695,7 @@ const Deeper = {
     if('deeperFor' in B) B.deeperDescents=(B.deeperDescents||0)+1;   // for the victory card
     if(typeof Sitting!=='undefined') Sitting.descents=(Sitting.descents||0)+1;   // the sitting's tally counts it
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}${typeof B.cur.deeper==='string' && B.cur.deeper.length>1 ? ` (${B.cur.deeper})` : ''}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
     // half the topics read deeper: a halfway purse, said beside the descent
     if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Halfway down: ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.HALF}`); if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true); return this.FIRST+this.HALF; }
     // the last topic's first descent: every depth read, cheered and paid

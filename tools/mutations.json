@@ -1,40 +1,34 @@
 {
- "change": "Batch AP: a lone logarithm, a determinant of 0, double against a champion",
+ "change": "Batch AQ: a factorial below, a sum not a product, a first descent names its turn",
  "mutations": [
   {
-   "name": "no lone log",
-   "find": "     answer is x ln(kx) − x + C. Leaving off the −x, the ∫v du, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     answer is x ln(kx) − x + C. Leaving off the −x, the ∫v du, is the trap. */\n  if(false){",
+   "name": "no factorial",
+   "find": "     tends to 0 for every x, so R = ∞. Taking R as the limit 0 itself is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     tends to 0 for every x, so R = ∞. Taking R as the limit 0 itself is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "lone log wrong",
-   "find": "      a:`x ${L} − x + C`,",
-   "replace": "      a:`x ${L} + C`,",
+   "name": "factorial R zero",
+   "find": "      a:'∞',\n      deeper:'a factorial below',",
+   "replace": "      a:'0',\n      deeper:'a factorial below',",
    "run": "verify"
   },
   {
-   "name": "no zero det",
-   "find": "     the lines are parallel. Writing Dₓ down as x, with nothing to divide by, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     the lines are parallel. Writing Dₓ down as x, with nothing to divide by, is the trap. */\n  if(false){",
+   "name": "no det sum",
+   "find": "     det A and det B alone do not fix it. Adding them is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     det A and det B alone do not fix it. Adding them is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "zero det infinitely many",
-   "find": "        a:'there is none: det A = 0 and the lines are parallel',",
-   "replace": "        a:'infinitely many solutions',",
+   "name": "det sum adds",
+   "find": "      a:'it cannot be found from det A and det B alone',",
+   "replace": "      a:neg(a+b),",
    "run": "verify"
   },
   {
-   "name": "champion pays single",
-   "find": "(B.mode==='campaign' && B.foe && B.foe.boss) ? 2*this.PAY : this.PAY;",
-   "replace": "this.PAY;",
-   "run": "verify"
-  },
-  {
-   "name": "card ignores champion",
-   "find": "🪙 +${((B && B.deeperPaid) || n*this.PAY)+",
-   "replace": "🪙 +${(n*this.PAY)+",
+   "name": "descent unnamed",
+   "find": "${typeof B.cur.deeper==='string' && B.cur.deeper.length>1 ? ` (${B.cur.deeper})` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
