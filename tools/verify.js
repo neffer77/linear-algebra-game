@@ -1974,6 +1974,11 @@ Object.assign(ANALYSIS, {
   // Ax multiplied out row by row, and x dotted with it; each wrong answer
   // worked again as the slip its reason names.
   quadForm: p => {
+    if (p.deeper) { analysisChecks++; covered.add('quadForm');   // ½ xᵀAx worked from the question's own A and x
+      const A = mats(p.q)[0], x = vecsOf(p.q)[0];
+      if (!A || !x || A[0][1] !== -A[1][0] || A[0][0] || A[1][1]) { fail('analysis', 'quadForm', `a turn does not read: ${flat(p.q)}`); return; }
+      const Ax = A.map(r => r[0] * x[0] + r[1] * x[1]), Q = (x[0] * Ax[0] + x[1] * Ax[1]) / 2;
+      if (String(Q) !== p.a.replace('−', '-')) fail('analysis', 'quadForm', `a turn is worked wrong: ${p.a} not ${Q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2263,7 +2268,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
@@ -2272,6 +2277,7 @@ for (const [k, trap, name] of [['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whol
     if (new Set([p.a, ...p.d.map(x => x[0])]).size !== 5 || p.d.some(x => !x[1])) fail('analysis', k, 'the deeper turn\'s answers repeat, or one has no reason');
     if (k !== 'trapezoid' && k !== 'simpson' && !p.d.some(x => trap.test(x[0]))) fail('analysis', k, `${name} is not a named trap`);
     if (k === 'simpson' && !p.d.some(x => /without its f⁗/.test(x[1]))) fail('analysis', k, 'the error formula without f⁗ is not a named trap');
+    if (k === 'quadForm' && !p.d.some(x => /counts the top-right term only/.test(x[1]))) fail('analysis', k, 'counting the top-right term alone is not a named trap');
     if (k === 'trapezoid' && !p.d.some(x => /without its f″/.test(x[1]))) fail('analysis', k, `${name} is not a named trap`);
     if (p.strike) fail('analysis', k, 'a deeper turn is laid siege as the plain one');
   }
@@ -3211,7 +3217,7 @@ for (const [k, trap, name] of [['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whol
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -26758,7 +26764,7 @@ const strikeNotes = (() => {
   const seenVolley = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const vq = GEN.quadForm(1 + i % 3), vkey = `volley#${i}`, vs = vq.strike;
+    let vq = GEN.quadForm(1 + i % 3); while (vq.deeper) vq = GEN.quadForm(1 + i % 3); const vkey = `volley#${i}`, vs = vq.strike;
     volleyRounds++;
     want(vs && vs.kind === 'qf', vkey, 'the quadratic form looses no volley');
     if (!vs) continue;
@@ -46311,7 +46317,8 @@ for (let d = 1; d <= 3; d++) {
   const QF = 3000;
   qfWhole = 0; qfSeen = new Set();
   for (let i = 0; i < QF; i++) {
-    const p = GEN.quadForm(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.quadForm(d); while (p.deeper) p = GEN.quadForm(d);   // a turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'quadForm', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'quadForm', `a number is not exact, or is 0: ${vals.join(', ')}`);
