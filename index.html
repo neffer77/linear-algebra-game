@@ -4653,6 +4653,21 @@ lhopital(d){
     } The rule is about the ratio of the derivatives, never the derivative of the ratio.`};
 },
 relatedRates(d){
+  /* At depth 3, half the time, a balloon: V = (4/3)πr³, so dV/dt = 4πr²·dr/dt.
+     The circle's 2πr, the habit of the ripple, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const r=R.i(2,6), v=R.i(1,3);
+    return {topic:'Related Rates',
+      q:`A balloon's radius grows at ${v} cm/s.<br>How fast is its volume growing when r = ${r} cm?`,
+      a:`${4*r*r*v}π cm³/s`,
+      deeper:'a sphere, not a circle',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Differentiate the relation in t first, then substitute: V = (4/3)πr³ gives dV/dt = 4πr²·dr/dt, the surface area times the rate.', eg:'r = 3, dr/dt = 2: dV/dt = 4π(9)(2) = 72π'},
+      d:[[`${2*r*v}π cm³/s`,'that is the rate for a circle\'s area, 2πr·dr/dt; a balloon\'s volume is (4/3)πr³'],
+         [`${4*r*r}π cm³/s`,'the rate at which the radius grows was dropped'],
+         [`${rat(4*r**3,3)}π cm³/s`,'that is the volume itself at that instant, not how fast it grows'],
+         [`${4*r*r*v} cm³/s`,'the π belongs to the volume formula and stays in the answer']],
+      ex:`V = (4/3)πr³, so ${frac('dV','dt')} = 4πr²·${frac('dr','dt')}. With r = ${r} and dr/dt = ${v}: 4π(${r*r})(${v}) = ${4*r*r*v}π cm³/s. The 4πr² is the balloon's surface: each new thin shell of rubber adds that much.`};
+  }
   if(R.chance(.5)){
     const T=[[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15]];
     const [x,y,L]=R.pick(T), v=R.i(2,4);
@@ -16244,7 +16259,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

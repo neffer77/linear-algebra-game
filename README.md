@@ -1216,6 +1216,7 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **🎈 A balloon, not a ripple.** At depth 3, half the time, Related Rates asks how fast a balloon's volume grows: 4πr²·dr/dt, and the circle's 2πr is a named trap.
 - **🚫 Nothing to banish.** At depth 3, half the time, the null space of an invertible matrix: only the zero vector, and a vector clearing just the first row is a named trap.
 - **✨ Five stars in the plume.** At 50 deeper riddles read right, all told, the starlit plume holds five stars, said as the 50th lands.
 - **🛡️ A top with an x in it.** At depth 3, half the time, the partial fraction (px + q)/((x − a)(x − b)): covering up puts x = a into the top too, and keeping only q is a named trap.

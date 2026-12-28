@@ -2160,6 +2160,21 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a related-rates riddle is a balloon about half the time, the circle's 2πr its trap
+{ let ball = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.relatedRates(3); n++;
+    if (!p.deeper) continue; ball++;
+    const t = flat(p.q), m = t.match(/at (\d+) cm\/s.*?r = (\d+) cm/);
+    const val = x => { const f = compile(String(x).replace(/π/g, 'pi').replace(/ cm³\/s$/, '')); return f ? f({}) : NaN; };
+    if (!m || !t.includes('balloon')) { fail('analysis', 'relatedRates', `the depth-3 riddle does not read: ${t}`); continue; }
+    const v = +m[1], r = +m[2], h = 1e-6, V = x => 4 / 3 * Math.PI * x ** 3, want = (V(r + v * h) - V(r - v * h)) / (2 * h);
+    if (!close(val(p.a), want, 1e-5)) fail('analysis', 'relatedRates', `${t}: answer ${p.a}, numeric ${want}`);
+    if (!p.d.some(x => /circle/.test(x[1]) && close(val(x[0]), 2 * Math.PI * r * v, 1e-9))) fail('analysis', 'relatedRates', 'the circle\'s 2πr is not the named trap');
+    if (p.strike) fail('analysis', 'relatedRates', 'a balloon turns the gears of a ripple');
+  }
+  if (!(ball > n / 4 && ball < n * 3 / 4)) fail('analysis', 'relatedRates', `${ball} of ${n} depth-3 riddles are balloons, not about half`);
+}
 // at depth 3 a null space is just the zero vector about half the time, a vector clearing one row its trap
 { let zero = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2731,7 +2746,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
