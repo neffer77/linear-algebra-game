@@ -1,46 +1,46 @@
 {
- "change": "Batch AK: L'Hôpital twice over, a shear's power, the best unbroken run, a chime for a first descent",
+ "change": "Batch AL: FIRST DESCENT over the fight, descents on the knight card, in a drill and in the ledger, what is ready next in the Tome",
  "mutations": [
   {
-   "name": "no lhop twice",
-   "find": "  if(d===3 && R.chance(0.5)){\n    const k=R.i(2,6), E=`e<sup>${k}x</sup>`;",
-   "replace": "  if(false){\n    const k=R.i(2,6), E=`e<sup>${k}x</sup>`;",
+   "name": "drill descents uncounted",
+   "find": "    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;",
+   "replace": "    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0);",
    "run": "verify"
   },
   {
-   "name": "lhop twice wrong",
-   "find": "      a:rat(k*k,2),\n      deeper:'0/0 twice over',",
-   "replace": "      a:rat(k,2),\n      deeper:'0/0 twice over',",
-   "run": "verify"
-  },
-  {
-   "name": "no shear",
-   "find": "     [[1, nb], [0, 1]], the b added n times. Raising b itself to the nth is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     [[1, nb], [0, 1]], the b added n times. Raising b itself to the nth is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "shear wrong",
-   "find": "      a:mat(ans),\n      deeper:'a shear, repeated',",
-   "replace": "      a:mat(ds[2]),\n      deeper:'a shear, repeated',",
-   "run": "verify"
-  },
-  {
-   "name": "best not kept",
-   "find": "    if(run>(Game.s.deepBest||0)) Game.s.deepBest=run;",
+   "name": "drill descents unsaid",
+   "find": "${this.descents>0 ? ` · ${this.descents===1 ? 'a first descent' : `${this.descents} first descents`}` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "best unsaid",
-   "find": "${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}",
+   "name": "no descent float",
+   "find": "Anim.float(220, H-490, '🌌 FIRST DESCENT', '#a9c8ff', true);",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no descent chime",
-   "find": "    if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();",
-   "replace": "",
+   "name": "card descents unsaid",
+   "find": " : Deeper.descended(g0) ? `, ${Deeper.descended(g0)} of ${Deeper.KEYS.length} descended` : ''}` : ''}",
+   "replace": " : ''}` : ''}",
+   "run": "verify"
+  },
+  {
+   "name": "tome next unsaid",
+   "find": "return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : '';",
+   "replace": "return '';",
+   "run": "verify"
+  },
+  {
+   "name": "tome next descended",
+   "find": "(g===Game.s ? this.ready() : []).filter(k=>!f[k])",
+   "replace": "(g===Game.s ? this.ready() : [])",
+   "run": "verify"
+  },
+  {
+   "name": "ledger descents unsaid",
+   "find": "bits.push(`🌌 ${deep} read deeper${dn ? `, ${dn} ${dn===1 ? 'topic' : 'topics'} descended` : ''}`);",
+   "replace": "bits.push(`🌌 ${deep} read deeper`);",
    "run": "verify"
   }
  ]
