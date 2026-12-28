@@ -2750,6 +2750,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);
       if (Game.s.deepRun !== 2) fail('deeper', 'run plain', 'a plain riddle missed ends the deeper run'); }
     if (!script.includes("Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true);")) fail('deeper', 'run float', 'an unbroken run is not said over the fight');
+    { Game.s = { gold: 0 }; const c7 = { key: 'dot', deeper: 'x' };   // a fight that did not count the read saves no descent
+      if (D2.first({ cur: c7, deeperFor: null }, true) !== 0 || Game.s.deepFirst || D2.first({ cur: c7, deeperFor: c7 }, true) !== 10) fail('deeper', 'uncounted', 'a descent is saved where the read was not counted'); }
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
       if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);

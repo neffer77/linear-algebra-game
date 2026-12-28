@@ -664,6 +664,7 @@ module.exports = {
       // the training yard lays out and answers the same way
       Game.s.topicStats.det2 = { c: 9, w: 0, m: 0.9, seen: 9, last: 0, t: Date.now() };
       UI.go('s-train'); Train.startPool('det2');
+      for (let i = 0; i < 30 && Train.cur && Train.cur.deeper; i++) Train.startPool('det2');   // a plain riddle, not a depth-3 turn
       const tb = document.getElementById('tChoices');
       out.yard = { grid: tb.classList.contains('grid2') };
       const c0 = Train.c;

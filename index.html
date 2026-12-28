@@ -16338,7 +16338,8 @@ const Deeper = {
   FIRST: 10,
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
-    if(!ok || !g || !B || !B.cur || !B.cur.deeper || !B.cur.key) return 0;
+    // only where the read itself was counted, so a fight that counts nothing saves nothing new
+    if(!ok || !g || !B || !B.cur || !B.cur.deeper || !B.cur.key || ('deeperFor' in B && B.deeperFor!==B.cur)) return 0;
     const f=g.deepFirst||(g.deepFirst={});
     if(f[B.cur.key]) return 0;
     f[B.cur.key]=1; g.gold+=this.FIRST;
