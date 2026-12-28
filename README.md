@@ -1220,6 +1220,10 @@ The game is built so that losing teaches you as much as winning.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🎭 L'Hôpital twice over.** At depth 3, half the time, (eᵏˣ − 1 − kx)/x²: still 0/0 after one go, so the rule is used again. Calling it 0 after one go is a named trap.
 - **🔁 A shear, repeated.** At depth 3, half the time, Matrix Powers asks [[1, b], [0, 1]]ⁿ: the corner adds up to nb, and raising b to the nth is a named trap.
+- **🔎 A flat tangent.** At depth 3, half the time, Newton's method starts on x² − k at x₀ = 0, where f′(0) = 0: there is no x₁. Dividing by the 0 as if it were 1 is a named trap.
+- **🌌 HALFWAY DOWN.** Reading half the topics deeper is cheered with a banner as well as paid.
+- **🌌 New depths on the map chip.** The map's Go deeper chip says how many of its topics have never been read deeper.
+- **🌌 How far down, in the Tome.** The Tome's deeper page has a bar of the topics read deeper.
 - **↩️ A shear, undone.** At depth 3, half the time, the inverse of [[1, k], [0, 1]]: its determinant is 1, so it slides back by −k. Negating the diagonal too is a named trap.
 - **🌌 First descents on the victory card.** The card's deeper line says how many of the fight's deeper riddles were first descents, and what they paid.
 - **🌌 A new depth on the chip.** A riddle's deeper chip says new when its topic has never been read deeper.

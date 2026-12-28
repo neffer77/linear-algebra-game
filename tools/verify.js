@@ -1945,6 +1945,7 @@ Object.assign(ANALYSIS, {
   // by a nudge on f, never by the power rule, and each wrong answer worked
   // again as the slip its reason names.
   newton: p => {
+    if (p.deeper) { analysisChecks++; covered.add('newton'); if (!/^Take one step of Newton's method on f\(x\) = x² − \d+ from x₀ = 0\. What is x₁\?$/.test(p.q) || p.a !== 'there is none: f′(0) = 0') fail('analysis', 'newton', `a flat start does not read: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2170,6 +2171,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 Newton's method starts on a flat tangent about half the time, with no step to take
+{ let fl = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.newton(3); n++;
+    if (!p.deeper) continue; fl++;
+    ANALYSIS.newton(p);
+    const k = +p.q.match(/x² − (\d+)/)[1], h = 1e-6, slope = ((h * h - k) - (h * h - k)) / (2 * h);   // x² − k is even, so its slope at 0 is 0
+    if (Math.round(Math.sqrt(k)) ** 2 === k || slope !== 0) fail('analysis', 'newton', `the flat start is not flat, or its root is whole: ${k}`);
+    if (!p.d.some(x => x[0] === String(k) && /divides by 1 where the slope is 0/.test(x[1]))) fail('analysis', 'newton', 'dividing by the 0 as 1 is not the named trap');
+    if (p.strike) fail('analysis', 'newton', 'a flat start is laid siege as a step');
+  }
+  if (!(fl > n / 4 && fl < n * 3 / 4)) fail('analysis', 'newton', `${fl} of ${n} depth-3 riddles start flat, not about half`);
 }
 // at depth 3 the inverse of a 2 × 2 is a shear about half the time, undone by sliding back
 { let sh = 0, n = 0;
@@ -2932,6 +2946,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (last !== 110 || Game.s.gold !== 110 || bn[0] !== `🌌 EVERY DEPTH · all ${D2.KEYS.length} topics read deeper · 🪙 +100`) fail('deeper', 'every', `the last first descent is not cheered: ${last} ${bn}`);
       { const h = Math.ceil(D2.KEYS.length / 2); Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1, h).map(k => [k, 1])) }; const s2 = said.length;
         const half = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
+        if (!script.includes("Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true);")) fail('deeper', 'half banner', 'halfway down is not cheered with a banner');
         if (half !== 35 || Game.s.gold !== 35 || !said.slice(s2).includes(`🌌 Halfway down: ${h} of ${D2.KEYS.length} topics read deeper. 🪙 +25`)) fail('deeper', 'half', `half the topics read deeper is not paid: ${half} ${said.slice(s2)}`); }
       Game.s = { gold: 0, deepFirst: {} }; bn.length = 0; D2.first({ cur: { key: D2.KEYS[1], deeper: 'x' } }, true);
       if (bn.length || Game.s.gold !== 10) fail('deeper', 'every early', 'every depth is cheered before every topic is read deeper');
@@ -2943,6 +2958,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns');
       { const rd = D2.ready, wasS = Game.s; D2.ready = () => ['mag', 'dot', 'cross', 'det3', 'rank']; Game.s = { deepFirst: { dot: 1 } };
         const next = D2.tome(Game.s), other = D2.tome({ deepFirst: { dot: 1 } }); D2.ready = () => ['dot']; const all = D2.tome(Game.s); D2.ready = rd; Game.s = wasS;
+        { const bar = D2.tome({ deepFirst: { [D2.KEYS[0]]: 1, [D2.KEYS[1]]: 1 } }), w = Math.round(200 / D2.KEYS.length);
+          if (!bar.includes(`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="${D2.KEYS.length}" aria-valuenow="2"`) || !bar.includes(`width:${w}%;background:#a9c8ff`) || !D2.tome({}).includes('width:0%;')) fail('deeper', 'tome bar', 'the Tome has no bar of how far down'); }
         if (!next.includes(' Ready to go deeper next: mag, cross, det3.</div>') || other.includes('Ready to go') || all.includes('Ready to go')) fail('deeper', 'tome next', `the Tome does not name what is ready to go deeper next: ${next.slice(0, 400)}`); } }
     if (!script.includes("    if('deeperFor' in B && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-490, '🌌 FIRST DESCENT', '#a9c8ff', true);")) fail('deeper', 'descent float', 'a first descent is not said over the fight');
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
@@ -2956,7 +2973,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -2971,7 +2988,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
@@ -26182,7 +26199,7 @@ const strikeNotes = (() => {
   const seenArrow = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const wq = GEN.newton(1 + i % 3), wk = `arrow#${i}`, ws = wq.strike;
+    let wq = GEN.newton(1 + i % 3); while (wq.deeper) wq = GEN.newton(1 + i % 3); const wk = `arrow#${i}`, ws = wq.strike;
     arrowRounds++;
     want(ws && ws.kind === 'newt', wk, "Newton's method looses no arrow");
     if (!ws) continue;
@@ -46065,7 +46082,8 @@ for (let d = 1; d <= 3; d++) {
   const NT = 3000;
   ntKey = 0; ntWhole = 0; ntBelow = 0; ntSeen = new Set();
   for (let i = 0; i < NT; i++) {
-    const p = GEN.newton(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.newton(d); while (p.deeper) p = GEN.newton(d);   // the flat start has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'newton', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'newton', `a number is not exact, or is 0: ${vals.join(', ')}`);
