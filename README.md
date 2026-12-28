@@ -1220,6 +1220,9 @@ The game is built so that losing teaches you as much as winning.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🎭 L'Hôpital twice over.** At depth 3, half the time, (eᵏˣ − 1 − kx)/x²: still 0/0 after one go, so the rule is used again. Calling it 0 after one go is a named trap.
 - **🔁 A shear, repeated.** At depth 3, half the time, Matrix Powers asks [[1, b], [0, 1]]ⁿ: the corner adds up to nb, and raising b to the nth is a named trap.
+- **👑 Double against a champion.** A deeper riddle read right against a realm's champion pays 🪙 10, not 5, and the victory card counts it.
+- **🔁 A lone logarithm.** At depth 3, half the time, integration by parts asks ∫ ln(kx) dx: u = ln(kx), dv = dx, so x ln(kx) − x + C. Stopping at uv is a named trap.
+- **🎭 A determinant of 0.** At depth 3, half the time, Cramer's rule meets two parallel lines, where det A = 0 and there is no solution. Writing Dₓ down as x is a named trap.
 - **🌌 An example for each deeper turn.** The Tome's deeper page gives each turn's worked example beside its rule.
 - **🔀 A swap on the right.** At depth 3, half the time, a product with [[0, 1], [1, 0]] on the right: it swaps the columns. Swapping the rows instead is a named trap.
 - **🏰 Above the ceiling.** At depth 3, half the time, logistic growth at P = 2K: the room left is −1, so the population shrinks. Reading it as growth is a named trap.
