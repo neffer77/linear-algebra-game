@@ -1,52 +1,52 @@
 {
- "change": "Batch AI: an eigenline, a symmetric matrix, first descents in the yard, descents on the map chip, a matrix wider than tall",
+ "change": "Batch AJ: a product with an exponential, a partial in y, an x without its 2, halfway down, descents in the tally",
  "mutations": [
   {
-   "name": "no eigenline",
-   "find": "     traps; the other eigenvalue's vector is one more. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     traps; the other eigenvalue's vector is one more. */\n  if(false){",
+   "name": "no exp product",
+   "find": "     trap, and so is keeping only the second term. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     trap, and so is keeping only the second term. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "eigenline shifted",
-   "find": "      const A=[[lam+q*s, -p*s],[q*t, lam-p*t]], ans=[m*p, m*q];",
-   "replace": "      const A=[[lam+q*s, -p*s],[q*t, lam-p*t]], ans=[m*p+1, m*q];",
+   "name": "exp product wrong",
+   "find": "      a:`(1 + ${k}x)${E}`,",
+   "replace": "      a:`(x + ${k})${E}`,",
    "run": "verify"
   },
   {
-   "name": "no symmetric",
-   "find": "     complex pair were possible, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     complex pair were possible, is the trap. */\n  if(false){",
+   "name": "no partial y",
+   "find": "     differentiating the frozen x² too, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     differentiating the frozen x² too, are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "symmetric no",
-   "find": "        a:'Yes — two different eigenvalues',\n        deeper:'a symmetric matrix',",
-   "replace": "        a:'No — its eigenvalues are not real',\n        deeper:'a symmetric matrix',",
+   "name": "partial y wrong",
+   "find": "      a:`${3*a}x²y² ${sg} ${ac}`,",
+   "replace": "      a:`${3*a}x²y²`,",
    "run": "verify"
   },
   {
-   "name": "yard no first",
-   "find": "    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight\n",
+   "name": "no half u",
+   "find": "     were there, 1/(n + 1), is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     were there, 1/(n + 1), is the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "half u wrong",
+   "find": "      a:`${frac(1,2*(n+1))}${u}${sup(n+1)} + C`,",
+   "replace": "      a:`${frac(1,n+1)}${u}${sup(n+1)} + C`,",
+   "run": "verify"
+  },
+  {
+   "name": "halfway unpaid",
+   "find": "n<this.KEYS.length){ g.gold+=this.HALF;",
+   "replace": "n<this.KEYS.length){",
+   "run": "verify"
+  },
+  {
+   "name": "tally descents unsaid",
+   "find": "${this.descents>0 ? `, ${this.descents} a first descent` : ''}",
    "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "map descents unsaid",
-   "find": "${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);\n    const lit",
-   "replace": "</button>`);\n    const lit",
-   "run": "verify"
-  },
-  {
-   "name": "no wide",
-   "find": "     columns, 4, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     columns, 4, is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "wide wrong",
-   "find": "      a:'2',\n      deeper:'a matrix wider than it is tall',",
-   "replace": "      a:'4',\n      deeper:'a matrix wider than it is tall',",
    "run": "verify"
   }
  ]
