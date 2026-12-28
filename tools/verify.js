@@ -2161,6 +2161,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!p.deeper) continue; neg0++;
     if (!/x→−/.test(p.q) || !p.d.some(x => /what is left after cancelling is x − /.test(x[1]))) fail('analysis', 'limRational', `a hole at a negative point is not, or its trap is unnamed: ${flat(p.q)}`);
     if (p.strike) fail('analysis', 'limRational', 'a hole at a negative point is besieged as a positive one');
+    { const av = num(flat(p.q).match(/x→−(\d+)/)[1]); if (av === 2 || num(p.a) !== -2 * av) fail('analysis', 'limRational', `a hole at −${av}: answer ${p.a}${av === 2 ? ', and x² − 4 in the first step gives −4 away' : ''}`); }
   }
   if (!(neg0 > n / 4 && neg0 < n * 3 / 4)) fail('analysis', 'limRational', `${neg0} of ${n} depth-3 limits are at a negative point, not about half`);
 }

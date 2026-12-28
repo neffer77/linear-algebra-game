@@ -3384,8 +3384,10 @@ limRational(d){
   const s=2*a;
   /* At depth 3, half the time, the hole sits at a negative point: the bottom
      is x + a, so what is left after cancelling is x − a, which comes to −2a
-     there. Keeping the habit of x + a, and so 2a, is the trap. */
-  if(d===3 && R.chance(0.5)) return {topic:'Limit (0/0 form)',
+     there. Keeping the habit of x + a, and so 2a, is the trap. Never a = 2,
+     whose −2a is −a², so the first step of the working, x² − 4, would give
+     the answer away. */
+  if(d===3 && R.chance(0.5)){ const a=R.pick([1,3,4,5,6]), s=2*a; return {topic:'Limit (0/0 form)',
     q:`lim<sub>x→${neg(-a)}</sub> ${frac(`x² − ${a*a}`,`x + ${a}`)} = ?`,
     a:neg(-s),
     deeper:'a hole at a negative point',   // said once a sitting, the first time this topic asks it
@@ -3395,7 +3397,7 @@ limRational(d){
        ['0','both parts vanish, but their ratio does not; factor before you judge'],
        ['Does not exist','the 0/0 form only means substitution is premature; factoring reveals a perfectly good limit'],
        [neg(-a),`that is x itself; after cancelling you are left with x − ${a}`]],
-    ex:`Substituting gives 0/0, so factor first: x² − ${a*a} = (x − ${a})(x + ${a}). Cancel the (x + ${a}) and you are left with x − ${a}, which at x = ${neg(-a)} equals ${neg(-s)}.`};
+    ex:`Substituting gives 0/0, so factor first: x² − ${a*a} = (x − ${a})(x + ${a}). Cancel the (x + ${a}) and you are left with x − ${a}, which at x = ${neg(-a)} equals ${neg(-s)}.`}; }
   return {topic:'Limit (0/0 form)',
     q:`lim<sub>x→${neg(a)}</sub> ${frac(`x² − ${a*a}`,`x − ${a}`)} = ?`,
     a:neg(s),
