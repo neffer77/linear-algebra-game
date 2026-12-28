@@ -15935,7 +15935,7 @@ const Deeper = {
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100],
+  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -63200,7 +63200,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
-    this.deep=0;   // no deeper turn read yet in this drill
+    this.deep=0; this.deepPaid=0;   // no deeper turn read yet in this drill
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
@@ -63273,7 +63273,7 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
-    if(ok && this.cur && this.cur.deeper) this.deep=(this.deep||0)+1;   // a deeper turn read right, said as the drill ends
+    if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
@@ -63366,8 +63366,8 @@ const Train = {
      drill of your own slips is where it counts most. */
   // the deeper turns read right in the drill, said as you leave it
   deeperSumHtml(s){
-    const n=this.deep || 0; if(!s || n<=0) return '';
-    return `<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 ${n===1 ? 'A deeper turn' : `${n} deeper turns`} read right in this drill${s.mode==='deeper' ? ', every one asked at depth 3' : ''}.</div>`;
+    const n=this.deep || 0, paid=this.deepPaid || 0; if(!s || n<=0) return '';
+    return `<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 ${n===1 ? 'A deeper turn' : `${n} deeper turns`} read right in this drill${s.mode==='deeper' ? ', every one asked at depth 3' : ''}${paid ? `: 🪙 +${paid*Deeper.YARD}` : ''}.</div>`;
   },
   dodgeSumHtml(s){
     const n=(s && s.dodged) || 0; if(n<=0) return '';

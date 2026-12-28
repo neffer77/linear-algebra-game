@@ -1231,6 +1231,7 @@ The game is built so that losing teaches you as much as winning.
 - **⬇️ A power underneath.** At depth 3, half the time, the Power Rule has a term c/xⁿ: as cx⁻ⁿ its power drops to −(n+1), and dropping toward zero is a named trap.
 - **〰️ A trig wheel with a curved inside.** At depth 3, half the time, d/dx sin(kx²) or cos(kx²): the inside brings down 2kx, and dropping the x is a named trap.
 - **🌌 Deeper turns, counted in the yard.** Leaving a drill says how many deeper turns were read right in it.
+- **🪙 Deeper pays in the yard too.** Each deeper turn read right in the Training Grounds pays 🪙 2, less than a fight's 5, for ten a sitting, said as the drill ends.
 - **⛓️ A curved inside.** At depth 3, half the time, the Chain Rule's inside is x² + b, whose derivative is 2x, and multiplying by 2 alone is a named trap.
 - **📐 A quartic at a negative point.** At depth 3, half the time, the Derivative at a Point of a quartic at −1 or −2, and taking the odd powers as positive is a named trap.
 - **🌌 A deeper chip.** A riddle on its depth-3 turn wears a 🌌 deeper chip by its topic's name, in fights and in the yard.
