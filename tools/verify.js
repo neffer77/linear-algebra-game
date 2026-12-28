@@ -1435,6 +1435,9 @@ Object.assign(ANALYSIS, {
   // very large n where the power of n no longer counts. Each wrong answer is
   // worked again as the slip its reason names.
   radiusConv: p => {
+    if (p.deeper) { analysisChecks++; covered.add('radiusConv');   // (kx)ⁿ/n!: the ratio k|x|/(n + 1) falls to 0 at any x, read at x = 100
+      const k = +((flat(p.q).match(/\((\d)x\)n/) || [])[1]), r = n => k * 100 / (n + 1);
+      if (!k || p.a !== '∞' || !(r(1e6) < 1e-3)) fail('analysis', 'radiusConv', `a factorial below is not R = ∞: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -1700,6 +1703,10 @@ Object.assign(ANALYSIS, {
   // and inverted as written, and its determinant taken by cofactors. Each
   // wrong answer is worked again as the slip its reason names.
   detRules: p => {
+    if (p.deeper) { analysisChecks++; covered.add('detRules');   // two pairs with the same determinants and different sums' determinants
+      const d2 = M => M[0][0] * M[1][1] - M[0][1] * M[1][0], a = +((p.q.match(/det A = (−?\d+)/) || [])[1] || '').replace('−', '-'), b = +((p.q.match(/det B = (−?\d+)/) || [])[1] || '').replace('−', '-');
+      const A = [[a, 0], [0, 1]], B1 = [[b, 0], [0, 1]], B2 = [[1, 0], [0, b]];
+      if (!a || !b || d2(B1) !== b || d2(B2) !== b || d2([[a + b, 0], [0, 2]]) === d2([[a + 1, 0], [0, 1 + b]]) || p.a !== 'it cannot be found from det A and det B alone') fail('analysis', 'detRules', `a sum's determinant is not shown unfixed: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2187,6 +2194,29 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 the radius of convergence has a factorial below about half the time: R = ∞
+{ let fa = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.radiusConv(3); n++;
+    if (!p.deeper) continue; fa++;
+    ANALYSIS.radiusConv(p);
+    if (!p.d.some(x => x[0] === '0' && /limit of the ratio/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'radiusConv', 'taking R as the limit 0 is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'radiusConv', 'a factorial below is warded as a ratio');
+  }
+  if (!(fa > n / 4 && fa < n * 3 / 4)) fail('analysis', 'radiusConv', `${fa} of ${n} depth-3 series have a factorial below, not about half`);
+}
+// at depth 3 the determinant rules ask det(A + B) about half the time, which they cannot fix
+{ let sm = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.detRules(3); n++;
+    if (!p.deeper) continue; sm++;
+    ANALYSIS.detRules(p);
+    const a = +p.q.match(/det A = (−?\d+)/)[1].replace('−', '-'), b = +p.q.match(/det B = (−?\d+)/)[1].replace('−', '-');
+    if (!p.d.some(x => x[0].replace('−', '-') === String(a + b) && /does not add/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'detRules', 'adding the determinants is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'detRules', 'a sum is decreed as a product');
+  }
+  if (!(sm > n / 4 && sm < n * 3 / 4)) fail('analysis', 'detRules', `${sm} of ${n} depth-3 riddles ask a sum, not about half`);
 }
 // at depth 3 integration by parts asks ∫ ln(kx) dx about half the time, u = ln(kx) and dv = dx
 { let lg = 0, n = 0;
@@ -2959,6 +2989,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const r = D2.fight(Bb, true), Bp = { mode: 'arena', foe: { boss: true }, cur: { key: 'dot', deeper: 'x' } }, rp = D2.fight(Bp, true);
       if (r !== 10 || rp !== 5 || Bb.deeperPaid !== 10 || !said.slice(s0).includes('🌌 Read deeper: Dot Product. 🪙 +10, double against a champion') || !D2.line(Bb).includes('read right this fight: 🪙 +10.')) fail('deeper', 'champion', `a champion's deeper riddle does not pay double: ${r} ${rp} ${said.slice(s0)}`);
       Game.s = g0; }
+    { const g0 = Game.s; Game.s = { gold: 0, deepFirst: {} }; const s0 = said.length; D2.first({ cur: { key: 'dot', deeper: 'arrows in space' } }, true); D2.first({ cur: { key: 'mag', deeper: 'x' } }, true);   // the toast names the turn
+      if (!said.slice(s0)[0].startsWith('🌌 First descent: Dot Product (arrows in space), 1 of ') || !said.slice(s0)[1].startsWith('🌌 First descent: mag, 2 of ')) fail('deeper', 'first names', `a first descent does not name its turn: ${said.slice(s0)}`); Game.s = g0; }
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
     if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
     B.cur = { key: 'dot', deeper: 'arrows in space' };
@@ -3007,7 +3039,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (D2.first({ cur: c7, deeperFor: null }, true) !== 0 || Game.s.deepFirst || D2.first({ cur: c7, deeperFor: c7 }, true) !== 10) fail('deeper', 'uncounted', 'a descent is saved where the read was not counted'); }
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
-      if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
+      if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10` || m === `🌌 First descent: Dot Product (arrows in space), 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
       if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent');
       if (!script.includes("    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;   // a first descent counts in the yard as in a fight")) fail('deeper', 'first yard', 'the yard never pays a first descent'); }
     { const bn = []; globalThis.Celebrate = { banner: (t, x) => bn.push(t + ' · ' + x) };
@@ -3046,7 +3078,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -25820,7 +25852,7 @@ const strikeNotes = (() => {
     const g = (p, q) => q ? g(q, p % q) : Math.abs(p), mi = x => (x < 0 ? '−' : '') + Math.abs(x);
     const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), ansOf = h => h.replace(/<[^>]+>/g, '|').replace(/^\|+|\|+$/g, '').replace(/\|+/g, '/');
     const F = (a, b = 1) => { const f = g(a, b) * (b < 0 ? -1 : 1); return [a / f, b / f]; }, sh = u => u[1] === 1 ? mi(u[0]) : `${mi(u[0])}/${u[1]}`;
-    const d = 1 + i % 3, wq = GEN.radiusConv(d), wk = `ward#${i}`, ws = wq.strike;
+    const d = 1 + i % 3; let wq = GEN.radiusConv(d); while (wq.deeper) wq = GEN.radiusConv(d); const wk = `ward#${i}`, ws = wq.strike;
     wardRounds++;
     want(ws && ws.kind === 'ward', wk, 'the radius riddle posts no ward circle');
     if (!ws) continue;
@@ -26446,7 +26478,7 @@ const strikeNotes = (() => {
   const seenDecree = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const rq = GEN.detRules(1 + i % 3), rkey = `decree#${i}`, rs = rq.strike;
+    let rq = GEN.detRules(1 + i % 3); while (rq.deeper) rq = GEN.detRules(1 + i % 3); const rkey = `decree#${i}`, rs = rq.strike;
     decreeRounds++;
     want(rs && rs.kind === 'detr', rkey, 'the determinant rules issue no decree');
     if (!rs) continue;
@@ -45895,7 +45927,8 @@ for (let d = 1; d <= 3; d++) {
   const RC = 3000;
   rcWhole = 0; rcSeen = new Set(); rcShape = { p: {}, m: {}, a: {} };
   for (let i = 0; i < RC; i++) {
-    const p = GEN.radiusConv(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.radiusConv(d); while (p.deeper) p = GEN.radiusConv(d);   // a factorial below has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'radiusConv', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'radiusConv', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -46070,7 +46103,8 @@ for (let d = 1; d <= 3; d++) {
   const DR = 3000;
   drWhole = 0; drSeen = new Set(); drShape = { n: {}, f: {}, neg: 0, pow: 0, inv: 0 };
   for (let i = 0; i < DR; i++) {
-    const p = GEN.detRules(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.detRules(d); while (p.deeper) p = GEN.detRules(d);   // a sum has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'detRules', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'detRules', `a number is not exact, or is 0: ${vals.join(', ')}`);
