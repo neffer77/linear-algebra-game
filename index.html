@@ -4315,6 +4315,22 @@ vecProj(d){
     ex:`u · v = ${neg(dp)} and v · v = ${nn}, so the coefficient is ${neg(dp)}/${nn} = ${neg(k)}. Multiply that by v: ${neg(k)}${vecR(v)} = ${vecR(pr)}. Notice the answer is a multiple of v — it has to be, because it is u's shadow on the line through v.`};
 },
 unitVec(d){
+  /* At depth 3, half the time, the vector has three components. Its length
+     counts all three, √(a² + b² + c²); leaving the third out is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const [x,y,z,n]=R.pick([[1,2,2,3],[2,3,6,7],[2,6,9,11],[4,4,7,9],[1,4,8,9],[2,10,11,15],[6,6,7,11],[3,4,12,13]]);
+    const v=R.shuffle([x,y,z]).map(c=>c*R.pick([1,-1])), sum=v.reduce((t,c)=>t+Math.abs(c),0);
+    return {topic:'Unit Vectors',
+      q:`v = ${vecR(v)}.<br>What is the unit vector in the direction of v?`,
+      a:`${frac(1,n)}${vecR(v)}`,
+      deeper:'three components',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A unit vector is v over its own length, however many components it has: ‖v‖ = √(a² + b² + c²) in three.', eg:'⟨1, 2, 2⟩ has length 3, so its unit vector is (1/3)⟨1, 2, 2⟩.'},
+      d:[[`${frac(1,n)}${vecR(v.slice(0,2))}`,'the third component was dropped: a unit vector keeps all three, and its length counts all three'],
+         [`${frac(1,sum)}${vecR(v)}`,'the length is not the sum of the components: it is √(a² + b² + c²)'],
+         [`${frac(1,n*n)}${vecR(v)}`,'that divides by ‖v‖², which leaves a length of 1/‖v‖ rather than 1'],
+         [vecR(v),'that is v itself; a unit vector has to have length exactly 1']],
+      ex:`‖v‖ = √(${v.map(c=>`(${neg(c)})²`).join(' + ')}) = √${n*n} = ${n}. Dividing by that gives ${frac(1,n)}${vecR(v)}, whose length is ${n}/${n} = 1.`};
+  }
   const T=[[3,4,5],[6,8,10],[5,12,13],[8,15,17],[7,24,25],[20,21,29],[9,12,15],[12,16,20]];
   const [x,y,n]=R.pick(T);
   const a=x*R.pick([1,-1]), b=y*R.pick([1,-1]);
@@ -15764,7 +15780,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper</span>` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
