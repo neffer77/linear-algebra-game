@@ -1226,6 +1226,8 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 One more pays.** At four in a row, the map's Go deeper chip says the next deeper riddle read right pays 🪙 10.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
+- **🌌 The deep of the day.** Each day the map names one steady topic; its first deeper riddle read right that day, in a fight or the yard, pays 🪙 15.
+- **🌌 Today's deep in the Tome.** The Tome's deeper page names the deep of the day, and whether it is read.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
