@@ -5950,6 +5950,22 @@ linApprox(d){
    root forgotten, and at depth 2 the antiderivative's 2/3 dropped, turned
    upside down, or its lower end left off. */
 arcLength(d){
+  /* At depth 3, half the time, a flat line y = c: f′ = 0, so the length is
+     ∫ √(1 + 0) dx = b − a, the run alone. Taking c as the slope is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let a, b, c;
+    do{ a=R.i(-3,2); b=a+R.i(2,7); c=R.nz(2,6); }while(new Set([b-a, 0, c*(b-a), b+a]).size!==4 || b+a<=0);
+    return {topic:'Arc Length',
+      q:`Find the length of the curve y = ${c} from x = ${neg(a)} to x = ${b}.`,
+      a:String(b-a),
+      deeper:'a flat line',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For y = c, f′ = 0, so the length ∫ √(1 + f′²) dx is ∫ 1 dx = b − a: a flat line is as long as its run.', eg:'y = 5 from x = 1 to x = 4 has length 3'},
+      d:[['0','that is the rise; a flat line rises nothing, but it still runs from a to b'],
+         [`${b-a}√${1+c*c}`,`that takes ${c} as the slope; the slope of y = ${c} is 0`],
+         [String(c*(b-a)),'that is the area under the line, not its length'],
+         [String(b+a),'that adds the ends; the length runs from one to the other, b − a']],
+      ex:`y = ${c} has f′ = 0, so the length is ∫ √(1 + 0²) dx = ∫ 1 dx from ${neg(a)} to ${b}. That is ${b} − ${a<0?`(${neg(a)})`:a} = ${b-a}.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), sub=(u,v)=>add(u,[-v[0],v[1]]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
@@ -6236,6 +6252,23 @@ trapezoid(d){
    h/3, every height counted once, one parabola across the whole interval, and
    the left-hand sum. */
 simpson(d){
+  /* At depth 3, half the time, a cubic: Simpson's parabolas catch every cubic
+     exactly, so the error is 0. The error formula read without its f⁗, which is
+     0 for a cubic, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const b=R.pick([2,4]), n=R.pick([2,4]), k=R.i(1,3);
+    const I=k*b**4/4;
+    return {topic:"Simpson's Rule",
+      q:`Simpson's rule with ${n} strips estimates ∫<sub>0</sub><sup>${b}</sup> ${k===1?'':k}x³ dx.<br>How far is its estimate from the exact value?`,
+      a:'0',
+      deeper:'a cubic',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"Simpson's rule fits parabolas through the strips, and its error grows with f⁗. For any cubic f⁗ = 0, so Simpson's rule is exact, even though a parabola is not a cubic.", eg:'∫₀² x³ dx with 2 strips: (1/3)(0 + 4 × 1 + 8) = 4, the integral itself'},
+      d:[[String(I),'that is the integral itself; the question is how far the estimate is from it'],
+         [rat(b*(b/n)**4,180),"that is (b − a)h⁴/180 without its f⁗, and f⁗ = 0 for a cubic"],
+         [rat(1,2),'nothing is lost on a cubic: the errors either side of each parabola cancel'],
+         ['1','that would be a parabola\'s miss on a quartic; a cubic\'s fourth derivative is 0']],
+      ex:`Simpson's error grows with the fourth derivative, and for ${k===1?'':k}x³ that vanishes. So the rule is exact here: it gives ${I}, the integral itself, and the estimate is off by 0.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
@@ -16724,7 +16757,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
