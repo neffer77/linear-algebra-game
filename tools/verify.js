@@ -2142,6 +2142,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 the characteristic polynomial is of a triangular matrix about half the time, its corner entry kept out
+{ let tri = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.charPoly(3); n++;
+    if (!p.deeper) continue; tri++;
+    const M = mats(p.q)[0], f = compile(String(p.a).replace(/λ/g, 'x'));
+    if (!M || M[1][0] !== 0 || M[0][1] === 0 || !f) { fail('analysis', 'charPoly', `the depth-3 matrix is not triangular, or its answer does not read: ${flat(p.q)} | ${p.a}`); break; }
+    if (![-2, -0.5, 1.3, 4].every(x => close(f({ x }), (M[0][0] - x) * (M[1][1] - x), 1e-9))) fail('analysis', 'charPoly', `det(A − λI) of ${flat(p.q)} is not ${p.a}`);
+    if (!p.d.some(x => /never enters/.test(x[1]))) fail('analysis', 'charPoly', 'letting the corner entry in is not the named trap');
+    if (p.strike) fail('analysis', 'charPoly', 'a triangular matrix posts a notch');
+  }
+  if (!(tri > n / 4 && tri < n * 3 / 4)) fail('analysis', 'charPoly', `${tri} of ${n} depth-3 matrices are triangular, not about half`);
+}
 // at depth 3 a Riemann sum has a width of 2/n about half the time, its integral running to 2
 { let two = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2486,7 +2499,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25085,7 +25098,7 @@ const strikeNotes = (() => {
         want(html.includes("🎭 Cramer's Disguise") && S.run.B.map(x => S.text(x)).join('|') === wantC.join('|') && S.run.B[S.run.B.length - 1].why === cq.ex, ck, 'the panel does not put on the disguise');
       }
     }
-    const pq = GEN.charPoly(d), pk = `notch#${i}`, ps = pq.strike;
+    const pq = GEN.charPoly(Math.min(d, 2)), pk = `notch#${i}`, ps = pq.strike;   // depth 3 can turn triangular, with no notch
     notchRounds++;
     want(ps && ps.kind === 'notch', pk, 'the characteristic polynomial posts no notch');
     if (!ps) continue;
