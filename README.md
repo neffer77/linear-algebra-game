@@ -1219,7 +1219,7 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A first descent.** The first time ever a topic's deeper turn is read right, in a fight or in the yard, it pays 🪙 10 and says how many topics you have read deeper of all those that have a turn.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🌌 Every depth.** The first descent of the last topic, every topic with a deeper turn read deeper, is cheered with a banner and pays 🪙 100, and the knight card on the title screen says every depth.
-- **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been.
+- **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been; the map's Go deeper chip counts them too.
 - **↔️ An eigenline, not one arrow.** At depth 3, half the time, one eigenvector is given and another asked: any non-zero multiple, and an arrow shifted off the line is a named trap.
 - **🪞 A symmetric matrix.** At depth 3, half the time, whether a symmetric matrix diagonalises: always yes, its discriminant (a − c)² + 4b² never negative, and complex eigenvalues are a named trap.
 - **⚖️ A shape and no rank.** At depth 3, half the time, Rank–Nullity asks the smallest null space an m × n matrix can have: n − m, and 0 is a named trap.
