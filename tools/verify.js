@@ -1274,6 +1274,14 @@ Object.assign(ANALYSIS, {
   // stepped forward by Runge–Kutta from P(0) to the time t = ln(E)/r. Each
   // wrong answer is worked again as the slip its reason names.
   logistic: p => {
+    if (p.deeper) {   // above the ceiling: dP/dt = rP(1 − P/K) at P = 2K, worked from the question's own numbers
+      analysisChecks++; covered.add('logistic');
+      const m = p.q.match(/^dP\/dt = ([\d.]+)P\(1 − P\/(\d+)\)\. How fast is the population changing when P = (\d+)\?$/);
+      if (!m || +m[3] !== 2 * +m[2]) { fail('analysis', 'logistic', `above the ceiling does not read: ${p.q}`); return; }
+      const r = +m[1], K = +m[2], P = +m[3], v = r * P * (1 - P / K);
+      if (Math.abs(+String(p.a).replace('−', '-') - v) > 1e-9 || !(v < 0)) fail('analysis', 'logistic', `above the ceiling is worked wrong: ${p.a} not ${v}`);
+      return;
+    }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2172,6 +2180,29 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a matrix product has a swap on the right about half the time, its columns swapped
+{ let sw = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.matMul(3); n++;
+    if (!p.deeper) continue; sw++;
+    if (!ALGEBRA.matMul(p)) fail('analysis', 'matMul', `the swap on the right is worked wrong: ${flat(p.q)} ${flat(p.a)}`);
+    if (!p.d.some(x => /swaps the rows/.test(x[1])) || p.motes) fail('analysis', 'matMul', 'swapping the rows is not the named trap');
+    if (p.strike) fail('analysis', 'matMul', 'a swap is charged as any product');
+  }
+  if (!(sw > n / 4 && sw < n * 3 / 4)) fail('analysis', 'matMul', `${sw} of ${n} depth-3 products have a swap on the right, not about half`);
+}
+// at depth 3 logistic growth asks about a population above its ceiling about half the time
+{ let up = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.logistic(3); n++;
+    if (!p.deeper) continue; up++;
+    ANALYSIS.logistic(p);
+    if (!p.d.some(x => x[0] === p.a.replace('−', '') && /reads it as growth/.test(x[1]))) fail('analysis', 'logistic', 'reading the shrinking as growth is not the named trap');
+    if (new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'logistic', `above the ceiling's answers repeat: ${p.a} ${p.d.map(x => x[0])}`);
+    if (p.strike) fail('analysis', 'logistic', 'above the ceiling is laid siege as growth');
+  }
+  if (!(up > n / 4 && up < n * 3 / 4)) fail('analysis', 'logistic', `${up} of ${n} depth-3 riddles are above the ceiling, not about half`);
+}
 // at depth 3 Newton's method starts on a flat tangent about half the time, with no step to take
 { let fl = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2956,6 +2987,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       globalThis.GEN = wasG;
       if (!page.includes(`1 of ${D2.KEYS.length} topics read deeper.`) || !page.includes('<li><b>Dot Product</b>, arrows in space. Three products, added.</li>') || none.includes('<li>') || !none.includes(`0 of ${D2.KEYS.length} topics read deeper.`) || D2.tome(null) !== '' || calls !== 1) fail('deeper', 'tome', `the Tome's page of deeper turns is wrong: ${page}`);
       if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns');
+      { const wasG = globalThis.GEN; globalThis.GEN = { mag: () => ({ deeper: 'in space', codex: { rule: 'Square, add, root.', eg: '|(1, 2, 2)| = 3.' } }) }; delete D2.lore.mag;
+        const eg = D2.tome({ deepFirst: { mag: 1 } }); globalThis.GEN = wasG; delete D2.lore.mag;
+        if (!eg.includes('<li><b>mag</b>, in space. Square, add, root. <span style="color:var(--dim)">For example: |(1, 2, 2)| = 3.</span></li>')) fail('deeper', 'tome eg', `the Tome does not give a deeper turn's example: ${eg.slice(-300)}`); }
       { const rd = D2.ready, wasS = Game.s; D2.ready = () => ['mag', 'dot', 'cross', 'det3', 'rank']; Game.s = { deepFirst: { dot: 1 } };
         const next = D2.tome(Game.s), other = D2.tome({ deepFirst: { dot: 1 } }); D2.ready = () => ['dot']; const all = D2.tome(Game.s); D2.ready = rd; Game.s = wasS;
         { const bar = D2.tome({ deepFirst: { [D2.KEYS[0]]: 1, [D2.KEYS[1]]: 1 } }), w = Math.round(200 / D2.KEYS.length);
@@ -2973,9 +3007,11 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
+  for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
+    if (!q.codex || !q.codex.rule || !/[.!?]$/.test(q.codex.rule) || !q.codex.eg) fail('deeper', t, `the turn's rule does not end a sentence, or it has no example: ${q.codex && q.codex.rule} | ${q.codex && q.codex.eg}`); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
     globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, notATopic: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, notATopic: 0.9 })[k] };
     if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
@@ -24904,7 +24940,7 @@ const strikeNotes = (() => {
   // a matrix times a matrix: the Cavalry Charge, one cell per tap, each cell worked again from the riddle
   let gridRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const q = GEN.matMul(1 + i % 3), key = `grid#${i}`, c = q.strike;
+    let q = GEN.matMul(1 + i % 3); while (q.deeper) q = GEN.matMul(1 + i % 3); const key = `grid#${i}`, c = q.strike;
     gridRounds++;
     want(c && c.kind === 'mm', key, 'the matrix product riddle has no charge');
     if (!c) continue;
@@ -25975,7 +26011,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const Fr = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, mu = (u, v) => Fr(u[0] * v[0], u[1] * v[1]);
-    const d = 1 + i % 3, lq = GEN.logistic(d), lk = `castle#${i}`, ls = lq.strike;
+    const d = 1 + i % 3; let lq = GEN.logistic(d); while (lq.deeper) lq = GEN.logistic(d); const lk = `castle#${i}`, ls = lq.strike;
     castleRounds++;
     want(ls && ls.kind === 'cap' && ls.d === d, lk, 'the logistic riddle posts no castle wall');
     if (!ls) continue;
@@ -45739,7 +45775,8 @@ for (let d = 1; d <= 3; d++) {
   const LG = 3000;
   lgKey = 0; lgWhole = 0;
   for (let i = 0; i < LG; i++) {
-    const p = GEN.logistic(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.logistic(d); while (p.deeper) p = GEN.logistic(d);   // above the ceiling has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'logistic', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^\d+(\/\d+)?$/.test(v) || /^0/.test(v))) fail('analysis', 'logistic', `a number is not exact, is 0 or is below 0: ${vals.join(', ')}`);
