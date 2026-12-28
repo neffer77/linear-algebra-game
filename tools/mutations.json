@@ -1,28 +1,28 @@
 {
- "change": "Batch AX: already cleared, points on a line",
+ "change": "Batch AY: a turn not a stretch, the title in sight",
  "mutations": [
   {
-   "name": "no cleared",
-   "find": "     away anyway is the trap. */\n  if(d===3 && R.chance(0.5)){\n    const row=r=>",
-   "replace": "     away anyway is the trap. */\n  if(false){\n    const row=r=>",
+   "name": "no turn",
+   "find": "     Counting the top-right term alone is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Counting the top-right term alone is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "cleared subtracts",
-   "find": "        a:row(Rt),\n        deeper:'already cleared',",
-   "replace": "        a:row(ds[0]),\n        deeper:'already cleared',",
+   "name": "turn top-right",
+   "find": "      a:'0',\n      deeper:'a turn, not a stretch',",
+   "replace": "      a:neg(k*pq),\n      deeper:'a turn, not a stretch',",
    "run": "verify"
   },
   {
-   "name": "no on-line",
-   "find": "     residuals as the ys' spread about their mean is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     residuals as the ys' spread about their mean is the trap. */\n  if(false){",
+   "name": "diver never near",
+   "find": "left>0 && left<=3 ?",
+   "replace": "left>0 && left<=0 ?",
    "run": "verify"
   },
   {
-   "name": "on-line misread",
-   "find": "        a:'0',\n        deeper:'points on a line',",
-   "replace": "        a:String(spread),\n        deeper:'points on a line',",
+   "name": "diver near after title",
+   "find": "return g && !(g.titles && g.titles.diver) && left>0",
+   "replace": "return g && left>0",
    "run": "verify"
   }
  ]
