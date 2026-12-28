@@ -7742,7 +7742,9 @@ const trainSignNotes = (() => {
   want(each > 0, 'each', 'the purse for a topic brought back is not found');
   const run = +(/AT:5, PURSE:(\d+), paid:\{\}/.exec(html) || [])[1];
   want(run > 0, 'run', 'the purse for a run in a rule drill is not found');
-  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back and 🪙 ${run} for a run of five in a rule drill.</div>`)
+  const yard = +(/YARD: (\d+), YARD_CAP:/.exec(html) || [])[1];
+  want(yard > 0, 'deeper', 'the yard\'s purse for a deeper turn is not found');
+  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back, 🪙 ${run} for a run of five in a rule drill and 🪙 ${yard} for each deeper turn read right.</div>`)
     && !html.includes('no gold earned — just repetitions'), 'sign', 'the yard still says no gold is earned there, or names another purse');
   // the button into the fading review carries the purse, beside its name
   want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
