@@ -3208,7 +3208,28 @@ cross(d){
       return \`Each component crosses the other two slots.<br>First, u₂v₃ − u₃v₂: \${comp(1,2)}<br>Second, u₃v₁ − u₁v₃: \${comp(2,0)}<br>Third, u₁v₂ − u₂v₁: \${comp(0,1)}<br>So u × v = \${vecR(s)}. Unlike the dot product this returns a <i>vector</i>, and it is perpendicular to both inputs.\`;
     })()};
 },
-rank(){
+rank(d){
+  /* At depth 3, half the time, three columns in the plane, no two of them
+     parallel. They are dependent all the same: two directions already span
+     the plane, so the third is a combination of them. "No two are
+     multiples" is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let C, g=0;
+    do{ C=[0,1,2].map(()=>[R.nz(-5,5),R.nz(-5,5)]); }
+    while(g++<80 && [[0,1],[0,2],[1,2]].some(([i,j])=>C[i][0]*C[j][1]===C[i][1]*C[j][0]));
+    const A=[[C[0][0],C[1][0],C[2][0]],[C[0][1],C[1][1],C[2][1]]];
+    return {topic:'Linear Independence',
+      q:\`Are the columns of \${mat(A)} linearly independent?\`,
+      fig:{kind:'plane', vecs:[{v:C[0],col:'#5aa9e6',label:'col 1'},{v:C[1],col:'#57cc7a',label:'col 2'},{v:C[2],col:'#f2c14e',label:'col 3'}]},
+      a:'No — three vectors in the plane are always dependent',
+      deeper:'three columns in the plane',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'In the plane, at most two vectors can be independent: two directions already span it, so any third is a combination of them.', eg:'⟨1, 0⟩, ⟨0, 1⟩ and ⟨2, 3⟩: the third is 2 of the first plus 3 of the second.'},
+      d:[['Yes — no column is a multiple of another','no two being parallel is not enough: in the plane, two directions span everything, so the third is a combination of them'],
+         ['Yes — the columns are all nonzero','being nonzero is not enough; three vectors in two dimensions always lean on each other'],
+         ['Yes — the determinant is not zero','a 2 × 3 matrix has no determinant; count instead: three vectors, two dimensions'],
+         ['Only square matrices can have independent columns','independence is defined for any collection of vectors, square or not']],
+      ex:\`Each column lives in the plane, which is two-dimensional. Columns 1 and 2 point different ways, so together they span it, and column 3, like every vector in the plane, is some combination of them. Three vectors in two dimensions are always dependent: the rank is at most 2.\`};
+  }
   const indep=R.chance(.5);
   const c1=[R.nz(-5,5),R.nz(-5,5)];
   const k=R.nz(-3,3);
@@ -4453,6 +4474,23 @@ transMatrix(d){
 },
 /* ---------- Realm 7 : Infinite Expanse (advanced calculus) ---------- */
 implicitDiff(d){
+  /* At depth 3, half the time, x² + kxy + y² = c: the xy term needs the
+     product rule, y + x·dy/dx, so dy/dx = −(2x + ky)/(kx + 2y). Dropping the
+     product rule, and with it the ky and the kx, is the trap. k is odd, so
+     the fraction never cancels to a number. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.pick([1,3,5]), c=R.i(6,30), kx=k===1 ? 'x' : \`\${k}x\`, ky=k===1 ? 'y' : \`\${k}y\`;
+    return {topic:'Implicit Differentiation',
+      q:\`x² + \${kx}y + y² = \${c}.<br>Find \${frac('dy','dx')}.\`,
+      a:\`−\${frac(\`2x + \${ky}\`, \`\${kx} + 2y\`)}\`,
+      deeper:'an xy term, and the product rule inside it',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A term with both x and y needs the product rule: d/dx(xy) = y + x·dy/dx. Gather the dy/dx terms on one side, then divide.', eg:'x² + xy + y² = 7 → 2x + y + x·y′ + 2y·y′ = 0 → y′ = −(2x + y)/(x + 2y)'},
+      d:[[\`−\${frac('x','y')}\`,\`the \${kx}y term needs the product rule: it gives \${ky} + \${kx}·dy/dx, not nothing\`],
+         [\`−\${frac(\`2x + \${ky}\`, '2y')}\`,\`the product rule's \${kx}·dy/dx was dropped: it belongs with the 2y·dy/dx\`],
+         [\`−\${frac('2x', \`\${kx} + 2y\`)}\`,\`the product rule's \${ky} was dropped: d/dx(\${kx}y) = \${ky} + \${kx}·dy/dx\`],
+         [frac(\`2x + \${ky}\`, \`\${kx} + 2y\`),'the minus sign is lost: moving the terms without dy/dx across the equals sign flips their sign']],
+      ex:\`Differentiate every term in x: 2x + (\${ky} + \${kx}·\${frac('dy','dx')}) + 2y·\${frac('dy','dx')} = 0. Gather the \${frac('dy','dx')} terms: (\${kx} + 2y)\${frac('dy','dx')} = −(2x + \${ky}). Divide: \${frac('dy','dx')} = −\${frac(\`2x + \${ky}\`, \`\${kx} + 2y\`)}.\`};
+  }
   const a=R.i(1,4), b=R.i(1,4), c=R.i(6,30);
   // the slope in lowest terms: 2x² + 4y² gives −x/2y, not −2x/4y
   const g=gcd(a,b), A=a/g, B=b/g;
@@ -4896,6 +4934,28 @@ chainMulti(d){
     ex:\`Two routes, added. Through x: (∂z/∂x)(dx/dt) = \${mono(m,m-1,n)}·\${tp(pp,pp-1)}, which in t alone is \${tp(m*pp,K-1)}. Through y: (∂z/∂y)(dy/dt) = \${mono(n,m,n-1)}·\${tp(qq,qq-1)} = \${tp(n*qq,K-1)}. Adding them gives \${tp(K,K-1)}. As a check, substituting first makes z simply \${tp(1,K)}, whose derivative is the same thing.\`};
 },
 tangentPlane(d){
+  /* At depth 3, half the time, f = ax² + bxy: the xy term tilts the plane in
+     both directions, by by₀ in x and bx₀ in y. Taking the y-slope as 0, as if
+     only y² could move it, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const a=R.nz(-3,3), b=R.nz(-3,3), x0=R.nz(-3,3), y0=R.nz(-3,3);
+      const z0=a*x0*x0+b*x0*y0, fx=2*a*x0+b*y0, fy=b*x0;
+      if(fx===fy || fx===0 || z0===0 || 2*a*x0===0 || 2*a*x0===fy) continue;
+      const T=(c,v,at)=>c===0 ? '' : \` \${c<0?'−':'+'} \${Math.abs(c)===1?'':Math.abs(c)}(\${v} \${at<0?'+':'−'} \${Math.abs(at)})\`;
+      const P=(k,c1,c2)=>\`z = \${neg(k)}\${T(c1,'x',x0)}\${T(c2,'y',y0)}\`;
+      return {topic:'Tangent Planes',
+        q:\`f(x, y) = \${poly([[a,2]])}\${sgn(b,'xy')}<br>What is the tangent plane at (\${neg(x0)}, \${neg(y0)})?\`,
+        a:P(z0,fx,fy),
+        deeper:'a tilt from xy',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Each slope holds the other letter still. An xy term feeds both: by in the x-slope and bx in the y-slope.', eg:'f = x² + 3xy at (1, 2): f_x = 2x + 3y = 8, f_y = 3x = 3'},
+        d:[[P(z0,fx,0),\`the xy term tilts the plane in y too: f_y = \${lin(b,'x')} = \${neg(fy)}, not 0\`],
+           [P(z0,2*a*x0,fy),\`the xy term adds \${lin(b,'y')} to the x-slope: f_x = \${lin(2*a,'x')}\${sgn(b,'y')} = \${neg(fx)}\`],
+           [P(z0,fy,fx),'the two slopes have swapped variables: f_x multiplies (x − a)'],
+           [P(0,fx,fy),\`the height at the point is missing; f(\${neg(x0)}, \${neg(y0)}) = \${neg(z0)}, not 0\`]],
+        ex:\`The height: f(\${neg(x0)}, \${neg(y0)}) = \${neg(z0)}. The slopes, each holding the other letter still: f_x = \${lin(2*a,'x')}\${sgn(b,'y')} = \${neg(fx)} and f_y = \${lin(b,'x')} = \${neg(fy)}. So \${P(z0,fx,fy)}.\`};
+    }
+  }
   let a,b,x0,y0,z0,fx,fy;
   do{
     a=R.nz(-3,3); b=R.nz(-3,3); x0=R.nz(-3,3); y0=R.nz(-3,3);
@@ -15887,14 +15947,14 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100],
+  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -26792,7 +26852,7 @@ const UI = {
            <div class="kbanner">\${k.crest}</div>
            <div style="flex:1;min-width:0">
              <div class="kname">\${Knights.esc(k.nm)}</div>
-             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${Knights.learnt(solid0, met0)}\` : 'Ready to begin'}</div>
+             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${Knights.learnt(solid0, met0)}\${(g0 && g0.deepRead) ? \` · 🌌 \${g0.deepRead} read deeper\` : ''}\` : 'Ready to begin'}</div>
            </div>
            <button type="button" class="kbd" id="kcardSwitch" style="min-height:40px;padding:0 12px;color:var(--ink)" onclick="Knights.open()">\${n>1?'Switch':'Knights'}</button>
          </div>\`
@@ -63159,7 +63219,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
-    this.deep=0;   // no deeper turn read yet in this drill
+    this.deep=0; this.deepPaid=0;   // no deeper turn read yet in this drill
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
@@ -63232,7 +63292,7 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=\`<div class="btn choice \${ok?'right':'wrong'}" style="cursor:default">\${choice}</div>\`;
     }
-    if(ok && this.cur && this.cur.deeper) this.deep=(this.deep||0)+1;   // a deeper turn read right, said as the drill ends
+    if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
@@ -63325,8 +63385,8 @@ const Train = {
      drill of your own slips is where it counts most. */
   // the deeper turns read right in the drill, said as you leave it
   deeperSumHtml(s){
-    const n=this.deep || 0; if(!s || n<=0) return '';
-    return \`<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 \${n===1 ? 'A deeper turn' : \`\${n} deeper turns\`} read right in this drill\${s.mode==='deeper' ? ', every one asked at depth 3' : ''}.</div>\`;
+    const n=this.deep || 0, paid=this.deepPaid || 0; if(!s || n<=0) return '';
+    return \`<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 \${n===1 ? 'A deeper turn' : \`\${n} deeper turns\`} read right in this drill\${s.mode==='deeper' ? ', every one asked at depth 3' : ''}\${paid ? \`: 🪙 +\${paid*Deeper.YARD}\` : ''}.</div>\`;
   },
   dodgeSumHtml(s){
     const n=(s && s.dodged) || 0; if(n<=0) return '';
