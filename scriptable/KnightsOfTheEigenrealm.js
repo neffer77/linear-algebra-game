@@ -4875,6 +4875,28 @@ byParts(d){
     ex:\`Take u = x and dv = \${E} dx, so du = dx and v = \${frac(1,a)}\${E}. Then ∫u dv = uv − ∫v du = \${frac(1,a)}x\${E} − ∫\${frac(1,a)}\${E} dx = \${frac(1,a)}x\${E} − \${frac(1,a*a)}\${E} + C. Differentiate it back and the two \${E} terms cancel, leaving exactly x\${E}.\`};
 },
 partialFrac(d){
+  /* At depth 3, half the time, the top is px + q: covering up (x − a) and
+     putting x = a turns the top into pa + q too, so A = (pa + q)/(a − b).
+     Keeping only q, as if the top were a number, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const a=R.nz(-5,5), b=R.nz(-5,5), P=R.i(2,4), Q=R.nz(-6,6), top=P*a+Q;
+      if(a===b || top===0 || Q===top || a+b===0) continue;
+      const fx=v=>\`(x \${v<0?'+':'−'} \${Math.abs(v)})\`, num=\`\${P}x \${Q<0?'−':'+'} \${Math.abs(Q)}\`;
+      const ans=rat(top,a-b), D=[[rat(Q,a-b),\`the top was kept as \${neg(Q)}; covering up and putting x = \${neg(a)} turns \${num} into \${neg(top)}\`],
+        [rat(top,b-a),\`the sign is backwards: put x = \${neg(a)} into what is left, which leaves \${neg(a)} − \${par(b)} underneath\`],
+        [rat(P*b+Q,a-b),\`that put x = \${neg(b)} into the top: A belongs to \${fx(a)}, so x = \${neg(a)}\`],
+        [rat(top,a+b),'the two roots are subtracted, not added']];
+      if(new Set([ans, ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Partial Fractions',
+        q:\`\${frac(num, \`\${fx(a)}\${fx(b)}\`)} = \${frac('A',fx(a).slice(1,-1))} + \${frac('B',fx(b).slice(1,-1))}.<br>What is A?\`,
+        a:ans,
+        deeper:'a top with an x in it',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Cover up the factor and put its root into everything left, the top included: an x on top takes that value too.', eg:'(2x + 1)/((x − 1)(x + 2)): cover (x − 1), put x = 1: A = 3/3 = 1'},
+        d:D,
+        ex:\`Multiply through by \${fx(a)}: \${frac(num, fx(b).slice(1,-1))} = A + \${fx(a)}·B/\${fx(b)}. Put x = \${neg(a)}: the B term vanishes, the top becomes \${P}(\${neg(a)}) \${Q<0?'−':'+'} \${Math.abs(Q)} = \${neg(top)}, and A = \${neg(top)}/(\${neg(a)} − \${par(b)}) = \${ans}.\`};
+    }
+  }
   let a,b,N;
   do{ a=R.nz(-6,6); b=R.nz(-6,6); N=R.i(1,6); }
   while(a===b || a+b===0 || Math.abs(a-b)===1 || N===Math.abs(a-b));
@@ -16218,7 +16240,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

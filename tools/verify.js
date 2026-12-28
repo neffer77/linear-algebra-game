@@ -2160,6 +2160,24 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a partial fraction has px + q on top about half the time, the top evaluated at the root too
+{ let lin = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.partialFrac(3); n++;
+    if (!p.deeper) continue; lin++;
+    const t = p.q.replace(/<\/?[a-z][^>]*>/gi, ''), m = t.match(/^(\d)x ([+−]) (\d+)\(x ([+−]) (\d+)\)\(x ([+−]) (\d+)\)/);
+    if (!m) { fail('analysis', 'partialFrac', `the depth-3 riddle does not read: ${t}`); break; }
+    const P = +m[1], Q = (m[2] === '−' ? -1 : 1) * +m[3], a = (m[4] === '−' ? 1 : -1) * +m[5], b = (m[6] === '−' ? 1 : -1) * +m[7];
+    const A = compile(p.a)({}), B = (P * b + Q) / (b - a);
+    for (const x of [0.37, 2.9, -3.4]) {
+      if (Math.abs(x - a) < 0.2 || Math.abs(x - b) < 0.2) continue;
+      if (!close((P * x + Q) / ((x - a) * (x - b)), A / (x - a) + B / (x - b), 1e-9)) { fail('analysis', 'partialFrac', `A = ${p.a} does not split ${t} at x = ${x}`); break; }
+    }
+    if (!p.d.some(x => /the top was kept as/.test(x[1]) && close(compile(x[0])({}), Q / (a - b), 1e-9))) fail('analysis', 'partialFrac', 'keeping only q is not the named trap');
+    if (p.strike) fail('analysis', 'partialFrac', 'a top with an x is split as a number');
+  }
+  if (!(lin > n / 4 && lin < n * 3 / 4)) fail('analysis', 'partialFrac', `${lin} of ${n} depth-3 riddles have px + q on top, not about half`);
+}
 // at depth 3 a 2 × 2 system is one line written twice about half the time: infinitely many solutions
 { let same = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2698,7 +2716,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25761,7 +25779,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), pr = x => x < 0 ? `(${nm(x)})` : String(x), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x);
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const fq = GEN.partialFrac(1 + i % 3), fk = `split#${i}`, fs = fq.strike;
+    const fq = GEN.partialFrac(1 + i % 2), fk = `split#${i}`, fs = fq.strike;
     shieldSplitRounds++;
     want(fs && fs.kind === 'pf', fk, 'partial fractions post no split shield');
     if (!fs) continue;
