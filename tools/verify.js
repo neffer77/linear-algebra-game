@@ -2599,6 +2599,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (Game.s.deepRun !== 0) fail('deeper', 'run broken', 'a deeper riddle missed does not end the run');
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);
       if (Game.s.deepRun !== 2) fail('deeper', 'run plain', 'a plain riddle missed ends the deeper run'); }
+    if (!script.includes("Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true);")) fail('deeper', 'run float', 'an unbroken run is not said over the fight');
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);

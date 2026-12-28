@@ -16150,7 +16150,7 @@ const Deeper = {
     B.deeperRead=(B.deeperRead||0)+1;
     // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
     const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
-    if(unbroken) Game.s.gold+=unbroken;
+    if(unbroken){ Game.s.gold+=unbroken; if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-455, \`🌌 UNBROKEN ×\${this.RUN}\`, '#a9c8ff', true); }   // and floated over the fight
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;

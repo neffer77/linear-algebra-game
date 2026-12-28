@@ -1224,7 +1224,7 @@ The game is built so that losing teaches you as much as winning.
 - **🌀 A root that squares away.** At depth 3, half the time, y = √x spun about the x-axis: each disc is πx, and integrating π√x is a named trap.
 - **➗ A quotient over x² + a.** At depth 3, half the time, d/dx x/(x² + a): g′ is 2x, so the top is a − x², and taking g′ as 1 is a named trap.
 - **🔁 A sum from n = 1.** At depth 3, half the time, Σ from n = 1 of (1/k)ⁿ: it is 1/(k − 1), and the sum from 0 is a named trap.
-- **🌌 An unbroken run.** Five deeper riddles in a row read right, across fights, with no deeper one missed between, pay 🪙 10.
+- **🌌 An unbroken run.** Five deeper riddles in a row read right, across fights, with no deeper one missed between, pay 🪙 10, and float 🌌 UNBROKEN ×5 over the fight.
 - **📐 A triangular matrix.** At depth 3, half the time, det(A − λI) of a triangular matrix: the corner entry above the 0 never enters, and letting it in is a named trap.
 - **🧱 Tiles of width 2/n.** At depth 3, half the time, a Riemann sum of (2/n)(2i/n)ᵏ: its points sweep [0, 2], and reading it as ∫₀¹ is a named trap.
 - **🏔️ A pen split in two.** At depth 3, half the time, the fence pen has a divider: 2x + 3y = P, best area P²/24, and the undivided pen's P²/16 is a named trap.
