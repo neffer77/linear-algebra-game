@@ -4455,6 +4455,22 @@ rankNullity(d){
     ex:\`The theorem says rank + nullity = number of columns, and the number of columns is \${n}. So the nullity is \${n} − \${r} = \${n-r}. The row count \${m} never enters it: each of the \${n} columns either contributes a new direction to the image or a dimension of freedom to the null space.\`};
 },
 colSpace(d){
+  /* At depth 3, half the time, a wide matrix, 2 × 4: four columns, but each
+     lives in the plane, so together they span at most it. Counting the
+     columns, 4, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let A; do{ A=[[0,1,2,3].map(()=>R.nz(-5,5)),[0,1,2,3].map(()=>R.nz(-5,5))]; }while(A[0][0]*A[1][1]-A[0][1]*A[1][0]===0);
+    return {topic:'Column Space',
+      q:\`What is the dimension of the column space of \${mat(A)}?\`,
+      a:'2',
+      deeper:'a matrix wider than it is tall',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The column space lives where the columns live: a 2 × n matrix\\'s columns are in the plane, so its rank is at most 2, however many columns it has.', eg:'[1 0 2 5; 0 1 3 4] has four columns and a column space of dimension 2.'},
+      d:[['4','there are four columns, but each has only two entries: in the plane, no more than two can point in new directions'],
+         ['3','a column space inside the plane cannot have dimension 3'],
+         ['1','that would mean every column is a multiple of a single one; the first two here point different ways'],
+         ['0','only the zero matrix has a zero-dimensional column space']],
+      ex:\`Each column has two entries, so all four live in the plane. The first two, ⟨\${neg(A[0][0])}, \${neg(A[1][0])}⟩ and ⟨\${neg(A[0][1])}, \${neg(A[1][1])}⟩, are not multiples of each other, so they already span the whole plane, and the other two add nothing new. The rank, and the dimension, is 2.\`};
+  }
   const want=R.i(1,3);
   let A;
   const det3=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])
@@ -16383,7 +16399,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
