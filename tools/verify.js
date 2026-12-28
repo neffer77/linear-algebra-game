@@ -2793,6 +2793,11 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s = { gold: 0, deepFirst: {} }; bn.length = 0; D2.first({ cur: { key: D2.KEYS[1], deeper: 'x' } }, true);
       if (bn.length || Game.s.gold !== 10) fail('deeper', 'every early', 'every depth is cheered before every topic is read deeper');
       delete globalThis.Celebrate; }
+    { const wasG = globalThis.GEN; let calls = 0; globalThis.GEN = { dot: () => (calls++, calls % 2 ? { deeper: 'arrows in space', codex: { rule: 'Three products, added.' } } : {}) };
+      const page = D2.tome({ deepFirst: { dot: 1 } }), none = D2.tome({}), again = D2.tome({ deepFirst: { dot: 1 } });
+      globalThis.GEN = wasG;
+      if (!page.includes(`1 of ${D2.KEYS.length} topics read deeper.`) || !page.includes('<li><b>Dot Product</b>, arrows in space. Three products, added.</li>') || none.includes('<li>') || !none.includes(`0 of ${D2.KEYS.length} topics read deeper.`) || D2.tome(null) !== '' || calls !== 1) fail('deeper', 'tome', `the Tome's page of deeper turns is wrong: ${page}`);
+      if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);

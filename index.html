@@ -16328,6 +16328,21 @@ const Deeper = {
     const f=(Game.s && Game.s.deepFirst) || {};
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5).sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));
   },
+  /* The Tome's page of deeper turns: each topic read deeper, with the turn it
+     takes at depth 3 and its rule, written in once its first descent is made. */
+  lore: {},
+  ruleOf(k){
+    if(this.lore[k]) return this.lore[k];
+    for(let i=0; i<60 && typeof GEN!=='undefined' && GEN[k]; i++){ const q=GEN[k](3); if(q && q.deeper){ return this.lore[k]={turn:q.deeper, rule:(q.codex && q.codex.rule) || ''}; } }
+    return null;
+  },
+  tome(g){
+    if(!g) return '';
+    const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
+    const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}</li>` : ''; }).join('');
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>
+      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper. At depth 3 each topic can take a harder turn; read one right and its rule is written here.</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
+  },
   // how many topics have had a first descent, of all those with a deeper turn
   descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
@@ -28362,7 +28377,8 @@ const UI = {
          <button class="btn sm" id="tomeHill" style="width:auto;margin-top:8px" onclick="Hill.open()">Open the hillwalker workshop</button>
        </div>`) +
       TOME.map(p=>`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">${p.t}</h2>
-        <div class="sub" style="margin-top:6px;font-size:14px">${p.b}</div></div>`).join('');
+        <div class="sub" style="margin-top:6px;font-size:14px">${p.b}</div></div>`).join('') +
+      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');
   }
 };
 
