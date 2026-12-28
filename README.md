@@ -1220,6 +1220,11 @@ The game is built so that losing teaches you as much as winning.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🎭 L'Hôpital twice over.** At depth 3, half the time, (eᵏˣ − 1 − kx)/x²: still 0/0 after one go, so the rule is used again. Calling it 0 after one go is a named trap.
 - **🔁 A shear, repeated.** At depth 3, half the time, Matrix Powers asks [[1, b], [0, 1]]ⁿ: the corner adds up to nb, and raising b to the nth is a named trap.
+- **🌌 FIRST DESCENT.** A topic read deeper for the first time in a fight floats FIRST DESCENT over it.
+- **🌌 Descents on the knight card.** The knight card says how many topics are descended, of all with a deeper turn.
+- **🌌 Ready to go deeper next.** The Tome's deeper page names up to three steady topics not yet read deeper.
+- **🌌 First descents in a drill.** Leaving a drill says its first descents beside the deeper turns read.
+- **🎆 Descents in the ledger.** The old year's ledger counts the topics descended beside the deeper riddles read.
 - **🌌 Best unbroken run.** The knight's longest run of deeper riddles read right is kept, and the Tome's deeper page says it.
 - **🔔 A chime for a first descent.** A topic read deeper for the first time ever rings a lower, longer chime than a read's.
 - **🌌 Halfway down.** The first descent that brings half the topics read deeper pays 🪙 25, said as it lands.

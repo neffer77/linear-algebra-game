@@ -2160,6 +2160,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     const g = { cleared: { '0:0': 1, '0:1': 1, '0:2': 1 }, qCount: 140, topicStats: { dot: {}, mag: {}, det2: {} }, deepRead: 12 };
     const say = L.ahead(g);
     if (say !== '<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year\'s ledger: 3 foes beaten · 140 riddles answered · 2 topics solid · 2 bosses felled · 🌌 12 read deeper.</div>') fail('ledger', 'said', say);
+    { const L2 = new Function('Midwinter', 'Honours', 'Mastery', 'TOPIC_LABEL', 'Deeper', 'return ' + script.slice(k + 'const Ledger = '.length, l + 3).replace(/;$/, '') + ';')(
+        { on: () => true, left: () => 1 }, { of: () => ({ stars: 0 }) }, { eff: () => 0 }, {}, { descended: x => x.deepFirst ? Object.keys(x.deepFirst).length : 0 });
+      const one = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1 } }), two = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1, mag: 1 } }), no = L2.ahead({ qCount: 5, deepRead: 4 });
+      if (!one.includes('🌌 4 read deeper, 1 topic descended.') || !two.includes('🌌 4 read deeper, 2 topics descended.') || !no.includes('🌌 4 read deeper.</div>')) fail('ledger', 'descents', `the ledger does not count the topics descended: ${one}`); }
     left = 2; if (L.ahead(g) !== '') fail('ledger', 'early', 'the ledger is said before the old year\'s last night');
     left = 0; if (L.ahead(g) === '') fail('ledger', 'new year', 'the ledger is not said on the new year\'s first day');
     on = false; if (L.ahead(g) !== '') fail('ledger', 'after', 'the ledger is said after the feast');
@@ -2846,8 +2850,11 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   { const ts = script.indexOf('  deeperSumHtml(s){'), te = script.indexOf('\n  },', ts);
     const T = new Function('Deeper', 'return {' + script.slice(ts, te + 4) + '};')({ YARD: 2 });
     T.deep = 2; T.deepPaid = 2; const two = T.deeperSumHtml({ mode: 'deeper' }); T.deep = 0; const none = T.deeperSumHtml({}); T.deep = 1; T.deepPaid = 1; const one = T.deeperSumHtml({ mode: 'weak' }); T.deep = 3; T.deepPaid = 0; const unpaid = T.deeperSumHtml({ mode: 'deeper' });
+    T.deep = 2; T.deepPaid = 2; T.descents = 1; const desc1 = T.deeperSumHtml({ mode: 'deeper' }); T.descents = 2; const desc2 = T.deeperSumHtml({}); T.descents = 0;
+    if (!desc1.endsWith(': 🪙 +4 · a first descent.</div>') || !desc2.endsWith(': 🪙 +4 · 2 first descents.</div>')) fail('deeper', 'drill descents', `a drill does not say its first descents: ${desc1}`);
+    if (!script.includes('    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;') || !script.includes('    this.deep=0; this.deepPaid=0; this.descents=0;')) fail('deeper', 'drill descents', 'a drill does not count its first descents');
     if (two !== '<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 2 deeper turns read right in this drill, every one asked at depth 3: 🪙 +4.</div>' || none !== '' || !one.includes('A deeper turn read right in this drill: 🪙 +2.') || !unpaid.endsWith('3 deeper turns read right in this drill, every one asked at depth 3.</div>')) fail('deeper', 'drill sum', two);
-    if (!script.includes('    if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }') || !script.includes('MARKS: [10, 25, 50, 100], RUN: 5, RUN_PAY: 10, YARD: 2, YARD_CAP: 10, yardPaid: 0,') || !script.includes('    this.deep=0; this.deepPaid=0;   // no deeper turn read yet in this drill')) fail('deeper', 'drill count', 'a drill does not count its deeper turns'); }
+    if (!script.includes('    if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }') || !script.includes('MARKS: [10, 25, 50, 100], RUN: 5, RUN_PAY: 10, YARD: 2, YARD_CAP: 10, yardPaid: 0,') || !script.includes('    this.deep=0; this.deepPaid=0; this.descents=0;   // no deeper turn read yet in this drill')) fail('deeper', 'drill count', 'a drill does not count its deeper turns'); }
   { let kept = 0; for (let i = 0; i < 40; i++) if (buildQuestion('dot', 3).deeper) kept++;
     if (!(kept > 5)) fail('deeper', 'built', `a built riddle drops its depth-3 turn: ${kept} of 40 kept it`); }
   { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };
@@ -2899,7 +2906,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
       if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
       if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent');
-      if (!script.includes("    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight")) fail('deeper', 'first yard', 'the yard never pays a first descent'); }
+      if (!script.includes("    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;   // a first descent counts in the yard as in a fight")) fail('deeper', 'first yard', 'the yard never pays a first descent'); }
     { const bn = []; globalThis.Celebrate = { banner: (t, x) => bn.push(t + ' · ' + x) };
       Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1).map(k => [k, 1])) };
       const last = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
@@ -2914,7 +2921,11 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const page = D2.tome({ deepFirst: { dot: 1 } }), none = D2.tome({}), again = D2.tome({ deepFirst: { dot: 1 } });
       globalThis.GEN = wasG;
       if (!page.includes(`1 of ${D2.KEYS.length} topics read deeper.`) || !page.includes('<li><b>Dot Product</b>, arrows in space. Three products, added.</li>') || none.includes('<li>') || !none.includes(`0 of ${D2.KEYS.length} topics read deeper.`) || D2.tome(null) !== '' || calls !== 1) fail('deeper', 'tome', `the Tome's page of deeper turns is wrong: ${page}`);
-      if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns'); }
+      if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns');
+      { const rd = D2.ready, wasS = Game.s; D2.ready = () => ['mag', 'dot', 'cross', 'det3', 'rank']; Game.s = { deepFirst: { dot: 1 } };
+        const next = D2.tome(Game.s), other = D2.tome({ deepFirst: { dot: 1 } }); D2.ready = () => ['dot']; const all = D2.tome(Game.s); D2.ready = rd; Game.s = wasS;
+        if (!next.includes(' Ready to go deeper next: mag, cross, det3.</div>') || other.includes('Ready to go') || all.includes('Ready to go')) fail('deeper', 'tome next', `the Tome does not name what is ready to go deeper next: ${next.slice(0, 400)}`); } }
+    if (!script.includes("    if('deeperFor' in B && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-490, '🌌 FIRST DESCENT', '#a9c8ff', true);")) fail('deeper', 'descent float', 'a first descent is not said over the fight');
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
@@ -8755,7 +8766,7 @@ const knightLearntNotes = (() => {
   }
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
   want(rt.includes("const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;"), 'met', 'the topics met are not counted');
-  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}${Deeper.descended(g0)===Deeper.KEYS.length ? ', every depth' : ''}` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
+  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}${Deeper.descended(g0)===Deeper.KEYS.length ? ', every depth' : Deeper.descended(g0) ? `, ${Deeper.descended(g0)} of ${Deeper.KEYS.length} descended` : ''}` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
   return checks;
 })();
 
