@@ -16251,10 +16251,12 @@ const Deeper = {
   /* The knight's plume, starlit: three stars of the deep caught in it,
      twinkling in turn, once 25 deeper riddles are read right all told. It is
      only worn; it changes no fight. */
-  STARLIT: 25,
+  STARLIT: 25, STARRY: 50,   // three stars at 25, five at 50
   starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },
+  stars(g){ return !this.starlit(g) ? 0 : (g.deepRead||0)>=this.STARRY ? 5 : 3; },
   sparkle(){
-    [[7,-131],[4,-140],[11,-125]].forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
+    const n=this.stars(typeof Game!=='undefined' ? Game.s : null)||3;
+    [[7,-131],[4,-140],[11,-125],[1,-146],[13,-134]].slice(0,n).forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
   },
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }   // for the card's drill, and the unbroken run ends
@@ -16269,7 +16271,7 @@ const Deeper = {
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : ''}\${unbroken ? \` · \${this.RUN} in a row unbroken: 🪙 +\${unbroken}\` : ''}\`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : all===this.STARRY ? ' · your plume holds five stars now' : ''}\${unbroken ? \` · \${this.RUN} in a row unbroken: 🪙 +\${unbroken}\` : ''}\`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
