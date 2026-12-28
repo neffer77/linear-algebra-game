@@ -3719,6 +3719,8 @@ for (let d = 1; d <= 3; d++) {
     for (const k of keys) { const c = S.make(k, true); if (!c) continue; deep++;
       const rs = c.opts.map(o => S.plain(c.st.why[o]));
       if (!c.st.deeper || !c.opts.includes(c.w) || c.opts.includes(c.st.a) || new Set(rs).size !== rs.length || rs.some(r => !r)) { fail('name the slip', 'deeper ' + k, `a deeper turn's slip is not dealt right: ${c.st.deeper} ${JSON.stringify(rs)}`); break; } }
+    { const S3 = new Function('buildQuestion', 'R', script.slice(i, j) + '\n};return SlipName;')(() => buildQuestion('dot', 2), GameR);
+      if (S3.make('dot', true)) fail('name the slip', 'deeper plain', 'a round asked for a deeper turn is dealt a plain riddle'); }
     if (deep < keys.length * 0.9) fail('name the slip', 'deeper', `only ${deep} of ${keys.length} deeper turns could be asked as Name the slip`);
     if (!script.includes("    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);") || !script.includes("${c.st.deeper ? `, <span style=\"color:#a9c8ff\">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered")) fail('name the slip', 'deeper', 'Name the slip does not deal deeper turns, or does not say so'); }
   if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
