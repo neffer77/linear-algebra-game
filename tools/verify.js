@@ -2142,6 +2142,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 the Power Rule has a term c/xⁿ about half the time, its power dropping away from zero
+{ let neg = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.powerRule(3); n++;
+    if (!p.deeper) continue; neg++;
+    const f = parens(p.q);
+    if (!compile(f) || !compile(p.a)) { fail('analysis', 'powerRule', `the depth-3 riddle does not read: ${f} | ${p.a}`); break; }
+    derivCheck('powerRule', f, p.a);
+    if (!p.d.some(x => /further from zero/.test(x[1]) && compile(x[0]) && !close(compile(x[0])({ x: 1.3 }), compile(p.a)({ x: 1.3 }), 1e-6))) fail('analysis', 'powerRule', 'the power dropping toward zero is not the named trap');
+    if (p.strike) fail('analysis', 'powerRule', 'a power underneath is wheeled as a plain polynomial');
+  }
+  if (!(neg > n / 4 && neg < n * 3 / 4)) fail('analysis', 'powerRule', `${neg} of ${n} depth-3 riddles have a power underneath, not about half`);
+}
 // at depth 3 a trig derivative has an inside of kx² about half the time, the dropped x its trap
 { let sq = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2297,7 +2310,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -23938,7 +23951,7 @@ const strikeNotes = (() => {
   const num = n => (n < 0 ? '−' + Math.abs(n) : String(n)), num0 = t => Number(String(t).replace('−', '-'));
   let rounds = 0, beats = 0, longest = 0;
   for (let i = 0; i < REPS * 8; i++) {
-    const d = 1 + i % 3, q = GEN.powerRule(d), key = `d${d}#${i}`;
+    const d = 1 + i % 2, q = GEN.powerRule(d), key = `d${d}#${i}`;   // depth 3 can turn to a power underneath, with no strike
     rounds++;
     const terms = read(q.q);
     want(terms && q.strike && q.strike.kind === 'power', key, 'the riddle has no strike, or its terms cannot be read: ' + q.q);

@@ -13,7 +13,7 @@ const { sleep } = require('./harness');
 const ask = (t, kind) => t.ev((kind) => {
   Battle.answered = false; Battle.shownWork = false; Battle.slamNext = false;
   for (let i = 0; i < 200; i++) {
-    const q = buildQuestion('powerRule', 1 + i % 3);
+    const q = buildQuestion('powerRule', 1 + i % 2);   // depth 3 can turn to a power underneath
     const w = (q.choices || []).find(c => c !== q.a && KindUp.kind(c) === kind);
     if (w) { Battle.cur = q; Battle.renderStep(); return w; }
   }

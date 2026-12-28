@@ -3458,6 +3458,23 @@ limInf(d){
     ex:`The bottom grows like x² while the top only grows like x, so the denominator wins by a whole power of x and the fraction is crushed to 0.`};
 },
 powerRule(d){
+  /* At depth 3, half the time, one term is c over a power of x. Written as
+     cx⁻ⁿ the power rule still holds, and the power drops to −(n+1): further
+     from zero, not toward it. That is the trap, with the lost minus sign. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.nz(-4,4), c=R.i(2,6), n=R.i(2,3), A=3*a, C=-n*c;
+    const head=`${neg(A)}x²`, tail=(k,p)=>`${k<0?'−':'+'} ${Math.abs(k)}x${sup(p)}`;
+    return {topic:'Derivative (Power Rule)',
+      q:`${frac('d','dx')} ( ${lin(a,'x³')} + ${c}/x${sup(n)} ) = ?`,
+      a:`${head} ${tail(C,-(n+1))}`,
+      deeper:'a power of x underneath',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Rewrite c/xⁿ as cx⁻ⁿ and the power rule still holds: bring −n down, then lower the power by one, to −(n+1).', eg:'d/dx 4/x² = d/dx 4x⁻² = −8x⁻³'},
+      d:[[`${head} ${tail(C,-(n-1))}`,`lowering −${n} by one gives −${n+1}, further from zero, not −${n-1}`],
+         [`${head} ${tail(-C,-(n+1))}`,`bringing −${n} down makes the coefficient negative: ${c} × (−${n}) = ${neg(C)}`],
+         [head,`${c}/x${sup(n)} is not a constant: as ${c}x${sup(-n)} it has a derivative of its own`],
+         [`${head} ${tail(C,-n)}`,`the −${n} came down as a factor but the power never dropped by one`]],
+      ex:`Write ${c}/x${sup(n)} as ${c}x${sup(-n)}. Then the power rule term by term: ${lin(a,'x³')} → ${neg(A)}x², and ${c}x${sup(-n)} → ${c} × (−${n})x${sup(-n-1)} = ${neg(C)}x${sup(-(n+1))}.`};
+  }
   const n=R.i(2,3+d);
   const t=[[R.nz(2,9),n],[R.nz(-9,9),n>2?2:1],[R.i(-9,9),0]];
   const dt=dPoly(t);
@@ -15747,7 +15764,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper</span>` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
