@@ -2141,6 +2141,74 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Limit by Substitution asks a cubic at a negative point about half the time, the dropped sign its trap
+{ let cub = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.limPoly(3); n++;
+    if (!/x³/.test(p.q)) continue; cub++;
+    if (!p.d.some(x => /cubed stays negative/.test(x[1]))) fail('analysis', 'limPoly', 'a negative cubed is not the named trap');
+    if (p.strike) fail('analysis', 'limPoly', 'a cubic is laid siege as a quadratic');
+  }
+  if (!(cub > n / 4 && cub < n * 3 / 4)) fail('analysis', 'limPoly', `${cub} of ${n} depth-3 riddles are cubics, not about half`);
+}
+// at depth 3 Integrating eˣ asks a falling exponential about half the time, the kept sign its trap
+{ let fall = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.intExp(3); n++;
+    if (!/e<sup>−/.test(p.q)) continue; fall++;
+    if (!p.a.startsWith('−') || !p.d.some(x => /dividing by it turns the sign/.test(x[1]) && !x[0].startsWith('−'))) fail('analysis', 'intExp', `a falling exponential has no turned sign or no kept-sign trap: ${p.a}`);
+    if (p.strike) fail('analysis', 'intExp', 'a falling exponential is mirrored as a rising one');
+  }
+  if (!(fall > n / 4 && fall < n * 3 / 4)) fail('analysis', 'intExp', `${fall} of ${n} depth-3 riddles fall, not about half`);
+}
+// every play suite on disk is in the play run, so a new suite cannot sit unrun
+(function checkSuitesListed() {
+  const dir = path.join(__dirname, 'play'), list = fs.readFileSync(path.join(__dirname, 'play.js'), 'utf8');
+  for (const f of fs.readdirSync(dir).filter(f => /\.js$/.test(f) && f !== 'harness.js'))
+    if (!list.includes(`require('./play/${f.replace(/\.js$/, '')}')`)) fail('play', f, 'a play suite is never run');
+})();
+// a topic's new turn at depth 3 is said once a sitting, and only depth 3 carries one
+(function checkDeeper() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('const Deeper = {'), l = script.indexOf('\n};', k);
+  if (k < 0) return fail('deeper', 'note', 'no word of a topic going deeper');
+  const said = [], D = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
+  if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '🌌 Deeper: Dot Product, arrows in space, three products' || said.length !== 1) fail('deeper', 'note', `the first deeper riddle is not said: ${said}`);
+  if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
+  if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
+  if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  { let kept = 0; for (let i = 0; i < 40; i++) if (buildQuestion('dot', 3).deeper) kept++;
+    if (!(kept > 5)) fail('deeper', 'built', `a built riddle drops its depth-3 turn: ${kept} of 40 kept it`); }
+  { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };
+    const D2 = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
+    const B = { cur: { key: 'dot', deeper: 'arrows in space' } };
+    if (D2.fight(B, true) !== 5 || Game.s.gold !== 15 || B.deeperRead !== 1 || !said.includes('🌌 Read deeper: Dot Product. 🪙 +5')) fail('deeper', 'pays', 'a deeper riddle got right does not pay');
+    if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
+    B.cur = { key: 'dot', deeper: 'arrows in space' };
+    if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
+    D2.fight(B, true);
+    if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
+    globalThis.Game = was; }
+  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null;')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
+  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly']) {
+    let deep = 0;
+    for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
+    if (!(deep > 5 && deep < 35)) fail('deeper', t, `${deep} of 40 depth-3 riddles go deeper, not about half`);
+  }
+})();
+// at depth 3 Indefinite Integral asks a negative power about half the time, with the sign it turns and ln as its traps
+{ let negp = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.indefPower(3); n++;
+    if (!/x⁻/.test(p.q)) continue; negp++;
+    if (/x⁻¹ dx/.test(p.q)) fail('analysis', 'indefPower', 'x⁻¹ is asked as a power');
+    for (const [w, why] of [[/turns the sign/, 'the sign'], [/ln\|x\| is the integral of x⁻¹ alone/, 'ln']])
+      if (!p.d.some(x => w.test(x[1]))) fail('analysis', 'indefPower', `a negative power has no ${why} trap`);
+    if (p.strike) fail('analysis', 'indefPower', 'a negative power is forged as a positive one');
+  }
+  if (!(negp > n / 4 && negp < n * 3 / 4)) fail('analysis', 'indefPower', `${negp} of ${n} depth-3 riddles are negative powers, not about half`);
+}
 // at depth 3 Limit at Infinity writes cubics with their bigger x² terms first about half the time, their ratio the trap
 { let cub = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -26208,7 +26276,7 @@ const strikeNotes = (() => {
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
   want(ex.includes('Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +') && ex.includes('Strike.mount();'), 'wired', 'the answer panel does not play the strike');
-  want(script.includes('    strike:p.strike   // the worked answer'), 'wired', 'buildQuestion drops the strike');
+  want(script.includes('    strike:p.strike,   // the worked answer'), 'wired', 'buildQuestion drops the strike');
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
   // the one timer is the hold, begun by a press and cleared when the press ends

@@ -204,11 +204,13 @@ async function runSuite(browser, suite) {
     if (!opts.rekindlefight && typeof Rekindle !== 'undefined' && Rekindle.fight) Rekindle.fight = () => 0;
     // every third old trap walked past pays gold; suites that count gold keep their sums
     if (!opts.trapwise && typeof Slips !== 'undefined') { Slips.WISE = 0; Slips.WISE_HIT = 1; }   // and an old trap walked past strikes no harder
+    // a deeper riddle at depth 3 is said with a toast and pays gold; suites that count gold or toasts keep theirs
+    if (!opts.deeper && typeof Deeper !== 'undefined') { Deeper.note = () => ''; Deeper.fight = () => 0; }
     if (!opts.old && typeof OldRiddle !== 'undefined') OldRiddle.CHANCE = 0;
     if (!opts.hearth && typeof Hearth !== 'undefined') Hearth.STEP = 0;
     if (!opts.letters && typeof Letters !== 'undefined') Letters.EVERY = Infinity;
     if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;
-  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters });
+  }), { hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
   let crash = null;
   try {
     await page.goto(URL);

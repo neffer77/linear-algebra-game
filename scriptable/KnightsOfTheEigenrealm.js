@@ -2689,6 +2689,7 @@ vecAdd(d){
       return {topic:'Vector Addition',
         q:\`\${vecR(u)} + \${vecR(v)} = ?\`,
         a:vecR(s),
+        deeper:'arrows in space, three slots to add',   // said once a sitting, the first time this topic asks it
         codex:{rule:'In three dimensions vectors still add slot by slot: ⟨a, b, c⟩ + ⟨x, y, z⟩ = ⟨a + x, b + y, c + z⟩.', eg:'⟨1, −2, 3⟩ + ⟨4, 5, −1⟩ = ⟨5, 3, 2⟩'},
         d:d3,
         ex:\`Add matching slots, all three. \${neg(u[0])} + \${par(v[0])} = \${neg(s[0])}, \${neg(u[1])} + \${par(v[1])} = \${neg(s[1])}, \${neg(u[2])} + \${par(v[2])} = \${neg(s[2])}. In space you still walk along u, then along v from where you landed.\`};
@@ -2728,6 +2729,7 @@ vecScale(d){
     if(d3.length>=3) return {topic:'Scalar Multiplication',
       q:\`\${neg(c)} · \${vecR(v)} = ?\`,
       a:vecR(s),
+      deeper:'arrows in space, three slots to scale',   // said once a sitting, the first time this topic asks it
       codex:{rule:'A scalar multiplies every component, however many there are: c⟨x, y, z⟩ = ⟨cx, cy, cz⟩.', eg:'3 · ⟨2, −1, 4⟩ = ⟨6, −3, 12⟩'},
       d:d3.slice(0,4),
       ex:\`A scalar stretches every component by the same factor: \${neg(c)}·\${par(v[0])} = \${neg(s[0])}, \${neg(c)}·\${par(v[1])} = \${neg(s[1])} and \${neg(c)}·\${par(v[2])} = \${neg(s[2])}.\${c<0 ? ' The negative sign turns the arrow round.' : ''}\`};
@@ -2763,6 +2765,7 @@ vecCombo(d){
       return {topic:'Linear Combination',
         q:\`u = \${vecR(u)}, v = \${vecR(v)}<br>\${a}u − \${b}v = ?\`,
         a:vecR(s),
+        deeper:'combinations in space, three slots',   // said once a sitting, the first time this topic asks it
         codex:{rule:'In three dimensions a linear combination works the same: scale each vector, then add or take away slot by slot, all three slots.', eg:'2⟨1, 0, 3⟩ − 3⟨1, 1, 1⟩ = ⟨2, 0, 6⟩ − ⟨3, 3, 3⟩ = ⟨−1, −3, 3⟩'},
         d:d3,
         ex:\`Scale first, then take away. \${a}u = \${vecR(u.map(x=>a*x))} and \${b}v = \${vecR(v.map(x=>b*x))}. Subtracting slot by slot, all three, gives \${vecR(s)}.\`};
@@ -2807,6 +2810,7 @@ dot(d){
       return {topic:'Dot Product',
         q:\`\${vecR(u)} · \${vecR(v)} = ?\`,
         a:neg(s),
+        deeper:'arrows in space, three products',   // said once a sitting, the first time this topic asks it
         codex:{rule:'In three dimensions the dot product adds three products: ⟨a, b, c⟩ · ⟨x, y, z⟩ = ax + by + cz.', eg:'⟨1, 2, 3⟩ · ⟨4, −1, 2⟩ = 4 − 2 + 6 = 8'},
         d:d3,
         ex:\`Multiply matching slots and add all three: (\${neg(u[0])})(\${neg(v[0])}) + (\${neg(u[1])})(\${neg(v[1])}) + (\${neg(u[2])})(\${neg(v[2])}) = \${neg(p[0])} + \${par(p[1])} + \${par(p[2])} = \${neg(s)}. Still a single number, however many slots there are.\`};
@@ -2840,6 +2844,7 @@ mag(d){
     return {topic:'Vector Length',
       q:\`‖\${vecR(v)}‖ = ?\`,
       a:String(L),
+      deeper:'arrows in space, Pythagoras twice',   // said once a sitting, the first time this topic asks it
       codex:{rule:'In three dimensions the length is Pythagoras twice: ‖⟨x, y, z⟩‖ = √(x² + y² + z²).', eg:'‖⟨2, 3, 6⟩‖ = √(4 + 9 + 36) = √49 = 7'},
       d:[[String(x+y+z),'that just adds the components; length needs the square root of the sum of their squares'],
          [left,'the third component was left out; in three dimensions all three are squared and added'],
@@ -2880,6 +2885,7 @@ orth(d){
       return {topic:'Orthogonality',
         q:\`Are u = \${vecR(u)} and v = \${vecR(v)} perpendicular?\`,
         a: truth ? 'Yes — they are perpendicular' : 'No — they are not perpendicular',
+        deeper:'arrows in space, and pairs that only look square',   // said once a sitting, the first time this topic asks it
         codex:{rule:'In three dimensions two vectors are perpendicular exactly when all three products, added, give 0.', eg:'⟨1, 2, 1⟩ · ⟨2, −1, 3⟩ = 2 − 2 + 3 = 3, so not perpendicular'},
         d:[ truth ? ['No — they are not perpendicular','all three products add to 0, and a zero dot product is exactly what perpendicular means']
                   : ['Yes — they are perpendicular',\`the first two products cancel, but the third pair adds \${neg(p[2])}; in three dimensions all three count\`],
@@ -2929,6 +2935,7 @@ matVec(d){
       return {topic:'Matrix × Vector',
         q:\`\${mat(A)}\${vec(v)} = ?\`,
         a:vec(s),
+        deeper:'a 3×3 on a vector in space',   // said once a sitting, the first time this topic asks it
         codex:{rule:'A 3×3 matrix times a vector: each of the three rows is dotted with the vector, and gives one entry of the answer.', eg:'Row ⟨1, 0, 2⟩ on ⟨3, 1, 1⟩ gives 3 + 0 + 2 = 5, the first entry'},
         d:d3,
         ex:\`Each output entry is that row dotted with the vector. Top: \${row(0)}. Middle: \${row(1)}. Bottom: \${row(2)}.\`};
@@ -3043,6 +3050,7 @@ trace(d){
       return {topic:'Trace',
         q:\`tr \${mat(A)} = ?\`,
         a:neg(s),
+        deeper:'a 3×3, three entries down the diagonal',   // said once a sitting, the first time this topic asks it
         codex:{rule:'The trace of any square matrix is the sum down its main diagonal, top left to bottom right: three entries for a 3×3.', eg:'tr of a 3×3 with diagonal 2, −1, 5 is 2 − 1 + 5 = 6'},
         d:d3,
         ex:\`The trace is the sum down the main diagonal, all three entries: \${neg(A[0][0])} + \${par(A[1][1])} + \${par(A[2][2])} = \${neg(s)}.\`};
@@ -3208,6 +3216,7 @@ eigen2(d){
       if(!m0 || !m1 || !m2) continue;
       return {topic:'Eigenvalues',
         complexity:3,
+        deeper:'a full matrix, not triangular',   // said once a sitting, the first time this topic asks it
         codex:{rule:'Eigenvalues solve det(A − λI) = 0, which for a 2×2 is λ² − (trace)λ + det = 0. Only a triangular matrix wears them on its diagonal.',
                eg:'[4 1; 2 3]: trace 7, det 10, so λ² − 7λ + 10 = 0 and λ = 2 and 5'},
         motes:[
@@ -3283,6 +3292,7 @@ proj(d){
       return {topic:'Scalar Projection',
         q:\`How much of u = \${vecR(u)} points along v = \${vecR(v)}?<br><span class="small">(the scalar projection u·v / ‖v‖)</span>\`,
         a:rat(dp,L),
+        deeper:'shadows cast in space',   // said once a sitting, the first time this topic asks it
         codex:{rule:'In three dimensions the scalar projection is still u·v / ‖v‖: three products on top, and ‖v‖ = √(x² + y² + z²) below.', eg:'u = ⟨1, 1, 1⟩ along v = ⟨1, 2, 2⟩: u·v = 5, ‖v‖ = 3, so 5/3'},
         d:d3,
         ex:\`Scalar projection = u·v / ‖v‖. Here u·v = \${neg(u[0]*v[0])} + \${par(u[1]*v[1])} + \${par(u[2]*v[2])} = \${neg(dp)} and ‖v‖ = √(\${v[0]}² + \${v[1]}² + \${v[2]}²) = √\${L*L} = \${L}, giving \${neg(dp)}/\${L}\${gcd(dp,L)>1 ? \` = \${rat(dp,L)}\` : ''}.\`};
@@ -3309,7 +3319,29 @@ proj(d){
 },
 
 /* ---------- Realm 3 : limits & derivatives ---------- */
-limPoly(){
+limPoly(d){
+  /* At depth 3, half the time, a cubic at a negative point: still plain
+     substitution, but a negative cubed stays negative, and dropping that sign
+     is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const t=[[R.nz(1,3),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-8,8),0]], a=-R.i(2,3), s=evalPoly(t,a);
+      const flip=t[0][0]*(-a)**3+t[1][0]*a*a+t[2][0]*a+t[3][0];
+      const ds=[[neg(flip),\`(\${neg(a)})³ was taken as positive; a negative number cubed stays negative\`],
+                [neg(evalPoly(dPoly(t),a)),'that evaluates the derivative; a limit of a polynomial is plain substitution'],
+                ['Does not exist','polynomials are continuous everywhere, so this limit always exists'],
+                [neg(-s),'a sign slipped somewhere in the substitution']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Limit by Substitution',
+        q:\`lim<sub>x→\${neg(a)}</sub> ( \${poly(t)} ) = ?\`,
+        a:neg(s),
+        deeper:'a cubic at a negative point',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'A polynomial is continuous, so its limit is its value: substitute. Watch the odd powers of a negative number, which stay negative.', eg:'lim x→−2 of x³ + x = −8 − 2 = −10'},
+        d:d3,
+        ex:\`Polynomials are continuous everywhere, so substitute x = \${neg(a)}: \${plugIn(t,a)} = \${neg(s)}. The cube of a negative number stays negative: (\${neg(a)})³ = \${neg(a**3)}.\`};
+    }
+  }
   const t=[[R.nz(1,4),2],[R.nz(-6,6),1],[R.i(-8,8),0]];
   const a=R.nz(-3,3);
   const s=evalPoly(t,a);
@@ -3354,6 +3386,7 @@ limInf(d){
       return {topic:'Limit at Infinity',
         q:\`lim<sub>x→∞</sub> \${frac(\`\${c}x² + \${a}x³\`,\`\${e}x² + \${b}x³\`)} = ?\`,
         a:rat(a,b),
+        deeper:'cubics, the bigger numbers written first',   // said once a sitting, the first time this topic asks it
         codex:{rule:'At infinity the highest power on top and bottom decides, wherever it is written and however small its number: the limit is the ratio of those leading coefficients.', eg:'(20x² + 3x³)/(10x² + 4x³) → 3/4'},
         d:[[rat(c,e),'those are the x² terms, written first and bigger; at infinity the x³ terms outgrow them'],
            ['∞','top and bottom are both cubics, so the ratio stays finite'],
@@ -3564,6 +3597,7 @@ tangent(d){
       if(!ds || !m0 || !m1 || m===0) continue;
       return {topic:'Tangent Line',
         complexity:3,
+        deeper:'the whole line, where it crosses the y-axis',   // said once a sitting, the first time this topic asks it
         codex:{rule:'The tangent line at x = a has slope f′(a) and passes through (a, f(a)), so it is y = f(a) + f′(a)(x − a), and it crosses the y-axis at f(a) − f′(a)·a.',
                eg:'f(x) = x² at x = 1: slope 2 through (1, 1), so y = 2x − 1'},
         motes:[
@@ -3598,7 +3632,24 @@ tangent(d){
 },
 
 /* ---------- Realm 4 : integrals ---------- */
-indefPower(){
+indefPower(d){
+  /* At depth 3, half the time, a negative power: the same rule, raise by one
+     and divide by the new power, but raising −n by one gives −(n − 1), and
+     dividing by a negative number turns the sign. Going the wrong way down the
+     powers, losing that sign, and reaching for ln are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const n=R.i(2,4), c=(n-1)*R.i(1,4), q=1-n, k=c/q;
+    return {topic:'Indefinite Integral',
+      q:\`∫ \${poly([[c,-n]])} dx = ?\`,
+      a:\`\${poly([[k,q]])} + C\`,
+      deeper:'negative powers',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The power rule runs backwards for negative powers too, except x⁻¹: raise the power by one and divide by the new power, which is negative, so the sign turns.', eg:'∫ 6x⁻³ dx = 6x⁻²/(−2) + C = −3x⁻² + C'},
+      d:[[\`\${poly([[-k,q]])} + C\`,\`the new power is \${neg(q)}, a negative number, so dividing by it turns the sign\`],
+         [\`\${poly([[c/(-n-1),-n-1]])} + C\`,\`that lowered the power; raising \${neg(-n)} by one gives \${neg(q)}, closer to 0\`],
+         [\`\${neg(c)} ln|x| + C\`,'ln|x| is the integral of x⁻¹ alone; any other power keeps the power rule'],
+         [\`\${poly([[c,q]])} + C\`,'the power went up but the coefficient was never divided by the new power']],
+      ex:\`Raise the power by one and divide by the new power: x\${sup(-n)} → x\${sup(q)}/(\${neg(q)}), so \${poly([[c,-n]])} → \${poly([[k,q]])}. The new power is negative, so the sign turns. Add the + C.\`};
+  }
   const n=R.i(1,4), c=(n+1)*R.i(1,4);
   return {topic:'Indefinite Integral',
     strike:{kind:'forge', c, n},   // the power rule run backwards: the Forge
@@ -3631,6 +3682,7 @@ defPoly(d){
       if(!ds || !m0 || !m1 || !m2) continue;
       return {topic:'Definite Integral',
         complexity:3,
+        deeper:'a bottom limit other than 0',   // said once a sitting, the first time this topic asks it
         codex:{rule:'Antidifferentiate, evaluate at the top limit, then subtract the value at the bottom limit; when the bottom limit is not 0, F(bottom) is not 0 either.',
                eg:'∫₁³ 2x dx = [x²]₁³ = 9 − 1 = 8'},
         motes:[
@@ -3742,8 +3794,21 @@ intTrig(){
        [\`−\${which}(\${k}x) + C\`,'integrating swaps sin and cos and divides by the inner number; a sign alone does neither']],
     ex:\`Antiderivatives run the derivative rules backwards: ∫sin = −cos, ∫cos = sin. Because the inside is \${k}x you must also divide by \${k} to undo the chain rule. Answer: \${a}.\`};
 },
-intExp(){
+intExp(d){
   const k=R.i(2,6);
+  /* At depth 3, half the time, a falling exponential, e to the −kx: still
+     divide by the inner number, and that number is negative, so the sign
+     turns. Dividing by k and keeping the sign is the trap. */
+  if(d===3 && R.chance(0.5)){ const k=R.i(3,6); return {topic:'Integrating eˣ',
+    q:\`∫ e<sup>−\${k}x</sup> dx = ?\`,
+    a:\`−\${frac(1,k)}e<sup>−\${k}x</sup> + C\`,
+    deeper:'a falling exponential, e to a negative power',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'∫ e^(ax) dx = e^(ax)/a + C for any a other than 0; when a is negative, dividing by it turns the sign.', eg:'∫ e^(−2x) dx = −½e^(−2x) + C'},
+    d:[[\`\${frac(1,k)}e<sup>−\${k}x</sup> + C\`,\`the inner number is −\${k}, not \${k}; dividing by it turns the sign\`],
+       [\`e<sup>−\${k}x</sup> + C\`,\`the −\${k} from the inner function was never divided out\`],
+       [\`−\${k}e<sup>−\${k}x</sup> + C\`,\`multiplied by −\${k} instead of divided; that is what differentiating does\`],
+       [\`\${frac(1,k-1)}e<sup>\${1-k}x</sup> + C\`,'the exponent was raised as if this were the power rule; exponentials keep their exponent']],
+    ex:\`Differentiating e<sup>−\${k}x</sup> multiplies by −\${k}, so integrating must divide by −\${k}: the answer is −\${frac(1,k)}e<sup>−\${k}x</sup> + C. Check: −\${frac(1,k)}·(−\${k})e<sup>−\${k}x</sup> = e<sup>−\${k}x</sup>. ✓\`}; }
   return {topic:'Integrating eˣ',
     strike:{kind:'iexp', k},   // the mirror, run backwards
     q:\`∫ e<sup>\${k}x</sup> dx = ?\`,
@@ -3787,6 +3852,7 @@ secondDeriv(d){
       return {topic:'Second Derivative',
         q:\`f(x) = \${poly(t)}<br>At x = \${neg(a)}, is the curve concave up or concave down?\`,
         a:A,
+        deeper:'which way the curve bends',   // said once a sitting, the first time this topic asks it
         codex:{rule:'Concavity is the sign of the second derivative: f″ > 0 bends up like a bowl, f″ < 0 bends down like a cap. The sign of f′ says only which way the curve is heading.', eg:'f(x) = x³ at x = 1: f″(1) = 6 > 0, concave up'},
         d:[[B,\`that reads the sign of f′(\${neg(a)}) = \${neg(m)}, the slope; concavity is the sign of f″(\${neg(a)}) = \${neg(k)}\`],
            ['Neither: it is a turning point',\`a turning point needs f′ = 0, and f′(\${neg(a)}) = \${neg(m)}\`],
@@ -12167,7 +12233,8 @@ function buildQuestion(key, diff){
     // spec, and how the answer may be constructed rather than chosen.
     complexity:p.complexity, motes:p.motes, codex:p.codex || RULES[key],
     fig:p.fig, figAnswer:p.figAnswer, input:p.input,
-    strike:p.strike   // the worked answer as moving symbols, where the topic has one
+    strike:p.strike,   // the worked answer as moving symbols, where the topic has one
+    deeper:p.deeper   // what is new about this riddle's depth-3 turn, where it takes one
   };
 }
 
@@ -15538,6 +15605,37 @@ const Road = {
    the map's hero card says the feast is on. Snow is a season, so it is worked
    out from the date and nothing is saved; the gift is the sitting's first
    victory, which the game already counts. */
+/* A topic going deeper. At depth 3 many topics take a new turn: arrows in
+   space, a 3×3, a bottom limit other than 0. The first time a sitting meets
+   one, a toast says what is new, in a few words, so the knight looks for it
+   before reaching for the habit that worked at depth 2. Once a topic a
+   sitting; nothing is saved. */
+const Deeper = {
+  seen: {},
+  note(q, key){
+    if(!q || !q.deeper || this.seen[key]) return '';
+    this.seen[key]=true;
+    const say=\`🌌 Deeper: \${TOPIC_LABEL[key]||key}, \${q.deeper}\`;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
+    return say;
+  },
+  /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
+     the victory card, so the new turn is worth meeting rather than dodging. */
+  PAY: 5,
+  fight(B, ok){
+    if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
+    B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
+    Game.s.gold+=this.PAY;
+    B.deeperRead=(B.deeperRead||0)+1;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\`);
+    return this.PAY;
+  },
+  line(B){
+    const n=(B && B.deeperRead)||0; if(!n) return '';
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY}.</div>\`;
+  }
+};
+
 const Midwinter = {
   FROM: [11, 20], TO: [0, 1],   // month (from 0) and day: 20 December to 1 January
   now(){ return new Date(); },
@@ -18154,6 +18252,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
+    this.deeperRead=0; this.deeperFor=null;   // no deeper riddle read yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -18532,6 +18631,7 @@ const Battle = {
     this.cur = buildQuestion(key, diff);
     if(again) this.cur.redo = true;
     else if(moved) this.cur.shifted = true;   // a topic a shifting elite moved to, read back on the card
+    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);   // a topic's new twist at depth 3, said once a sitting
     // A complex topic arrives as a ladder until it has been cleared enough
     // times; after that the whole problem is offered for far more damage.
     this.rite = null;
@@ -18903,6 +19003,7 @@ const Battle = {
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
+    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -19588,6 +19689,7 @@ const Battle = {
           \${Weak.tally(this, wRead)}
           \${Rekindle.fightLine(this)}
           \${this.dodgedLine()}
+          \${Deeper.line(this)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
