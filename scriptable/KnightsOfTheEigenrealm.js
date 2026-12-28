@@ -17088,6 +17088,7 @@ const Deeper = {
     g.deepDays=g.deepDay===this.prevDay(today) ? (g.deepDays||0)+1 : 1;   // days in a row: each pays 🪙 5 more, up to 🪙 35
     g.deepDayBest=Math.max(g.deepDayBest||0, g.deepDays);
     g.deepDay=today; const pay=this.DAY_PAY+5*Math.min(g.deepDays-1, 4); g.gold+=pay;
+    if('deeperFor' in B) B.deeperDay=pay;   // for the victory card
     if(typeof Sfx!=='undefined' && Sfx.dayDeep) Sfx.dayDeep();   // its own chime, rising where a first descent's falls
     if('deeperFor' in B && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-530, "🌌 TODAY'S DEEP", '#a9c8ff', true);   // floated over the fight, above FIRST DESCENT
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 The deep of the day: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, read deeper\${g.deepDays>1 ? \`, \${g.deepDays} days in a row\` : ''}. 🪙 +\${pay}\`);
@@ -17127,7 +17128,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
-    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\${this.nearDiver()}\` : ''}\${miss}</div>\`;
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}\${(B.deeperDay||0)>0 ? \`, today's deep among them (🪙 +\${B.deeperDay})\` : ''}.\${this.nearDiver()}\` : ''}\${miss}</div>\`;
   }
 };
 
@@ -19768,7 +19769,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;   // no deeper riddle read or missed yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0; this.deeperDay=0;   // no deeper riddle read or missed yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -28372,7 +28373,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(\`<button type="button" class="hchip" data-chip="deeper" data-n="\${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}\${(Game.s.deepRun||0)%Deeper.RUN ? \` · run \${(Game.s.deepRun||0)%Deeper.RUN}/\${Deeper.RUN}\${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? \`, one more pays 🪙 \${Deeper.RUN_PAY}\` : ''}\` : ''}\${Deeper.descended(Game.s) ? \` · \${Deeper.descended(Game.s)} of \${Deeper.KEYS.length} descended\` : ''}\${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? \` · \${nw} new\` : ''; })()}\${(()=>{ const t=Deeper.dayTopic(); return t && Game.s.deepDay!==dayKey(new Date()) ? \` · today: \${TOPIC_LABEL[t]||t}, 🪙 \${Deeper.DAY_PAY}\` : ''; })()}</button>\`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}\${(Game.s.deepRun||0)%Deeper.RUN ? \` · run \${(Game.s.deepRun||0)%Deeper.RUN}/\${Deeper.RUN}\${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? \`, one more pays 🪙 \${Deeper.RUN_PAY}\` : ''}\` : ''}\${Deeper.descended(Game.s) ? \` · \${Deeper.descended(Game.s)} of \${Deeper.KEYS.length} descended\` : ''}\${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? \` · \${nw} new\` : ''; })()}\${(()=>{ const t=Deeper.dayTopic(); return t && Game.s.deepDay!==dayKey(new Date()) ? \` · today: \${TOPIC_LABEL[t]||t}, 🪙 \${Deeper.dayPay(Game.s)}\` : ''; })()}</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);
