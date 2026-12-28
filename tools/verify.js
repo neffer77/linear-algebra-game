@@ -15792,6 +15792,8 @@ const sizeUpNotes = (() => {
   { let d3 = 0; const ds = [], o1 = SU.one; SU.one = function (k, d) { ds.push(d); return o1.call(this, k, d); };   // a steady topic sized at depth 3, both riddles drawn there
     for (const k of Object.keys(GEN)) for (let i = 0; i < 4; i++) { const c = SU.make(k, 3); if (!c) continue; d3++; want(c.d === 3 && c.a.v !== c.b.v && c.big === (c.a.v > c.b.v ? 0 : 1), 'depth 3 ' + k, JSON.stringify([c.a.st.a, c.b.st.a])); }
     const at3 = ds.every(d => d === 3); SU.one = o1;
+    const bd = [], SU3 = new Function('buildQuestion', 'R', src + ';return SizeUp;')((k, d) => { bd.push(d); return buildQuestion(k, d); }, { pick: a => a[0] }); for (let i = 0; i < 10; i++) SU3.make('det2', 3);
+    want(bd.length > 1 && bd.every(d => d === 3), 'depth 3 drawn', `a depth-3 pair's riddles are drawn at depth ${bd}`);
     want(d3 > 70 && at3 && SU.make('det2').d === 2, 'depth 3', `${d3} pairs at depth 3, all drawn there ${at3}`);
     for (const nm of ['SizeUp', 'SignUp', 'MagUp']) { const b0 = html.indexOf('\nconst ' + nm + ' = {'), b = html.slice(b0, html.indexOf('\n};\n', b0));
       want(b.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && b.includes(`\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}.`), 'depth 3 dealt ' + nm, nm + ' never deals depth 3, or does not say so'); } }
@@ -15895,6 +15897,7 @@ const signUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('SignUp');
   const SG = new Function('SizeUp', 'R', src + ';return SignUp;')(SU, pick);
+  { const ds = [], W = new Function('SizeUp', 'R', src + ';return SignUp;')({ one: (k, d) => { ds.push(d); return SU.one(k, d); } }, pick); W.make('det2', 3); want(ds.length && ds.every(d => d === 3), 'depth 3 drawn', `drawn at depth ${ds}`); }
   { let c = null; for (let i = 0; i < 30 && !c; i++) c = SG.make('det2', 3); want(!!c && c.d === 3 && c.sign === SG.sign(c.a.v) && SG.make('det2').d === 2, 'depth 3', 'a sign is not called at depth 3'); }
   for (const [v, s] of [[3, 'positive'], [0.25, 'positive'], [-2, 'negative'], [-0.5, 'negative'], [0, 'zero'], [-0, 'zero']]) want(SG.sign(v) === s, 'sign ' + v, SG.sign(v));
   want(SG.SIGNS.join() === 'positive,negative,zero' && SG.SIGNS.map(s => SG.word(s)).join() === 'Positive,Negative,Zero', 'buttons', SG.SIGNS.join());
@@ -16027,6 +16030,7 @@ const magUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('MagUp');
   const MG = new Function('SizeUp', 'R', src + ';return MagUp;')(SU, pick);
+  { const ds = [], W = new Function('SizeUp', 'R', src + ';return MagUp;')({ one: (k, d) => { ds.push(d); return SU.one(k, d); } }, pick); W.make('det2', 3); want(ds.length && ds.every(d => d === 3), 'depth 3 drawn', `drawn at depth ${ds}`); }
   { let c = null; for (let i = 0; i < 30 && !c; i++) c = MG.make('det2', 3); want(!!c && c.d === 3 && c.band === MG.band(c.a.v) && MG.make('det2').d === 2, 'depth 3', 'a size is not gauged at depth 3'); }
   for (const [v, b] of [[0, 'under1'], [0.25, 'under1'], [-0.75, 'under1'], [0.999, 'under1'], [1, 'units'], [-1, 'units'], [9.5, 'units'], [-9, 'units'], [10, 'tens'], [-12, 'tens'], [99.9, 'tens'], [100, 'hundreds'], [-250, 'hundreds'], [4096, 'hundreds']])
     want(MG.band(v) === b, 'band ' + v, MG.band(v));
@@ -46000,7 +46004,7 @@ console.log('─'.repeat(58));
 // different exact numbers, all of them above 0. y′ = ky starting above 0 never
 // reaches 0 or goes below it, so a 0 or a negative would be an answer anyone
 // could cross out unworked.
-const decays = [0, 0, 0];
+const decays = [0, 0, 0], asked = [0, 0, 0];
 for (let d = 1; d <= 3; d++) {
   for (let i = 0; i < REPS; i++) {
     let p = GEN.growth(d); while (p.deeper) p = GEN.growth(d);   // growth from nothing has its own block
@@ -46014,14 +46018,14 @@ for (let d = 1; d <= 3; d++) {
     const m = q.match(/y\(0\) = (\d+) and y\((\d+)\) = (\d+(?:\/\d+)?)\..*y\((\d+)\)\?/);
     if (!m) continue;
     const num = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v, r = num(m[3]) / +m[1];
-    if (r < 1) decays[d - 1]++;
+    asked[d - 1]++; if (r < 1) decays[d - 1]++;
     if (+m[4] % +m[2]) {
       const h = w.match(/Half a stretch multiplies y by (\S+), since \(?(\S+?)\)? × \(?(\S+?)\)? = (\S+?)\. /);
       if (!h || h[1] !== h[2] || h[2] !== h[3] || Math.abs(num(h[1]) ** 2 - r) > 1e-12 || Math.abs(num(h[4]) - r) > 1e-12) fail('analysis', 'growth', `half a stretch is not worked as the number that twice over makes the factor: ${w}`);
     }
   }
   // growth and decay come up about equally, so neither is the only kind a knight meets
-  if (decays[d - 1] < REPS * 0.25 || decays[d - 1] > REPS * 0.75) fail('analysis', 'growth', `at depth ${d}, ${decays[d - 1]} of ${REPS} questions decay, not about half`);
+  if (decays[d - 1] < asked[d - 1] * 0.25 || decays[d - 1] > asked[d - 1] * 0.75) fail('analysis', 'growth', `at depth ${d}, ${decays[d - 1]} of ${asked[d - 1]} questions decay, not about half`);
 }
 
 // The mean value theorem at every depth: the answer and its four slips are
