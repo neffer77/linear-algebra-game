@@ -2142,6 +2142,59 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 a trig integral has an inside of x/k about half the time, dividing by k its trap
+{ let slow = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.intTrig(3); n++;
+    if (!p.deeper) continue; slow++;
+    const f = integrand(p.q);
+    if (!compile(f) || !compile(p.a)) { fail('analysis', 'intTrig', `the depth-3 riddle does not read: ${f} | ${p.a}`); break; }
+    integCheck('intTrig', f, p.a);
+    if (!p.d.some(x => /multiplies by/.test(x[1]) && x[0].includes('<span class="frac">'))) fail('analysis', 'intTrig', 'dividing by k is not the named trap');
+    if (p.strike) fail('analysis', 'intTrig', 'an inside of x/k is wheeled as kx');
+  }
+  if (!(slow > n / 4 && slow < n * 3 / 4)) fail('analysis', 'intTrig', `${slow} of ${n} depth-3 riddles have an inside of x/k, not about half`);
+}
+// at depth 3 e has a curved power about half the time, the k alone its trap
+{ let curved = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.expLog(3); n++;
+    if (!p.deeper) continue; curved++;
+    const f = stripD(p.q);
+    if (!compile(f) || !compile(p.a)) { fail('analysis', 'expLog', `the depth-3 riddle does not read: ${f} | ${p.a}`); break; }
+    derivCheck('expLog', f, p.a);
+    if (!p.d.some(x => /that is the rule for e to the/.test(x[1]))) fail('analysis', 'expLog', 'bringing down k alone is not the named trap');
+    if (p.strike) fail('analysis', 'expLog', 'a curved power is mirrored as a straight one');
+  }
+  if (!(curved > n / 4 && curved < n * 3 / 4)) fail('analysis', 'expLog', `${curved} of ${n} depth-3 riddles have a curved power, not about half`);
+}
+// at depth 3 a unit vector has three components about half the time, its length counting all three
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.unitVec(3); n++;
+    if (!p.deeper) continue; three++;
+    const v = (p.q.match(/⟨([^⟩]*)⟩/) || [])[1].split(',').map(t => +t.trim().replace('−', '-'));
+    const w = (p.a.match(/⟨([^⟩]*)⟩/) || [])[1].split(',').map(t => +t.trim().replace('−', '-'));
+    const den = +p.a.match(/<span class="frac"><span>1<\/span><span>(\d+)<\/span>/)[1];
+    if (v.length !== 3 || w.join() !== v.join() || !close(Math.hypot(...v) / den, 1, 1e-12)) fail('analysis', 'unitVec', `the 3D unit vector is not v over its length: ${p.q} | ${p.a}`);
+    if (!p.d.some(x => /third component was dropped/.test(x[1]))) fail('analysis', 'unitVec', 'the dropped third component is not the named trap');
+    if (p.strike) fail('analysis', 'unitVec', 'a 3D vector is tempered as a flat one');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'unitVec', `${three} of ${n} depth-3 riddles have three components, not about half`);
+}
+// at depth 3 the Power Rule has a term c/xⁿ about half the time, its power dropping away from zero
+{ let neg = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.powerRule(3); n++;
+    if (!p.deeper) continue; neg++;
+    const f = parens(p.q);
+    if (!compile(f) || !compile(p.a)) { fail('analysis', 'powerRule', `the depth-3 riddle does not read: ${f} | ${p.a}`); break; }
+    derivCheck('powerRule', f, p.a);
+    if (!p.d.some(x => /further from zero/.test(x[1]) && compile(x[0]) && !close(compile(x[0])({ x: 1.3 }), compile(p.a)({ x: 1.3 }), 1e-6))) fail('analysis', 'powerRule', 'the power dropping toward zero is not the named trap');
+    if (p.strike) fail('analysis', 'powerRule', 'a power underneath is wheeled as a plain polynomial');
+  }
+  if (!(neg > n / 4 && neg < n * 3 / 4)) fail('analysis', 'powerRule', `${neg} of ${n} depth-3 riddles have a power underneath, not about half`);
+}
 // at depth 3 a trig derivative has an inside of kx² about half the time, the dropped x its trap
 { let sq = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2294,10 +2347,15 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
     if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
     if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
+    { Game.s = { gold: 0, deepRead: 8 }; const said0 = said.length, B4 = { cur: { key: 'dot', deeper: 'x' } };
+      const r9 = D2.fight(B4, true); B4.cur = { key: 'mag', deeper: 'x' }; const r10 = D2.fight(B4, true);
+      if (r9 !== 5 || r10 !== 15 || Game.s.gold !== 20 || Game.s.deepRead !== 10 || !said.slice(said0).some(m => m.endsWith(' · 10 deeper riddles read, all told: 🪙 +10'))) fail('deeper', 'marks', `the tenth deeper riddle all told is not paid: ${r9} ${r10} ${Game.s.gold} ${said.slice(said0)}`);
+      Game.s.deepRead = 10; B4.cur = { key: 'orth', deeper: 'x' }; if (D2.fight(B4, true) !== 15 || Game.s.deepRead !== 11) fail('deeper', 'mark once', 'the mark pays again past it'); }
+    if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -2308,7 +2366,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
@@ -23938,7 +23996,7 @@ const strikeNotes = (() => {
   const num = n => (n < 0 ? '−' + Math.abs(n) : String(n)), num0 = t => Number(String(t).replace('−', '-'));
   let rounds = 0, beats = 0, longest = 0;
   for (let i = 0; i < REPS * 8; i++) {
-    const d = 1 + i % 3, q = GEN.powerRule(d), key = `d${d}#${i}`;
+    const d = 1 + i % 2, q = GEN.powerRule(d), key = `d${d}#${i}`;   // depth 3 can turn to a power underneath, with no strike
     rounds++;
     const terms = read(q.q);
     want(terms && q.strike && q.strike.kind === 'power', key, 'the riddle has no strike, or its terms cannot be read: ' + q.q);

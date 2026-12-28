@@ -3477,6 +3477,23 @@ limInf(d){
     ex:\`The bottom grows like x² while the top only grows like x, so the denominator wins by a whole power of x and the fraction is crushed to 0.\`};
 },
 powerRule(d){
+  /* At depth 3, half the time, one term is c over a power of x. Written as
+     cx⁻ⁿ the power rule still holds, and the power drops to −(n+1): further
+     from zero, not toward it. That is the trap, with the lost minus sign. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.nz(-4,4), c=R.i(2,6), n=R.i(2,3), A=3*a, C=-n*c;
+    const head=\`\${neg(A)}x²\`, tail=(k,p)=>\`\${k<0?'−':'+'} \${Math.abs(k)}x\${sup(p)}\`;
+    return {topic:'Derivative (Power Rule)',
+      q:\`\${frac('d','dx')} ( \${lin(a,'x³')} + \${c}/x\${sup(n)} ) = ?\`,
+      a:\`\${head} \${tail(C,-(n+1))}\`,
+      deeper:'a power of x underneath',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Rewrite c/xⁿ as cx⁻ⁿ and the power rule still holds: bring −n down, then lower the power by one, to −(n+1).', eg:'d/dx 4/x² = d/dx 4x⁻² = −8x⁻³'},
+      d:[[\`\${head} \${tail(C,-(n-1))}\`,\`lowering −\${n} by one gives −\${n+1}, further from zero, not −\${n-1}\`],
+         [\`\${head} \${tail(-C,-(n+1))}\`,\`bringing −\${n} down makes the coefficient negative: \${c} × (−\${n}) = \${neg(C)}\`],
+         [head,\`\${c}/x\${sup(n)} is not a constant: as \${c}x\${sup(-n)} it has a derivative of its own\`],
+         [\`\${head} \${tail(C,-n)}\`,\`the −\${n} came down as a factor but the power never dropped by one\`]],
+      ex:\`Write \${c}/x\${sup(n)} as \${c}x\${sup(-n)}. Then the power rule term by term: \${lin(a,'x³')} → \${neg(A)}x², and \${c}x\${sup(-n)} → \${c} × (−\${n})x\${sup(-n-1)} = \${neg(C)}x\${sup(-(n+1))}.\`};
+  }
   const n=R.i(2,3+d);
   const t=[[R.nz(2,9),n],[R.nz(-9,9),n>2?2:1],[R.i(-9,9),0]];
   const dt=dPoly(t);
@@ -3558,8 +3575,24 @@ trigDeriv(d){
        [\`\${k}\${which}(\${k}x)\`,\`the \${k} came down, but \${which} stayed \${which}; it turns into \${which==='sin'?'cos':'−sin'}\`]],
     ex:\`sin differentiates to cos, cos differentiates to −sin. The inner function \${k}x has derivative \${k}, and the chain rule says multiply by it — so the answer is \${a}.\`};
 },
-expLog(){
+expLog(d){
   const k=R.i(2,7);
+  /* At depth 3, half the time, e to a curved power: e^(kx²). The exponential
+     comes back whole, times the inside's derivative 2kx. Bringing down k
+     alone, as for e^(kx), is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const e=p=>\`e<sup>\${p}</sup>\`, u=\`\${k}x²\`;
+    return {topic:'Derivative of eˣ',
+      q:\`\${frac('d','dx')} \${e(u)} = ?\`,
+      a:\`\${2*k}x·\${e(u)}\`,
+      deeper:'a curved power',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'e to any power differentiates to itself times the power\\'s derivative: d/dx eᵘ = u′eᵘ, and for u = kx² that is 2kx.', eg:'d/dx e^(3x²) = 6x·e^(3x²)'},
+      d:[[\`\${k}\${e(u)}\`,\`the inside \${u} differentiates to \${2*k}x, not \${k}: that is the rule for e to the \${k}x\`],
+         [e(u),\`the chain rule was skipped: the inside \${u} contributes its derivative \${2*k}x\`],
+         [\`\${2*k}x·\${e(2*k+'x')}\`,'the power was differentiated too: e to the u stays e to the u, untouched'],
+         [\`2x·\${e(u)}\`,\`the \${k} of the inside was dropped: \${u} differentiates to \${2*k}x\`]],
+      ex:\`e<sup>u</sup> differentiates to e<sup>u</sup> times u′. With u = \${u}, u′ = \${2*k}x, so the answer is \${2*k}x·\${e(u)}: the exponential comes back whole.\`};
+  }
   if(R.chance(.5)) return {topic:'Derivative of eˣ',
     strike:{kind:'exp', k, fn:'e'},
     q:\`\${frac('d','dx')} e<sup>\${k}x</sup> = ?\`,
@@ -3891,9 +3924,25 @@ uSub(){
        [\`\${frac(1,n+1)}(x² + \${a})\${sup(n)} + C\`,'divided by the new power, but the power itself never rose']],
     ex:\`Let u = x² + \${a}; then du = 2x dx, which is exactly the rest of the integrand. The problem becomes ∫u\${sup(n)} du = u\${sup(n+1)}/\${n+1}. Substitute back to get \${frac(1,n+1)}(x² + \${a})\${sup(n+1)} + C.\`};
 },
-intTrig(){
+intTrig(d){
   const k=R.i(2,6);
   const which=R.pick(['sin','cos']);
+  /* At depth 3, half the time, the inside is x/k. Dividing by the inner
+     number still undoes the chain rule, and dividing by 1/k multiplies by k:
+     a slow wave has a tall antiderivative. Dividing by k is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const u=\`x/\${k}\`, sg=which==='sin' ? '−' : '', sw=which==='sin' ? 'cos' : 'sin', fl=which==='sin' ? '' : '−';
+    return {topic:'Integrating Trig',
+      q:\`∫ \${which}(\${u}) dx = ?\`,
+      a:\`\${sg}\${k}\${sw}(\${u}) + C\`,
+      deeper:'an inside of x over a number',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Integrating undoes the chain rule by dividing by the inner number. For x/k that number is 1/k, and dividing by 1/k multiplies by k.', eg:'∫ cos(x/3) dx = 3sin(x/3) + C'},
+      d:[[\`\${sg}\${frac(1,k)}\${sw}(\${u}) + C\`,\`the inner number is 1/\${k}, and dividing by 1/\${k} multiplies by \${k}\`],
+         [\`\${fl}\${k}\${sw}(\${u}) + C\`,'the sign is wrong: ∫sin = −cos and ∫cos = +sin'],
+         [\`\${sg}\${sw}(\${u}) + C\`,\`the 1/\${k} of the inside was never divided out\`],
+         [\`\${which}(\${u}) + C\`,'integrating swaps sin and cos; the function cannot come back unchanged']],
+      ex:\`∫\${which} = \${sg}\${sw}, and the inside \${u} has derivative 1/\${k}, so divide by 1/\${k}: that multiplies by \${k}. Answer: \${sg}\${k}\${sw}(\${u}) + C. Check: its derivative is \${sg}\${k} × \${which==='sin' ? '(−sin)' : 'cos'}(\${u}) × 1/\${k} = \${which}(\${u}).\`};
+  }
   const a = which==='sin' ? \`−\${frac(1,k)}cos(\${k}x) + C\` : \`\${frac(1,k)}sin(\${k}x) + C\`;
   return {topic:'Integrating Trig',
     strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards
@@ -4317,6 +4366,22 @@ vecProj(d){
     ex:\`u · v = \${neg(dp)} and v · v = \${nn}, so the coefficient is \${neg(dp)}/\${nn} = \${neg(k)}. Multiply that by v: \${neg(k)}\${vecR(v)} = \${vecR(pr)}. Notice the answer is a multiple of v — it has to be, because it is u's shadow on the line through v.\`};
 },
 unitVec(d){
+  /* At depth 3, half the time, the vector has three components. Its length
+     counts all three, √(a² + b² + c²); leaving the third out is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const [x,y,z,n]=R.pick([[1,2,2,3],[2,3,6,7],[2,6,9,11],[4,4,7,9],[1,4,8,9],[2,10,11,15],[6,6,7,11],[3,4,12,13]]);
+    const v=R.shuffle([x,y,z]).map(c=>c*R.pick([1,-1])), sum=v.reduce((t,c)=>t+Math.abs(c),0);
+    return {topic:'Unit Vectors',
+      q:\`v = \${vecR(v)}.<br>What is the unit vector in the direction of v?\`,
+      a:\`\${frac(1,n)}\${vecR(v)}\`,
+      deeper:'three components',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A unit vector is v over its own length, however many components it has: ‖v‖ = √(a² + b² + c²) in three.', eg:'⟨1, 2, 2⟩ has length 3, so its unit vector is (1/3)⟨1, 2, 2⟩.'},
+      d:[[\`\${frac(1,n)}\${vecR(v.slice(0,2))}\`,'the third component was dropped: a unit vector keeps all three, and its length counts all three'],
+         [\`\${frac(1,sum)}\${vecR(v)}\`,'the length is not the sum of the components: it is √(a² + b² + c²)'],
+         [\`\${frac(1,n*n)}\${vecR(v)}\`,'that divides by ‖v‖², which leaves a length of 1/‖v‖ rather than 1'],
+         [vecR(v),'that is v itself; a unit vector has to have length exactly 1']],
+      ex:\`‖v‖ = √(\${v.map(c=>\`(\${neg(c)})²\`).join(' + ')}) = √\${n*n} = \${n}. Dividing by that gives \${frac(1,n)}\${vecR(v)}, whose length is \${n}/\${n} = 1.\`};
+  }
   const T=[[3,4,5],[6,8,10],[5,12,13],[8,15,17],[7,24,25],[20,21,29],[9,12,15],[12,16,20]];
   const [x,y,n]=R.pick(T);
   const a=x*R.pick([1,-1]), b=y*R.pick([1,-1]);
@@ -15766,14 +15831,14 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5, DIVE: 3, DIVE_PAY: 10,
+  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100],
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -15781,14 +15846,18 @@ const Deeper = {
     Game.s.gold+=this.PAY;
     B.deeperRead=(B.deeperRead||0)+1;
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\`);
+    // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
+    const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
+    if(mark) Game.s.gold+=mark;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\`);
+    if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', \`\${this.DIVE} deeper riddles read right · 🪙 +\${this.DIVE_PAY}\`, '#a9c8ff', null, true);
-      return this.PAY+this.DIVE_PAY;
+      return this.PAY+this.DIVE_PAY+mark;
     }
-    return this.PAY;
+    return this.PAY+mark;
   },
   line(B){
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
@@ -27004,7 +27073,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(\`<button type="button" class="hchip" data-chip="deeper" data-n="\${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3</button>\`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);

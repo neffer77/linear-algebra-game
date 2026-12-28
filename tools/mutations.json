@@ -1,52 +1,64 @@
 {
- "change": "Batch X: a deeper chip, a quartic at a negative point, a curved inside for the chain rule and the trig wheel, deeper turns counted in the yard",
+ "change": "Batch Y: a power underneath, a unit vector in three, e to a curved power, a slow wave, deeper riddles said over the fight and counted all told",
  "mutations": [
   {
-   "name": "no deeper chip",
-   "find": "  chip(q){ return q && q.deeper ?",
-   "replace": "  chip(q){ return false ?",
+   "name": "no power underneath",
+   "find": "     from zero, not toward it. That is the trap, with the lost minus sign. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     from zero, not toward it. That is the trap, with the lost minus sign. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no quartic",
-   "find": "     negative point. Taking (−a)³ as positive is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     negative point. Taking (−a)³ as positive is the trap. */\n  if(false){",
+   "name": "power underneath wrong",
+   "find": "      a:`${head} ${tail(C,-(n+1))}`,",
+   "replace": "      a:`${head} ${tail(C,-(n-1))}`,",
    "run": "verify"
   },
   {
-   "name": "quartic sign unnamed",
-   "find": "`the odd powers of ${neg(a)} were taken as positive; (${neg(a)})³ = ${neg(a**3)}`",
-   "replace": "`not that`",
+   "name": "no 3D unit vector",
+   "find": "     counts all three, √(a² + b² + c²); leaving the third out is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     counts all three, √(a² + b² + c²); leaving the third out is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no curved inside",
-   "find": "     trap a knight used to a linear inside falls into. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     trap a knight used to a linear inside falls into. */\n  if(false){",
+   "name": "3D unit wrong",
+   "find": "      a:`${frac(1,n)}${vecR(v)}`,\n      deeper:'three components',",
+   "replace": "      a:`${frac(1,sum)}${vecR(v)}`,\n      deeper:'three components',",
    "run": "verify"
   },
   {
-   "name": "curved chain wrong",
-   "find": "      a:`${2*n}x(${inner})${supP(n-1)}`,",
-   "replace": "      a:`${n}x(${inner})${supP(n-1)}`,",
+   "name": "no curved power",
+   "find": "     alone, as for e^(kx), is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     alone, as for e^(kx), is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "drill deep uncounted",
-   "find": "    if(ok && this.cur && this.cur.deeper) this.deep=(this.deep||0)+1;   // a deeper turn read right, said as the drill ends\n",
+   "name": "curved power wrong",
+   "find": "      a:`${2*k}x·${e(u)}`,",
+   "replace": "      a:`${k}x·${e(u)}`,",
+   "run": "verify"
+  },
+  {
+   "name": "no float",
+   "find": "    if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no trig curved inside",
-   "find": "     down 2kx, an x and all. Multiplying by k alone, or by 2k, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     down 2kx, an x and all. Multiplying by k alone, or by 2k, are the traps. */\n  if(false){",
+   "name": "marks unpaid",
+   "find": "    if(mark) Game.s.gold+=mark;\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "trig curved wrong",
-   "find": "      a:`${sg}${2*k}x·${sw}(${k}x²)`,",
-   "replace": "      a:`${sg}${k}x·${sw}(${k}x²)`,",
+   "name": "no slow wave",
+   "find": "     a slow wave has a tall antiderivative. Dividing by k is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     a slow wave has a tall antiderivative. Dividing by k is the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "slow wave wrong",
+   "find": "      a:`${sg}${k}${sw}(${u}) + C`,",
+   "replace": "      a:`${sg}${frac(1,k)}${sw}(${u}) + C`,",
    "run": "verify"
   }
  ]
