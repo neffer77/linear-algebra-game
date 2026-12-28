@@ -16519,7 +16519,7 @@ const Deeper = {
   /* A first descent: the first time ever a topic's deeper turn is read
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
-  FIRST: 10, EVERY: 100,
+  FIRST: 10, HALF: 25, EVERY: 100,
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     // only where the read itself was counted, so a fight that counts nothing saves nothing new
@@ -16527,8 +16527,11 @@ const Deeper = {
     const f=g.deepFirst||(g.deepFirst={});
     if(f[B.cur.key]) return 0;
     f[B.cur.key]=1; g.gold+=this.FIRST;
+    if(typeof Sitting!=='undefined') Sitting.descents=(Sitting.descents||0)+1;   // the sitting's tally counts it
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 First descent: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.FIRST}\`);
+    // half the topics read deeper: a halfway purse, said beside the descent
+    if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Halfway down: \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.HALF}\`); return this.FIRST+this.HALF; }
     // the last topic's first descent: every depth read, cheered and paid
     if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
       g.gold+=this.EVERY;
@@ -18786,6 +18789,7 @@ const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
   deeper: 0,   // deeper riddles read right this sitting
+  descents: 0,   // and topics read deeper for the first time ever
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -18905,7 +18909,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
