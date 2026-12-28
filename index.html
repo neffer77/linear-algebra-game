@@ -5647,6 +5647,23 @@ taylor(d){
    slope without multiplying by h, and reading the slope at the far end of the
    step instead of where it starts. */
 euler(d){
+  /* At depth 3, half the time, a start on a balance: y′ = ay − ac from y(0) = c
+     has slope 0 there, so every Euler step adds nothing and the estimate stays c.
+     Stepping with ay alone, leaving off the − ac, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let a, c;
+    do{ a=R.i(2,4); c=R.i(1,5); }while(new Set([c, c*(1+a), c+a, a*c, 0]).size!==5);
+    return {topic:"Euler's Method",
+      q:`Use Euler's method with step h = ${rat(1,2)} on y′ = ${a}y − ${a*c}, starting from y(0) = ${c}.<br>What is its estimate of y(1)?`,
+      a:String(c),
+      deeper:'a start on a balance',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"Euler's method steps by h times the slope where it stands. Where the slope is 0, at a balance, every step adds nothing, and the estimate stays put.", eg:'y′ = 2y − 6 from y(0) = 3: the slope is 0, so every step keeps y = 3'},
+      d:[[String(c*(1+a)),`that steps with ${a}y alone; the − ${a*c} cancels it at y = ${c}, so the slope there is 0`],
+         ['0',`nothing pulls y to 0; at y = ${c} the slope is 0, so each step adds nothing`],
+         [String(c+a),`that adds the ${a} in front of y; the slope at y = ${c} is ${a} × ${c} − ${a*c} = 0`],
+         [String(a*c),'that is the number in the equation, not the value of y']],
+      ex:`At y = ${c} the slope is ${a} × ${c} − ${a*c} = 0, so the first step gives y = ${c} + ${rat(1,2)} × 0 = ${c}. The second step starts at the same place with the same slope, 0, so the estimate of y(1) is still ${c}.`};
+  }
   const n=d===3?3:2, hd=d===1?1:2;
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
@@ -5701,6 +5718,21 @@ euler(d){
    from y(T), dividing by the factor instead of multiplying, and raising y(T)
    itself to the power instead of the factor. */
 growth(d){
+  /* At depth 3, half the time, y′ = ky from y(0) = 0: y = 0·eᵏᵗ stays 0 for
+     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,5), T=R.i(2,4);
+    return {topic:'Exponential Growth',
+      q:`y′ = ${k}y and y(0) = 0. What is y(${T})?`,
+      a:'0',
+      deeper:'growth from nothing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'y′ = ky grows in proportion to y, so every solution is y(0)·eᵏᵗ. From y(0) = 0 there is nothing to grow, and y stays 0.', eg:'y′ = 3y, y(0) = 0: y(5) = 0 × e¹⁵ = 0'},
+      d:[[`e<sup>${k*T}</sup>`,'that is the solution from y(0) = 1; from 0, y = 0 · eᵏᵗ stays 0'],
+         [`${k*T}`,`that treats y′ = ${k} as a constant slope; y′ = ${k}y is ${k} times y, and y is 0`],
+         ['1','y(0) is 0 here, not 1, and the growth multiplies what is there'],
+         [`${k}`,'that is the growth rate k, not the value of y']],
+      ex:`Every solution of y′ = ${k}y is y(0)·e<sup>${k}t</sup>. With y(0) = 0 that is 0 · e<sup>${k}t</sup>, so y stays 0 for ever and y(${T}) = 0.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]);
@@ -6476,6 +6508,27 @@ changeBasis(d){
    divided by in place of p, y(0) for the steady value, the steady value and
    C mixed up, C taken the wrong way round, and C read off as y(0). */
 linODE(d){
+  /* At depth 3, half the time, y′ − py = q: the balance at y = −q/p is unstable,
+     so from any other start y runs away from it, to ∞ or −∞. Reading the balance
+     as where y settles, as it does with + py, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const p=R.i(2,6), q=R.nz(-12,12), y0=R.i(-9,9);
+      if(y0*p+q===0 || q%p) continue;   // a start off the balance, and a whole balance −q/p
+      const up=y0*p+q>0, bal=-q/p;
+      if(bal===0 || bal===y0 || y0===0) continue;
+      return {topic:'Linear Differential Equations',
+        q:`y′ − ${p}y = ${neg(q)} with y(0) = ${neg(y0)}. As t → ∞, what does y tend to?`,
+        a:up ? '∞' : '−∞',
+        deeper:'a balance that runs away',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'y′ − py = q has its balance at y = −q/p, but with −p in front of y that balance is unstable: y = −q/p + Ceᵖᵗ, so any start off it runs away.', eg:'y′ − 2y = −4 with y(0) = 3: y = 2 + e²ᵗ, which tends to ∞'},
+        d:[[neg(bal),'that is the balance, where y′ = 0, but with − py the term Ceᵖᵗ grows: y runs away from it, not toward it'],
+           [up ? '−∞' : '∞',`y(0) = ${neg(y0)} starts ${up?'above':'below'} the balance ${neg(bal)}, and the gap only grows, so y heads the other way`],
+           ['0','nothing pulls y to 0; the gap from the balance grows like eᵖᵗ'],
+           [neg(y0),'that is y(0), where y starts; y does not stay there']],
+        ex:`Setting y′ = 0 gives the balance y = ${neg(bal)}, so y = ${neg(bal)} + Ce<sup>${p}t</sup> with C = ${neg(y0)} − ${bal<0?`(${neg(bal)})`:bal} = ${neg(y0-bal)}. Because e<sup>${p}t</sup> grows without bound, y tends to ${up?'∞':'−∞'}.`};
+    }
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b)||1; return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const sub=(x,y)=>F(x[0]*y[1]-y[0]*x[1],x[1]*y[1]), add=(x,y)=>F(x[0]*y[1]+y[0]*x[1],x[1]*y[1]);
@@ -6613,6 +6666,22 @@ lagrange(d){
    m + 1, xᵐ differentiated instead, y(0) put in for C where 1/y(0) belongs,
    1/y given for y, y held at y(0) for one Euler-like step, and y(0) itself. */
 separable(d){
+  /* At depth 3, half the time, y′ = y² from y(0) = c > 0: 1/y = 1/c − x, so y
+     blows up at x = 1/c, a finite x. Saying it only reaches ∞ as x → ∞, as
+     exponential growth would, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const c=R.i(2,6);
+    return {topic:'Separable Equations',
+      q:`y′ = y², with y(0) = ${c}. At what x does y blow up?`,
+      a:`x = ${rat(1,c)}`,
+      deeper:'a blow-up',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'y′ = y² separates as ∫ y⁻² dy = ∫ dx, so 1/y = 1/y(0) − x. y blows up where 1/y reaches 0, at x = 1/y(0): a finite x, sooner the bigger the start.', eg:'y′ = y² with y(0) = 2: 1/y = 1/2 − x, so y blows up at x = 1/2'},
+      d:[['x = ∞','that is how exponential growth runs; y² grows on itself so fast that y reaches ∞ at a finite x'],
+         [`x = ${c}`,`that is y(0) itself; 1/y starts at 1/${c} and falls by 1 for each 1 of x`],
+         [`x = ${rat(1,c*c)}`,'that uses 1/y(0)²; ∫ y⁻² dy = −1/y, so 1/y = 1/y(0) − x'],
+         [`x = ${rat(2,c)}`,'that is twice as far; 1/y falls by 1 for each 1 of x, from 1/y(0)']],
+      ex:`Separate: ∫ y⁻² dy = ∫ dx gives −1/y = x − 1/${c}, so 1/y = 1/${c} − x. That reaches 0, and y blows up, at x = ${rat(1,c)}.`};
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b)||1; return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const add=(x,y)=>F(x[0]*y[1]+y[0]*x[1],x[1]*y[1]), sub=(x,y)=>F(x[0]*y[1]-y[0]*x[1],x[1]*y[1]), mul=(x,y)=>F(x[0]*y[0],x[1]*y[1]);
@@ -16606,7 +16675,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

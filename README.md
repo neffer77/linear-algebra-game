@@ -1223,6 +1223,10 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Diver of the Deep and 🌠 Abyss Walker.** Two new titles: 25 deeper riddles read right, and every topic's deeper turn read.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
+- **⚖️ A start on a balance.** At depth 3, half the time, Euler's method on y′ = ay − ac from y(0) = c: the slope there is 0, so the estimate stays c. Stepping with ay alone is a named trap.
+- **💥 A blow-up.** At depth 3, half the time, y′ = y² from y(0) = c: 1/y = 1/c − x, so y blows up at x = 1/c. Saying it only reaches ∞ as x → ∞ is a named trap.
+- **🌱 Growth from nothing.** At depth 3, half the time, y′ = ky from y(0) = 0: y stays 0 for ever. eᵏᵀ, the solution from 1, is a named trap.
+- **🐎 A balance that runs away.** At depth 3, half the time, y′ − py = q: its balance is unstable, so y runs off to ∞ or −∞. Reading the balance as where y settles is a named trap.
 - **♾️ A factorial below.** At depth 3, half the time, the radius of Σ (kx)ⁿ/n!: the ratio falls to 0 at every x, so R = ∞. Taking R as that 0 is a named trap.
 - **➕ A sum, not a product.** At depth 3, half the time, det(A + B) from det A and det B: no rule fixes it. Adding the determinants is a named trap.
 - **👑 Double against a champion.** A deeper riddle read right against a realm's champion pays 🪙 10, not 5, and the victory card counts it.

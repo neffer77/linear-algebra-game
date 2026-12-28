@@ -1151,6 +1151,11 @@ Object.assign(ANALYSIS, {
   // Euler's method, walked again here in floating point from the question's
   // own numbers: from (0, y0), each step adds h × (px + qy) to y and h to x.
   euler: p => {
+    if (p.deeper) { analysisChecks++; covered.add('euler');   // two Euler steps of h = 1/2 worked from the question's own numbers
+      const m = flat(p.q).match(/step h = 12 on y′ = (\d)y − (\d+), starting from y\(0\) = (\d)\./);   // flat reads the ½ as 12
+      if (!m) { fail('analysis', 'euler', `a start on a balance does not read: ${flat(p.q)}`); return; }
+      let y = +m[3]; for (let k = 0; k < 2; k++) y += 0.5 * (+m[1] * y - +m[2]);
+      if (String(y) !== p.a) fail('analysis', 'euler', `a start on a balance is worked wrong: ${p.a} not ${y}`); return; }
     const t = String(p.q).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ');
     const m = t.match(/h = (\d+(?:\/\d+)?) on y′ = (-?\d*)x ([+-]) (\d*)y, starting from y\(0\) = (-?\d+)\. What is its estimate of y\((\d+(?:\/\d+)?)\)\?/);
@@ -1172,6 +1177,9 @@ Object.assign(ANALYSIS, {
   // Exponential growth, worked again here in floating point: y(t) is
   // y(0) × (y(T)/y(0))^(t/T), and the working names that factor.
   growth: p => {
+    if (p.deeper) { analysisChecks++; covered.add('growth');   // from 0: y(0)·eᵏᵗ is 0 at every t
+      const m = p.q.match(/^y′ = (\d)y and y\(0\) = 0\. What is y\((\d)\)\?$/);
+      if (!m || p.a !== '0' || 0 * Math.exp(+m[1] * +m[2]) !== 0) fail('analysis', 'growth', `growth from nothing does not read: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ');
     const t = fl(p.q);
@@ -1574,6 +1582,12 @@ Object.assign(ANALYSIS, {
   // steady value worked here as c/b. Each wrong answer is worked again as
   // the slip it names.
   linODE: p => {
+    if (p.deeper) { analysisChecks++; covered.add('linODE');   // y′ − py = q run forward by small steps until it leaves the plot
+      const m = p.q.match(/^y′ − (\d)y = (−?\d+) with y\(0\) = (−?\d+)\. As t → ∞, what does y tend to\?$/);
+      if (!m) { fail('analysis', 'linODE', `a balance that runs away does not read: ${p.q}`); return; }
+      const P = +m[1], Q = +m[2].replace('−', '-'); let y = +m[3].replace('−', '-');
+      for (let i = 0; i < 20000 && Math.abs(y) < 1e6; i++) y += 1e-3 * (Q + P * y);
+      if (p.a !== (y > 0 ? '∞' : '−∞') || Math.abs(y) < 1e6) fail('analysis', 'linODE', `a balance that runs away is worked wrong: ${p.q} → ${p.a}, run to ${y}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const q = fl(p.q).match(/^(\d*)y′ \+ (\d*)y = (-?\d+), with y\(0\) = (-?\d+)\. (As t grows, y settles at a steady value\. What is it\?|Its solution has the form y = A \+ Ce\^\(-kt\)\. What is C\?)$/);
@@ -1657,6 +1671,11 @@ Object.assign(ANALYSIS, {
   // Runge–Kutta from x = 0 to the asked x rather than trusting 1/y = 1/y(0)
   // − kxᵐ⁺¹/(m + 1). Each wrong answer is worked again as the slip it names.
   separable: p => {
+    if (p.deeper) { analysisChecks++; covered.add('separable');   // y′ = y² stepped forward until it passes 10⁶
+      const m = p.q.match(/^y′ = y², with y\(0\) = (\d)\. At what x does y blow up\?$/), f = String(p.a).match(/<span>1<\/span><span>(\d)<\/span>/);
+      if (!m || !f) { fail('analysis', 'separable', `a blow-up does not read: ${p.q} | ${p.a}`); return; }
+      let y = +m[1], x = 0; const h = 1e-6; while (y < 1e6 && x < 2) { y += h * y * y; x += h; }
+      if (Math.abs(x - 1 / +f[1]) > 1e-2 || +f[1] !== +m[1]) fail('analysis', 'separable', `a blow-up is worked wrong: ${p.q} at ${x}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const q = fl(p.q).match(/^y′ = (-?\d*)(x([²³])?)?y², with y\(0\) = (-?\d+(?:\/\d+)?)\. What is y when x = (-?\d+)\?$/);
@@ -2194,6 +2213,50 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 Euler's method starts on a balance about half the time, and stays there
+{ let bl = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.euler(3); n++;
+    if (!p.deeper) continue; bl++;
+    ANALYSIS.euler(p);
+    if (!p.d.some(x => /that steps with \dy alone/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'euler', 'leaving off the constant is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'euler', 'a start on a balance is scouted as a walk');
+  }
+  if (!(bl > n / 4 && bl < n * 3 / 4)) fail('analysis', 'euler', `${bl} of ${n} depth-3 riddles start on a balance, not about half`);
+}
+// at depth 3 a separable equation blows up at a finite x about half the time
+{ let bu = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.separable(3); n++;
+    if (!p.deeper) continue; bu++;
+    ANALYSIS.separable(p);
+    if (!p.d.some(x => x[0] === 'x = ∞' && /how exponential growth runs/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'separable', 'blowing up only at ∞ is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'separable', 'a blow-up is ranked as a solution at a point');
+  }
+  if (!(bu > n / 4 && bu < n * 3 / 4)) fail('analysis', 'separable', `${bu} of ${n} depth-3 riddles blow up, not about half`);
+}
+// at depth 3 exponential growth starts from 0 about half the time, and stays there
+{ let z = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.growth(3); n++;
+    if (!p.deeper) continue; z++;
+    ANALYSIS.growth(p);
+    if (!p.d.some(x => /solution from y\(0\) = 1/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'growth', 'eᵏᵀ from 1 is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'growth', 'growth from nothing is marched as an army');
+  }
+  if (!(z > n / 4 && z < n * 3 / 4)) fail('analysis', 'growth', `${z} of ${n} depth-3 riddles grow from nothing, not about half`);
+}
+// at depth 3 a linear differential equation has a balance that runs away about half the time
+{ let ra = 0, n = 0, ups = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.linODE(3); n++;
+    if (!p.deeper) continue; ra++; if (p.a === '∞') ups++;
+    ANALYSIS.linODE(p);
+    if (!p.d.some(x => /y runs away from it, not toward it/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'linODE', 'the balance as where y settles is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'linODE', 'a balance that runs away is ridden as a settling steed');
+  }
+  if (!(ra > n / 4 && ra < n * 3 / 4) || !ups || ups === ra) fail('analysis', 'linODE', `${ra} of ${n} depth-3 riddles run away (${ups} up), not about half, both ways`);
 }
 // at depth 3 the radius of convergence has a factorial below about half the time: R = ∞
 { let fa = 0, n = 0;
@@ -3080,7 +3143,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -3303,7 +3366,8 @@ if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of / 2) fail('analysis', '
 // a second right answer, and a decimal would give the answer away.
 for (let d = 1; d <= 3; d++) {
   for (let i = 0; i < REPS; i++) {
-    const p = GEN.euler(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.euler(d); while (p.deeper) p = GEN.euler(d);   // a start on a balance has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'euler', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => /^−?0$/.test(v))) fail('analysis', 'euler', `0 is offered: ${vals.join(', ')}`);
@@ -25628,7 +25692,7 @@ const strikeNotes = (() => {
       const html = S.panel({ strike: ms, ex: mq.ex }, true, false);
       want(html.includes('🐎 Repeat Charge') && S.run.B.map(x => S.text(x)).join('|') === wantM.join('|') && S.run.B[S.run.B.length - 1].why === mq.ex, mk, 'the panel does not charge again');
     }
-    const eq = GEN.euler(d), ek = `scout#${i}`, es = eq.strike;
+    let eq = GEN.euler(d); while (eq.deeper) eq = GEN.euler(d); const ek = `scout#${i}`, es = eq.strike;
     scoutRounds++;
     want(es && es.kind === 'euler', ek, 'Euler\'s method posts no scout');
     if (!es) continue;
@@ -26057,7 +26121,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const Fr = (x, y = 1) => { const g = gd(x, y) * (y < 0 ? -1 : 1); return [x / g, y / g]; }, sh = u => u[1] === 1 ? nm(u[0]) : `${nm(u[0])}/${u[1]}`, inB = u => u[1] === 1 ? sh(u) : `(${sh(u)})`;
-    const d = 1 + i % 3, aq = GEN.growth(d), ak = `army#${i}`, as = aq.strike;
+    const d = 1 + i % 3; let aq = GEN.growth(d); while (aq.deeper) aq = GEN.growth(d); const ak = `army#${i}`, as = aq.strike;
     armyRounds++;
     want(as && as.kind === 'army', ak, 'the growth riddle posts no army');
     if (!as) continue;
@@ -26429,7 +26493,7 @@ const strikeNotes = (() => {
   const seenRanks = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const eq_ = GEN.separable(1 + i % 3), ekey = `ranks#${i}`, es = eq_.strike;
+    let eq_ = GEN.separable(1 + i % 3); while (eq_.deeper) eq_ = GEN.separable(1 + i % 3); const ekey = `ranks#${i}`, es = eq_.strike;
     ranksRounds++;
     want(es && es.kind === 'sep', ekey, 'the separable equation parts no ranks');
     if (!es) continue;
@@ -26656,7 +26720,7 @@ const strikeNotes = (() => {
   const seenSteed = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const lq = GEN.linODE(1 + i % 3), lkey = `steed#${i}`, ls = lq.strike;
+    let lq = GEN.linODE(1 + i % 3); while (lq.deeper) lq = GEN.linODE(1 + i % 3); const lkey = `steed#${i}`, ls = lq.strike;
     steedRounds++;
     want(ls && ls.kind === 'lode', lkey, 'the differential equation rides no steed');
     if (!ls) continue;
@@ -45754,7 +45818,8 @@ console.log('─'.repeat(58));
 const decays = [0, 0, 0];
 for (let d = 1; d <= 3; d++) {
   for (let i = 0; i < REPS; i++) {
-    const p = GEN.growth(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.growth(d); while (p.deeper) p = GEN.growth(d);   // growth from nothing has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'growth', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^\d+(\/\d+)?$/.test(v) || /^0/.test(v))) fail('analysis', 'growth', `a number is not exact and above 0: ${vals.join(', ')}`);
@@ -46021,7 +46086,8 @@ for (let d = 1; d <= 3; d++) {
   const LO = 3000;
   loWhole = 0; loSeen = new Set(); loShape = { neg: 0, ny: 0, a: {}, ask: {}, bmax: 0 };
   for (let i = 0; i < LO; i++) {
-    const p = GEN.linODE(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.linODE(d); while (p.deeper) p = GEN.linODE(d);   // a balance that runs away has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'linODE', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'linODE', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -46081,7 +46147,8 @@ for (let d = 1; d <= 3; d++) {
   const SE = 3000;
   sepWhole = 0; sepSeen = new Set(); sepShape = { neg: 0, frac: 0, m: {}, kmax: 0 };
   for (let i = 0; i < SE; i++) {
-    const p = GEN.separable(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.separable(d); while (p.deeper) p = GEN.separable(d);   // a blow-up has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'separable', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'separable', `a number is not exact, or is 0: ${vals.join(', ')}`);
