@@ -16968,7 +16968,7 @@ const Deeper = {
     if(!q || !q.deeper) return '';
     // the unbroken run so far, so the fifth in a row is seen coming
     const run=((typeof Game!=='undefined' && Game.s && Game.s.deepRun) || 0) % this.RUN;
-    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}\${run ? \` · run \${run}/\${this.RUN}\` : ''}</span>\`;
+    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}\${run ? \` · run \${run}/\${this.RUN}\` : ''}\${this.isDay(q.key) ? \` · today 🪙 \${this.dayPay(Game.s)}\` : ''}</span>\`;
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
@@ -16994,7 +16994,7 @@ const Deeper = {
     const bar=\`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="\${this.KEYS.length}" aria-valuenow="\${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:\${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>\`;   // how far down, at a glance
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
-    const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? \`<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: \${TOPIC_LABEL[day]||day}\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : \`, 🪙 \${this.DAY_PAY+5*Math.min(typeof dayKey!=='undefined' && g.deepDay===this.prevDay(dayKey(new Date())) ? (g.deepDays||0) : 0, 4)} for its first deeper read\`}\${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? \`, \${n} days in a row\` : ''; })()}.</div>\` : '';
+    const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? \`<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: \${TOPIC_LABEL[day]||day}\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : \`, 🪙 \${this.dayPay(g)} for its first deeper read\`}\${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? \`, \${n} days in a row\` : ''; })()}.\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : \` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:\${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:\${day}')}">Dive ▸</span>\`}</div>\` : '';
     const ways=\`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: \${tt.diver ? 'earned' : \`\${rd}/25 read\`} · 🌠 Abyss Walker: \${tt.abyss ? 'earned' : \`\${ks.length}/\${this.KEYS.length} topics\`}</div>\`;
     return \`<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>\${bar}\${ways}\${dayLine}
       <div class="sub" style="margin-top:6px;font-size:14px">\${ks.length} of \${this.KEYS.length} topics read deeper\${(g.deepBest||0)>1 ? \`, best unbroken run \${g.deepBest}\` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.\${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? \` Ready to go deeper next: \${nx.join(', ')}.\` : ''; })()}</div>\${rows ? \`<ul class="small" style="margin:8px 0 0 18px;padding:0">\${rows}</ul>\` : ''}</div>\`;
@@ -17062,6 +17062,9 @@ const Deeper = {
     let h=0; for(const c of dayKey(new Date())) h=(h*31+c.charCodeAt(0))>>>0;
     return [...r].sort()[h%r.length];
   },
+  // what today's deep pays if read now, with the run so far; and whether a topic is today's deep, still unread
+  dayPay(g){ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; return this.DAY_PAY+5*Math.min(g && g.deepDay===this.prevDay(t) ? (g.deepDays||0) : 0, 4); },
+  isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && typeof dayKey!=='undefined' && g.deepDay!==dayKey(new Date()) && key===this.dayTopic()); },
   prevDay(k){ const [y,m,d]=String(k).split('-').map(Number); const p=new Date(y, m-1, d-1); return p.getFullYear()+'-'+(p.getMonth()+1)+'-'+p.getDate(); },
   daily(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;

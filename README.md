@@ -1230,6 +1230,8 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Today's deep in the Tome.** The Tome's deeper page names the deep of the day, and whether it is read.
 - **🗓️ The deep of the day, day after day.** Each day in a row the deep of the day is read pays 🪙 5 more, up to 🪙 35, and the Tome says the days in a row.
 - **🗓️ Daily Diver.** A new title: the deep of the day read 7 days in a row.
+- **🌌 Today's deep, on the riddle.** A riddle on the deep of the day says so on its deeper chip, with what it pays.
+- **🌌 Dive into today's deep.** The Tome's line for today's deep has a Dive ▸ link that drills it in the yard.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
