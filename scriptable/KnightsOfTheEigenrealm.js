@@ -3490,7 +3490,30 @@ powerRule(d){
     strike:{kind:'power', t},
     ex:\`Bring the power down and drop it by one: \${t.filter(x=>x[0]).map(([c,p])=>p===0?\`the constant \${neg(c)} → 0\`:\`\${lin(c,'x'+(p===1?'':sup(p)))} → \${p-1===0?neg(c*p):lin(c*p,'x'+(p-1===1?'':sup(p-1)))}\`).join(', ')}. Result: \${poly(dt)}.\`};
 },
-evalDeriv(){
+evalDeriv(d){
+  /* At depth 3, half the time, a quartic at a negative point: the power rule
+     brings each power down, and the x³ of the derivative keeps the sign of a
+     negative point. Taking (−a)³ as positive is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const t=[[R.nz(1,2),4],[R.nz(-3,3),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-9,9),0]], a=-R.i(1,2), dt=dPoly(t), s=evalPoly(dt,a);
+      const flip=dt.reduce((z,[c,p])=>z+c*(p%2 ? Math.abs(a)**p : a**p),0);
+      const ds=[[neg(flip),\`the odd powers of \${neg(a)} were taken as positive; (\${neg(a)})³ = \${neg(a**3)}\`],
+                [neg(evalPoly(t,a)),'that is f(a), the height of the curve, not its slope'],
+                [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor'],
+                [neg(-s),'a sign slipped while substituting']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Derivative at a Point',
+        q:\`f(x) = \${poly(t)}<br>f′(\${neg(a)}) = ?\`,
+        a:neg(s),
+        deeper:'a quartic at a negative point',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Differentiate first, every power brought down, then substitute; a negative number to an odd power stays negative.', eg:'f(x) = x⁴, f′(−1) = 4(−1)³ = −4'},
+        fig:{kind:'curve', f:{poly:t}, lo:a-1.5, hi:a+1.5, pts:[[a]]},
+        d:d3,
+        ex:\`First differentiate: f′(x) = \${poly(dt)}. Then substitute x = \${neg(a)}: f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(s)}. The cube of a negative number stays negative.\`};
+    }
+  }
   const t=[[R.nz(1,4),3],[R.nz(-6,6),2],[R.nz(-8,8),1],[R.i(-9,9),0]];
   const dt=dPoly(t), a=R.nz(-3,3), s=evalPoly(dt,a);
   return {topic:'Derivative at a Point', strike:{kind:'at', t, a},
@@ -15712,7 +15735,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

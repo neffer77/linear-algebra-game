@@ -2142,6 +2142,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Derivative at a Point asks a quartic at a negative point about half the time, the odd powers taken positive its trap
+{ let q4 = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.evalDeriv(3); n++;
+    if (!p.deeper) continue; q4++;
+    if (!/x⁴/.test(p.q) || !p.d.some(x => /odd powers of/.test(x[1]))) fail('analysis', 'evalDeriv', `a quartic has no named sign trap: ${flat(p.q)}`);
+    if (p.strike) fail('analysis', 'evalDeriv', 'a quartic is struck as a cubic');
+  }
+  if (!(q4 > n / 4 && q4 < n * 3 / 4)) fail('analysis', 'evalDeriv', `${q4} of ${n} depth-3 riddles are quartics, not about half`);
+}
 // at depth 3 Critical Points asks which is a peak about half the time, the bigger x its trap
 { let pk = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2259,7 +2269,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
