@@ -1,40 +1,28 @@
 {
- "change": "Batch AT: a corner, a straight line, a vertical tangent",
+ "change": "Batch AU: Unbroken Deep, new this sitting, one more pays",
  "mutations": [
   {
-   "name": "no corner",
-   "find": "     needs f differentiable, so it promises no c. Picking the corner, c = 0, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     needs f differentiable, so it promises no c. Picking the corner, c = 0, is the trap. */\n  if(false){",
+   "name": "deeprun early",
+   "find": "    t:g=>(g.deepBest||0)>=10}",
+   "replace": "    t:g=>(g.deepBest||0)>=5}",
    "run": "verify"
   },
   {
-   "name": "corner c=0",
-   "find": "      a:'there is none: |x| has no slope at 0',",
-   "replace": "      a:'c = 0',",
+   "name": "tome new unsaid",
+   "find": "${now ? ' <span style=\"color:#a9c8ff\">✨ new this sitting</span>' : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "no line",
-   "find": "     read without its f″, which is 0 for a line, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     read without its f″, which is 0 for a line, is the trap. */\n  if(false){",
+   "name": "sitting descended unkept",
+   "find": " (Sitting.descended||(Sitting.descended=[])).push(B.cur.key); }",
+   "replace": " }",
    "run": "verify"
   },
   {
-   "name": "line error",
-   "find": "      a:'0',\n      deeper:'a straight line',",
-   "replace": "      a:rat(n,12),\n      deeper:'a straight line',",
-   "run": "verify"
-  },
-  {
-   "name": "no vertical",
-   "find": "     the tangent is vertical. Answering 0, dx/dt itself, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     the tangent is vertical. Answering 0, dx/dt itself, is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "vertical off point",
-   "find": "What is dy/dx at t = ${k}?`,",
-   "replace": "What is dy/dx at t = ${k+1}?`,",
+   "name": "one more unsaid",
+   "find": "${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
