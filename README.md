@@ -1216,6 +1216,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **🚫 Nothing to banish.** At depth 3, half the time, the null space of an invertible matrix: only the zero vector, and a vector clearing just the first row is a named trap.
+- **✨ Five stars in the plume.** At 50 deeper riddles read right, all told, the starlit plume holds five stars, said as the 50th lands.
+- **🛡️ A top with an x in it.** At depth 3, half the time, the partial fraction (px + q)/((x − a)(x − b)): covering up puts x = a into the top too, and keeping only q is a named trap.
+- **♾️ One line written twice.** At depth 3, half the time, a 2 × 2 system whose second equation is the first times a number: infinitely many solutions, and "no solution" is a named trap.
+- **🔺 A triangle to integrate over.** At depth 3, half the time, ∫₀ᵃ∫₀ˣ y dy dx: the inner limit is x, and taking it as a, a square, is a named trap.
 - **🎆 The old year's ledger.** On the old year's last night and the new year's first day, the map card adds up the knight's road so far: foes beaten, riddles answered, topics solid, bosses felled and deeper riddles read.
 - **☀️ A shadow cast in space.** At depth 3, half the time, a vector projection in three dimensions: the part of u at right angles to v is a named trap.
 - **🪞 A matrix that is not square.** At depth 3, half the time, the transpose of a 2 × 3 matrix: it becomes 3 × 2, and keeping the shape is a named trap.

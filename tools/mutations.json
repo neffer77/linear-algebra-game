@@ -1,58 +1,58 @@
 {
- "change": "Batch AE: no inflection point, a projection in space, a 2 × 3 transpose, the old year's ledger, the run on the map chip",
+ "change": "Batch AF: one line written twice, a double integral over a triangle, a partial fraction with px + q on top, five stars in the plume, nothing to banish",
  "mutations": [
   {
-   "name": "no flat f2",
-   "find": "     inflection point at all. Taking f″ = 0 as enough is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     inflection point at all. Taking f″ = 0 as enough is the trap. */\n  if(false){",
+   "name": "no one line twice",
+   "find": "     determinant, is the trap; so is the one point that happens to be found. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     determinant, is the trap; so is the one point that happens to be found. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "flat f2 wrong",
-   "find": "      a:'There is no inflection point',\n      deeper:",
-   "replace": "      a:'x = 0',\n      deeper:",
+   "name": "one line twice wrong",
+   "find": "      a:'Infinitely many solutions',",
+   "replace": "      a:'No solution',",
    "run": "verify"
   },
   {
-   "name": "no 3D shadow",
-   "find": "     angles, or scaling u, are the traps; v·v now counts three squares. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     angles, or scaling u, are the traps; v·v now counts three squares. */\n  if(false){",
+   "name": "no triangle",
+   "find": "     limit as a, a square instead of a triangle, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     limit as a, a square instead of a triangle, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "3D shadow wrong",
-   "find": "      const u=v.map((c,i)=>k*c+m*w[i]), pr=v.map(c=>k*c),",
-   "replace": "      const u=v.map((c,i)=>k*c+m*w[i]), pr=w.map(c=>m*c),",
+   "name": "triangle wrong",
+   "find": "      a:rat(a**3,6),",
+   "replace": "      a:rat(a**3,2),",
    "run": "verify"
   },
   {
-   "name": "no wide transpose",
-   "find": "     backwards, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     backwards, are the traps. */\n  if(false){",
+   "name": "no px+q top",
+   "find": "     Keeping only q, as if the top were a number, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Keeping only q, as if the top were a number, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "wide transpose wrong",
-   "find": "      const T=[0,1,2].map(j=>[A[0][j],A[1][j]]);",
-   "replace": "      const T=[2,1,0].map(j=>[A[0][j],A[1][j]]);",
+   "name": "px+q top wrong",
+   "find": "      const ans=rat(top,a-b), D=",
+   "replace": "      const ans=rat(Q,a-b), D=",
    "run": "verify"
   },
   {
-   "name": "ledger off",
-   "find": "  on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },",
-   "replace": "  on(){ return false; },",
+   "name": "five stars never",
+   "find": "  stars(g){ return !this.starlit(g) ? 0 : (g.deepRead||0)>=this.STARRY ? 5 : 3; },",
+   "replace": "  stars(g){ return !this.starlit(g) ? 0 : 3; },",
    "run": "verify"
   },
   {
-   "name": "ledger every day",
-   "find": "Midwinter.on() && Midwinter.left()<=1; },",
-   "replace": "Midwinter.on(); },",
+   "name": "no zero null",
+   "find": "     trap: it clears one row and not the other. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     trap: it clears one row and not the other. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "map run unsaid",
-   "find": "${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}",
-   "replace": "",
+   "name": "zero null singular",
+   "find": "      const a=R.nz(-5,5), b=R.nz(-5,5), c=R.nz(-5,5), e=R.nz(-5,5), det=a*e-b*c;",
+   "replace": "      const a=R.nz(-5,5), b=R.nz(-5,5), c=2*a, e=2*b, det=1;",
    "run": "verify"
   }
  ]

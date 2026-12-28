@@ -3071,6 +3071,23 @@ trace(d){
     ex:`The trace is just the sum down the main diagonal: ${neg(A[0][0])} + ${par(A[1][1])} = ${neg(s)}. It also equals the sum of the eigenvalues, which is why it shows up everywhere.`};
 },
 solve2(d){
+  /* At depth 3, half the time, the second line is a multiple of the first:
+     the determinant is 0 and the two equations say the same thing, so every
+     point on that line solves them. "No solution", the habit of a zero
+     determinant, is the trap; so is the one point that happens to be found. */
+  if(d===3 && R.chance(0.5)){
+    const x=R.nz(-5,5), y=R.nz(-5,5), a=R.nz(-4,4), b=R.nz(-4,4), m=R.pick([2,3,-2,-1]), p=a*x+b*y;
+    const L=(c,e,r)=>`${poly([[c,1]],'x')} ${e<0?'−':'+'} ${Math.abs(e)===1?'':Math.abs(e)}y = ${neg(r)}`;
+    return {topic:'Solving a 2×2 System',
+      q:`${L(a,b,p)}<br>${L(m*a,m*b,m*p)}`,
+      a:'Infinitely many solutions',
+      deeper:'two equations that say the same thing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A zero determinant means no single solution: parallel lines meet nowhere, and one line written twice meets everywhere. Check the right sides too.', eg:'x + 2y = 3 and 2x + 4y = 6 are one line: infinitely many solutions.'},
+      d:[['No solution',`the determinant is 0, but the second equation is the first times ${neg(m)}, right side and all: they are the same line, not parallel ones`],
+         [`x = ${neg(x)}, y = ${neg(y)}`,`that point does solve both, but so does every point on the line ${L(a,b,p)}: there is no single solution`],
+         [`x = ${neg(y)}, y = ${neg(x)}`,'there is no single solution to find: the two equations are one line']],
+      ex:`The second equation is the first multiplied by ${neg(m)}, right-hand side included, so the two lines are one line. The determinant (${neg(a)})(${neg(m*b)}) − (${neg(b)})(${neg(m*a)}) is 0, and every point on that line, such as (${neg(x)}, ${neg(y)}), solves both: infinitely many solutions.`};
+  }
   const x=R.nz(-5,5), y=R.nz(-5,5);
   const a=R.nz(-4,4), b=R.nz(-4,4), c=R.nz(-4,4);
   let e=R.nz(-4,4);
@@ -4288,6 +4305,29 @@ matPow(d){
     } The diagonal entries just power up, which is the one part of the entrywise guess that happens to be right.`};
 },
 nullSpace(d){
+  /* At depth 3, half the time, the rows are not multiples of each other: the
+     determinant is not 0, so only the zero vector is sent to zero. A vector
+     at right angles to the first row, the habit of the singular case, is the
+     trap: it clears one row and not the other. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const a=R.nz(-5,5), b=R.nz(-5,5), c=R.nz(-5,5), e=R.nz(-5,5), det=a*e-b*c;
+      if(det===0 || Math.abs(a)===Math.abs(b) || Math.abs(c)===Math.abs(e)) continue;
+      const D=[[vecR([-b,a]),`that dots to 0 with the first row, but the second row ⟨${neg(c)}, ${neg(e)}⟩ is not a multiple of it: there it gives ${neg(-b*c+a*e)}`],
+               [vecR([-e,c]),`that dots to 0 with the second row only; with the first it gives ${neg(-a*e+b*c)}`],
+               ['Every vector','only the zero matrix sends every vector to 0'],
+               [vecR([a,b]),'that is the first row of A, not a vector it sends to zero']];
+      if(new Set(['Only v = ⟨0, 0⟩', ...D.map(x=>x[0])]).size!==5) continue;
+      const A=[[a,b],[c,e]];
+      return {topic:'Null Space',
+        q:`Which vectors v have ${mat(A)}v = ${vec([0,0])}?`,
+        a:'Only v = ⟨0, 0⟩',
+        deeper:'a matrix with nothing to banish',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'If det A is not 0, A is invertible and Av = 0 only for v = 0: the null space is just the zero vector.', eg:'[1 2; 3 4] has det −2, so only ⟨0, 0⟩ is sent to zero.'},
+        d:D,
+        ex:`det A = (${neg(a)})(${neg(e)}) − (${neg(b)})(${neg(c)}) = ${neg(det)}, which is not 0, so A is invertible: multiply Av = 0 by A⁻¹ and v = 0. No non-zero vector clears both rows at once.`};
+    }
+  }
   let a,b,k;
   do{ a=R.nz(-5,5); b=R.nz(-5,5); k=R.nz(-3,3); }while(Math.abs(a)===Math.abs(b));
   const A=[[a,b],[k*a,k*b]];
@@ -4839,6 +4879,28 @@ byParts(d){
     ex:`Take u = x and dv = ${E} dx, so du = dx and v = ${frac(1,a)}${E}. Then ∫u dv = uv − ∫v du = ${frac(1,a)}x${E} − ∫${frac(1,a)}${E} dx = ${frac(1,a)}x${E} − ${frac(1,a*a)}${E} + C. Differentiate it back and the two ${E} terms cancel, leaving exactly x${E}.`};
 },
 partialFrac(d){
+  /* At depth 3, half the time, the top is px + q: covering up (x − a) and
+     putting x = a turns the top into pa + q too, so A = (pa + q)/(a − b).
+     Keeping only q, as if the top were a number, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const a=R.nz(-5,5), b=R.nz(-5,5), P=R.i(2,4), Q=R.nz(-6,6), top=P*a+Q;
+      if(a===b || top===0 || Q===top || a+b===0) continue;
+      const fx=v=>`(x ${v<0?'+':'−'} ${Math.abs(v)})`, num=`${P}x ${Q<0?'−':'+'} ${Math.abs(Q)}`;
+      const ans=rat(top,a-b), D=[[rat(Q,a-b),`the top was kept as ${neg(Q)}; covering up and putting x = ${neg(a)} turns ${num} into ${neg(top)}`],
+        [rat(top,b-a),`the sign is backwards: put x = ${neg(a)} into what is left, which leaves ${neg(a)} − ${par(b)} underneath`],
+        [rat(P*b+Q,a-b),`that put x = ${neg(b)} into the top: A belongs to ${fx(a)}, so x = ${neg(a)}`],
+        [rat(top,a+b),'the two roots are subtracted, not added']];
+      if(new Set([ans, ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Partial Fractions',
+        q:`${frac(num, `${fx(a)}${fx(b)}`)} = ${frac('A',fx(a).slice(1,-1))} + ${frac('B',fx(b).slice(1,-1))}.<br>What is A?`,
+        a:ans,
+        deeper:'a top with an x in it',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Cover up the factor and put its root into everything left, the top included: an x on top takes that value too.', eg:'(2x + 1)/((x − 1)(x + 2)): cover (x − 1), put x = 1: A = 3/3 = 1'},
+        d:D,
+        ex:`Multiply through by ${fx(a)}: ${frac(num, fx(b).slice(1,-1))} = A + ${fx(a)}·B/${fx(b)}. Put x = ${neg(a)}: the B term vanishes, the top becomes ${P}(${neg(a)}) ${Q<0?'−':'+'} ${Math.abs(Q)} = ${neg(top)}, and A = ${neg(top)}/(${neg(a)} − ${par(b)}) = ${ans}.`};
+    }
+  }
   let a,b,N;
   do{ a=R.nz(-6,6); b=R.nz(-6,6); N=R.i(1,6); }
   while(a===b || a+b===0 || Math.abs(a-b)===1 || N===Math.abs(a-b));
@@ -5172,6 +5234,22 @@ tangentPlane(d){
     ex:`Three numbers build the plane. The height: f(${neg(x0)}, ${neg(y0)}) = ${neg(z0)}. The slopes: f_x = ${neg(2*a)}x = ${neg(fx)} and f_y = ${neg(2*b)}y = ${neg(fy)} at that point. Assemble them as ${P(z0,fx,fy)}. Put x = ${neg(x0)} and y = ${neg(y0)} back in and the brackets vanish, leaving z = ${neg(z0)} — the plane really does touch the surface there.`};
 },
 doubleInt(d){
+  /* At depth 3, half the time, a triangle: y runs from 0 to x, so the inner
+     integral leaves an x behind. ∫₀ᵃ∫₀ˣ y dy dx = a³/6. Taking the inner
+     limit as a, a square instead of a triangle, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.i(2,4);
+    return {topic:'Double Integrals',
+      q:`∫<sub>0</sub><sup>${a}</sup> ∫<sub>0</sub><sup>x</sup> y dy dx = ?`,
+      a:rat(a**3,6),
+      deeper:'an inner limit that is x',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'When an inner limit is a variable, the inner integral leaves it behind: ∫₀ˣ y dy = x²/2, which the outer integral then integrates in x.', eg:'∫₀²∫₀ˣ y dy dx = ∫₀² x²/2 dx = 4/3'},
+      d:[[rat(a**3,2),`the inner limit is x, not ${a}: the region is a triangle under y = x, not a square`],
+         [rat(a*a,4),'∫₀ˣ y dy is x²/2, not x/2: the y² comes in at y = x'],
+         [rat(a**3,3),'the 1/2 from ∫ y dy was dropped'],
+         [String(a**3),'both divisions are missing']],
+      ex:`Inner first, holding x still: ∫₀ˣ y dy = x²/2. Then the outer: ∫₀^${a} x²/2 dx = ${a}³/6 = ${rat(a**3,6)}. The region is the triangle under y = x, half of the square, which is why the answer is smaller than the square's.`};
+  }
   const m=R.i(0,2), n=R.i(0,2), a=R.i(2,3), b=R.i(2,3);
   const A=Math.pow(a,m+1), B=Math.pow(b,n+1);
   // x⁰y⁰ is just 1, and x¹ is just x.
@@ -16166,7 +16244,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -16177,10 +16255,12 @@ const Deeper = {
   /* The knight's plume, starlit: three stars of the deep caught in it,
      twinkling in turn, once 25 deeper riddles are read right all told. It is
      only worn; it changes no fight. */
-  STARLIT: 25,
+  STARLIT: 25, STARRY: 50,   // three stars at 25, five at 50
   starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },
+  stars(g){ return !this.starlit(g) ? 0 : (g.deepRead||0)>=this.STARRY ? 5 : 3; },
   sparkle(){
-    [[7,-131],[4,-140],[11,-125]].forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
+    const n=this.stars(typeof Game!=='undefined' ? Game.s : null)||3;
+    [[7,-131],[4,-140],[11,-125],[1,-146],[13,-134]].slice(0,n).forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
   },
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }   // for the card's drill, and the unbroken run ends
@@ -16195,7 +16275,7 @@ const Deeper = {
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Read deeper: ${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +${this.PAY}${mark ? ` · ${mark} deeper riddles read, all told: 🪙 +${mark}` : ''}${all===this.STARLIT ? ' · your plume is starlit now' : ''}${unbroken ? ` · ${this.RUN} in a row unbroken: 🪙 +${unbroken}` : ''}`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Read deeper: ${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +${this.PAY}${mark ? ` · ${mark} deeper riddles read, all told: 🪙 +${mark}` : ''}${all===this.STARLIT ? ' · your plume is starlit now' : all===this.STARRY ? ' · your plume holds five stars now' : ''}${unbroken ? ` · ${this.RUN} in a row unbroken: 🪙 +${unbroken}` : ''}`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
