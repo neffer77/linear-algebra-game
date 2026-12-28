@@ -1,40 +1,40 @@
 {
- "change": "Batch AO: a swap on the right, above the ceiling, a worked example per deeper turn",
+ "change": "Batch AP: a lone logarithm, a determinant of 0, double against a champion",
  "mutations": [
   {
-   "name": "no swap",
-   "find": "     columns. Swapping its rows, which the swap on the left would do, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     columns. Swapping its rows, which the swap on the left would do, is the trap. */\n  if(false){",
+   "name": "no lone log",
+   "find": "     answer is x ln(kx) − x + C. Leaving off the −x, the ∫v du, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     answer is x ln(kx) − x + C. Leaving off the −x, the ∫v du, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "swap wrong",
-   "find": "      a:mat(C),\n      deeper:'a swap on the right',",
-   "replace": "      a:mat(ds[0]),\n      deeper:'a swap on the right',",
+   "name": "lone log wrong",
+   "find": "      a:`x ${L} − x + C`,",
+   "replace": "      a:`x ${L} + C`,",
    "run": "verify"
   },
   {
-   "name": "no ceiling",
-   "find": "     Reading it as growth, +2rK, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Reading it as growth, +2rK, is the trap. */\n  if(false){",
+   "name": "no zero det",
+   "find": "     the lines are parallel. Writing Dₓ down as x, with nothing to divide by, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     the lines are parallel. Writing Dₓ down as x, with nothing to divide by, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "ceiling grows",
-   "find": "      a:`−${2*rK}`,\n      deeper:'above the ceiling',",
-   "replace": "      a:`${2*rK}`,\n      deeper:'above the ceiling',",
+   "name": "zero det infinitely many",
+   "find": "        a:'there is none: det A = 0 and the lines are parallel',",
+   "replace": "        a:'infinitely many solutions',",
    "run": "verify"
   },
   {
-   "name": "tome no eg",
-   "find": "${r.eg ? ` <span style=\"color:var(--dim)\">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}",
-   "replace": "",
+   "name": "champion pays single",
+   "find": "(B.mode==='campaign' && B.foe && B.foe.boss) ? 2*this.PAY : this.PAY;",
+   "replace": "this.PAY;",
    "run": "verify"
   },
   {
-   "name": "tome eg double stop",
-   "find": "${r.eg.replace(/[.!?]+$/,'')}.</span>",
-   "replace": "${r.eg}.</span>",
+   "name": "card ignores champion",
+   "find": "🪙 +${((B && B.deeperPaid) || n*this.PAY)+",
+   "replace": "🪙 +${(n*this.PAY)+",
    "run": "verify"
   }
  ]

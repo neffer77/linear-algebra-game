@@ -2196,6 +2196,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     const g = integrand(p.q);
     if (!compile(g) || !compile(p.a) || p.motes) { fail('analysis', 'byParts', `a lone logarithm does not read: ${g} | ${p.a}`); break; }
     integCheck('byParts', g, p.a);
+    { const k = +((g.match(/^ln\((\d*)x\)$/) || [])[1] || 1), F = x => x * Math.log(k * x) - x, m = p.a.match(/^x ln\((\d*)x\) − x \+ C$/);   // x ln(kx) − x, differentiated by hand at a few points
+      if (!m || +(m[1] || 1) !== k || [0.7, 1.6, 3.1].some(x => Math.abs((F(x + 1e-5) - F(x - 1e-5)) / 2e-5 - Math.log(k * x)) > 1e-6)) fail('analysis', 'byParts', `a lone logarithm's answer is not x ln(kx) − x + C: ${p.a}`); }
     if (!p.d.some(x => /that stops at uv/.test(x[1]))) fail('analysis', 'byParts', 'leaving off the −x is not the named trap');
     if (p.strike) fail('analysis', 'byParts', 'a lone logarithm is laid siege as x times an exponential');
   }
