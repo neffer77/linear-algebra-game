@@ -3090,6 +3090,23 @@ trace(d){
     ex:\`The trace is just the sum down the main diagonal: \${neg(A[0][0])} + \${par(A[1][1])} = \${neg(s)}. It also equals the sum of the eigenvalues, which is why it shows up everywhere.\`};
 },
 solve2(d){
+  /* At depth 3, half the time, the second line is a multiple of the first:
+     the determinant is 0 and the two equations say the same thing, so every
+     point on that line solves them. "No solution", the habit of a zero
+     determinant, is the trap; so is the one point that happens to be found. */
+  if(d===3 && R.chance(0.5)){
+    const x=R.nz(-5,5), y=R.nz(-5,5), a=R.nz(-4,4), b=R.nz(-4,4), m=R.pick([2,3,-2,-1]), p=a*x+b*y;
+    const L=(c,e,r)=>\`\${poly([[c,1]],'x')} \${e<0?'−':'+'} \${Math.abs(e)===1?'':Math.abs(e)}y = \${neg(r)}\`;
+    return {topic:'Solving a 2×2 System',
+      q:\`\${L(a,b,p)}<br>\${L(m*a,m*b,m*p)}\`,
+      a:'Infinitely many solutions',
+      deeper:'two equations that say the same thing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A zero determinant means no single solution: parallel lines meet nowhere, and one line written twice meets everywhere. Check the right sides too.', eg:'x + 2y = 3 and 2x + 4y = 6 are one line: infinitely many solutions.'},
+      d:[['No solution',\`the determinant is 0, but the second equation is the first times \${neg(m)}, right side and all: they are the same line, not parallel ones\`],
+         [\`x = \${neg(x)}, y = \${neg(y)}\`,\`that point does solve both, but so does every point on the line \${L(a,b,p)}: there is no single solution\`],
+         [\`x = \${neg(y)}, y = \${neg(x)}\`,'there is no single solution to find: the two equations are one line']],
+      ex:\`The second equation is the first multiplied by \${neg(m)}, right-hand side included, so the two lines are one line. The determinant (\${neg(a)})(\${neg(m*b)}) − (\${neg(b)})(\${neg(m*a)}) is 0, and every point on that line, such as (\${neg(x)}, \${neg(y)}), solves both: infinitely many solutions.\`};
+  }
   const x=R.nz(-5,5), y=R.nz(-5,5);
   const a=R.nz(-4,4), b=R.nz(-4,4), c=R.nz(-4,4);
   let e=R.nz(-4,4);
@@ -5191,6 +5208,22 @@ tangentPlane(d){
     ex:\`Three numbers build the plane. The height: f(\${neg(x0)}, \${neg(y0)}) = \${neg(z0)}. The slopes: f_x = \${neg(2*a)}x = \${neg(fx)} and f_y = \${neg(2*b)}y = \${neg(fy)} at that point. Assemble them as \${P(z0,fx,fy)}. Put x = \${neg(x0)} and y = \${neg(y0)} back in and the brackets vanish, leaving z = \${neg(z0)} — the plane really does touch the surface there.\`};
 },
 doubleInt(d){
+  /* At depth 3, half the time, a triangle: y runs from 0 to x, so the inner
+     integral leaves an x behind. ∫₀ᵃ∫₀ˣ y dy dx = a³/6. Taking the inner
+     limit as a, a square instead of a triangle, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.i(2,4);
+    return {topic:'Double Integrals',
+      q:\`∫<sub>0</sub><sup>\${a}</sup> ∫<sub>0</sub><sup>x</sup> y dy dx = ?\`,
+      a:rat(a**3,6),
+      deeper:'an inner limit that is x',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'When an inner limit is a variable, the inner integral leaves it behind: ∫₀ˣ y dy = x²/2, which the outer integral then integrates in x.', eg:'∫₀²∫₀ˣ y dy dx = ∫₀² x²/2 dx = 4/3'},
+      d:[[rat(a**3,2),\`the inner limit is x, not \${a}: the region is a triangle under y = x, not a square\`],
+         [rat(a*a,4),'∫₀ˣ y dy is x²/2, not x/2: the y² comes in at y = x'],
+         [rat(a**3,3),'the 1/2 from ∫ y dy was dropped'],
+         [String(a**3),'both divisions are missing']],
+      ex:\`Inner first, holding x still: ∫₀ˣ y dy = x²/2. Then the outer: ∫₀^\${a} x²/2 dx = \${a}³/6 = \${rat(a**3,6)}. The region is the triangle under y = x, half of the square, which is why the answer is smaller than the square's.\`};
+  }
   const m=R.i(0,2), n=R.i(0,2), a=R.i(2,3), b=R.i(2,3);
   const A=Math.pow(a,m+1), B=Math.pow(b,n+1);
   // x⁰y⁰ is just 1, and x¹ is just x.
@@ -16185,7 +16218,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

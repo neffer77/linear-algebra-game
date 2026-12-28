@@ -2160,6 +2160,34 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a 2 × 2 system is one line written twice about half the time: infinitely many solutions
+{ let same = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.solve2(3); n++;
+    if (!p.deeper) continue; same++;
+    const L = flat(p.q).split('<br>').length > 1 ? flat(p.q).split('<br>') : p.q.split('<br>').map(flat);
+    const co = L.map(l => { const m = l.match(/^(−?\d*)x ([+−]) (\d*)y = (−?\d+)$/); return m && [m[1] === '' ? 1 : m[1] === '−' ? -1 : num(m[1]), (m[2] === '−' ? -1 : 1) * (m[3] === '' ? 1 : +m[3]), num(m[4])]; });
+    if (co.length !== 2 || !co[0] || !co[1]) { fail('analysis', 'solve2', `the depth-3 system does not read: ${flat(p.q)}`); continue; }
+    const [[a, b, r], [c, e, t]] = co, k = c / a;
+    if (a * e - b * c !== 0 || !close(e, k * b, 1e-12) || !close(t, k * r, 1e-12) || p.a !== 'Infinitely many solutions') fail('analysis', 'solve2', `${flat(p.q)} is not one line twice, or is not answered so: ${p.a}`);
+    if (!p.d.some(x => x[0] === 'No solution' && /same line/.test(x[1]))) fail('analysis', 'solve2', '"no solution" is not the named trap');
+    if (p.strike) fail('analysis', 'solve2', 'one line written twice is ranked as two');
+  }
+  if (!(same > n / 4 && same < n * 3 / 4)) fail('analysis', 'solve2', `${same} of ${n} depth-3 systems are one line twice, not about half`);
+}
+// at depth 3 a double integral runs over a triangle about half the time, its inner limit x
+{ let tri = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.doubleInt(3); n++;
+    if (!p.deeper) continue; tri++;
+    const a = +flat(p.q).match(/^∫0(\d)/)[1];
+    let sum = 0; const N = 400; for (let ix = 0; ix < N; ix++) { const x = (ix + 0.5) * a / N; for (let iy = 0; iy < N; iy++) { const y = (iy + 0.5) * x / N; sum += y * (x / N) * (a / N); } }
+    if (!close(compile(p.a)({}), sum, 1e-3)) fail('analysis', 'doubleInt', `∫₀^${a}∫₀^x y dy dx ≈ ${sum}, answer ${p.a}`);
+    if (!p.d.some(x => /not a square/.test(x[1]) && close(compile(x[0])({}), a ** 3 / 2, 1e-9))) fail('analysis', 'doubleInt', 'the square for the triangle is not the named trap');
+    if (p.strike) fail('analysis', 'doubleInt', 'a triangle is swept as a rectangle');
+  }
+  if (!(tri > n / 4 && tri < n * 3 / 4)) fail('analysis', 'doubleInt', `${tri} of ${n} depth-3 integrals run over a triangle, not about half`);
+}
 // at depth 3 a projection is cast in space about half the time, the part at right angles its trap
 { let sp = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2670,7 +2698,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25837,7 +25865,7 @@ const strikeNotes = (() => {
     const SP = { 2: '²', 3: '³', 4: '⁴' }, gd = (x, y) => y ? gd(y, x % y) : Math.abs(x), flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
     const sh = (x, y) => { const g = gd(x, y); return y / g === 1 ? String(x / g) : `${x / g}/${y / g}`; }, inB = (x, y) => sh(x, y).includes('/') ? `(${sh(x, y)})` : sh(x, y);
     const pw = (v, p) => p === 0 ? '' : v + (p === 1 ? '' : SP[p]);
-    const dq = GEN.doubleInt(1 + i % 3), dk = `sweeps#${i}`, ds = dq.strike;
+    const dq = GEN.doubleInt(1 + i % 2), dk = `sweeps#${i}`, ds = dq.strike;
     sweepRounds++;
     want(ds && ds.kind === 'dbl', dk, 'the double integral posts no sweeps');
     if (!ds) continue;
@@ -26525,7 +26553,7 @@ const strikeNotes = (() => {
   const seenRanks2 = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '');
-    const mq = GEN.solve2(1 + i % 3), mkey = `ranks2#${i}`, ms = mq.strike;
+    const mq = GEN.solve2(1 + i % 2), mkey = `ranks2#${i}`, ms = mq.strike;
     rankRounds2++;
     want(ms && ms.kind === 'sys2', mkey, 'the 2×2 system musters no ranks');
     if (!ms) continue;
