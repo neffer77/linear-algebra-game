@@ -1,64 +1,58 @@
 {
- "change": "Batch AG: the yard's sign names the deeper purse, a balloon, a first descent, new depths first, an unknown on a determinant's diagonal",
+ "change": "Batch AH: a shape and no rank, two moves in turn, every depth, the Tome's deeper turns, the card says every depth",
  "mutations": [
   {
-   "name": "sign unsaid",
-   "find": " and 🪙 2 for each deeper turn read right.</div></div>",
-   "replace": ".</div></div>",
+   "name": "no shape only",
+   "find": "     be independent, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     be independent, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no balloon",
-   "find": "     The circle's 2πr, the habit of the ripple, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     The circle's 2πr, the habit of the ripple, is the trap. */\n  if(false){",
+   "name": "shape only wrong",
+   "find": "      a:String(n-m),\n      deeper:'a shape and no rank',",
+   "replace": "      a:'0',\n      deeper:'a shape and no rank',",
    "run": "verify"
   },
   {
-   "name": "balloon wrong",
-   "find": "      a:`${4*r*r*v}π cm³/s`,",
-   "replace": "      a:`${2*r*v}π cm³/s`,",
+   "name": "no two moves",
+   "find": "     they are said, AB, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     they are said, AB, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "first unpaid",
-   "find": "    f[B.cur.key]=1; g.gold+=this.FIRST;",
-   "replace": "    f[B.cur.key]=1;",
+   "name": "two moves AB",
+   "find": "        a:mat(BA),\n        deeper:'two moves in turn',",
+   "replace": "        a:mat(AB),\n        deeper:'two moves in turn',",
    "run": "verify"
   },
   {
-   "name": "first every time",
-   "find": "    if(f[B.cur.key]) return 0;\n",
+   "name": "every depth unpaid",
+   "find": "      g.gold+=this.EVERY;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "first unwired",
-   "find": "    Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent\n",
+   "name": "every depth early",
+   "find": "    if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){",
+   "replace": "    if(n>=1 && this.KEYS.includes(B.cur.key)){",
+   "run": "verify"
+  },
+  {
+   "name": "tome missing",
+   "find": "      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');",
+   "replace": "      '';",
+   "run": "verify"
+  },
+  {
+   "name": "tome no rules",
+   "find": "    const rows=ks.map(k=>{ const r=this.ruleOf(k);",
+   "replace": "    const rows=[].map(k=>{ const r=this.ruleOf(k);",
+   "run": "verify"
+  },
+  {
+   "name": "card every unsaid",
+   "find": "${Deeper.descended(g0)===Deeper.KEYS.length ? ', every depth' : ''}",
    "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "descended uncounted",
-   "find": "  descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },",
-   "replace": "  descended(g){ return 0; },",
-   "run": "verify"
-  },
-  {
-   "name": "descended not last",
-   "find": ".sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));",
-   "replace": ";",
-   "run": "verify"
-  },
-  {
-   "name": "no unknown k",
-   "find": "     one is the trap, and so is stopping at k² = bc. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     one is the trap, and so is stopping at k² = bc. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "unknown k one root",
-   "find": "        a:`k = ${m} or k = −${m}`,",
-   "replace": "        a:`k = ${m}`,",
    "run": "verify"
   }
  ]

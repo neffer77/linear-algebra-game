@@ -4361,6 +4361,23 @@ nullSpace(d){
     ex:`Both rows are multiples of ⟨${neg(a)}, ${neg(b)}⟩, so the whole question is: which arrow dots to zero with it? Swapping and flipping one sign does it — ⟨${neg(-b)}, ${neg(a)}⟩ gives (${neg(a)})(${neg(-b)}) + (${neg(b)})(${neg(a)}) = 0. The null space is the line through that vector, and since it is more than just the origin, A is singular.`};
 },
 rankNullity(d){
+  /* At depth 3, half the time, no rank is given: only the shape, and the
+     smallest the null space can be. The rank is at most the number of rows,
+     so the nullity is at least n − m. Answering 0, as if every column could
+     be independent, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let m,n; do{ m=R.i(2,5); n=R.i(m+2,9); }while(n-m===m);
+    return {topic:'Rank–Nullity',
+      q:`A ${m}×${n} matrix: what is the smallest its null space's dimension can be?`,
+      a:String(n-m),
+      deeper:'a shape and no rank',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'rank + nullity = number of columns, and the rank is at most the number of rows. So a wide m × n matrix has nullity at least n − m.', eg:'A 3×5 matrix has rank at most 3, so nullity at least 5 − 3 = 2.'},
+      d:[['0',`only if all ${n} columns were independent, but they live in ${m} dimensions: the rank is at most ${m}`],
+         [String(n),'that is the largest it can be, when the matrix is all zeros'],
+         [String(m),`that is the most the rank can be, not the least the nullity can be`],
+         [String(n+m),'rank and nullity add to the number of columns, so the nullity is a subtraction']],
+      ex:`The rank is at most ${m}, because each column has only ${m} entries and so lives in ${m} dimensions. rank + nullity = ${n}, so the nullity is at least ${n} − ${m} = ${n-m}, reached when the rank is a full ${m}.`};
+  }
   let m,n,r;
   do{ m=R.i(3,6); n=R.i(3,8); r=R.i(1,Math.min(m,n)-1); }while(m===n || n-r===r);
   return {topic:'Rank–Nullity',
@@ -4586,6 +4603,32 @@ angleVec(d){
       : 'The lengths matter here — the sign of the dot product alone would only tell you which side of 90° you are on.'}`};
 },
 transMatrix(d){
+  /* At depth 3, half the time, two moves in turn: first A, then B. The matrix
+     that does both is BA, the second on the left. Multiplying in the order
+     they are said, AB, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const T=[{nm:'a rotation by 90° anticlockwise', m:[[0,-1],[1,0]]},{nm:'a reflection in the x-axis', m:[[1,0],[0,-1]]},
+             {nm:'a reflection in the y-axis', m:[[-1,0],[0,1]]},{nm:'a reflection in the line y = x', m:[[0,1],[1,0]]},
+             {nm:'a horizontal shear of 2', m:[[1,2],[0,1]]},{nm:'a vertical shear of 2', m:[[1,0],[2,1]]}];
+    const mm=(X,Y)=>[[X[0][0]*Y[0][0]+X[0][1]*Y[1][0], X[0][0]*Y[0][1]+X[0][1]*Y[1][1]],[X[1][0]*Y[0][0]+X[1][1]*Y[1][0], X[1][0]*Y[0][1]+X[1][1]*Y[1][1]]];
+    for(let g=0; g<80; g++){
+      const [A,B]=R.shuffle(T).slice(0,2), BA=mm(B.m,A.m), AB=mm(A.m,B.m);
+      if(mat(BA)===mat(AB)) continue;
+      const D=[[mat(AB),`that is AB, which does ${B.nm.replace(/^a /,'the ')} first; to do ${A.nm.replace(/^a /,'the ')} first, its matrix goes on the right`],
+               [mat(A.m),`that does only the first move; the second still has to follow`],
+               [mat(B.m),`that does only the second move; the first comes before it`],
+               [mat([[A.m[0][0]*B.m[0][0],A.m[0][1]*B.m[0][1]],[A.m[1][0]*B.m[1][0],A.m[1][1]*B.m[1][1]]]),'the entries were multiplied one by one; composing moves multiplies the matrices']];
+      if(new Set([mat(BA), ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Transformation Matrices',
+        q:`Which matrix performs ${A.nm}, then ${B.nm}?`,
+        a:mat(BA),
+        deeper:'two moves in turn',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Doing A and then B is the matrix BA: a vector meets the right-hand matrix first. The order is the reverse of the order said.', eg:'Rotate 90° anticlockwise, then reflect in the x-axis: [1 0; 0 −1][0 −1; 1 0] = [0 −1; −1 0]'},
+        figAnswer:{kind:'grid', m:BA, caption:`This is what the two moves together do to the unit square.`},
+        d:D,
+        ex:`A vector v first meets ${A.nm}: ${mat(A.m)}v. Then ${B.nm} acts on that: ${mat(B.m)}${mat(A.m)}v. So the matrix is ${mat(B.m)}${mat(A.m)} = ${mat(BA)}, with the second move on the left.`};
+    }
+  }
   const k=R.i(2,4);
   const T=[
     {nm:'a rotation by 90° anticlockwise', m:[[0,-1],[1,0]], does:'turns every arrow a quarter-turn anticlockwise'},
@@ -16278,12 +16321,27 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
     const f=(Game.s && Game.s.deepFirst) || {};
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5).sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));
+  },
+  /* The Tome's page of deeper turns: each topic read deeper, with the turn it
+     takes at depth 3 and its rule, written in once its first descent is made. */
+  lore: {},
+  ruleOf(k){
+    if(this.lore[k]) return this.lore[k];
+    for(let i=0; i<60 && typeof GEN!=='undefined' && GEN[k]; i++){ const q=GEN[k](3); if(q && q.deeper){ return this.lore[k]={turn:q.deeper, rule:(q.codex && q.codex.rule) || ''}; } }
+    return null;
+  },
+  tome(g){
+    if(!g) return '';
+    const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
+    const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}</li>` : ''; }).join('');
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>
+      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper. At depth 3 each topic can take a harder turn; read one right and its rule is written here.</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
   descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },
@@ -16335,7 +16393,7 @@ const Deeper = {
   /* A first descent: the first time ever a topic's deeper turn is read
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
-  FIRST: 10,
+  FIRST: 10, EVERY: 100,
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     // only where the read itself was counted, so a fight that counts nothing saves nothing new
@@ -16345,6 +16403,12 @@ const Deeper = {
     f[B.cur.key]=1; g.gold+=this.FIRST;
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
+    // the last topic's first descent: every depth read, cheered and paid
+    if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
+      g.gold+=this.EVERY;
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 EVERY DEPTH', `all ${n} topics read deeper · 🪙 +${this.EVERY}`, '#a9c8ff', null, true);
+      return this.FIRST+this.EVERY;
+    }
     return this.FIRST;
   },
   line(B){
@@ -27235,7 +27299,7 @@ const UI = {
            <div class="kbanner">${k.crest}</div>
            <div style="flex:1;min-width:0">
              <div class="kname">${Knights.esc(k.nm)}</div>
-             <div class="small">${g0 ? `🏆 ${won0} of ${REALMS.length} champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}` : ''}` : 'Ready to begin'}</div>
+             <div class="small">${g0 ? `🏆 ${won0} of ${REALMS.length} champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}${Deeper.descended(g0)===Deeper.KEYS.length ? ', every depth' : ''}` : ''}` : 'Ready to begin'}</div>
            </div>
            <button type="button" class="kbd" id="kcardSwitch" style="min-height:40px;padding:0 12px;color:var(--ink)" onclick="Knights.open()">${n>1?'Switch':'Knights'}</button>
          </div>`
@@ -28313,7 +28377,8 @@ const UI = {
          <button class="btn sm" id="tomeHill" style="width:auto;margin-top:8px" onclick="Hill.open()">Open the hillwalker workshop</button>
        </div>`) +
       TOME.map(p=>`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">${p.t}</h2>
-        <div class="sub" style="margin-top:6px;font-size:14px">${p.b}</div></div>`).join('');
+        <div class="sub" style="margin-top:6px;font-size:14px">${p.b}</div></div>`).join('') +
+      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');
   }
 };
 
