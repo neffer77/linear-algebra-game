@@ -2975,7 +2975,28 @@ det2(d){
        A[0][1]*A[1][0] ? [neg(A[0][0]*A[1][1]),'that is ad alone; the determinant takes the other diagonal\\'s product, bc, away from it'] : neg(s+R.nz(-7,7))],
     ex:\`For a 2×2 it's (top-left)(bottom-right) − (top-right)(bottom-left) = (\${neg(A[0][0])})(\${neg(A[1][1])}) − (\${neg(A[0][1])})(\${neg(A[1][0])}) = \${neg(s)}. \${detMeans(s)}\`};
 },
-transpose(){
+transpose(d){
+  /* At depth 3, half the time, a 2 × 3 matrix: its transpose is 3 × 2, each
+     row standing up as a column. Keeping the shape, or reading the rows off
+     backwards, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const A=[[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)],[R.nz(-9,9),R.nz(-9,9),R.nz(-9,9)]];
+      const T=[0,1,2].map(j=>[A[0][j],A[1][j]]);
+      const D=[[mat([[A[1][0],A[1][1],A[1][2]],[A[0][0],A[0][1],A[0][2]]]),'that swapped the rows, keeping the matrix 2 × 3; a transpose of a 2 × 3 matrix is 3 × 2'],
+               [mat([[A[0][2],A[1][2]],[A[0][1],A[1][1]],[A[0][0],A[1][0]]]),'the columns were stood up in the wrong order: column 1 of the transpose is row 1, read from the left'],
+               [mat([[A[0][0],A[0][1]],[A[0][2],A[1][0]],[A[1][1],A[1][2]]]),'that refilled a 3 × 2 shape row by row; a transpose turns each row into a column instead'],
+               [mat(A),'that is the original matrix, unchanged']];
+      if(new Set([mat(T), ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Transpose',
+        q:\`\${mat(A)}<sup>T</sup> = ?\`,
+        a:mat(T),
+        deeper:'a matrix that is not square',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'The transpose turns each row into a column: an m × n matrix becomes n × m, entry (i, j) moving to (j, i).', eg:'[1 2 3; 4 5 6]ᵀ = [1 4; 2 5; 3 6]'},
+        d:D,
+        ex:\`Each row becomes a column. Row 1, \${A[0].map(neg).join(', ')}, stands up as column 1, and row 2, \${A[1].map(neg).join(', ')}, as column 2, so the 2 × 3 matrix becomes 3 × 2.\`};
+    }
+  }
   const A=[[R.nz(-9,9),R.i(-9,9)],[R.i(-9,9),R.nz(-9,9)]];
   const T=[[A[0][0],A[1][0]],[A[0][1],A[1][1]]];
   return {topic:'Transpose',
@@ -4401,6 +4422,29 @@ gramSchmidt(d){
     ex:\`u₂ · u₁ = \${neg(dp)} and u₁ · u₁ = \${nn}, so the projection is (\${neg(dp)}/\${nn})u₁ = \${neg(k)}\${vecR(u1)} = \${vecR([k*a,k*b])}. Subtracting that from u₂ leaves \${vecR(w)}, and \${vecR(w)} · \${vecR(u1)} = 0 — which is the whole point: the leftover is perpendicular to what you already had.\`};
 },
 vecProj(d){
+  /* At depth 3, half the time, in space: u is k lots of v plus a part at
+     right angles to it, so the projection is kv. Taking the part at right
+     angles, or scaling u, are the traps; v·v now counts three squares. */
+  if(d===3 && R.chance(0.5)){
+    const P=[[[1,2,2],[2,-1,0]],[[1,2,2],[2,1,-2]],[[2,1,2],[1,0,-1]],[[2,2,1],[1,-1,0]],[[1,1,1],[1,-1,0]]];
+    for(let g=0; g<60; g++){
+      const [v0,w0]=R.pick(P), perm=R.shuffle([0,1,2]), sg=R.pick([1,-1]);
+      const v=perm.map(i=>v0[i]*sg), w=perm.map(i=>w0[i]), k=R.nz(-3,3), m=R.nz(-2,2);
+      const u=v.map((c,i)=>k*c+m*w[i]), pr=v.map(c=>k*c), nn=v.reduce((t,c)=>t+c*c,0), dp=k*nn;
+      const D=[[vecR(w.map(c=>m*c)),'that is the part of u at right angles to v: what is left after projecting, not the projection'],
+               [vecR(u.map(c=>k*c)),'the coefficient multiplies v, not u: a shadow cast onto v must lie along v'],
+               [vecR(v.map(c=>dp*c)),\`that multiplies v by u · v = \${neg(dp)} without dividing by v · v = \${nn}\`],
+               [neg(dp),'that is u · v, a number; the projection asked for is a vector']];
+      if(new Set([vecR(pr), ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Vector Projection',
+        q:\`u = \${vecR(u)}, v = \${vecR(v)}.<br>proj<sub>v</sub>(u) = ?\`,
+        a:vecR(pr),
+        deeper:'a shadow cast in space',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'proj_v(u) = (u·v / v·v)·v in any number of dimensions: in three, both dot products count three products.', eg:'u = ⟨4, 3, 4⟩, v = ⟨1, 2, 2⟩: u·v = 18, v·v = 9, so proj = 2⟨1, 2, 2⟩.'},
+        d:D,
+        ex:\`u · v = \${neg(dp)} and v · v = \${nn}, so the coefficient is \${neg(dp)}/\${nn} = \${neg(k)}. Multiply that by v: \${neg(k)}\${vecR(v)} = \${vecR(pr)}, a multiple of v, as a shadow on v must be.\`};
+    }
+  }
   let a,b,k,m,v,u,pr;
   do{
     a=R.nz(-4,4); b=R.nz(-4,4); k=R.nz(-3,3); m=R.nz(-3,3);
@@ -4661,6 +4705,21 @@ optimisation(d){
     ex:\`With x + y = \${S}, the product is P = x(\${S} − x) = \${S}x − x². Then P′ = \${S} − 2x, zero at x = \${S/2}, so y = \${S/2} as well and P = \${S/2} × \${S/2} = \${S*S/4}. P″ = −2 < 0 confirms it is a maximum. Equal shares always maximise a product with a fixed sum.\`};
 },
 inflection(d){
+  /* At depth 3, half the time, a quartic whose f″ = 12ax² is zero at 0 but
+     never changes sign: concave the same way on both sides, so there is no
+     inflection point at all. Taking f″ = 0 as enough is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.pick([1,2,-1,-2]), c=R.nz(-6,6), e=R.i(-5,5), t=[[a,4],[c,1],[e,0]];
+    return {topic:'Inflection Points',
+      q:\`f(x) = \${poly(t)}.<br>Where is its inflection point?\`,
+      a:'There is no inflection point',
+      deeper:'an f″ that touches zero without crossing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'An inflection point is where f″ changes sign, not merely where it is 0. f″ = 12ax² is 0 at x = 0 but keeps one sign on both sides.', eg:'f = x⁴: f″ = 12x² ≥ 0, so x⁴ is concave up everywhere and has no inflection point.'},
+      d:[['x = 0',\`f″ = \${lin(12*a,'x²')} is 0 at x = 0, but it does not change sign there: the curve is concave \${a>0?'up':'down'} on both sides\`],
+         ['x = −1 and x = 1',\`that would need f″ = \${lin(12*a,'x²')} \${a>0?'−':'+'} \${Math.abs(12*a)}; here f″ = \${lin(12*a,'x²')}, which vanishes only at 0\`],
+         ['Where f′(x) = 0','that is a turning point; an inflection point is where f″ changes sign']],
+      ex:\`f′(x) = \${poly(dPoly(t))} and f″(x) = \${lin(12*a,'x²')}. That is 0 only at x = 0, and on either side it has the sign of \${neg(12*a)}: \${a>0?'positive':'negative'} both ways. f″ never changes sign, so there is no inflection point.\`};
+  }
   const a=R.pick([1,2,-1,-2]);
   const x0=R.nz(-3,3);
   const b=-3*a*x0, c=R.nz(-6,6), e=R.i(-5,5);
@@ -16126,7 +16185,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -16181,6 +16240,25 @@ const Deeper = {
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
     return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}.\` : ''}\${miss}</div>\`;
+  }
+};
+
+/* The old year's ledger. On the old year's last night and the new year's
+   first day, while the fireworks are up, the map card adds up the knight's
+   road so far: foes beaten, riddles answered, topics solid, bosses felled,
+   and deeper riddles read. It is only said; it pays nothing. */
+const Ledger = {
+  on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
+  ahead(g){
+    if(!g || !this.on()) return '';
+    const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
+    if(!foes && !q) return '';
+    const solid=Object.keys(g.topicStats||{}).filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)>=0.85).length;
+    const boss=typeof Honours!=='undefined' ? Honours.of(g).stars : 0, deep=g.deepRead||0;
+    const bits=[\`\${foes} \${foes===1 ? 'foe' : 'foes'} beaten\`, \`\${q} \${q===1 ? 'riddle' : 'riddles'} answered\`, \`\${solid} \${solid===1 ? 'topic' : 'topics'} solid\`];
+    if(boss) bits.push(\`\${boss} \${boss===1 ? 'boss' : 'bosses'} felled\`);
+    if(deep) bits.push(\`🌌 \${deep} read deeper\`);
+    return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
   }
 };
 
@@ -27359,7 +27437,7 @@ const UI = {
         <div class="hn" style="color:\${nx.r.col}">\${nx.r.nm}</div>
         <div class="hpips" aria-label="\${done} of \${nx.r.foes.length} beaten">\${nx.r.foes.map((f,i)=>
           \`<i class="\${i<done?'on':i===done?'now':''}\${f.boss?' boss':''}" style="\${i<done?\`background:\${nx.r.col};border-color:\${nx.r.col}\`:''}"></i>\`).join('')}</div>
-        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f, nx.ri)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Weak.ahead(nx.f)}\${Fair.ahead()}\${Road.ahead(nx.r)}\${Midwinter.ahead()}\`;
+        <div class="hd">Next: <b>\${nx.f.boss?'👑 ':''}\${nx.f.nm}</b> · ❤️ \${nx.f.hp} · ⚔️ \${nx.f.atk}</div>\${this.prize(nx.f, nx.ri)}\${WarPath.ahead()}\${Hearth.ahead(g)}\${Sitting.ahead()}\${Loot.ahead()}<div class="hd" id="heroReckon">\${Reckon.line(nx.f, g)}</div>\${Weak.ahead(nx.f)}\${Fair.ahead()}\${Road.ahead(nx.r)}\${Midwinter.ahead()}\${Ledger.ahead(g)}\`;
       const low=Game.lowFor(nx.f);
       if(low) main+=\`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ \${low.hp} of \${low.max} · a miss costs about \${low.hit}</div>\`
         +(low.afford?\`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 \${low.cost}</button>\`:'');
@@ -27389,7 +27467,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(\`<button type="button" class="hchip" data-chip="deeper" data-n="\${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}</button>\`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}\${(Game.s.deepRun||0)%Deeper.RUN ? \` · run \${(Game.s.deepRun||0)%Deeper.RUN}/\${Deeper.RUN}\` : ''}</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);

@@ -1216,10 +1216,14 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **🎆 The old year's ledger.** On the old year's last night and the new year's first day, the map card adds up the knight's road so far: foes beaten, riddles answered, topics solid, bosses felled and deeper riddles read.
+- **☀️ A shadow cast in space.** At depth 3, half the time, a vector projection in three dimensions: the part of u at right angles to v is a named trap.
+- **🪞 A matrix that is not square.** At depth 3, half the time, the transpose of a 2 × 3 matrix: it becomes 3 × 2, and keeping the shape is a named trap.
+- **〽️ A zero that is not a bend.** At depth 3, half the time, a quartic whose f″ = 12ax² is 0 at x = 0 but never changes sign: there is no inflection point, and taking f″ = 0 as enough is a named trap.
 - **📐 An angle in space.** At depth 3, half the time, the angle between two vectors with three components: the same formula, and 60° and 120° come in.
 - **🧭 A direction already of length 1.** At depth 3, half the time, the directional derivative comes with a unit vector: dot it with ∇f and stop, and scaling it again is a named trap.
 - **🌙 arctan of a curved inside.** At depth 3, half the time, d/dx arctan(kx²): u² is k²x⁴, and squaring it as k²x² is a named trap.
-- **🌌 The run, on the chip.** A deeper riddle's chip counts the unbroken run so far, run 3/5, so the fifth in a row is seen coming.
+- **🌌 The run, on the chip.** A deeper riddle's chip counts the unbroken run so far, run 3/5, so the fifth in a row is seen coming; the map's Go deeper chip counts it too.
 - **⚖️ An average from 1.** At depth 3, half the time, the average value of xⁿ on [1, b]: the width is b − 1, and dividing by b is a named trap.
 - **🌀 A root that squares away.** At depth 3, half the time, y = √x spun about the x-axis: each disc is πx, and integrating π√x is a named trap.
 - **➗ A quotient over x² + a.** At depth 3, half the time, d/dx x/(x² + a): g′ is 2x, so the top is a − x², and taking g′ as 1 is a named trap.

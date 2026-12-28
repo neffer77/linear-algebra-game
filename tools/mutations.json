@@ -1,52 +1,58 @@
 {
- "change": "Batch AD: a direction already of length 1, arctan of kx², the unbroken run on the deeper chip, an angle in space, an unbroken run floated",
+ "change": "Batch AE: no inflection point, a projection in space, a 2 × 3 transpose, the old year's ledger, the run on the map chip",
  "mutations": [
   {
-   "name": "no unit direction",
-   "find": "     out of the habit of dividing by the length, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     out of the habit of dividing by the length, is the trap. */\n  if(false){",
+   "name": "no flat f2",
+   "find": "     inflection point at all. Taking f″ = 0 as enough is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     inflection point at all. Taking f″ = 0 as enough is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "unit direction scaled",
-   "find": "        a:rat(dp,n),\n        deeper:'a direction already of length 1',",
-   "replace": "        a:rat(dp,n*n),\n        deeper:'a direction already of length 1',",
+   "name": "flat f2 wrong",
+   "find": "      a:'There is no inflection point',\n      deeper:",
+   "replace": "      a:'x = 0',\n      deeper:",
    "run": "verify"
   },
   {
-   "name": "no arctan x2",
-   "find": "     trap. */\n  if(d===3 && R.chance(0.5)){\n    const k=R.i(1,3), u=k===1",
-   "replace": "     trap. */\n  if(false){\n    const k=R.i(1,3), u=k===1",
+   "name": "no 3D shadow",
+   "find": "     angles, or scaling u, are the traps; v·v now counts three squares. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     angles, or scaling u, are the traps; v·v now counts three squares. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "arctan x2 wrong",
-   "find": "      a:frac(top, u2),",
-   "replace": "      a:frac(top, `1 + ${k===1 ? '' : k*k}x²`),",
+   "name": "3D shadow wrong",
+   "find": "      const u=v.map((c,i)=>k*c+m*w[i]), pr=v.map(c=>k*c),",
+   "replace": "      const u=v.map((c,i)=>k*c+m*w[i]), pr=w.map(c=>m*c),",
    "run": "verify"
   },
   {
-   "name": "chip run unsaid",
-   "find": "🌌 deeper${run ? ` · run ${run}/${this.RUN}` : ''}</span>`;",
-   "replace": "🌌 deeper</span>`;",
+   "name": "no wide transpose",
+   "find": "     backwards, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     backwards, are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no 3D angle",
-   "find": "     length; 60° and 120° come in, which flat pairs here never reach. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     length; 60° and 120° come in, which flat pairs here never reach. */\n  if(false){",
+   "name": "wide transpose wrong",
+   "find": "      const T=[0,1,2].map(j=>[A[0][j],A[1][j]]);",
+   "replace": "      const T=[2,1,0].map(j=>[A[0][j],A[1][j]]);",
    "run": "verify"
   },
   {
-   "name": "3D angle wrong",
-   "find": "    const [u0,v0,kind]=R.pick(P), perm",
-   "replace": "    const [u0,v0,kind0]=R.pick(P), kind=kind0==='60'?'120':kind0, perm",
+   "name": "ledger off",
+   "find": "  on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },",
+   "replace": "  on(){ return false; },",
    "run": "verify"
   },
   {
-   "name": "no unbroken float",
-   "find": "if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true); }",
-   "replace": "}",
+   "name": "ledger every day",
+   "find": "Midwinter.on() && Midwinter.left()<=1; },",
+   "replace": "Midwinter.on(); },",
+   "run": "verify"
+  },
+  {
+   "name": "map run unsaid",
+   "find": "${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]

@@ -2142,6 +2142,65 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
+{ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('const Ledger = {'), l = script.indexOf('\n};', k);
+  if (k < 0) fail('ledger', 'found', 'no ledger of the old year');
+  else {
+    let left = 1, on = true;
+    const L = new Function('Midwinter', 'Honours', 'Mastery', 'TOPIC_LABEL', 'return ' + script.slice(k + 'const Ledger = '.length, l + 3).replace(/;$/, '') + ';')(
+      { on: () => on, left: () => left }, { of: () => ({ stars: 2 }) }, { eff: x => ({ dot: 0.9, mag: 0.9, det2: 0.5 })[x] }, { dot: 'Dot', mag: 'Mag', det2: 'Det' });
+    const g = { cleared: { '0:0': 1, '0:1': 1, '0:2': 1 }, qCount: 140, topicStats: { dot: {}, mag: {}, det2: {} }, deepRead: 12 };
+    const say = L.ahead(g);
+    if (say !== '<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year\'s ledger: 3 foes beaten · 140 riddles answered · 2 topics solid · 2 bosses felled · 🌌 12 read deeper.</div>') fail('ledger', 'said', say);
+    left = 2; if (L.ahead(g) !== '') fail('ledger', 'early', 'the ledger is said before the old year\'s last night');
+    left = 0; if (L.ahead(g) === '') fail('ledger', 'new year', 'the ledger is not said on the new year\'s first day');
+    on = false; if (L.ahead(g) !== '') fail('ledger', 'after', 'the ledger is said after the feast');
+    on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
+    if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
+  }
+}
+// at depth 3 a projection is cast in space about half the time, the part at right angles its trap
+{ let sp = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecProj(3); n++;
+    if (!p.deeper) continue; sp++;
+    const V = [...p.q.matchAll(/⟨([^⟩]*)⟩/g)].map(m => m[1].split(',').map(t => num(t.trim()))), A = (p.a.match(/⟨([^⟩]*)⟩/) || [])[1];
+    if (V.length !== 2 || V[1].length !== 3 || !A) { fail('analysis', 'vecProj', `the depth-3 projection does not read: ${flat(p.q)} | ${p.a}`); continue; }
+    const [u, v] = V, c = u.reduce((t, x, j) => t + x * v[j], 0) / v.reduce((t, x) => t + x * x, 0), w = A.split(',').map(t => num(t.trim()));
+    if (!v.every((x, j) => close(c * x, w[j], 1e-9))) fail('analysis', 'vecProj', `the projection of ${flat(p.q)} is ${v.map(x => c * x)}, answer ${p.a}`);
+    if (!p.d.some(x => /at right angles to v/.test(x[1]))) fail('analysis', 'vecProj', 'the part at right angles is not the named trap');
+    if (p.strike) fail('analysis', 'vecProj', 'a shadow in space is cast as a flat one');
+  }
+  if (!(sp > n / 4 && sp < n * 3 / 4)) fail('analysis', 'vecProj', `${sp} of ${n} depth-3 projections are in space, not about half`);
+}
+// at depth 3 a transpose is of a 2 × 3 matrix about half the time, its shape turned to 3 × 2
+{ let wide = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.transpose(3); n++;
+    if (!p.deeper) continue; wide++;
+    const [M] = mats(p.q), [T] = mats(p.a);
+    if (!M || !T || M.length !== 2 || M[0].length !== 3 || T.length !== 3 || T[0].length !== 2 || !T.every((r, j) => r[0] === M[0][j] && r[1] === M[1][j])) fail('analysis', 'transpose', `the transpose of ${flat(p.q)} is not ${flat(p.a)}`);
+    if (!p.d.some(x => /keeping the matrix 2 × 3/.test(x[1]))) fail('analysis', 'transpose', 'keeping the shape is not the named trap');
+    if (p.strike) fail('analysis', 'transpose', 'a 2 × 3 matrix is mirrored as a square one');
+  }
+  if (!(wide > n / 4 && wide < n * 3 / 4)) fail('analysis', 'transpose', `${wide} of ${n} depth-3 transposes are 2 × 3, not about half`);
+}
+// at depth 3 an inflection riddle is a quartic whose f″ touches zero without crossing about half the time
+{ let none = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.inflection(3); n++;
+    if (!p.deeper) continue; none++;
+    const f = compile(expr(p.q.match(/f\(x\) = (.*?)<br>/)[1]));
+    if (!f) { fail('analysis', 'inflection', `the depth-3 quartic does not read: ${flat(p.q)}`); break; }
+    const dd = x => (f({ x: x + 1e-3 }) - 2 * f({ x }) + f({ x: x - 1e-3 })) / 1e-6;
+    const signs = new Set([-3, -1.5, -0.5, 0.5, 1.5, 3].map(x => Math.sign(dd(x))));
+    if (p.a !== 'There is no inflection point' || signs.size !== 1) fail('analysis', 'inflection', `${flat(p.q)}: f″ takes signs ${[...signs]}, answer ${p.a}`);
+    if (!p.d.some(x => x[0] === 'x = 0' && /does not change sign/.test(x[1]))) fail('analysis', 'inflection', 'taking f″ = 0 as enough is not the named trap');
+    if (p.strike) fail('analysis', 'inflection', 'a quartic with no inflection is bent as a cubic');
+  }
+  if (!(none > n / 4 && none < n * 3 / 4)) fail('analysis', 'inflection', `${none} of ${n} depth-3 riddles have no inflection point, not about half`);
+}
 // at depth 3 the angle between vectors is asked in three dimensions about half the time
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2611,7 +2670,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -2622,7 +2681,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
@@ -50663,7 +50722,7 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
