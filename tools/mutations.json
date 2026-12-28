@@ -1,28 +1,28 @@
 {
- "change": "Batch AW: already square, drill one deeper turn",
+ "change": "Batch AX: already cleared, points on a line",
  "mutations": [
   {
-   "name": "no square",
-   "find": "     u₁ itself, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     u₁ itself, are the traps. */\n  if(false){",
+   "name": "no cleared",
+   "find": "     away anyway is the trap. */\n  if(d===3 && R.chance(0.5)){\n    const row=r=>",
+   "replace": "     away anyway is the trap. */\n  if(false){\n    const row=r=>",
    "run": "verify"
   },
   {
-   "name": "square zeroed",
-   "find": "      a:vecR(u2),\n      deeper:'already square',",
-   "replace": "      a:vecR([0,0]),\n      deeper:'already square',",
+   "name": "cleared subtracts",
+   "find": "        a:row(Rt),\n        deeper:'already cleared',",
+   "replace": "        a:row(ds[0]),\n        deeper:'already cleared',",
    "run": "verify"
   },
   {
-   "name": "tome drill whole pool",
-   "find": "this.pool=only ? [only] : typeof Deeper",
-   "replace": "this.pool=typeof Deeper",
+   "name": "no on-line",
+   "find": "     residuals as the ys' spread about their mean is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     residuals as the ys' spread about their mean is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "tome no drill",
-   "find": " <span class=\"tomeDrill\" role=\"button\"",
-   "replace": "<span class=\"tomeDrill\" hidden role=\"button\"",
+   "name": "on-line misread",
+   "find": "        a:'0',\n        deeper:'points on a line',",
+   "replace": "        a:String(spread),\n        deeper:'points on a line',",
    "run": "verify"
   }
  ]

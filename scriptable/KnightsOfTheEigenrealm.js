@@ -7025,6 +7025,27 @@ cramer(d){
    At depth 1 a 2×2 system with entries above 0, at depth 2 with signs, and
    at depth 3 a 3×3 system, clearing the third row. */
 rowReduce(d){
+  /* At depth 3, half the time, a row whose first entry is already 0: k = 0 ÷
+     the pivot = 0, so nothing comes off and the row stays as it is. Taking row 1
+     away anyway is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const row=r=>\`(\${r.slice(0,2).map(neg).join(', ')} | \${neg(r[2])})\`;
+    for(;;){
+      const R1=[R.nz(-4,4),R.nz(-6,6),R.nz(-9,9)], Rt=[0,R.nz(-6,6),R.nz(-9,9)];
+      const ds=[Rt.map((v,j)=>v-R1[j]), Rt.map((v,j)=>v+R1[j]), R1, [0,0,0]];
+      if(new Set([Rt,...ds].map(r=>r.join())).size!==5) continue;
+      return {topic:'Row Reduction',
+        q:\`Row-reduce this augmented matrix:<br>R₁: \${row(R1)}<br>R₂: \${row(Rt)}<br>Clear the first entry of R₂ with R₂ → R₂ − kR₁. What does R₂ become?\`,
+        a:row(Rt),
+        deeper:'already cleared',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'k is the entry under the pivot ÷ the pivot. When that entry is already 0, k = 0: nothing comes off, and the row stays as it is.', eg:'R₁ = (2, 1 | 5) and R₂ = (0, 3 | 4): k = 0 ÷ 2 = 0, so R₂ stays (0, 3 | 4)'},
+        d:[[row(ds[0]),\`that takes R₁ away once; k = 0 ÷ \${R1[0]<0?\`(\${neg(R1[0])})\`:R1[0]} = 0, so nothing comes off\`],
+           [row(ds[1]),'that adds R₁; with k = 0 neither adding nor taking away changes anything'],
+           [row(ds[2]),'that copies the pivot row into R₂; R₂ keeps its own entries'],
+           [row(ds[3]),'that clears the whole row; only the first entry needed clearing, and it is already 0']],
+        ex:\`The pivot is \${neg(R1[0])} and the first entry of R₂ is already 0, so k = 0 ÷ \${R1[0]<0?\`(\${neg(R1[0])})\`:R1[0]} = 0. Taking 0 times R₁ away changes nothing, so R₂ stays \${row(Rt)}.\`};
+    }
+  }
   const n=d===3?3:2, lo=-6, hi=6, SUB=['','₁','₂','₃'];
   const row=r=>\`(\${r.slice(0,n).map(neg).join(', ')} | \${neg(r[n])})\`, key=r=>r.join();
   for(let g=0;;g++){
@@ -7238,6 +7259,28 @@ quadForm(d){
    and the fit turned round, x on y; at depth 3, c with m·x̄ added, the slope
    given for c, ȳ alone, x̄ and ȳ swapped, and the end points' line's c. */
 leastSq(d){
+  /* At depth 3, half the time, points that already lie on one line: the
+     least-squares line is that line, and it misses each by 0. Reading the
+     residuals as the ys' spread about their mean is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const m=R.nz(-2,2), c=R.i(-2,4), xs=[0,1,2,3], ys=xs.map(x=>m*x+c);
+      if(ys.some(y=>y<-2 || y>9)) continue;
+      const yb=ys.reduce((a,b)=>a+b,0)/4, spread=ys.reduce((a,y)=>a+(y-yb)**2,0);
+      if(new Set(['0', String(spread), '4', String(m), '1']).size!==5 || !Number.isInteger(spread)) continue;
+      const pts=xs.map((x,i)=>\`(\${x}, \${neg(ys[i])})\`).join(', ');
+      return {topic:'Least Squares',
+        q:\`What is the sum of squared residuals of the least-squares line through the points \${pts}?\`,
+        a:'0',
+        deeper:'points on a line',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Least squares makes the sum of squared misses as small as it can be. When every point lies on one line, that line misses each by 0, so the smallest sum is 0.', eg:'(0, 1), (1, 3), (2, 5): all on y = 2x + 1, so the residuals are all 0'},
+        d:[[String(spread),'that is the spread of the ys about their mean; the line follows them exactly, so nothing is left over'],
+           ['4','that counts the points; the residuals are the misses, and here there are none'],
+           [String(m),'that is the slope of the line through them, not what it misses by'],
+           ['1','no point is off the line by 1, or by anything']],
+        ex:\`Each point rises by \${neg(m)} for each 1 across, so all four lie on y = \${m===1?'':m===-1?'−':neg(m)}x\${c?\` \${c<0?'−':'+'} \${Math.abs(c)}\`:''}. That line passes through every point, so each residual is 0, and so is the sum of their squares.\`};
+    }
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), sub=(u,v)=>add(u,[-v[0],v[1]]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], eq=(u,v)=>u[0]*v[1]===v[0]*u[1];
@@ -16794,7 +16837,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
