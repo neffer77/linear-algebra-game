@@ -1,52 +1,40 @@
 {
- "change": "Batch AS: growth from nothing, a balance that runs away, a blow-up, a start on a balance",
+ "change": "Batch AT: a corner, a straight line, a vertical tangent",
  "mutations": [
   {
-   "name": "no growth from 0",
-   "find": "     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */\n  if(false){",
+   "name": "no corner",
+   "find": "     needs f differentiable, so it promises no c. Picking the corner, c = 0, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     needs f differentiable, so it promises no c. Picking the corner, c = 0, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "growth from 0 wrong",
-   "find": "      a:'0',\n      deeper:'growth from nothing',",
-   "replace": "      a:'1',\n      deeper:'growth from nothing',",
+   "name": "corner c=0",
+   "find": "      a:'there is none: |x| has no slope at 0',",
+   "replace": "      a:'c = 0',",
    "run": "verify"
   },
   {
-   "name": "no runaway",
-   "find": "     as where y settles, as it does with + py, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     as where y settles, as it does with + py, is the trap. */\n  if(false){",
+   "name": "no line",
+   "find": "     read without its f″, which is 0 for a line, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     read without its f″, which is 0 for a line, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "runaway wrong way",
-   "find": "        a:up ? '∞' : '−∞',",
-   "replace": "        a:up ? '−∞' : '∞',",
+   "name": "line error",
+   "find": "      a:'0',\n      deeper:'a straight line',",
+   "replace": "      a:rat(n,12),\n      deeper:'a straight line',",
    "run": "verify"
   },
   {
-   "name": "no blow-up",
-   "find": "     exponential growth would, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     exponential growth would, is the trap. */\n  if(false){",
+   "name": "no vertical",
+   "find": "     the tangent is vertical. Answering 0, dx/dt itself, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     the tangent is vertical. Answering 0, dx/dt itself, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "blow-up wrong",
-   "find": "      a:`x = ${rat(1,c)}`,",
-   "replace": "      a:`x = ${rat(1,c*c)}`,",
-   "run": "verify"
-  },
-  {
-   "name": "no balance start",
-   "find": "     Stepping with ay alone, leaving off the − ac, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Stepping with ay alone, leaving off the − ac, is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "balance start drifts",
-   "find": "      a:String(c),\n      deeper:'a start on a balance',",
-   "replace": "      a:String(c+a),\n      deeper:'a start on a balance',",
+   "name": "vertical off point",
+   "find": "What is dy/dx at t = ${k}?`,",
+   "replace": "What is dy/dx at t = ${k+1}?`,",
    "run": "verify"
   }
  ]

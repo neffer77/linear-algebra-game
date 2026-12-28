@@ -1338,6 +1338,12 @@ Object.assign(ANALYSIS, {
   // as trapezoids, the true integral by Simpson's rule on ten thousand strips,
   // and each wrong answer worked again as the slip its reason names.
   trapezoid: p => {
+    if (p.deeper) { analysisChecks++; covered.add('trapezoid');   // the rule worked on the line, and its exact integral
+      const m = flat(p.q).match(/with (\d) strips estimates ∫0(\d) \((\d*)x \+ (\d)\) dx/);
+      if (!m) { fail('analysis', 'trapezoid', `a straight line does not read: ${flat(p.q)}`); return; }
+      const n = +m[1], b = +m[2], k = +(m[3] || 1), c = +m[4], f = x => k * x + c, h = b / n;
+      let T = (f(0) + f(b)) / 2; for (let i = 1; i < n; i++) T += f(i * h); T *= h;
+      if (Math.abs(T - (k * b * b / 2 + c * b)) > 1e-9 || p.a !== '0') fail('analysis', 'trapezoid', `a straight line's estimate is not exact: ${T}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -1481,6 +1487,11 @@ Object.assign(ANALYSIS, {
   // curve itself, dy/dx ≈ (y(t + h) − y(t − h))/(x(t + h) − x(t − h)), never by
   // differentiating. Each wrong answer is worked again as the slip it names.
   paramDeriv: p => {
+    if (p.deeper) { analysisChecks++; covered.add('paramDeriv');   // dx/dt and dy/dt worked at the point
+      const m = p.q.match(/x = t² − (\d+)t and y = (−?\d*)t\. What is dy\/dx at t = (\d)\?$/);
+      if (!m) { fail('analysis', 'paramDeriv', `a vertical tangent does not read: ${p.q}`); return; }
+      const t = +m[3], dx = 2 * t - +m[1], dy = m[2] === '' ? 1 : m[2] === '−' ? -1 : +m[2].replace('−', '-');
+      if (dx !== 0 || dy === 0 || p.a !== 'there is none: the tangent is vertical') fail('analysis', 'paramDeriv', `the tangent is not vertical: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2065,6 +2076,9 @@ Object.assign(ANALYSIS, {
     covered.add('leastSq');
   },
   meanValue: p => {
+    if (p.deeper) { analysisChecks++; covered.add('meanValue');   // |x|: the slope either side of 0, and none at the corner
+      const m = flat(p.q).match(/^f\(x\) = \|x\| on \[−(\d), (\d)\]/), sl = x => (Math.abs(x + 1e-6) - Math.abs(x - 1e-6)) / 2e-6;
+      if (!m || m[1] !== m[2] || [-0.5, -0.1, 0.1, 0.5].some(x => Math.abs(Math.abs(sl(x * +m[1])) - 1) > 1e-6) || p.a !== 'there is none: |x| has no slope at 0') fail('analysis', 'meanValue', `a corner does not read: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), N = '(-?\\d+(?:/\\d+)?)';
@@ -2213,6 +2227,20 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
+for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+  let dv = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN[k](3); n++;
+    if (!p.deeper) continue; dv++;
+    ANALYSIS[k](p);
+    if (new Set([p.a, ...p.d.map(x => x[0])]).size !== 5 || p.d.some(x => !x[1])) fail('analysis', k, 'the deeper turn\'s answers repeat, or one has no reason');
+    if (k !== 'trapezoid' && !p.d.some(x => trap.test(x[0]))) fail('analysis', k, `${name} is not a named trap`);
+    if (k === 'trapezoid' && !p.d.some(x => /without its f″/.test(x[1]))) fail('analysis', k, `${name} is not a named trap`);
+    if (p.strike) fail('analysis', k, 'a deeper turn is laid siege as the plain one');
+  }
+  if (!(dv > n / 4 && dv < n * 3 / 4)) fail('analysis', k, `${dv} of ${n} depth-3 riddles take the deeper turn, not about half`);
 }
 // at depth 3 Euler's method starts on a balance about half the time, and stays there
 { let bl = 0, n = 0;
@@ -3143,7 +3171,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -25890,7 +25918,7 @@ const strikeNotes = (() => {
     const sh = u => u[1] === 1 ? mi(u[0]) : `${mi(u[0])}/${u[1]}`, inB = u => u[1] === 1 && u[0] >= 0 ? sh(u) : `(${sh(u)})`;
     const SUPS = { 2: '²', 3: '³' };
     const ply = (T, v) => T.filter(([c]) => c).map(([c, e], j) => { const body = e === 0 ? String(Math.abs(c)) : (Math.abs(c) === 1 ? '' : Math.abs(c)) + v + (SUPS[e] || ''); return j ? ` ${c < 0 ? '−' : '+'} ${body}` : (c < 0 ? '−' : '') + body; }).join('');
-    const d = 1 + i % 3, mq = GEN.meanValue(d), mk = `parallel#${i}`, ms = mq.strike;
+    const d = 1 + i % 3; let mq = GEN.meanValue(d); while (mq.deeper) mq = GEN.meanValue(d); const mk = `parallel#${i}`, ms = mq.strike;
     parallelRounds++;
     want(ms && ms.kind === 'mvt' && ms.d === d, mk, 'the mean value riddle posts no parallel lance');
     if (!ms) continue;
@@ -26428,7 +26456,7 @@ const strikeNotes = (() => {
   const seenPav = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const tq = GEN.trapezoid(1 + i % 3), tkey = `pavilion#${i}`, ts = tq.strike;
+    let tq = GEN.trapezoid(1 + i % 3); while (tq.deeper) tq = GEN.trapezoid(1 + i % 3); const tkey = `pavilion#${i}`, ts = tq.strike;
     pavilionRounds++;
     want(ts && ts.kind === 'trap', tkey, 'the trapezoid rule raises no pavilions');
     if (!ts) continue;
@@ -26605,7 +26633,7 @@ const strikeNotes = (() => {
   const seenReins = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const pq = GEN.paramDeriv(1 + i % 3), pkey = `reins#${i}`, ps = pq.strike;
+    let pq = GEN.paramDeriv(1 + i % 3); while (pq.deeper) pq = GEN.paramDeriv(1 + i % 3); const pkey = `reins#${i}`, ps = pq.strike;
     reinRounds++;
     want(ps && ps.kind === 'par', pkey, 'the parametric riddle draws no reins');
     if (!ps) continue;
@@ -45845,7 +45873,8 @@ for (let d = 1; d <= 3; d++) {
 for (let d = 1; d <= 3; d++) {
   mvChordOffered = 0;
   for (let i = 0; i < REPS; i++) {
-    const p = GEN.meanValue(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.meanValue(d); while (p.deeper) p = GEN.meanValue(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'meanValue', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^−?\d+(\/\d+)?$/.test(v) || /^−?0/.test(v))) fail('analysis', 'meanValue', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -45942,7 +45971,8 @@ for (let d = 1; d <= 3; d++) {
   const TZ = 3000;
   tzKey = 0; tzWhole = 0; tzSeen = new Set();
   for (let i = 0; i < TZ; i++) {
-    const p = GEN.trapezoid(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.trapezoid(d); while (p.deeper) p = GEN.trapezoid(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'trapezoid', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^\d+(\/\d+)?$/.test(v) || /^0/.test(v))) fail('analysis', 'trapezoid', `a number is not exact, is 0 or is below 0: ${vals.join(', ')}`);
@@ -46029,7 +46059,8 @@ for (let d = 1; d <= 3; d++) {
   const PD = 3000;
   pdWhole = 0; pdSeen = new Set(); pdShape = { x: {}, y: {}, t: {} };
   for (let i = 0; i < PD; i++) {
-    const p = GEN.paramDeriv(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.paramDeriv(d); while (p.deeper) p = GEN.paramDeriv(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'paramDeriv', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'paramDeriv', `a number is not exact, or is 0: ${vals.join(', ')}`);

@@ -5787,6 +5787,22 @@ growth(d){
    flat, and giving a height, f(c) or the average of f(a) and f(b), instead
    of c. */
 meanValue(d){
+  /* At depth 3, half the time, |x| on [−a, a]: the chord is flat, but f′ is −1
+     or 1 everywhere except 0, where |x| has a corner and no slope. The theorem
+     needs f differentiable, so it promises no c. Picking the corner, c = 0, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.i(1,4);
+    return {topic:'Mean Value Theorem',
+      q:`f(x) = |x| on [−${a}, ${a}].<br>Where between −${a} and ${a} is the tangent parallel to the chord? What is c?`,
+      a:'there is none: |x| has no slope at 0',
+      deeper:'a corner',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The Mean Value Theorem needs f continuous on [a, b] and differentiable inside it. |x| has a corner at 0, so on [−a, a] nothing promises a c, and there is none.', eg:'|x| on [−2, 2]: the chord is flat, but f′ is only ever −1 or 1'},
+      d:[['c = 0','the chord is flat, but at 0 |x| has a corner and no slope at all, flat or not'],
+         [`c = ${a}`,'that is an end of the interval; c must be between them, and there f′ is 1, not the chord\'s 0'],
+         [`c = ${rat(a,2)}`,"there f′ = 1, the slope of x; the chord's slope is 0"],
+         ['every c between them','f′ is −1 or 1 wherever it exists, never the chord\'s slope 0']],
+      ex:`The chord from (−${a}, ${a}) to (${a}, ${a}) is flat, slope 0. But f′(x) is −1 left of 0 and 1 right of it, and at 0 |x| has a corner with no slope at all. The theorem needs f differentiable inside the interval, so it promises nothing here, and no c has slope 0.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), div=(u,v)=>F(u[0]*v[1],u[1]*v[0]);
@@ -6124,6 +6140,23 @@ logistic(d){
    the gap needs f′, or one strip's gap for all of them. The left and right
    sums never come together, since the estimate is their average. */
 trapezoid(d){
+  /* At depth 3, half the time, a straight line: each trapezoid's top lies on
+     the line itself, so the rule is exact and its error is 0. The error formula
+     read without its f″, which is 0 for a line, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const m=R.i(1,5), c=R.i(1,6), n=R.pick([2,3,4,5]), b=n;
+    const I=m*b*b/2+c*b;
+    return {topic:'Trapezoid Rule',
+      q:`The trapezoid rule with ${n} strips estimates ∫<sub>0</sub><sup>${b}</sup> (${m===1?'':m}x + ${c}) dx.<br>How far is its estimate from the exact value?`,
+      a:'0',
+      deeper:'a straight line',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"The trapezoid rule joins each strip's ends with a straight line. Under a straight line those tops lie on the curve itself, so the rule is exact: its error, which grows with f″, is 0 when f″ = 0.", eg:'∫₀⁴ (2x + 1) dx with 4 strips: T = 20 exactly, the integral itself'},
+      d:[[String(I),'that is the integral itself; the question is how far the estimate is from it'],
+         [rat(n,12),'that is (b − a)h²/12 without its f″, and f″ = 0 for a straight line'],
+         ['1','that is the strip width h; on a straight line the trapezoids\' tops are the line itself'],
+         [rat(1,2),'nothing is lost on a straight line, not half a strip or any part of one']],
+      ex:`Each trapezoid's top joins two points of the line y = ${m===1?'':m}x + ${c}, so it lies on the line itself. The trapezoids fill the area exactly, ${I}, and the estimate is off by 0.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), sub=(u,v)=>add(u,[-v[0],v[1]]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
@@ -6391,6 +6424,22 @@ radiusConv(d){
    dy/dt taken for dy/dx, y over x instead of their rates, the power rule's
    factor forgotten in both rates, and the two rates multiplied. */
 paramDeriv(d){
+  /* At depth 3, half the time, a vertical tangent: x = t² − 2kt, y = mt at t = k,
+     where dx/dt = 0 and dy/dt = m is not. dy/dx = (dy/dt)/(dx/dt) has no value:
+     the tangent is vertical. Answering 0, dx/dt itself, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(1,4), m=R.nz(-5,5);
+    return {topic:'Parametric Derivatives',
+      q:`A curve is traced by x = t² − ${2*k}t and y = ${m===1?'':m===-1?'−':neg(m)}t. What is dy/dx at t = ${k}?`,
+      a:'there is none: the tangent is vertical',
+      deeper:'a vertical tangent',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'dy/dx = (dy/dt)/(dx/dt). Where dx/dt = 0 but dy/dt is not, the curve moves straight up or down for a moment: the tangent is vertical and dy/dx has no value.', eg:'x = t² − 2t, y = 3t at t = 1: dx/dt = 0, dy/dt = 3, so the tangent is vertical'},
+      d:[['0','that is dx/dt; dy/dx is dy/dt divided by it, and dividing by 0 gives no number'],
+         [neg(m),'that is dy/dt alone; dy/dx divides it by dx/dt, which is 0 here'],
+         ['there is none: the tangent is flat','a flat tangent has dy/dt = 0; here it is dx/dt that is 0, so the tangent stands upright'],
+         [rat(-m,2*k),`that reads dx/dt at t = 0, where it is −${2*k}; at t = ${k} it is 0`]],
+      ex:`dx/dt = 2t − ${2*k}, which is 0 at t = ${k}, while dy/dt = ${neg(m)} is not 0. So for that moment the curve moves straight ${m>0?'up':'down'}, the tangent is vertical, and (dy/dt)/(dx/dt) has no value.`};
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b); return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const at=(P,t)=>P.reduce((s,[c,p])=>s+c*t**p,0);
@@ -16675,7 +16724,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

@@ -1223,6 +1223,9 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Diver of the Deep and 🌠 Abyss Walker.** Two new titles: 25 deeper riddles read right, and every topic's deeper turn read.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
+- **📐 A corner.** At depth 3, half the time, the Mean Value Theorem on |x| over [−a, a]: |x| has no slope at 0, so there is no c. Picking the corner is a named trap.
+- **📏 A straight line.** At depth 3, half the time, the trapezoid rule on a line: its tops lie on the line, so the error is 0. The error formula without its f″ is a named trap.
+- **🧭 A vertical tangent.** At depth 3, half the time, dy/dx where dx/dt = 0: the tangent is vertical and dy/dx has no value. Answering 0 is a named trap.
 - **⚖️ A start on a balance.** At depth 3, half the time, Euler's method on y′ = ay − ac from y(0) = c: the slope there is 0, so the estimate stays c. Stepping with ay alone is a named trap.
 - **💥 A blow-up.** At depth 3, half the time, y′ = y² from y(0) = c: 1/y = 1/c − x, so y blows up at x = 1/c. Saying it only reaches ∞ as x → ∞ is a named trap.
 - **🌱 Growth from nothing.** At depth 3, half the time, y′ = ky from y(0) = 0: y stays 0 for ever. eᵏᵀ, the solution from 1, is a named trap.
