@@ -16224,6 +16224,25 @@ const Deeper = {
   }
 };
 
+/* The old year's ledger. On the old year's last night and the new year's
+   first day, while the fireworks are up, the map card adds up the knight's
+   road so far: foes beaten, riddles answered, topics solid, bosses felled,
+   and deeper riddles read. It is only said; it pays nothing. */
+const Ledger = {
+  on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
+  ahead(g){
+    if(!g || !this.on()) return '';
+    const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
+    if(!foes && !q) return '';
+    const solid=Object.keys(g.topicStats||{}).filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)>=0.85).length;
+    const boss=typeof Honours!=='undefined' ? Honours.of(g).stars : 0, deep=g.deepRead||0;
+    const bits=[`${foes} ${foes===1 ? 'foe' : 'foes'} beaten`, `${q} ${q===1 ? 'riddle' : 'riddles'} answered`, `${solid} ${solid===1 ? 'topic' : 'topics'} solid`];
+    if(boss) bits.push(`${boss} ${boss===1 ? 'boss' : 'bosses'} felled`);
+    if(deep) bits.push(`🌌 ${deep} read deeper`);
+    return `<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: ${bits.join(' · ')}.</div>`;
+  }
+};
+
 const Midwinter = {
   FROM: [11, 20], TO: [0, 1],   // month (from 0) and day: 20 December to 1 January
   now(){ return new Date(); },
@@ -27399,7 +27418,7 @@ const UI = {
         <div class="hn" style="color:${nx.r.col}">${nx.r.nm}</div>
         <div class="hpips" aria-label="${done} of ${nx.r.foes.length} beaten">${nx.r.foes.map((f,i)=>
           `<i class="${i<done?'on':i===done?'now':''}${f.boss?' boss':''}" style="${i<done?`background:${nx.r.col};border-color:${nx.r.col}`:''}"></i>`).join('')}</div>
-        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f, nx.ri)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;
+        <div class="hd">Next: <b>${nx.f.boss?'👑 ':''}${nx.f.nm}</b> · ❤️ ${nx.f.hp} · ⚔️ ${nx.f.atk}</div>${this.prize(nx.f, nx.ri)}${WarPath.ahead()}${Hearth.ahead(g)}${Sitting.ahead()}${Loot.ahead()}<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;
       const low=Game.lowFor(nx.f);
       if(low) main+=`<div class="hd" id="heroLow" style="color:var(--red)">You are at ❤️ ${low.hp} of ${low.max} · a miss costs about ${low.hit}</div>`
         +(low.afford?`<button class="btn gold" id="heroRest" onclick="Game.rest()">🔥 Rest first · 🪙 ${low.cost}</button>`:'');

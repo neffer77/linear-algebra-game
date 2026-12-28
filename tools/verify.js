@@ -2142,6 +2142,24 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
+{ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('const Ledger = {'), l = script.indexOf('\n};', k);
+  if (k < 0) fail('ledger', 'found', 'no ledger of the old year');
+  else {
+    let left = 1, on = true;
+    const L = new Function('Midwinter', 'Honours', 'Mastery', 'TOPIC_LABEL', 'return ' + script.slice(k + 'const Ledger = '.length, l + 3).replace(/;$/, '') + ';')(
+      { on: () => on, left: () => left }, { of: () => ({ stars: 2 }) }, { eff: x => ({ dot: 0.9, mag: 0.9, det2: 0.5 })[x] }, { dot: 'Dot', mag: 'Mag', det2: 'Det' });
+    const g = { cleared: { '0:0': 1, '0:1': 1, '0:2': 1 }, qCount: 140, topicStats: { dot: {}, mag: {}, det2: {} }, deepRead: 12 };
+    const say = L.ahead(g);
+    if (say !== '<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year\'s ledger: 3 foes beaten · 140 riddles answered · 2 topics solid · 2 bosses felled · 🌌 12 read deeper.</div>') fail('ledger', 'said', say);
+    left = 2; if (L.ahead(g) !== '') fail('ledger', 'early', 'the ledger is said before the old year\'s last night');
+    left = 0; if (L.ahead(g) === '') fail('ledger', 'new year', 'the ledger is not said on the new year\'s first day');
+    on = false; if (L.ahead(g) !== '') fail('ledger', 'after', 'the ledger is said after the feast');
+    on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
+    if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
+  }
+}
 // at depth 3 a projection is cast in space about half the time, the part at right angles its trap
 { let sp = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -50704,7 +50722,7 @@ const fairNotes = (() => {
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
   want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
-  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
+  want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
   want(hz.includes("if (!opts.fair && typeof Fair !== 'undefined') Fair.DAYS = [];") && hz.includes('fair: !!suite.fair'), 'harness', 'the play suites that count gold meet the fair on a weekend');
