@@ -16976,8 +16976,9 @@ const Deeper = {
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.dayPay(g)} for its first deeper read`}${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? `, ${n} days in a row` : ''; })()}.${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : ` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${day}')}">Dive ▸</span>`}</div>` : '';
+    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); return `<li><b>${TOPIC_LABEL[k]||k}</b>${r ? `, ${r.turn}. ${r.rule}` : '.'} ${this.drill(k)}</li>`; }).join('')}</ul></div>` : '';
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${dayLine}
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${dayLine}${missLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -17046,6 +17047,17 @@ const Deeper = {
   // what today's deep pays if read now, with the run so far; and whether a topic is today's deep, still unread
   dayPay(g){ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; return this.DAY_PAY+5*Math.min(g && g.deepDay===this.prevDay(t) ? (g.deepDays||0) : 0, 4); },
   isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && typeof dayKey!=='undefined' && g.deepDay!==dayKey(new Date()) && key===this.dayTopic()); },
+  /* The deeper turns missed lately: the last five topics whose deeper riddle
+     was missed, newest first, each struck off once read right again. The Tome
+     lists them with their rule and a drill, so a miss is learned from. */
+  MISS_MAX: 5,
+  miss(q, ok){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || !q || !q.deeper || !q.key) return;
+    const m=g.deepMiss || [];
+    if(ok){ if(m.includes(q.key)) g.deepMiss=m.filter(k=>k!==q.key); return; }
+    g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);
+  },
+  drill(k, word){ return `<span class="tomeDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${k}')}">${word||'Drill'} ▸</span>`; },
   prevDay(k){ const [y,m,d]=String(k).split('-').map(Number); const p=new Date(y, m-1, d-1); return p.getFullYear()+'-'+(p.getMonth()+1)+'-'+p.getDate(); },
   daily(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
@@ -20488,6 +20500,7 @@ const Battle = {
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);   // and the deep of the day, once a day, where the read itself counted
+    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);   // and a deeper turn missed is kept for the Tome, till read right
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -64435,6 +64448,7 @@ const Train = {
     if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
     if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;   // a first descent counts in the yard as in a fight, and is said as the drill ends
     if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);   // the deep of the day counts in the yard as in a fight
+    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
