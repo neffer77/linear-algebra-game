@@ -1,40 +1,40 @@
 {
- "change": "Batch AM: a shear undone, first descents on the victory card, a new-depth chip",
+ "change": "Batch AN: a flat tangent, HALFWAY DOWN, new depths on the map chip, a descent bar in the Tome",
  "mutations": [
   {
-   "name": "no shear inverse",
-   "find": "     Keeping k's sign, or negating the diagonal too, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Keeping k's sign, or negating the diagonal too, are the traps. */\n  if(false){",
+   "name": "no flat start",
+   "find": "     no x₁. Dividing by the 0 as if it were 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     no x₁. Dividing by the 0 as if it were 1 is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "shear inverse wrong",
-   "find": "      a:mat([[1,-k],[0,1]]),\n      deeper:'a shear, undone',",
-   "replace": "      a:mat([[1,k],[0,1]]),\n      deeper:'a shear, undone',",
+   "name": "flat start wrong",
+   "find": "      a:'there is none: f′(0) = 0',",
+   "replace": "      a:`√${k}`,",
    "run": "verify"
   },
   {
-   "name": "descents uncounted on card",
-   "find": "    if('deeperFor' in B) B.deeperDescents=(B.deeperDescents||0)+1;",
+   "name": "flat trap unnamed",
+   "find": "that divides by 1 where the slope is 0;",
+   "replace": "that divides by 1 where the slope is flat;",
+   "run": "verify"
+  },
+  {
+   "name": "no halfway banner",
+   "find": "Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true);",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "card descents unsaid",
-   "find": "${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}",
-   "replace": "",
+   "name": "chip new unsaid",
+   "find": "return nw && nw<dp.length ? ` · ${nw} new` : '';",
+   "replace": "return '';",
    "run": "verify"
   },
   {
-   "name": "descents not reset",
-   "find": " this.deeperMissed=[]; this.deeperDescents=0;",
-   "replace": " this.deeperMissed=[];",
-   "run": "verify"
-  },
-  {
-   "name": "chip never new",
-   "find": "${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}",
-   "replace": "",
+   "name": "tome bar empty",
+   "find": "width:${Math.round(100*ks.length/this.KEYS.length)}%",
+   "replace": "width:0%",
    "run": "verify"
   }
  ]

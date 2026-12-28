@@ -6172,6 +6172,22 @@ simpson(d){
    taken away with no slope under it, and the slope worked wrong (the power's
    coefficient dropped, the power not lowered, or at depth 3 the p left out). */
 newton(d){
+  /* At depth 3, half the time, a start where the tangent is flat: f(x) = x² − k
+     from x₀ = 0, where f′(0) = 0. The tangent never meets the axis, so there is
+     no x₁. Dividing by the 0 as if it were 1 is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.pick([2,3,5,6,7,10,11]);
+    return {topic:"Newton's Method",
+      q:`Take one step of Newton's method on f(x) = x² − ${k} from x₀ = 0. What is x₁?`,
+      a:'there is none: f′(0) = 0',
+      deeper:'a flat tangent',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"Newton's step divides by f′(x₀). Where f′(x₀) = 0 the tangent is flat and never meets the axis, so there is no next guess: start somewhere else.", eg:'x² − 2 from x₀ = 0: f′(0) = 0, so no step; from x₀ = 1 it gives 3/2'},
+      d:[[`${k}`,`that divides by 1 where the slope is 0; 0 − (−${k})/0 has no value`],
+         ['0','that stays at x₀, which only a root would do; f(0) is not 0'],
+         [`√${k}`,'that is the root the method is after, but one step from a flat tangent never gets anywhere'],
+         [`−${k}`,'that takes away f(x₀) with no slope under it, and the slope here is 0']],
+      ex:`f′(x) = 2x, so f′(0) = 0. The tangent at x₀ = 0 is the flat line y = −${k}, which never meets the axis, so the step f(0)/f′(0) divides by 0 and there is no x₁.`};
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), sub=(u,v)=>add(u,[-v[0],v[1]]), dv=(u,v)=>F(u[0]*v[1],u[1]*v[0]);
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1], eq=(u,v)=>u[0]*v[1]===v[0]*u[1];
@@ -16483,7 +16499,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16502,7 +16518,8 @@ const Deeper = {
     if(!g) return '';
     const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
     const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}</li>` : ''; }).join('');
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>
+    const bar=`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="${this.KEYS.length}" aria-valuenow="${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>`;   // how far down, at a glance
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -16571,7 +16588,7 @@ const Deeper = {
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
     // half the topics read deeper: a halfway purse, said beside the descent
-    if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Halfway down: ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.HALF}`); return this.FIRST+this.HALF; }
+    if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Halfway down: ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.HALF}`); if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true); return this.FIRST+this.HALF; }
     // the last topic's first descent: every depth read, cheered and paid
     if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
       g.gold+=this.EVERY;
@@ -27816,7 +27833,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(`<button type="button" class="hchip" data-chip="deeper" data-n="${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);
