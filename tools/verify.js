@@ -2811,7 +2811,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
       if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
-      if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent'); }
+      if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent');
+      if (!script.includes("    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight")) fail('deeper', 'first yard', 'the yard never pays a first descent'); }
     { const bn = []; globalThis.Celebrate = { banner: (t, x) => bn.push(t + ' · ' + x) };
       Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1).map(k => [k, 1])) };
       const last = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
