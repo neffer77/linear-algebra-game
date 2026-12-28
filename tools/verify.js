@@ -1861,6 +1861,10 @@ Object.assign(ANALYSIS, {
     covered.add('ratioTest');
   },
   rowReduce: p => {
+    if (p.deeper) { analysisChecks++; covered.add('rowReduce');   // k = 0 ÷ the pivot, so the row is unchanged
+      const fl = v => String(v).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim(), rowOf = t => { const m = t.match(/\((-?\d+), (-?\d+) \| (-?\d+)\)/); return m ? [+m[1], +m[2], +m[3]] : null; };
+      const L = String(p.q).split('<br>'), r1 = rowOf(fl(L[1])), r2 = rowOf(fl(L[2])), got = rowOf(fl(p.a));
+      if (!r1 || !r2 || !got || r2[0] !== 0 || r1[0] === 0 || got.join() !== r2.map((v, j) => v - (r2[0] / r1[0]) * r1[j]).join()) fail('analysis', 'rowReduce', `an already cleared row is worked wrong: ${fl(p.q)} → ${fl(p.a)}`); return; }
     // which rows are cleared, tallied to see that depth 3 clears the middle row as well as the last
     const fl = v => String(v).replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const rowOf = t => { const m = t.match(/^\((.*) \| (-?\d+)\)$/); return m ? [...m[1].split(', ').map(Number), +m[2]] : null; };
@@ -2045,6 +2049,11 @@ Object.assign(ANALYSIS, {
   // and c, so a few Newton steps on its slopes land on the bottom exactly),
   // and each wrong answer worked again as the slip its reason names.
   leastSq: p => {
+    if (p.deeper) { analysisChecks++; covered.add('leastSq');   // the least-squares line fitted, and its squared misses summed
+      const P = [...String(p.q).matchAll(/\((\d), (−?\d)\)/g)].map(q => [+q[1], +q[2].replace('−', '-')]), n = P.length;
+      const sx = P.reduce((a, q) => a + q[0], 0), sy = P.reduce((a, q) => a + q[1], 0), sxy = P.reduce((a, q) => a + q[0] * q[1], 0), sxx = P.reduce((a, q) => a + q[0] * q[0], 0);
+      const m = (n * sxy - sx * sy) / (n * sxx - sx * sx), c = (sy - m * sx) / n, ssr = P.reduce((a, q) => a + (q[1] - m * q[0] - c) ** 2, 0);
+      if (n !== 4 || Math.abs(ssr - +p.a) > 1e-9) fail('analysis', 'leastSq', `points on a line are worked wrong: ${p.q} → ${p.a}, ${ssr}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2254,7 +2263,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
@@ -3202,7 +3211,7 @@ for (const [k, trap, name] of [['simpson', /^0$/, 'unused'], ['arcLength', /^0$/
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -26873,7 +26882,7 @@ const strikeNotes = (() => {
   const seenFair = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const fq = GEN.leastSq(1 + i % 3), fkey = `fair#${i}`, fs = fq.strike;
+    let fq = GEN.leastSq(1 + i % 3); while (fq.deeper) fq = GEN.leastSq(1 + i % 3); const fkey = `fair#${i}`, fs = fq.strike;
     fairRounds++;
     want(fs && fs.kind === 'lsq', fkey, 'the least-squares riddle draws no fair line');
     if (!fs) continue;
@@ -46363,7 +46372,8 @@ for (let d = 1; d <= 3; d++) {
   const LS = 3000;
   lsWhole = 0; lsFour = 0; lsSeen = new Set();
   for (let i = 0; i < LS; i++) {
-    const p = GEN.leastSq(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.leastSq(d); while (p.deeper) p = GEN.leastSq(d);   // points on a line have their own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'leastSq', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'leastSq', `a number is not exact, or is 0: ${vals.join(', ')}`);

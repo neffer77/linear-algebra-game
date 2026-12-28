@@ -1226,6 +1226,8 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 One more pays.** At four in a row, the map's Go deeper chip says the next deeper riddle read right pays 🪙 10.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
+- **🧹 Already cleared.** At depth 3, half the time, row reduction with a 0 already under the pivot: k = 0, so the row stays. Taking row 1 away anyway is a named trap.
+- **📈 Points on a line.** At depth 3, half the time, least squares through points that already lie on a line: the residuals sum to 0. Reading the ys' spread as the residuals is a named trap.
 - **⊥ Already square.** At depth 3, half the time, Gram–Schmidt on a u₂ already perpendicular to u₁: its projection is 0, so u₂ stays. Taking all of u₂ away is a named trap.
 - **🌌 Drill one turn from the Tome.** Each row of the Tome's deeper page has a Drill button that drills that topic's deeper turn alone.
 - **🏛️ A cubic.** At depth 3, half the time, Simpson's rule on kx³: it is exact, so the error is 0. The error formula without its f⁗ is a named trap.
