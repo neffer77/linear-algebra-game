@@ -21,6 +21,7 @@ module.exports = {
       window.__said = []; const o = UI.toast; UI.toast = s => { window.__said.push(s); };
       for (let n = 0; n < 3; n++) { Slips.slip('dot', why['7']); Slips.dodge('dot', why, ['5', '7', '9']); golds.push(Game.s.gold - g0); }
       UI.toast = o;
+      Slips.slip('dot', why['9']);   // walking past a trap clears it, so one fresh slip for the yard to drill
       UI.go('s-train'); Train.renderPick();
       const chip = document.getElementById('trainSlips');
       return { golds, said: window.__said.slice(), dodged: Sitting.dodged, chip: chip ? chip.innerText : null };

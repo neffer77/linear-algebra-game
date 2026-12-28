@@ -2178,6 +2178,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  { let kept = 0; for (let i = 0; i < 40; i++) if (buildQuestion('dot', 3).deeper) kept++;
+    if (!(kept > 5)) fail('deeper', 'built', `a built riddle drops its depth-3 turn: ${kept} of 40 kept it`); }
   { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };
     const D2 = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
     const B = { cur: { key: 'dot', deeper: 'arrows in space' } };
@@ -26274,7 +26276,7 @@ const strikeNotes = (() => {
   // its place in the answer panel, read off the source
   const ex = script.slice(script.indexOf('\n  showExplain('), script.indexOf('\n  revealScroll('));
   want(ex.includes('Strike.panel(st, ok, inRite, ((Game.s.topicStats||{})[st.key]||{}).c)+ rule +') && ex.includes('Strike.mount();'), 'wired', 'the answer panel does not play the strike');
-  want(script.includes('    strike:p.strike   // the worked answer'), 'wired', 'buildQuestion drops the strike');
+  want(script.includes('    strike:p.strike,   // the worked answer'), 'wired', 'buildQuestion drops the strike');
   want(!/Game\.s|localStorage|Game\.save/.test(body), 'save', 'the strike saves something');
   want(/if\(!Prefs\.d\.motion\)/.test(body) && body.includes("if(r.busy){ r.skip=true;"), 'pace', 'the strike ignores reduced motion, or a tap cannot finish a beat');
   // the one timer is the hold, begun by a press and cleared when the press ends

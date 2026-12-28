@@ -12233,7 +12233,8 @@ function buildQuestion(key, diff){
     // spec, and how the answer may be constructed rather than chosen.
     complexity:p.complexity, motes:p.motes, codex:p.codex || RULES[key],
     fig:p.fig, figAnswer:p.figAnswer, input:p.input,
-    strike:p.strike   // the worked answer as moving symbols, where the topic has one
+    strike:p.strike,   // the worked answer as moving symbols, where the topic has one
+    deeper:p.deeper   // what is new about this riddle's depth-3 turn, where it takes one
   };
 }
 

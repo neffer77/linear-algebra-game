@@ -19,7 +19,8 @@ module.exports = {
       Battle.begin(0, 0);
       Battle.lesson = null; Battle.rite = null;
       Battle.ehp = Battle.emax = 1e6; Game.s.maxHp = Game.s.hp = 99999;
-      let q; do { q = buildQuestion('dot', 3); } while (!q.deeper);
+      let q = null; for (let i = 0; i < 200 && !(q && q.deeper); i++) q = buildQuestion('dot', 3);
+      if (!q.deeper) return { first: 'no deeper riddle was built', again: '', said: [], paid: 0, read: 0, line: '' };
       window.__said = []; const o = UI.toast; UI.toast = s => { window.__said.push(s); };
       const first = Deeper.note(q, 'dot'), again = Deeper.note(q, 'dot');
       Battle.cur = q; Battle.renderStep();
