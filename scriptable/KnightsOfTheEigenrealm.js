@@ -5720,6 +5720,21 @@ euler(d){
    from y(T), dividing by the factor instead of multiplying, and raising y(T)
    itself to the power instead of the factor. */
 growth(d){
+  /* At depth 3, half the time, y′ = ky from y(0) = 0: y = 0·eᵏᵗ stays 0 for
+     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,5), T=R.i(2,4);
+    return {topic:'Exponential Growth',
+      q:\`y′ = \${k}y and y(0) = 0. What is y(\${T})?\`,
+      a:'0',
+      deeper:'growth from nothing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'y′ = ky grows in proportion to y, so every solution is y(0)·eᵏᵗ. From y(0) = 0 there is nothing to grow, and y stays 0.', eg:'y′ = 3y, y(0) = 0: y(5) = 0 × e¹⁵ = 0'},
+      d:[[\`e<sup>\${k*T}</sup>\`,'that is the solution from y(0) = 1; from 0, y = 0 · eᵏᵗ stays 0'],
+         [\`\${k*T}\`,\`that treats y′ = \${k} as a constant slope; y′ = \${k}y is \${k} times y, and y is 0\`],
+         ['1','y(0) is 0 here, not 1, and the growth multiplies what is there'],
+         [\`\${k}\`,'that is the growth rate k, not the value of y']],
+      ex:\`Every solution of y′ = \${k}y is y(0)·e<sup>\${k}t</sup>. With y(0) = 0 that is 0 · e<sup>\${k}t</sup>, so y stays 0 for ever and y(\${T}) = 0.\`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]);
@@ -6495,6 +6510,27 @@ changeBasis(d){
    divided by in place of p, y(0) for the steady value, the steady value and
    C mixed up, C taken the wrong way round, and C read off as y(0). */
 linODE(d){
+  /* At depth 3, half the time, y′ − py = q: the balance at y = −q/p is unstable,
+     so from any other start y runs away from it, to ∞ or −∞. Reading the balance
+     as where y settles, as it does with + py, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const p=R.i(2,6), q=R.nz(-12,12), y0=R.i(-9,9);
+      if(y0*p+q===0 || q%p) continue;   // a start off the balance, and a whole balance −q/p
+      const up=y0*p+q>0, bal=-q/p;
+      if(bal===0 || bal===y0) continue;
+      return {topic:'Linear Differential Equations',
+        q:\`y′ − \${p}y = \${neg(q)} with y(0) = \${neg(y0)}. As t → ∞, what does y tend to?\`,
+        a:up ? '∞' : '−∞',
+        deeper:'a balance that runs away',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'y′ − py = q has its balance at y = −q/p, but with −p in front of y that balance is unstable: y = −q/p + Ceᵖᵗ, so any start off it runs away.', eg:'y′ − 2y = −4 with y(0) = 3: y = 2 + e²ᵗ, which tends to ∞'},
+        d:[[neg(bal),'that is the balance, where y′ = 0, but with − py the term Ceᵖᵗ grows: y runs away from it, not toward it'],
+           [up ? '−∞' : '∞',\`y(0) = \${neg(y0)} starts \${up?'above':'below'} the balance \${neg(bal)}, and the gap only grows, so y heads the other way\`],
+           ['0','nothing pulls y to 0; the gap from the balance grows like eᵖᵗ'],
+           [neg(y0),'that is y(0), where y starts; y does not stay there']],
+        ex:\`Setting y′ = 0 gives the balance y = \${neg(bal)}, so y = \${neg(bal)} + Ce<sup>\${p}t</sup> with C = \${neg(y0)} − \${bal<0?\`(\${neg(bal)})\`:bal} = \${neg(y0-bal)}. Because e<sup>\${p}t</sup> grows without bound, y tends to \${up?'∞':'−∞'}.\`};
+    }
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b)||1; return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const sub=(x,y)=>F(x[0]*y[1]-y[0]*x[1],x[1]*y[1]), add=(x,y)=>F(x[0]*y[1]+y[0]*x[1],x[1]*y[1]);
@@ -16625,7 +16661,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
