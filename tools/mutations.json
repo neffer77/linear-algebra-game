@@ -45,14 +45,20 @@
   },
   {
    "name": "opened wrong band",
-   "find": "d.from<0.5 && d.to>=0.5; });",
-   "replace": "d.to>=0.5; });",
+   "find": "d.from<0.5 && d.to>=0.5; });   // a topic met before this fight",
+   "replace": "d.to>=0.5; });   // a topic met before this fight",
    "run": "verify"
   },
   {
    "name": "no chime",
    "find": "    if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "opened on first meeting",
+   "find": "this.KEYS.includes(k) && d && !d.fresh && typeof d.from",
+   "replace": "this.KEYS.includes(k) && d && typeof d.from",
    "run": "verify"
   }
  ]

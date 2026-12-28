@@ -15919,7 +15919,7 @@ const Deeper = {
   /* A topic this fight carried up to steady, where its depth-3 turn opens:
      said on the victory card, once, with a tap to the yard's deeper drill. */
   opened(learned){
-    const ks=Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return this.KEYS.includes(k) && d && typeof d.from==='number' && typeof d.to==='number' && d.from<0.5 && d.to>=0.5; });
+    const ks=Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return this.KEYS.includes(k) && d && !d.fresh && typeof d.from==='number' && typeof d.to==='number' && d.from<0.5 && d.to>=0.5; });   // a topic met before this fight: a first meeting is the card's own news
     if(!ks.length) return '';
     const nm=ks.map(k=>TOPIC_LABEL[k]||k).join(', ');
     return \`<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 \${nm} \${ks.length===1 ? 'is' : 'are'} steady enough to go deeper: the yard has \${ks.length===1 ? 'its' : 'their'} depth-3 turn. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper')">Go deeper ▸</span></div>\`;
