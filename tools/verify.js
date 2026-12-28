@@ -1201,6 +1201,11 @@ Object.assign(ANALYSIS, {
   // and L(x) = f(a) + f′(a)(x − a) at the x asked about. The answer is L(x),
   // not the exact f(x); the working names the tangent line and ends on it.
   linApprox: p => {
+    if (p.deeper) { analysisChecks++; covered.add('linApprox');   // the tangent worked from the question's own line
+      const m = p.q.match(/^f\(x\) = (−?\d*)x(?: ([+−]) (\d))?\. Use its tangent line at x = (\d) to estimate f\((−?\d+)\)\.$/);
+      if (!m) { fail('analysis', 'linApprox', `a line for a line does not read: ${p.q}`); return; }
+      const k = m[1] === '' ? 1 : m[1] === '−' ? -1 : +m[1].replace('−', '-'), c = m[2] ? (m[2] === '−' ? -1 : 1) * +m[3] : 0, a = +m[4], x = +m[5].replace('−', '-'), f = t => k * t + c;
+      if (+p.a.replace('−', '-') !== Math.round(f(a) + (f(a + 1e-3) - f(a - 1e-3)) / 2e-3 * (x - a))) fail('analysis', 'linApprox', `a line for a line is worked wrong: ${p.q} → ${p.a}`); return; }
     if (/\((?!\u2060)<span class="frac">/.test(p.q)) fail('analysis', 'linApprox', `a bracket can end a line apart from its fraction: ${p.q}`);
     const fl = v => String(v).replace(/\u2060/g, '').replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
@@ -1546,6 +1551,11 @@ Object.assign(ANALYSIS, {
   // weights back: c₁b₁ + c₂b₂ must give v. Each wrong answer is worked again
   // as the slip it names.
   changeBasis: p => {
+    if (p.deeper) { analysisChecks++; covered.add('changeBasis');   // c₁b₁ + c₂b₂ = v solved from the question's own vectors
+      const N = t => +t.replace('−', '-'), m = p.q.match(/b₁ = \((−?\d+), (−?\d+)\) and b₂ = \((−?\d+), (−?\d+)\)\. Write v = \((−?\d+), (−?\d+)\) as v = c₁b₁ \+ c₂b₂\. What is c(.)\?/);
+      if (!m) { fail('analysis', 'changeBasis', `a vector on a basis line does not read: ${p.q}`); return; }
+      const [a, b, c, d, x, y] = m.slice(1, 7).map(N), D = a * d - b * c, c1 = (x * d - c * y) / D, c2 = (a * y - b * x) / D;
+      if (c2 !== 0 && c2 !== -0 || N(p.a) !== (m[7] === '₁' ? c1 : c2)) fail('analysis', 'changeBasis', `a vector on a basis line is worked wrong: ${p.q} → ${p.a}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const q = fl(p.q).match(/^The basis B is b₁ = \((-?\d+), (-?\d+)\) and b₂ = \((-?\d+), (-?\d+)\)\. Write v = \((-?\d+), (-?\d+)\) as v = c₁b₁ \+ c₂b₂\. What is c([₁₂])\?$/);
@@ -2268,7 +2278,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['changeBasis', /^1$/, 'the basis vector itself'], ['linApprox', /./, 'unused'], ['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
@@ -2278,6 +2288,7 @@ for (const [k, trap, name] of [['quadForm', /./, 'unused'], ['rowReduce', /\(0, 
     if (k !== 'trapezoid' && k !== 'simpson' && !p.d.some(x => trap.test(x[0]))) fail('analysis', k, `${name} is not a named trap`);
     if (k === 'simpson' && !p.d.some(x => /without its f⁗/.test(x[1]))) fail('analysis', k, 'the error formula without f⁗ is not a named trap');
     if (k === 'quadForm' && !p.d.some(x => /counts the top-right term only/.test(x[1]))) fail('analysis', k, 'counting the top-right term alone is not a named trap');
+    if (k === 'linApprox' && !p.d.some(x => /where the tangent touches/.test(x[1]))) fail('analysis', k, 'stopping at f(a) is not a named trap');
     if (k === 'trapezoid' && !p.d.some(x => /without its f″/.test(x[1]))) fail('analysis', k, `${name} is not a named trap`);
     if (p.strike) fail('analysis', k, 'a deeper turn is laid siege as the plain one');
   }
@@ -3219,7 +3230,7 @@ for (const [k, trap, name] of [['quadForm', /./, 'unused'], ['rowReduce', /\(0, 
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['changeBasis', 'linApprox', 'quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -25885,7 +25896,7 @@ const strikeNotes = (() => {
       const html = S.panel({ strike: es, ex: eq.ex }, true, false);
       want(html.includes('🧭 Steadfast') && S.run.B.map(x => S.text(x)).join('|') === wantS.join('|') && S.run.B[S.run.B.length - 1].why === eq.ex, ek, 'the panel does not hold the line');
     }
-    const lq = GEN.linApprox(d), lk = `lance#${i}`, ls = lq.strike;
+    let lq = GEN.linApprox(d); while (lq.deeper) lq = GEN.linApprox(d); const lk = `lance#${i}`, ls = lq.strike;
     lanceRounds++;
     want(ls && ls.kind === 'lance', lk, 'the linear approximation posts no lance');
     if (!ls) continue;
@@ -26858,7 +26869,7 @@ const strikeNotes = (() => {
   const seenColours = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const bq = GEN.changeBasis(1 + i % 3), bkey = `colours#${i}`, bs = bq.strike;
+    let bq = GEN.changeBasis(1 + i % 3); while (bq.deeper) bq = GEN.changeBasis(1 + i % 3); const bkey = `colours#${i}`, bs = bq.strike;
     colourRounds++;
     want(bs && bs.kind === 'cob', bkey, 'the change of basis wears no colours');
     if (!bs) continue;
@@ -45943,7 +45954,8 @@ for (let d = 1; d <= 3; d++) {
   const LA = 3000;   // the form and sign rules bind seldom, so many questions
   laStepOffered = 0; laWhole = 0; laExact = 0;
   for (let i = 0; i < LA; i++) {
-    const p = GEN.linApprox(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.linApprox(d); while (p.deeper) p = GEN.linApprox(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'linApprox', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^−?\d+(\/\d+)?$/.test(v) || /^−?0/.test(v))) fail('analysis', 'linApprox', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -46141,7 +46153,8 @@ for (let d = 1; d <= 3; d++) {
   const CB = 3000;
   cbWhole = 0; cbSeen = new Set(); cbShape = { neg: 0, zero: 0, ask: {}, lo: 99, hi: -99 };
   for (let i = 0; i < CB; i++) {
-    const p = GEN.changeBasis(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.changeBasis(d); while (p.deeper) p = GEN.changeBasis(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'changeBasis', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'changeBasis', `a number is not exact, or is 0: ${vals.join(', ')}`);

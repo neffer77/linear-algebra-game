@@ -1227,6 +1227,8 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
+- **🎨 A vector on a basis line.** At depth 3, half the time, change of basis for a v that is already a multiple of b₁: its coordinates are (m, 0). Reading v's own components is a named trap.
+- **📍 A line for a line.** At depth 3, half the time, the linear approximation of a straight line: its tangent is the line, so the estimate is exact. Stopping at f(a) is a named trap.
 - **🔄 A turn, not a stretch.** At depth 3, half the time, a quadratic form with antisymmetric A = [[0, k], [−k, 0]]: the two pair terms cancel, so Q(x) = 0. Counting the top-right term alone is a named trap.
 - **🧹 Already cleared.** At depth 3, half the time, row reduction with a 0 already under the pivot: k = 0, so the row stays. Taking row 1 away anyway is a named trap.
 - **📈 Points on a line.** At depth 3, half the time, least squares through points that already lie on a line: the residuals sum to 0. Reading the ys' spread as the residuals is a named trap.
