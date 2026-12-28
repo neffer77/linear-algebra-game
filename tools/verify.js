@@ -489,6 +489,7 @@ const ALGEBRA = {
                      && L[0] + L[1] === A[0][0] + A[1][1]; },
   // f′ is zero at each answer, and nowhere else between −10 and 10.
   critical: p => { const fp = compile(p.q.match(/f′\(x\) = (.*?)<br>/)[1]);
+                   if (/local maximum/.test(p.q)) { const x = num(p.a.match(/x = (−?\d+)/)[1]); return !!fp && Math.abs(fp({ x })) < 1e-9 && fp({ x: x - 0.1 }) > 0 && fp({ x: x + 0.1 }) < 0; }
                    const xs = [...p.a.matchAll(/x = (−?\d+)/g)].map(m => num(m[1]));
                    if (!fp || xs.length !== 2) return false;
                    const zeros = []; for (let x = -10; x <= 10; x++) if (Math.abs(fp({ x })) < 1e-9) zeros.push(x);
@@ -843,12 +844,12 @@ const ANALYSIS = {
   defPoly:     p => { const f = compile(p.q.match(/\((.*?)\)\s*dx/)[1]);
                       const lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
                       valueCheck('defPoly', simpson(f, lo, hi), p.a, 1e-4); },
-  area:        p => { const a = parseInt(p.q.match(/from 0 to (\d+)/)[1], 10);
-                      valueCheck('area', a * a * a / 3, p.a, 1e-9); },
+  area:        p => { const [, lo, a] = p.q.match(/from (\d+) to (\d+)/).map(Number);
+                      valueCheck('area', (a * a * a - lo * lo * lo) / 3, p.a, 1e-9); },
   limInf:      p => { const f = compile(p.q.replace(/^lim<sub>.*?<\/sub>\s*/, '').replace(/\s*=\s*\?\s*$/, ''));
                       if (!f) return;
                       valueCheck('limInf', f({ x: 1e8 }), p.a, 1e-3); },
-  limRational: p => { const a = parseInt(p.q.match(/x − (\d+)<\/span>/)[1], 10);
+  limRational: p => { const m = p.q.match(/x ([−+]) (\d+)<\/span>/), a = (m[1] === '−' ? 1 : -1) * parseInt(m[2], 10);
                       valueCheck('limRational', ((a + 1e-7) ** 2 - a * a) / 1e-7, p.a, 1e-3); },
   partial:     p => { const f = compile(fnLine(p.q)), a = compile(p.a);
                       if (!f || !a) return;
@@ -2141,6 +2142,39 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Critical Points asks which is a peak about half the time, the bigger x its trap
+{ let pk = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.critical(3); n++;
+    if (!p.deeper) continue; pk++;
+    { const fp = compile(p.q.match(/f′\(x\) = (.*?)<br>/)[1]), x = num(p.a.match(/x = (−?\d+)/)[1]);
+      if (!fp || Math.abs(fp({ x })) > 1e-9 || !(fp({ x: x - 0.1 }) > 0 && fp({ x: x + 0.1 }) < 0)) fail('analysis', 'critical', `${p.a} is not a local maximum of ${flat(p.q)}`); }
+    if (!/local maximum/.test(p.q) || !p.d.some(x => /a minimum$/.test(x[1]))) fail('analysis', 'critical', `which point is a peak has no named trap: ${flat(p.q)}`);
+    if (p.strike) fail('analysis', 'critical', 'a question of peaks is levelled as one of roots');
+  }
+  if (!(pk > n / 4 && pk < n * 3 / 4)) fail('analysis', 'critical', `${pk} of ${n} depth-3 riddles ask the peak, not about half`);
+}
+// at depth 3 a 0/0 limit has its hole at a negative point about half the time, the habit of 2a its trap
+{ let neg0 = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.limRational(3); n++;
+    if (!p.deeper) continue; neg0++;
+    if (!/x→−/.test(p.q) || !p.d.some(x => /what is left after cancelling is x − /.test(x[1]))) fail('analysis', 'limRational', `a hole at a negative point is not, or its trap is unnamed: ${flat(p.q)}`);
+    if (p.strike) fail('analysis', 'limRational', 'a hole at a negative point is besieged as a positive one');
+    { const av = num(flat(p.q).match(/x→−(\d+)/)[1]); if (av === 2 || num(p.a) !== -2 * av) fail('analysis', 'limRational', `a hole at −${av}: answer ${p.a}${av === 2 ? ', and x² − 4 in the first step gives −4 away' : ''}`); }
+  }
+  if (!(neg0 > n / 4 && neg0 < n * 3 / 4)) fail('analysis', 'limRational', `${neg0} of ${n} depth-3 limits are at a negative point, not about half`);
+}
+// at depth 3 Area Under a Curve starts away from the y-axis about half the time, the area from 0 its trap
+{ let off = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.area(3); n++;
+    if (!p.deeper) continue; off++;
+    if (/from 0 to/.test(p.q) || !p.d.some(x => /comes off/.test(x[1]))) fail('analysis', 'area', `a region off the y-axis starts at 0, or its trap is unnamed: ${p.q}`);
+    if (p.strike) fail('analysis', 'area', 'a region off the y-axis is fielded as one from 0');
+  }
+  if (!(off > n / 4 && off < n * 3 / 4)) fail('analysis', 'area', `${off} of ${n} depth-3 areas start off the axis, not about half`);
+}
 // at depth 3 a 3×3 Determinant has a row a multiple of another about half the time: 0, the multiple its trap
 { let flat0 = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2210,13 +2244,20 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     B.cur = { key: 'dot', deeper: 'arrows in space' };
     if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
     D2.fight(B, true); B.deeperMissed = [];
+    { const B3 = { cur: { key: 'dot', deeper: 'x' } }, g0 = Game.s.gold, bn = []; globalThis.Celebrate = { banner: (t, s) => bn.push(t + ' · ' + s) };
+      D2.fight(B3, true); B3.cur = { key: 'mag', deeper: 'x' }; D2.fight(B3, true); B3.cur = { key: 'orth', deeper: 'x' };
+      if (D2.fight(B3, true) !== 15 || Game.s.gold - g0 !== 25 || bn[0] !== '🌌 DEEP DIVE · 3 deeper riddles read right · 🪙 +10') fail('deeper', 'dive', `the third deeper riddle in a fight is not a deep dive: ${bn}`);
+      if (!D2.line(B3).includes('3 deeper riddles read right this fight: 🪙 +25, a deep dive.')) fail('deeper', 'dive line', D2.line(B3));
+      B3.cur = { key: 'dot', deeper: 'y' }; if (D2.fight(B3, true) !== 5) fail('deeper', 'dive once', 'a fourth deeper riddle pays the dive again');
+      delete globalThis.Celebrate; }
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
     B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
     if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
     if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     globalThis.Game = was; }
+  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -26132,7 +26173,7 @@ const strikeNotes = (() => {
   const seenGround = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '');
-    const gq = GEN.critical(1 + i % 3), gkey = `ground#${i}`, gs = gq.strike;
+    const gq = GEN.critical(1 + i % 2), gkey = `ground#${i}`, gs = gq.strike;   // which point is a peak, at depth 3, is not levelled
     groundRounds++;
     want(gs && gs.kind === 'crit', gkey, 'the critical point riddle finds no ground');
     if (!gs) continue;

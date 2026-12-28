@@ -3379,9 +3379,25 @@ limPoly(d){
        [neg(t[0][0]*a+t[1][0]*a+t[2][0]),`that multiplies by ${neg(a)} once where x² needs it twice: the x² term is ${t[0][0]} × (${neg(a)})²`]],
     ex:`Polynomials are continuous everywhere, so you may simply plug in x = ${neg(a)}: ${plugIn(t,a)} = ${neg(s)}. Substitution only fails when it produces something like 0/0.`};
 },
-limRational(){
+limRational(d){
   const a=R.nz(1,6);
   const s=2*a;
+  /* At depth 3, half the time, the hole sits at a negative point: the bottom
+     is x + a, so what is left after cancelling is x − a, which comes to −2a
+     there. Keeping the habit of x + a, and so 2a, is the trap. Never a = 2,
+     whose −2a is −a², so the first step of the working, x² − 4, would give
+     the answer away. */
+  if(d===3 && R.chance(0.5)){ const a=R.pick([1,3,4,5,6]), s=2*a; return {topic:'Limit (0/0 form)',
+    q:`lim<sub>x→${neg(-a)}</sub> ${frac(`x² − ${a*a}`,`x + ${a}`)} = ?`,
+    a:neg(-s),
+    deeper:'a hole at a negative point',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'Factor, cancel the factor that makes 0/0, then substitute: (x² − a²)/(x + a) = x − a, which at x = −a is −2a.', eg:'lim x→−3 of (x² − 9)/(x + 3) = −3 − 3 = −6'},
+    fig:{kind:'numberline', at:-a, hole:true, span:2, caption:'The function is undefined at the hole; the limit asks where it is heading.'},
+    d:[[neg(s),`what is left after cancelling is x − ${a}, not x + ${a}; at ${neg(-a)} it is ${neg(-s)}`],
+       ['0','both parts vanish, but their ratio does not; factor before you judge'],
+       ['Does not exist','the 0/0 form only means substitution is premature; factoring reveals a perfectly good limit'],
+       [neg(-a),`that is x itself; after cancelling you are left with x − ${a}`]],
+    ex:`Substituting gives 0/0, so factor first: x² − ${a*a} = (x − ${a})(x + ${a}). Cancel the (x + ${a}) and you are left with x − ${a}, which at x = ${neg(-a)} equals ${neg(-s)}.`}; }
   return {topic:'Limit (0/0 form)',
     q:`lim<sub>x→${neg(a)}</sub> ${frac(`x² − ${a*a}`,`x − ${a}`)} = ?`,
     a:neg(s),
@@ -3841,7 +3857,26 @@ intExp(d){
        [`x·e<sup>${k}x</sup> + C`,'multiplying by x is what you do for a constant, not for an exponential']],
     ex:`Differentiating e<sup>${k}x</sup> multiplies by ${k}, so integrating must divide by ${k}. Check by differentiating the answer: ${frac(1,k)}·${k}e<sup>${k}x</sup> = e<sup>${k}x</sup>. ✓`};
 },
-area(){
+area(d){
+  /* At depth 3, half the time, the area starts away from the y-axis: from lo
+     to hi, so the x³/3 at the left edge is taken away. Stopping at hi³/3 is
+     the trap. */
+  if(d===3 && R.chance(0.5)){
+    const lo=R.i(1,2), hi=lo+R.i(1,2), top=hi**3-lo**3, sh=x=>Number.isInteger(x/3) ? String(x/3) : frac(x,3);
+    const ds=[[sh(hi**3),`that is the area from 0 to ${hi}; the region starts at ${lo}, so ${lo}³/3 comes off`],
+              [String(top),'x³ was used without dividing by 3'],
+              [sh(hi**3+lo**3),'the two ends were added; it is F(right) − F(left)'],
+              [rat(hi*hi-lo*lo,2),'that is the area under y = x, not y = x²']];
+    const seen=new Set([sh(top)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+    return {topic:'Area Under a Curve',
+      q:`Area between y = x² and the x-axis from ${lo} to ${hi}?`,
+      a:sh(top),
+      deeper:'a region that starts away from the y-axis',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The area under y = x² from a to b is b³/3 − a³/3: the area up to b, less the area up to a.', eg:'from 1 to 2: 8/3 − 1/3 = 7/3'},
+      fig:{kind:'region', f:{poly:[[1,2]]}, lo, hi},
+      d:d3.slice(0,4),
+      ex:`Area = ∫<sub>${lo}</sub><sup>${hi}</sup> x² dx = [x³/3] from ${lo} to ${hi} = ${hi}³/3 − ${lo}³/3 = ${hi**3}/3 − ${lo**3}/3 = ${top}/3${Number.isInteger(top/3) ? ` = ${top/3}` : ''}. The area from 0 to ${lo} is taken away.`};
+  }
   const a=R.i(2,4);
   const s=a*a*a/3;
   const nice = Number.isInteger(s) ? String(s) : frac(a*a*a,3);
@@ -3894,12 +3929,25 @@ secondDeriv(d){
        [poly(d1.map(([c,p])=>[c*2,p])),'that doubles the first derivative; the second derivative differentiates it, lowering each power']],
     ex:`Differentiate twice. f′(x) = ${poly(d1)}, then f″(x) = ${poly(d2)}. The second derivative measures concavity — positive means the curve bends upward like a bowl.`};
 },
-critical(){
+critical(d){
   const r1=R.nz(-4,4);
   let r2=R.nz(-4,4), guard=0;
   while((r2===r1 || r2===0) && guard++<30) r2=R.nz(-4,4);
   if(r2===r1||r2===0) r2 = r1===3?-3:3;
   const a=Math.min(r1,r2), b=Math.max(r1,r2);
+  /* At depth 3, half the time, which of the two is a peak? f′ = 3(x − a)(x − b)
+     is positive left of a, negative between and positive past b, so the curve
+     climbs to a and falls after: a is the local maximum, b the minimum.
+     Picking the bigger x as the maximum is the trap. */
+  if(d===3 && R.chance(0.5)) return {topic:'Critical Points',
+    q:`f′(x) = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)})<br>Which critical point is a local maximum?`,
+    a:`x = ${neg(a)}`,
+    deeper:'which point is a peak',   // said once a sitting, the first time this topic asks it
+    codex:{rule:'At a local maximum f′ changes from positive to negative: the curve climbs, then falls. Read the sign of f′ on each side of each critical point.', eg:'f′ = 3(x + 1)(x − 2): + then − at −1, a maximum; − then + at 2, a minimum'},
+    d:[[`x = ${neg(b)}`,`at ${neg(b)} f′ turns from negative to positive: the curve stops falling and climbs, a minimum`],
+       ['Neither: both are minima',`f′ is positive left of ${neg(a)} and negative just after, so ${neg(a)} is a peak`],
+       [`x = ${neg(-a)}`,`the sign is flipped; the factor vanishes at x = ${neg(a)}`]],
+    ex:`f′ = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)}) is positive left of ${neg(a)}, negative between ${neg(a)} and ${neg(b)}, and positive past ${neg(b)}. So f climbs to x = ${neg(a)} and falls after it: a local maximum. At ${neg(b)} it stops falling and climbs: a minimum.`};
   return {topic:'Critical Points',
     strike:{kind:'crit', a, b},   // level ground
     q:`f′(x) = 3(x ${a<0?'+':'−'} ${Math.abs(a)})(x ${b<0?'+':'−'} ${Math.abs(b)})<br>Where are the critical points?`,
@@ -15643,21 +15691,28 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5,
+  PAY: 5, DIVE: 3, DIVE_PAY: 10,
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     Game.s.gold+=this.PAY;
     B.deeperRead=(B.deeperRead||0)+1;
+    if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Read deeper: ${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +${this.PAY}`);
+    // the third deeper riddle read right in one fight: a deep dive, cheered and paid
+    if(B.deeperRead===this.DIVE){
+      Game.s.gold+=this.DIVE_PAY;
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', `${this.DIVE} deeper riddles read right · 🪙 +${this.DIVE_PAY}`, '#a9c8ff', null, true);
+      return this.PAY+this.DIVE_PAY;
+    }
     return this.PAY;
   },
   line(B){
@@ -15666,7 +15721,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
-    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY}.` : ''}${miss}</div>`;
+    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}.` : ''}${miss}</div>`;
   }
 };
 
@@ -17889,6 +17944,7 @@ const Revenge = {
 const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
+  deeper: 0,   // deeper riddles read right this sitting
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -18008,7 +18064,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 
