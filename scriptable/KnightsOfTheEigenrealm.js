@@ -3992,7 +3992,23 @@ defPoly(d){
        [neg(c/2*hi*hi+b),\`that leaves the constant \${neg(b)} as it is; it integrates to \${poly([[b,1]])}, so it counts \${neg(b)} times the top limit\`]],
     ex:\`Antidifferentiate: F(x) = \${poly(F)}. Then the Fundamental Theorem says evaluate F at the top and subtract F at the bottom: F(\${hi}) − F(0) = \${neg(evalPoly(F,hi))} − \${neg(evalPoly(F,0))} = \${neg(s)}. That's the signed area under the curve.\`};
 },
-uSub(){
+uSub(d){
+  /* At depth 3, half the time, the x stands alone, without its 2: du = 2x dx
+     leaves x dx = du/2, so a 1/2 comes out in front. Answering as if the 2x
+     were there, 1/(n + 1), is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const n=R.i(2,4), a=R.i(1,5), u=\`(x² + \${a})\`;
+    return {topic:'u-Substitution',
+      q:\`∫ x\${u}\${sup(n)} dx = ?\`,
+      a:\`\${frac(1,2*(n+1))}\${u}\${sup(n+1)} + C\`,
+      deeper:'an x without its 2',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'When du is only part of what is there, make up the rest: u = x² + a gives du = 2x dx, so x dx = ½ du and a ½ comes out in front.', eg:'∫ x(x² + 1)³ dx = ½∫u³ du = (1/8)(x² + 1)⁴ + C'},
+      d:[[\`\${frac(1,n+1)}\${u}\${sup(n+1)} + C\`,\`that is the answer for 2x\${u}\${sup(n)}; with x alone, x dx = ½ du, so it is half that\`],
+         [\`\${rat(2,n+1)}\${u}\${sup(n+1)} + C\`,'the 2 went the wrong way: x dx is half of du, not twice it'],
+         [\`\${frac(1,2*n)}\${u}\${sup(n)} + C\`,'the power must rise by one before dividing'],
+         [\`\${frac(1,2)}\${u}\${sup(n+1)} + C\`,\`the division by the new power, \${n+1}, is missing\`]],
+      ex:\`Let u = x² + \${a}, so du = 2x dx and x dx = ½ du. Then ∫ x\${u}\${sup(n)} dx = ½∫u\${sup(n)} du = ½ · u\${sup(n+1)}/\${n+1} = \${frac(1,2*(n+1))}\${u}\${sup(n+1)} + C.\`};
+  }
   const n=R.i(2,4), a=R.i(1,5);
   return {topic:'u-Substitution',
     complexity:3,
@@ -16431,7 +16447,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
