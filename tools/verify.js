@@ -2234,6 +2234,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  if (D.chip({ deeper: 'arrows in space' }) !== ' <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="arrows in space">🌌 deeper</span>' || D.chip({}) !== '' || D.chip(null) !== '') fail('deeper', 'chip', 'a riddle on its depth-3 turn is not marked, or a plain one is');
+  if (!script.includes('      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so') || !script.includes("Mastery.isReview(key) ? ' <span class=\"rev\">⟳ review</span>' : '') + Deeper.chip(this.cur);")) fail('deeper', 'chip', 'the fight or the yard does not mark a deeper riddle');
   { let kept = 0; for (let i = 0; i < 40; i++) if (buildQuestion('dot', 3).deeper) kept++;
     if (!(kept > 5)) fail('deeper', 'built', `a built riddle drops its depth-3 turn: ${kept} of 40 kept it`); }
   { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };

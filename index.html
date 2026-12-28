@@ -15689,6 +15689,8 @@ const Deeper = {
     if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
     return say;
   },
+  // the chip by the topic's name on a riddle in its depth-3 turn, in the fight and in the yard
+  chip(q){ return q && q.deeper ? ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper</span>` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
   KEYS: ['critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
@@ -18877,6 +18879,7 @@ const Battle = {
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
+      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so
       ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
@@ -62982,7 +62985,7 @@ const Train = {
       (this.pool.length>1 ? this.title+' — ' : '') + this.cur.topic +
       Lesson.chip(this.lesson) + this.toSolidLine(key) +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
-      (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
+      (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '') + Deeper.chip(this.cur);
     document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
