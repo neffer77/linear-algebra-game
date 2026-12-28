@@ -4305,6 +4305,29 @@ matPow(d){
     } The diagonal entries just power up, which is the one part of the entrywise guess that happens to be right.`};
 },
 nullSpace(d){
+  /* At depth 3, half the time, the rows are not multiples of each other: the
+     determinant is not 0, so only the zero vector is sent to zero. A vector
+     at right angles to the first row, the habit of the singular case, is the
+     trap: it clears one row and not the other. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const a=R.nz(-5,5), b=R.nz(-5,5), c=R.nz(-5,5), e=R.nz(-5,5), det=a*e-b*c;
+      if(det===0 || Math.abs(a)===Math.abs(b) || Math.abs(c)===Math.abs(e)) continue;
+      const D=[[vecR([-b,a]),`that dots to 0 with the first row, but the second row ⟨${neg(c)}, ${neg(e)}⟩ is not a multiple of it: there it gives ${neg(-b*c+a*e)}`],
+               [vecR([-e,c]),`that dots to 0 with the second row only; with the first it gives ${neg(-a*e+b*c)}`],
+               ['Every vector','only the zero matrix sends every vector to 0'],
+               [vecR([a,b]),'that is the first row of A, not a vector it sends to zero']];
+      if(new Set(['Only v = ⟨0, 0⟩', ...D.map(x=>x[0])]).size!==5) continue;
+      const A=[[a,b],[c,e]];
+      return {topic:'Null Space',
+        q:`Which vectors v have ${mat(A)}v = ${vec([0,0])}?`,
+        a:'Only v = ⟨0, 0⟩',
+        deeper:'a matrix with nothing to banish',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'If det A is not 0, A is invertible and Av = 0 only for v = 0: the null space is just the zero vector.', eg:'[1 2; 3 4] has det −2, so only ⟨0, 0⟩ is sent to zero.'},
+        d:D,
+        ex:`det A = (${neg(a)})(${neg(e)}) − (${neg(b)})(${neg(c)}) = ${neg(det)}, which is not 0, so A is invertible: multiply Av = 0 by A⁻¹ and v = 0. No non-zero vector clears both rows at once.`};
+    }
+  }
   let a,b,k;
   do{ a=R.nz(-5,5); b=R.nz(-5,5); k=R.nz(-3,3); }while(Math.abs(a)===Math.abs(b));
   const A=[[a,b],[k*a,k*b]];
@@ -16221,7 +16244,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

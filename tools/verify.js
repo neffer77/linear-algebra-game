@@ -2160,6 +2160,19 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a null space is just the zero vector about half the time, a vector clearing one row its trap
+{ let zero = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.nullSpace(3); n++;
+    if (!p.deeper) continue; zero++;
+    const [M] = mats(p.q);
+    if (!M || det2(M) === 0 || p.a !== 'Only v = ⟨0, 0⟩') fail('analysis', 'nullSpace', `${flat(p.q)}: det ${M && det2(M)}, answer ${p.a}`);
+    for (const x of p.d) { const v = (x[0].match(/⟨([^⟩]*)⟩/) || [])[1]; if (!v) continue; const w = v.split(',').map(t => num(t.trim())); if (M[0][0] * w[0] + M[0][1] * w[1] === 0 && M[1][0] * w[0] + M[1][1] * w[1] === 0) fail('analysis', 'nullSpace', `${x[0]} is sent to zero, so it is not wrong`); }
+    if (!p.d.some(x => /dots to 0 with the first row/.test(x[1]))) fail('analysis', 'nullSpace', 'clearing one row is not the named trap');
+    if (p.strike) fail('analysis', 'nullSpace', 'an invertible matrix banishes a direction');
+  }
+  if (!(zero > n / 4 && zero < n * 3 / 4)) fail('analysis', 'nullSpace', `${zero} of ${n} depth-3 null spaces are just zero, not about half`);
+}
 // at depth 3 a partial fraction has px + q on top about half the time, the top evaluated at the root too
 { let lin = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2718,7 +2731,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25402,7 +25415,7 @@ const strikeNotes = (() => {
   const seenOne = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const mi = x => (x < 0 ? '−' : '') + Math.abs(x), flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const d = 1 + i % 3, nq = GEN.nullSpace(d), nk = `banish#${i}`, ns = nq.strike;
+    const d = 1 + i % 2, nq = GEN.nullSpace(d), nk = `banish#${i}`, ns = nq.strike;   // depth 3 can have nothing to banish
     banishRounds++;
     want(ns && ns.kind === 'null', nk, 'the null space posts no banish');
     if (ns) {
