@@ -1,28 +1,34 @@
 {
- "change": "Batch BE: today's deep on the chip and in the Tome",
+ "change": "Batch BF: deeper turns missed lately",
  "mutations": [
   {
-   "name": "chip day always",
-   "find": "${this.isDay(q.key) ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}",
-   "replace": "${q.key ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}",
+   "name": "miss kept forever",
+   "find": "    if(ok){ if(m.includes(q.key)) g.deepMiss=m.filter(k=>k!==q.key); return; }",
+   "replace": "    if(ok){ return; }",
    "run": "verify"
   },
   {
-   "name": "chip day after read",
-   "find": "isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && typeof dayKey!=='undefined' && g.deepDay!==dayKey(new Date()) && key===this.dayTopic()); },",
-   "replace": "isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && key===this.dayTopic()); },",
+   "name": "miss no cap",
+   "find": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);",
+   "replace": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)];",
    "run": "verify"
   },
   {
-   "name": "pay no run",
-   "find": "return this.DAY_PAY+5*Math.min(g && g.deepDay===this.prevDay(t) ? (g.deepDays||0) : 0, 4); },",
-   "replace": "return this.DAY_PAY; },",
+   "name": "miss oldest first",
+   "find": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);",
+   "replace": "g.deepMiss=[...m.filter(k=>k!==q.key), q.key].slice(0, this.MISS_MAX);",
    "run": "verify"
   },
   {
-   "name": "no dive",
-   "find": "Train.startPool('deeper:${day}')}\">Dive ▸</span>`}</div>` : '';",
-   "replace": "Train.startPool('deeper:${day}')}\">Dive ▸</span>` && ''}</div>` : '';",
+   "name": "miss not in yard",
+   "find": "    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "tome no miss",
+   "find": "${bar}${ways}${dayLine}${missLine}",
+   "replace": "${bar}${ways}${dayLine}",
    "run": "verify"
   }
  ]
