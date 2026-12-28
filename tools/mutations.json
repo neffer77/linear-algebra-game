@@ -1,34 +1,34 @@
 {
- "change": "Batch BC: the deep of the day",
+ "change": "Batch BD: the deep of the day, day after day",
  "mutations": [
   {
-   "name": "day pays twice",
-   "find": "    if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;",
-   "replace": "    if(B.cur.key!==this.dayTopic()) return 0;",
+   "name": "streak never resets",
+   "find": "    g.deepDays=g.deepDay===this.prevDay(today) ? (g.deepDays||0)+1 : 1;",
+   "replace": "    g.deepDays=(g.deepDays||0)+1;",
    "run": "verify"
   },
   {
-   "name": "day any topic",
-   "find": "    if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;",
-   "replace": "    if(g.deepDay===today) return 0;",
+   "name": "streak uncapped",
+   "find": "const pay=this.DAY_PAY+5*Math.min(g.deepDays-1, 4);",
+   "replace": "const pay=this.DAY_PAY+5*(g.deepDays-1);",
    "run": "verify"
   },
   {
-   "name": "day unpaid in yard",
-   "find": "    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);   // the deep of the day counts in the yard as in a fight\n",
+   "name": "best not kept",
+   "find": "    g.deepDayBest=Math.max(g.deepDayBest||0, g.deepDays);\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "map no day",
-   "find": "return t && Game.s.deepDay!==dayKey(new Date()) ? ` · today: ${TOPIC_LABEL[t]||t}, 🪙 ${Deeper.DAY_PAY}` : '';",
-   "replace": "return '';",
+   "name": "title at 6",
+   "find": "    t:g=>(g.deepDayBest||0)>=7}",
+   "replace": "    t:g=>(g.deepDayBest||0)>=6}",
    "run": "verify"
   },
   {
-   "name": "tome no day",
-   "find": "${bar}${ways}${dayLine}",
-   "replace": "${bar}${ways}",
+   "name": "tome no run",
+   "find": "return n>1 ? `, ${n} days in a row` : '';",
+   "replace": "return '';",
    "run": "verify"
   }
  ]
