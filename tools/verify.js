@@ -2471,6 +2471,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const r9 = D2.fight(B4, true); B4.cur = { key: 'mag', deeper: 'x' }; const r10 = D2.fight(B4, true);
       if (r9 !== 5 || r10 !== 15 || Game.s.gold !== 20 || Game.s.deepRead !== 10 || !said.slice(said0).some(m => m.endsWith(' · 10 deeper riddles read, all told: 🪙 +10'))) fail('deeper', 'marks', `the tenth deeper riddle all told is not paid: ${r9} ${r10} ${Game.s.gold} ${said.slice(said0)}`);
       Game.s.deepRead = 10; B4.cur = { key: 'orth', deeper: 'x' }; if (D2.fight(B4, true) !== 15 || Game.s.deepRead !== 11) fail('deeper', 'mark once', 'the mark pays again past it'); }
+    { Game.s = { gold: 0, deepRead: 24 }; const s0 = said.length; D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true);
+      if (!said.slice(s0).some(m => m.endsWith(' · 25 deeper riddles read, all told: 🪙 +25 · your plume is starlit now')) || !D2.starlit(Game.s) || D2.starlit({ deepRead: 24 }) || D2.starlit(null)) fail('deeper', 'starlit', `the 25th deeper riddle does not light the plume: ${said.slice(s0)}`);
+      const k = html.slice(html.indexOf('function drawKnight('), html.indexOf('/* --- enemies --- */'));
+      if (!k.includes("  setFill(plume); cx.fill();\n  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();")) fail('deeper', 'starlit', 'the knight is not drawn with a starlit plume'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);

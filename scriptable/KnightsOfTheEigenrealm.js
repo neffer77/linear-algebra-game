@@ -8975,6 +8975,7 @@ function drawKnight(x,y,s,lunge,hurt,dead,pose,dents){
   cx.quadraticCurveTo(16+Math.sin(Anim.t*4)*4,-136,4,-146);
   cx.quadraticCurveTo(10,-130,-2,-122);
   setFill(plume); cx.fill();
+  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();   // stars of the deep in the plume, for 25 deeper riddles read
 
   // shield (left arm)
   cx.save(); cx.translate(-38,-58); cx.rotate(-0.15);
@@ -15987,6 +15988,14 @@ const Deeper = {
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
+  /* The knight's plume, starlit: three stars of the deep caught in it,
+     twinkling in turn, once 25 deeper riddles are read right all told. It is
+     only worn; it changes no fight. */
+  STARLIT: 25,
+  starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },
+  sparkle(){
+    [[7,-131],[4,-140],[11,-125]].forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
+  },
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -15997,7 +16006,7 @@ const Deeper = {
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : ''}\`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
