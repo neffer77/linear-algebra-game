@@ -3690,7 +3690,23 @@ expLog(d){
        [frac('1','ln x'),'that puts the logarithm underneath; the derivative of ln(kx) is 1/x, with no logarithm left in it']],
     ex:\`Chain rule: derivative of ln(u) is u′/u = \${k}/(\${k}x), and the \${k}s cancel to give 1/x. Interesting fact: ln(\${k}x) = ln \${k} + ln x, and the constant ln \${k} has derivative 0 — same answer.\`};
 },
-productRule(){
+productRule(d){
+  /* At depth 3, half the time, x times e^(kx): f′g + fg′ = e^(kx) + kx·e^(kx)
+     = (1 + kx)e^(kx). Multiplying the two derivatives, 1 × ke^(kx), is the
+     trap, and so is keeping only the second term. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,5), E=\`e<sup>\${k}x</sup>\`;
+    return {topic:'Product Rule',
+      q:\`\${frac('d','dx')} x·\${E} = ?\`,
+      a:\`(1 + \${k}x)\${E}\`,
+      deeper:'a product with an exponential',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'(fg)′ = f′g + fg′ whatever the factors: for x·e^(kx), f′ = 1 and g′ = ke^(kx), so the derivative is (1 + kx)e^(kx).', eg:'d/dx x·e^(2x) = e^(2x) + 2x·e^(2x) = (1 + 2x)e^(2x)'},
+      d:[[\`\${k}\${E}\`,\`that multiplies the two derivatives, 1 × \${k}\${E}; the rule adds f′g and fg′\`],
+         [\`\${k}x·\${E}\`,\`that is only fg′; f′g, which is 1 × \${E}, comes in too\`],
+         [E,\`that is only f′g; fg′, which is x × \${k}\${E}, comes in too\`],
+         [\`(x + \${k})\${E}\`,\`the \${k} multiplies the x, not the 1: fg′ = x·\${k}\${E}\`]],
+      ex:\`(fg)′ = f′g + fg′ with f = x and g = \${E}: f′ = 1 and g′ = \${k}\${E}. So the derivative is 1·\${E} + x·\${k}\${E} = (1 + \${k}x)\${E}.\`};
+  }
   const a=R.nz(2,5), c=R.nz(2,5);
   let b=R.nz(-6,6), e=R.nz(-6,6), guard=0;
   // A zero constant term would collapse one distractor onto the answer.
@@ -3976,7 +3992,23 @@ defPoly(d){
        [neg(c/2*hi*hi+b),\`that leaves the constant \${neg(b)} as it is; it integrates to \${poly([[b,1]])}, so it counts \${neg(b)} times the top limit\`]],
     ex:\`Antidifferentiate: F(x) = \${poly(F)}. Then the Fundamental Theorem says evaluate F at the top and subtract F at the bottom: F(\${hi}) − F(0) = \${neg(evalPoly(F,hi))} − \${neg(evalPoly(F,0))} = \${neg(s)}. That's the signed area under the curve.\`};
 },
-uSub(){
+uSub(d){
+  /* At depth 3, half the time, the x stands alone, without its 2: du = 2x dx
+     leaves x dx = du/2, so a 1/2 comes out in front. Answering as if the 2x
+     were there, 1/(n + 1), is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const n=R.i(2,4), a=R.i(1,5), u=\`(x² + \${a})\`;
+    return {topic:'u-Substitution',
+      q:\`∫ x\${u}\${sup(n)} dx = ?\`,
+      a:\`\${frac(1,2*(n+1))}\${u}\${sup(n+1)} + C\`,
+      deeper:'an x without its 2',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'When du is only part of what is there, make up the rest: u = x² + a gives du = 2x dx, so x dx = ½ du and a ½ comes out in front.', eg:'∫ x(x² + 1)³ dx = ½∫u³ du = (1/8)(x² + 1)⁴ + C'},
+      d:[[\`\${frac(1,n+1)}\${u}\${sup(n+1)} + C\`,\`that is the answer for 2x\${u}\${sup(n)}; with x alone, x dx = ½ du, so it is half that\`],
+         [\`\${rat(2,n+1)}\${u}\${sup(n+1)} + C\`,'the 2 went the wrong way: x dx is half of du, not twice it'],
+         [\`\${frac(1,2*n)}\${u}\${sup(n)} + C\`,'the power must rise by one before dividing'],
+         [\`\${frac(1,2)}\${u}\${sup(n+1)} + C\`,\`the division by the new power, \${n+1}, is missing\`]],
+      ex:\`Let u = x² + \${a}, so du = 2x dx and x dx = ½ du. Then ∫ x\${u}\${sup(n)} dx = ½∫u\${sup(n)} du = ½ · u\${sup(n+1)}/\${n+1} = \${frac(1,2*(n+1))}\${u}\${sup(n+1)} + C.\`};
+  }
   const n=R.i(2,4), a=R.i(1,5);
   return {topic:'u-Substitution',
     complexity:3,
@@ -4173,7 +4205,23 @@ critical(d){
        [\`x = 3 and x = \${neg(a*b)}\`,'the 3 out front is a coefficient, not a root — it never vanishes']],
     ex:\`Critical points are where the derivative is zero (or fails to exist). A product is zero when a factor is zero, so x = \${neg(a)} and x = \${neg(b)}. These are the candidates for peaks and valleys of f.\`};
 },
-partial(){
+partial(d){
+  /* At depth 3, half the time, the partial in y of ax²y³ + cy: x² is frozen
+     as a constant and y³ brings down 3. Differentiating in x instead, or
+     differentiating the frozen x² too, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.i(2,5), c=R.pick([2,3,4,5,6,-2,-3,-4,-5,-6]), sg=c<0?'−':'+', ac=Math.abs(c);
+    return {topic:'Partial Derivative',
+      q:\`f(x, y) = \${a}x²y³ \${sg} \${ac}y.<br>What is ∂f/∂y?\`,
+      a:\`\${3*a}x²y² \${sg} \${ac}\`,
+      deeper:'a partial in y',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For ∂/∂y, freeze x: x² is a constant that rides along, and only the powers of y are differentiated.', eg:'∂/∂y of 2x²y³ is 6x²y²'},
+      d:[[\`\${2*a}xy³\`,'that is ∂f/∂x; the question differentiates in y, so x is the frozen one'],
+         [\`\${6*a}xy² \${sg} \${ac}\`,'x² was differentiated too; in a partial in y, x² is a constant and stays as it is'],
+         [\`\${3*a}x²y²\`,\`the \${ac}y term differentiates to \${neg(c)}, not 0\`],
+         [\`\${a}x²y² \${sg} \${ac}\`,'the 3 of y³ never came down']],
+      ex:\`Freeze x and differentiate in y: \${a}x²y³ → \${a}x²·3y² = \${3*a}x²y², and \${neg(c)}y → \${neg(c)}. So ∂f/∂y = \${3*a}x²y² \${sg} \${ac}.\`};
+  }
   const a=R.nz(2,5), b=R.nz(2,5), c=R.nz(-6,6);
   const sgn=c<0?'−':'+', ac=Math.abs(c);
   return {topic:'Partial Derivative',
@@ -16399,7 +16447,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16471,7 +16519,7 @@ const Deeper = {
   /* A first descent: the first time ever a topic's deeper turn is read
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
-  FIRST: 10, EVERY: 100,
+  FIRST: 10, HALF: 25, EVERY: 100,
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     // only where the read itself was counted, so a fight that counts nothing saves nothing new
@@ -16479,8 +16527,11 @@ const Deeper = {
     const f=g.deepFirst||(g.deepFirst={});
     if(f[B.cur.key]) return 0;
     f[B.cur.key]=1; g.gold+=this.FIRST;
+    if(typeof Sitting!=='undefined') Sitting.descents=(Sitting.descents||0)+1;   // the sitting's tally counts it
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 First descent: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.FIRST}\`);
+    // half the topics read deeper: a halfway purse, said beside the descent
+    if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Halfway down: \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.HALF}\`); return this.FIRST+this.HALF; }
     // the last topic's first descent: every depth read, cheered and paid
     if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
       g.gold+=this.EVERY;
@@ -18738,6 +18789,7 @@ const Sitting = {
   wins: 0, gold: 0, best: 0, elites: 0, tops: 0, EVERY: 5,
   reads: 0,   // clean reads of a foe's weak point this sitting
   deeper: 0,   // deeper riddles read right this sitting
+  descents: 0,   // and topics read deeper for the first time ever
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -18857,7 +18909,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 

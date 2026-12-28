@@ -1218,8 +1218,13 @@ The game is built so that losing teaches you as much as winning.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
 - **🌌 A first descent.** The first time ever a topic's deeper turn is read right, in a fight or in the yard, it pays 🪙 10 and says how many topics you have read deeper of all those that have a turn.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
+- **🌌 Halfway down.** The first descent that brings half the topics read deeper pays 🪙 25, said as it lands.
+- **🌌 Descents in the tally.** The sitting's tally counts first descents beside the deeper riddles read.
 - **🌌 Every depth.** The first descent of the last topic, every topic with a deeper turn read deeper, is cheered with a banner and pays 🪙 100, and the knight card on the title screen says every depth.
 - **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been; the map's Go deeper chip counts them too.
+- **🎭 An x without its 2.** At depth 3, half the time, ∫ x(x² + a)ⁿ dx: x dx is ½ du, and the answer for 2x(x² + a)ⁿ is a named trap.
+- **🧊 A partial in y.** At depth 3, half the time, ∂/∂y of ax²y³ + cy: x² is frozen, and differentiating in x instead is a named trap.
+- **👯 A product with an exponential.** At depth 3, half the time, d/dx x·e^(kx): (1 + kx)e^(kx), and multiplying the two derivatives is a named trap.
 - **📏 Wider than tall.** At depth 3, half the time, the column space of a 2 × 4 matrix: dimension 2, however many columns, and counting the columns is a named trap.
 - **↔️ An eigenline, not one arrow.** At depth 3, half the time, one eigenvector is given and another asked: any non-zero multiple, and an arrow shifted off the line is a named trap.
 - **🪞 A symmetric matrix.** At depth 3, half the time, whether a symmetric matrix diagonalises: always yes, its discriminant (a − c)² + 4b² never negative, and complex eigenvalues are a named trap.

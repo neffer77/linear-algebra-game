@@ -2160,6 +2160,45 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a u-substitution has x without its 2 about half the time, a 1/2 out in front
+{ let half = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.uSub(3); n++;
+    if (!p.deeper) continue; half++;
+    const g = integrand(p.q);
+    if (!compile(g) || !compile(p.a) || p.motes) { fail('analysis', 'uSub', `the depth-3 riddle does not read: ${g} | ${p.a}`); break; }
+    integCheck('uSub', g, p.a);
+    if (!p.d.some(x => /so it is half that/.test(x[1]))) fail('analysis', 'uSub', 'the missing 1/2 is not the named trap');
+    if (p.strike) fail('analysis', 'uSub', 'an x without its 2 is cloaked as 2x');
+  }
+  if (!(half > n / 4 && half < n * 3 / 4)) fail('analysis', 'uSub', `${half} of ${n} depth-3 riddles have x without its 2, not about half`);
+}
+// at depth 3 a partial derivative is taken in y about half the time, x frozen
+{ let iny = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.partial(3); n++;
+    if (!p.deeper) continue; iny++;
+    const fe = p.q.match(/f\(x, y\) = (.*?)\.<br>/), F = fe && compile(fe[1]), A = compile(p.a);
+    if (!F || !A) { fail('analysis', 'partial', `the depth-3 riddle does not read: ${flat(p.q)} | ${p.a}`); break; }
+    for (const [x, y] of [[0.7, 1.3], [-1.2, 0.4], [1.9, -0.8]]) { const h = 1e-5, want = (F({ x, y: y + h }) - F({ x, y: y - h })) / (2 * h); if (!close(A({ x, y }), want, 1e-4)) { fail('analysis', 'partial', `∂f/∂y of ${fe[1]} at (${x}, ${y}): ${A({ x, y })}, numeric ${want}`); break; } }
+    if (!p.d.some(x => /that is ∂f\/∂x/.test(x[1]))) fail('analysis', 'partial', 'the partial in x is not the named trap');
+    if (p.strike) fail('analysis', 'partial', 'a partial in y freezes the wrong rider');
+  }
+  if (!(iny > n / 4 && iny < n * 3 / 4)) fail('analysis', 'partial', `${iny} of ${n} depth-3 partials are in y, not about half`);
+}
+// at depth 3 the Product Rule is x times e^(kx) about half the time, the derivatives multiplied its trap
+{ let ex = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.productRule(3); n++;
+    if (!p.deeper) continue; ex++;
+    const f = stripD(p.q);
+    if (!compile(f) || !compile(p.a) || p.motes) { fail('analysis', 'productRule', `the depth-3 riddle does not read: ${f} | ${p.a}`); break; }
+    derivCheck('productRule', f, p.a);
+    if (!p.d.some(x => /that multiplies the two derivatives/.test(x[1]))) fail('analysis', 'productRule', 'multiplying the derivatives is not the named trap');
+    if (p.strike) fail('analysis', 'productRule', 'an exponential product is twinned as two lines');
+  }
+  if (!(ex > n / 4 && ex < n * 3 / 4)) fail('analysis', 'productRule', `${ex} of ${n} depth-3 riddles are x times e^(kx), not about half`);
+}
 // at depth 3 a column space is of a 2 × 4 matrix about half the time, its dimension 2, not 4
 { let wide = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2830,6 +2869,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1).map(k => [k, 1])) };
       const last = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
       if (last !== 110 || Game.s.gold !== 110 || bn[0] !== `🌌 EVERY DEPTH · all ${D2.KEYS.length} topics read deeper · 🪙 +100`) fail('deeper', 'every', `the last first descent is not cheered: ${last} ${bn}`);
+      { const h = Math.ceil(D2.KEYS.length / 2); Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1, h).map(k => [k, 1])) }; const s2 = said.length;
+        const half = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
+        if (half !== 35 || Game.s.gold !== 35 || !said.slice(s2).includes(`🌌 Halfway down: ${h} of ${D2.KEYS.length} topics read deeper. 🪙 +25`)) fail('deeper', 'half', `half the topics read deeper is not paid: ${half} ${said.slice(s2)}`); }
       Game.s = { gold: 0, deepFirst: {} }; bn.length = 0; D2.first({ cur: { key: D2.KEYS[1], deeper: 'x' } }, true);
       if (bn.length || Game.s.gold !== 10) fail('deeper', 'every early', 'every depth is cheered before every topic is read deeper');
       delete globalThis.Celebrate; }
@@ -2847,9 +2889,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (!one.startsWith('<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product is steady enough to go deeper: the yard has its depth-3 turn.') || !one.includes("Train.startPool('deeper')") || !two.includes('are steady enough to go deeper: the yard has their depth-3 turn.') || D2.opened({ dot: { from: 0.6, to: 0.7 } }) !== '' || D2.opened({ dot: { from: 0, to: 0.55, fresh: true } }) !== '' || D2.opened(null) !== '') fail('deeper', 'opened', one);
       if (!script.includes("          ${Deeper.line(this)}\n          ${Deeper.opened(this.learned)}\n")) fail('deeper', 'opened card', 'the victory card does not say a topic opened its deeper turn'); }
     globalThis.Game = was; }
-  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
+  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -46747,7 +46789,7 @@ const orderWorkNotes = (() => {
   let able = 0, ladder = 0;
   for (const k of keys) {
     let made = 0;
-    for (let r = 0; r < 10; r++) {
+    for (let r = 0; r < 30; r++) {   // enough draws that a topic able now and then is dealt at least once
       const c = OW.make(k);
       if (!c) continue;
       made++;
