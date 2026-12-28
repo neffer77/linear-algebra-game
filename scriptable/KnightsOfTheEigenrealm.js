@@ -16994,7 +16994,7 @@ const Deeper = {
     const bar=\`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="\${this.KEYS.length}" aria-valuenow="\${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:\${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>\`;   // how far down, at a glance
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
-    const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? \`<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: \${TOPIC_LABEL[day]||day}\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : \`, 🪙 \${this.DAY_PAY} for its first deeper read\`}.</div>\` : '';
+    const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? \`<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: \${TOPIC_LABEL[day]||day}\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : \`, 🪙 \${this.DAY_PAY+5*Math.min(typeof dayKey!=='undefined' && g.deepDay===this.prevDay(dayKey(new Date())) ? (g.deepDays||0) : 0, 4)} for its first deeper read\`}\${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? \`, \${n} days in a row\` : ''; })()}.</div>\` : '';
     const ways=\`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: \${tt.diver ? 'earned' : \`\${rd}/25 read\`} · 🌠 Abyss Walker: \${tt.abyss ? 'earned' : \`\${ks.length}/\${this.KEYS.length} topics\`}</div>\`;
     return \`<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>\${bar}\${ways}\${dayLine}
       <div class="sub" style="margin-top:6px;font-size:14px">\${ks.length} of \${this.KEYS.length} topics read deeper\${(g.deepBest||0)>1 ? \`, best unbroken run \${g.deepBest}\` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.\${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? \` Ready to go deeper next: \${nx.join(', ')}.\` : ''; })()}</div>\${rows ? \`<ul class="small" style="margin:8px 0 0 18px;padding:0">\${rows}</ul>\` : ''}</div>\`;
@@ -17062,14 +17062,17 @@ const Deeper = {
     let h=0; for(const c of dayKey(new Date())) h=(h*31+c.charCodeAt(0))>>>0;
     return [...r].sort()[h%r.length];
   },
+  prevDay(k){ const [y,m,d]=String(k).split('-').map(Number); const p=new Date(y, m-1, d-1); return p.getFullYear()+'-'+(p.getMonth()+1)+'-'+p.getDate(); },
   daily(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     if(!ok || !g || !B || !B.cur || !B.cur.deeper || typeof dayKey==='undefined') return 0;
     const today=dayKey(new Date());
     if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;
-    g.deepDay=today; g.gold+=this.DAY_PAY;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 The deep of the day: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, read deeper. 🪙 +\${this.DAY_PAY}\`);
-    return this.DAY_PAY;
+    g.deepDays=g.deepDay===this.prevDay(today) ? (g.deepDays||0)+1 : 1;   // days in a row: each pays 🪙 5 more, up to 🪙 35
+    g.deepDayBest=Math.max(g.deepDayBest||0, g.deepDays);
+    g.deepDay=today; const pay=this.DAY_PAY+5*Math.min(g.deepDays-1, 4); g.gold+=pay;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 The deep of the day: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, read deeper\${g.deepDays>1 ? \`, \${g.deepDays} days in a row\` : ''}. 🪙 +\${pay}\`);
+    return pay;
   },
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
@@ -21420,7 +21423,9 @@ const TITLES = [
   {id:'abyss',    ic:'🌠', nm:'Abyss Walker',    ds:'Read every topic\\'s deeper turn right',
     t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=Deeper.KEYS.length},
   {id:'deeprun',  ic:'🌊', nm:'Unbroken Deep',   ds:'Read 10 deeper riddles right in a row',
-    t:g=>(g.deepBest||0)>=10}
+    t:g=>(g.deepBest||0)>=10},
+  {id:'daydiver', ic:'🗓️', nm:'Daily Diver',     ds:'Read the deep of the day 7 days in a row',
+    t:g=>(g.deepDayBest||0)>=7}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21456,6 +21461,7 @@ const TitleWay = {
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
+      case 'daydiver': return n(g.deepDayBest,7);
       case 'abyss':    return typeof Deeper!=='undefined' ? n(Deeper.descended(g),Deeper.KEYS.length) : null;
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
