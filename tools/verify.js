@@ -3166,9 +3166,15 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
       Game.s = { gold: 0 }; const miss = D2.daily({ cur: { key: other, deeper: 'x' } }, true), wrong = D2.daily({ cur: { key: day, deeper: 'x' } }, false), plain = D2.daily({ cur: { key: day } }, true);
       const pay = D2.daily({ cur: { key: day, deeper: 'x' } }, true), again = D2.daily({ cur: { key: day, deeper: 'x' } }, true);
       globalThis.dayKey = () => '2026-12-29'; const tomorrow = D2.dayTopic(); const next = D2.daily({ cur: { key: tomorrow, deeper: 'x' } }, true);
+      const run = []; for (const k of ['2026-12-30', '2026-12-31', '2027-1-1', '2027-1-2']) { globalThis.dayKey = () => k; run.push(D2.daily({ cur: { key: D2.dayTopic(), deeper: 'x' } }, true)); }
+      const best = Game.s.deepDayBest; globalThis.dayKey = () => '2027-1-4'; const gap = D2.daily({ cur: { key: D2.dayTopic(), deeper: 'x' } }, true);
       D2.ready = () => []; const none = D2.dayTopic(); D2.ready = rd; globalThis.dayKey = dk;
-      if (!day || miss || wrong || plain || pay !== 15 || again || Game.s.gold !== 30 || next !== 15 || Game.s.deepDay !== '2026-12-29' || none !== null || !said.slice(s0).includes(`🌌 The deep of the day: ${day}, read deeper. 🪙 +15`)) fail('deeper', 'daily', `the deep of the day does not pay once a day: ${day} ${pay} ${again} ${next} ${Game.s.gold}`);
+      if (!day || miss || wrong || plain || pay !== 15 || again || next !== 20 || run.join() !== '25,30,35,35' || best !== 6 || gap !== 15 || Game.s.deepDays !== 1 || Game.s.deepDayBest !== 6 || Game.s.gold !== 15 + 20 + 125 + 15 || Game.s.deepDay !== '2027-1-4' || D2.prevDay('2027-1-1') !== '2026-12-31' || D2.prevDay('2026-3-1') !== '2026-2-28' || none !== null || !said.slice(s0).includes(`🌌 The deep of the day: ${day}, read deeper. 🪙 +15`) || !said.slice(s0).some(x => /, read deeper, 6 days in a row\. 🪙 \+35$/.test(x))) fail('deeper', 'daily', `the deep of the day does not pay once a day: ${day} ${pay} ${again} ${next} ${Game.s.gold}`);
       { globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag']; Game.s = { deepFirst: {} }; const t1 = D2.tome(Game.s); Game.s.deepDay = '2026-12-28'; const t2 = D2.tome(Game.s); const t3 = D2.tome({ deepFirst: {} }); D2.ready = rd; globalThis.dayKey = dk;
+        globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag']; Game.s = { deepFirst: {}, deepDay: '2026-12-27', deepDays: 3 };
+        const t7 = D2.tome(Game.s); Game.s.deepDay = '2026-12-20'; const t8 = D2.tome(Game.s); D2.ready = rd; globalThis.dayKey = dk;
+        if (t8.includes('days in a row')) fail('deeper', 'tome day', 'the Tome says days in a row for a broken run');
+        if (!t7.includes("🌌 Today's deep: mag, 🪙 30 for its first deeper read, 3 days in a row.</div>")) fail('deeper', 'tome day', `the Tome does not say the days in a row: ${t7.slice(-300)}`);
         if (!t1.includes("🌌 Today's deep: mag, 🪙 15 for its first deeper read.</div>") || !t2.includes("🌌 Today's deep: mag, read.</div>") || t3.includes("Today's deep")) fail('deeper', 'tome day', `the Tome does not name the deep of the day: ${t1.slice(-400)}`); }
       Game.s = g0; }
     if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
@@ -5092,13 +5098,15 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
     globalThis.Deeper = { KEYS: ['a', 'b'], descended: g => Object.keys(g.deepFirst || {}).length };
     const dr = T.find(t => t.id === 'deeprun');
     want(dr && dr.t({ deepBest: 10 }) && !dr.t({ deepBest: 9 }) && !dr.t({}), 'deeprun', 'Unbroken Deep is not earned at a best run of 10');
+    const dd = T.find(t => t.id === 'daydiver');
+    want(dd && dd.t({ deepDayBest: 7 }) && !dd.t({ deepDayBest: 6 }) && !dd.t({}), 'daydiver', 'Daily Diver is not earned at 7 days of the deep of the day in a row');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7686,7 +7694,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-9, -4).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 4].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-10, -5).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 5].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
