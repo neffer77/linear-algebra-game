@@ -16958,13 +16958,18 @@ const Deeper = {
     }
     return this.FIRST;
   },
+  // the Diver of the Deep title, said on the card when it is three or fewer deeper reads away
+  nearDiver(){
+    const g=typeof Game!=='undefined' ? Game.s : null, left=25-((g && g.deepRead)||0);
+    return g && !(g.titles && g.titles.diver) && left>0 && left<=3 ? \` 🌌 Diver of the Deep is \${left===1 ? 'one deeper riddle' : \`\${left} deeper riddles\`} away.\` : '';
+  },
   line(B){
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
     if(!n && !m.length) return '';
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
-    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\` : ''}\${miss}</div>\`;
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\${this.nearDiver()}\` : ''}\${miss}</div>\`;
   }
 };
 
