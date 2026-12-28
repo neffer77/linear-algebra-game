@@ -1,34 +1,40 @@
 {
- "change": "Batch BN: depth-3 drill rounds pay",
+ "change": "Batch BO: find, odd and same at depth 3",
  "mutations": [
   {
-   "name": "drill any depth",
-   "find": "if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;",
-   "replace": "if(!g || !c) return 0;",
+   "name": "odd other plain",
+   "find": "const x=this.one(o.k, d); if(x && !seen.has(x.q)) odd=x; }",
+   "replace": "const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }",
    "run": "verify"
   },
   {
-   "name": "drill no deeper slip",
-   "find": "if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;",
-   "replace": "if(!g || !c || !(c.d===3)) return 0;",
+   "name": "odd unsaid",
+   "find": "<div class=\"sub\" style=\"margin-top:4px\">${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}One rule solves three",
+   "replace": "<div class=\"sub\" style=\"margin-top:4px\">One rule solves three",
    "run": "verify"
   },
   {
-   "name": "drill every round",
-   "find": "    if(g.deepDrill % this.DRILL_EVERY) return 0;\n",
-   "replace": "",
+   "name": "same b plain",
+   "find": "const y=this.one(o.k, d); if(y && y.q!==a.q) b=y; }",
+   "replace": "const y=this.one(o.k); if(y && y.q!==a.q) b=y; }",
    "run": "verify"
   },
   {
-   "name": "scholar at 24",
-   "find": "    t:g=>(g.deepDrill||0)>=25}",
-   "replace": "    t:g=>(g.deepDrill||0)>=24}",
+   "name": "same unsaid",
+   "find": "<div class=\"sub\" style=\"margin-top:4px\">${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}Does one rule",
+   "replace": "<div class=\"sub\" style=\"margin-top:4px\">Does one rule",
    "run": "verify"
   },
   {
-   "name": "one drill uncounted",
-   "find": "    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title\n    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('rank'",
-   "replace": "    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('rank'",
+   "name": "find deeper dealt",
+   "find": "      if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's\n      const q=st && String(st.q||'').trim();",
+   "replace": "      const q=st && String(st.q||'').trim();",
+   "run": "verify"
+  },
+  {
+   "name": "find never deep",
+   "find": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"findDrill\">",
+   "replace": "    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"findDrill\">",
    "run": "verify"
   }
  ]
