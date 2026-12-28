@@ -3528,9 +3528,24 @@ evalDeriv(d){
        [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor: the derivative of 3x² is 6x, not 3x']],
     ex:\`First differentiate: f′(x) = \${poly(dt)}. Then substitute x = \${neg(a)}: f′(\${neg(a)}) = \${plugIn(dt,a)} = \${neg(s)}. That number is the slope of the curve at that exact point — and the instantaneous rate of change.\`};
 },
-trigDeriv(){
+trigDeriv(d){
   const k=R.i(2,6);
   const which=R.pick(['sin','cos']);
+  /* At depth 3, half the time, the inside is kx², so the chain rule brings
+     down 2kx, an x and all. Multiplying by k alone, or by 2k, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const sw=which==='sin' ? 'cos' : 'sin', sg=which==='sin' ? '' : '−';
+    return {topic:'Derivative of Trig',
+      q:\`\${frac('d','dx')} \${which}(\${k}x²) = ?\`,
+      a:\`\${sg}\${2*k}x·\${sw}(\${k}x²)\`,
+      deeper:'an inside of kx²',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The chain rule multiplies by the derivative of the inside, whatever it is: for kx² that is 2kx, and the x stays.', eg:'d/dx sin(3x²) = 6x·cos(3x²)'},
+      d:[[\`\${sg}\${2*k}\${sw}(\${k}x²)\`,\`the inside \${k}x² differentiates to \${2*k}x, not \${2*k}: the x stays\`],
+         [\`\${sg}\${k}x·\${sw}(\${k}x²)\`,\`the 2 of x² was never brought down: \${k}x² differentiates to \${2*k}x\`],
+         [\`\${which==='sin' ? '−' : ''}\${2*k}x·\${sw}(\${k}x²)\`,which==='sin' ? 'the sign is wrong: the derivative of sin is +cos' : 'the sign is wrong: the derivative of cos is −sin'],
+         [\`\${sg}\${sw}(\${k}x²)\`,'the chain rule was skipped: the inside contributes its derivative']],
+      ex:\`Outside first: \${which} becomes \${sg}\${sw}, inside left alone. Then multiply by the inside's derivative: \${k}x² → \${2*k}x. Answer: \${sg}\${2*k}x·\${sw}(\${k}x²).\`};
+  }
   const q = which==='sin' ? \`sin(\${k}x)\` : \`cos(\${k}x)\`;
   const a = which==='sin' ? \`\${k}cos(\${k}x)\` : \`−\${k}sin(\${k}x)\`;
   return {topic:'Derivative of Trig',
@@ -15751,7 +15766,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

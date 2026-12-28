@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **〰️ A trig wheel with a curved inside.** At depth 3, half the time, d/dx sin(kx²) or cos(kx²): the inside brings down 2kx, and dropping the x is a named trap.
 - **🌌 Deeper turns, counted in the yard.** Leaving a drill says how many deeper turns were read right in it.
 - **⛓️ A curved inside.** At depth 3, half the time, the Chain Rule's inside is x² + b, whose derivative is 2x, and multiplying by 2 alone is a named trap.
 - **📐 A quartic at a negative point.** At depth 3, half the time, the Derivative at a Point of a quartic at −1 or −2, and taking the odd powers as positive is a named trap.
