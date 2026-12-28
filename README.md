@@ -1248,6 +1248,8 @@ The game is built so that losing teaches you as much as winning.
 - **📏 How big, at depth 3.** A third of the rounds gauge a steady topic's depth-3 answer.
 - **🪜 Smallest first, at depth 3.** A third of the rounds order three of a steady topic's depth-3 riddles.
 - **🧩 What kind of answer, at depth 3.** A third of the rounds call the kind of a steady topic's depth-3 answer.
+- **📚 Depth-3 drill rounds pay.** Every tenth rule-drill round right at depth 3, a deeper turn's slip among them, pays 🪙 5.
+- **📚 Deep Scholar.** A new title: 25 rule-drill rounds right at depth 3.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
