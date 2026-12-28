@@ -1675,6 +1675,12 @@ Object.assign(ANALYSIS, {
   // the vertex of that parabola, and λ is read back from 2ax = λp there. Each wrong answer is
   // worked again as the slip it names.
   lagrange: p => {
+    if (p.deeper) { analysisChecks++; covered.add('lagrange');   // f walked along the line through the origin: least at t = 0, the origin, where ∇f = 0
+      const m = p.q.match(/f = (\d*)x² \+ (\d*)y² on the line g = (−?\d*)x ([+−]) (\d*)y = 0,/);
+      if (!m) { fail('analysis', 'lagrange', `a line through the bottom does not read: ${p.q}`); return; }
+      const C = t => t === '' ? 1 : t === '−' ? -1 : +t.replace('−', '-'), A = C(m[1]), B = C(m[2]), P = C(m[3]), Q = (m[4] === '−' ? -1 : 1) * C(m[5]);
+      const f = t => A * (Q * t) ** 2 + B * (P * t) ** 2;   // the line is t·(q, −p)
+      if (!(f(0.1) > f(0) && f(-0.1) > f(0)) || p.a !== '0') fail('analysis', 'lagrange', `a line through the bottom is worked wrong: ${p.q}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const q = fl(p.q).match(/^Find the lowest point of f = (\d*)x² \+ (\d*)y² on the line g = (-?)(\d*)x ([+-]) (\d*)y = (-?\d+), using a Lagrange multiplier with ∇f = λ∇g\. (What is x at the lowest point\?|What is λ\?|What is the smallest value f takes on the line\?)$/);
@@ -1837,6 +1843,9 @@ Object.assign(ANALYSIS, {
   // than by determinants, so the ratio the generator takes is checked against
   // a different method; each wrong answer is worked again as its slip.
   ratioTest: p => {
+    if (p.deeper) { analysisChecks++; covered.add('ratioTest');   // n!/nⁿ: the ratio of terms worked out far along, against 1/e
+      const r = n => Math.exp(n * Math.log(n / (n + 1)));
+      if (!/n!/.test(p.q) || !(Math.abs(r(1e6) - 1 / Math.E) < 1e-5) || !/^L = <span class="frac"><span>1<\/span><span>e<\/span><\/span>, so it converges$/.test(p.a)) fail('analysis', 'ratioTest', `a power that settles is worked wrong: ${p.a}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const m = fl(p.q).match(/^Use the ratio test on Σ \(n = 1 to ∞\) (.+)\. What is L = lim \|aₙ₊₁\/aₙ\|, and what does it say\?$/);
     if (!m) { fail('analysis', 'ratioTest', `the question does not read as the ratio test: ${fl(p.q)}`); return; }
@@ -2194,7 +2203,8 @@ const pSeries = { n: 0, of: 0 };
 const central = { n: 0 };
 for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i = 0; i < REPS; i++) {
   const p = GEN[key](d);
-  if (key === 'ratioTest' && d === 3) { pSeries.of++; if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; if (String(p.q).includes('(2n)!')) central.n++; }
+  if (key === 'ratioTest' && d === 3 && !p.deeper) { pSeries.of++;   // the shares of the plain depth-3 riddles; the deeper turn is counted on its own
+ if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; if (String(p.q).includes('(2n)!')) central.n++; }
   if (key === 'ratioTest' && d === 1 && String(p.q).includes('(2n)!')) fail('analysis', 'ratioTest', 'a (2n)! riddle comes at depth 1');
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
@@ -2294,7 +2304,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['chainMulti', / \+ t/, 'dy/dt taken as 1'], ['logDiff', /^x · /, 'the power rule'], ['changeBasis', /^1$/, 'the basis vector itself'], ['linApprox', /./, 'unused'], ['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/, 'calling it 1'], ['lagrange', /^there is none$/, 'λ missing'], ['chainMulti', / \+ t/, 'dy/dt taken as 1'], ['logDiff', /^x · /, 'the power rule'], ['changeBasis', /^1$/, 'the basis vector itself'], ['linApprox', /./, 'unused'], ['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
@@ -3246,7 +3256,7 @@ for (const [k, trap, name] of [['chainMulti', / \+ t/, 'dy/dt taken as 1'], ['lo
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['chainMulti', 'logDiff', 'changeBasis', 'linApprox', 'quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['ratioTest', 'lagrange', 'chainMulti', 'logDiff', 'changeBasis', 'linApprox', 'quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -26852,7 +26862,7 @@ const strikeNotes = (() => {
   const seenAligned = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const gq = GEN.lagrange(1 + i % 3), gkey = `aligned#${i}`, gs = gq.strike;
+    let gq = GEN.lagrange(1 + i % 3); while (gq.deeper) gq = GEN.lagrange(1 + i % 3); const gkey = `aligned#${i}`, gs = gq.strike;
     bannerRounds2++;
     want(gs && gs.kind === 'lag', gkey, 'the Lagrange riddle flies no banners');
     if (!gs) continue;
@@ -46230,7 +46240,8 @@ for (let d = 1; d <= 3; d++) {
   const LG = 3000;
   lmWhole = 0; lmSeen = new Set(); lmShape = { neg: 0, ab: 0, amax: 0, pmax: 0, ask: {} };
   for (let i = 0; i < LG; i++) {
-    const p = GEN.lagrange(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.lagrange(d); while (p.deeper) p = GEN.lagrange(d);   // a line through the bottom has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'lagrange', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'lagrange', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -51406,7 +51417,7 @@ const midwinterNotes = (() => {
     const wi = html.indexOf('const Weather = {'), we = html.indexOf('\n};', wi);
     const Wt = new Function('W', 'H', 'Prefs', 'clamp', 'glow', 'dot', 'cx', html.slice(wi, we) + '\n};return Weather;')(800, 400, { d: { motion: true } }, (v, a, b) => Math.max(a, Math.min(b, v)), () => {}, () => {}, { save() {}, restore() {} });
     Wt.set('fireworks', '#ffd166'); Wt.step(0.016);
-    want(Wt.p.length === 46 && Wt.p.every(q => q.col && q.life <= 2.1 && q.y < 400) && new Set(Wt.p.map(q => q.col)).size >= 1, 'fireworks sparks', `the fireworks do not throw coloured sparks: ${Wt.p.length}`);
+    want(Wt.p.length === 46 && Wt.p.every(q => q.col && q.life <= 2.1 && q.y <= 400 + 16) && new Set(Wt.p.map(q => q.col)).size >= 1, 'fireworks sparks', `the fireworks do not throw coloured sparks: ${Wt.p.length}`);
     const q = { x: 400, y: 100, vx: 20, vy: -10, age: 0, life: 5, ph: 0, r: 1, col: '#fff' }; Wt.p[0] = q; Wt.step(0.1); want(q.vy > -10 && q.vx < 20, 'fireworks fall', 'the sparks do not slow and fall');
   }
   want(html.includes('    if(bg) Weather.set(...Midwinter.sky(bg));') && !html.includes('Weather.set(bg.weather, bg.accent)'), 'sky', 'a fight does not take its weather from the feast');

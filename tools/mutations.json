@@ -1,28 +1,28 @@
 {
- "change": "Batch BA: a road that stands still, a fixed base",
+ "change": "Batch BB: a line through the bottom, a power that settles",
  "mutations": [
   {
-   "name": "no still road",
-   "find": "     dy/dt as 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     dy/dt as 1 is the trap. */\n  if(false){",
+   "name": "no bottom line",
+   "find": "     Taking λ from the line's coefficients is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Taking λ from the line's coefficients is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "still road wrong power",
-   "find": "      const m=R.i(1,3), pp=R.i(1,3), c=R.i(2,6), e=m*pp;",
-   "replace": "      const m=R.i(1,3), pp=R.i(1,3), c=R.i(2,6), e=m+pp;",
+   "name": "bottom line off origin",
+   "find": "on the line g = ${term(p,'x',true)}${term(q,'y',false)} = 0, using",
+   "replace": "on the line g = ${term(p,'x',true)}${term(q,'y',false)} = ${a}, using",
    "run": "verify"
   },
   {
-   "name": "no fixed base",
-   "find": "     ln y = x ln k and y′ = kˣ ln k. The power rule, x·kˣ⁻¹, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     ln y = x ln k and y′ = kˣ ln k. The power rule, x·kˣ⁻¹, is the trap. */\n  if(false){",
+   "name": "no settling power",
+   "find": "     Calling it 1, and the test silent, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Calling it 1, and the test silent, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "fixed base power rule",
-   "find": "      a:`${K} ln(${k})`,",
-   "replace": "      a:`x · ${k}<sup>x − 1</sup>`,",
+   "name": "settling power diverges",
+   "find": "      a:`L = ${E}, so it converges`,",
+   "replace": "      a:'L = 1, so the test says nothing',",
    "run": "verify"
   }
  ]

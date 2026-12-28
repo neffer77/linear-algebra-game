@@ -6799,6 +6799,26 @@ lagrange(d){
   const co=n=>n===1?'':String(n);
   const lam=u=>u[0]===u[1]?'λ':u[0]===-u[1]?'−λ':\`\${show(u)}λ\`;
   const term=(c,v,first)=>first ? \`\${c<0?'−':''}\${Math.abs(c)===1?'':Math.abs(c)}\${v}\` : sgn(c,v);
+  /* At depth 3, half the time, a line through the origin: f = ax² + by² is
+     least at the origin itself, which is on the line, so ∇f = 0 there and λ = 0.
+     Taking λ from the line's coefficients is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const a=R.i(1,5), b=R.i(1,5), p=R.nz(-5,5), q=R.nz(-5,5);
+      const ds=[[neg(p),"that is the line's x-coefficient; λ scales ∇g, and at the origin ∇f is 0, so λ = 0"],
+                ['1','λ = 1 would need ∇f = ∇g; at the lowest point, the origin, ∇f is the zero vector'],
+                [neg(2*a),\`that is the \${2*a} in ∂f/∂x = \${2*a}x; at x = 0 it gives 0\`],
+                ['there is none','the line passes through the origin, where f is least, and λ is 0 there, not missing']];
+      if(new Set(['0', ...ds.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Lagrange Multipliers',
+        q:\`Find the lowest point of f = \${co(a)}x² + \${co(b)}y² on the line g = \${term(p,'x',true)}\${term(q,'y',false)} = 0, using a Lagrange multiplier with ∇f = λ∇g. What is λ?\`,
+        a:'0',
+        deeper:'a line through the bottom',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'If the line passes through the point where f is least, that point is the answer, ∇f = 0 there, and λ = 0: the constraint costs nothing.', eg:'f = x² + y² on x + 2y = 0: the origin is on the line, so the lowest point is (0, 0) and λ = 0'},
+        d:ds,
+        ex:\`f = \${co(a)}x² + \${co(b)}y² is least at the origin, and the line passes through the origin. There ∇f = (\${2*a}x, \${2*b}y) is the zero vector, so ∇f = λ∇g holds with λ = 0.\`};
+    }
+  }
   const whole=R.chance(0.5);
   for(let g=0;;g++){
     const a=d===1?1:R.i(1,d===2?4:6), b=d===1?1:R.i(1,d===2?4:6);
@@ -7179,6 +7199,22 @@ rowReduce(d){
    beats any power. At depth 1 a geometric part with at most n beside it, at
    depth 2 n², n³ beside it, and at depth 3 the factorial too. */
 ratioTest(d){
+  /* At depth 3, half the time, Σ n!/nⁿ: the ratio of terms is (n/(n + 1))ⁿ,
+     a power of something near 1 that settles at 1/e, not 1, so it converges.
+     Calling it 1, and the test silent, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const E=frac(1,'e');
+    return {topic:'Ratio Test',
+      q:\`Use the ratio test on Σ (n = 1 to ∞) \${frac('n!','n<sup>n</sup>')}. What is L = lim |aₙ₊₁/aₙ|, and what does it say?\`,
+      a:\`L = \${E}, so it converges\`,
+      deeper:'a power that settles',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For n!/nⁿ the ratio of terms is (n/(n + 1))ⁿ = 1/(1 + 1/n)ⁿ, which tends to 1/e. That is under 1, so the series converges.', eg:'n = 100: (100/101)¹⁰⁰ ≈ 0.37, close to 1/e ≈ 0.368'},
+      d:[['L = 1, so the test says nothing','n/(n + 1) is near 1, but it is raised to the nth power, and (1 + 1/n)⁻ⁿ settles at 1/e'],
+         ['L = 0, so it converges','that is for cⁿ/n!; here nⁿ keeps pace with n!, so the ratio does not vanish'],
+         ['L = e, so it diverges','that turns the ratio over: (1 + 1/n)ⁿ tends to e, and the ratio is its reciprocal'],
+         [\`L = \${E}, so it diverges\`,'that reads the test backwards: L under 1 means it converges']],
+      ex:\`aₙ₊₁/aₙ = \${frac('(n + 1)!','(n + 1)<sup>n + 1</sup>')} × \${frac('n<sup>n</sup>','n!')} = \${frac('n<sup>n</sup>','(n + 1)<sup>n</sup>')}, which is 1/(1 + 1/n)ⁿ. As n grows (1 + 1/n)ⁿ tends to e, so L = 1/e, which is under 1, and the series converges.\`};
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)||1; return [a/g,b/g]; };
   const SUP=['','','²','³'], INF='inf';
   const show=u=>u===INF ? '∞' : rat(u[0],u[1]), key=u=>u===INF ? INF : u[0]+'/'+u[1];
@@ -16936,7 +16972,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['chainMulti','logDiff','changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['ratioTest','lagrange','chainMulti','logDiff','changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
