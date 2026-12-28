@@ -3010,6 +3010,29 @@ transpose(d){
     ex:`Transposing flips the matrix across its main diagonal: rows become columns. The diagonal entries ${neg(A[0][0])} and ${neg(A[1][1])} stay put, while ${neg(A[0][1])} and ${neg(A[1][0])} swap places.`};
 },
 matMul(d){
+  /* At depth 3, half the time, a swap on the right: A[[0, 1], [1, 0]] swaps A's
+     columns. Swapping its rows, which the swap on the left would do, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let A, C, ds;
+    do{
+      A=[[R.nz(-7,7),R.nz(-7,7)],[R.nz(-7,7),R.nz(-7,7)]];
+      C=[[A[0][1],A[0][0]],[A[1][1],A[1][0]]];
+      ds=[[[A[1][0],A[1][1]],[A[0][0],A[0][1]]], [[0,A[0][1]],[A[1][0],0]], [[A[0][0],A[1][0]],[A[0][1],A[1][1]]], A];
+    }while(new Set([C,...ds].map(m=>mat(m))).size!==5);
+    const S=[[0,1],[1,0]];
+    const entry=(i,j)=>{ const p=A[i][0]*S[0][j], q=A[i][1]*S[1][j];
+      return `(${neg(A[i][0])})(${neg(S[0][j])}) + (${neg(A[i][1])})(${neg(S[1][j])}) = ${neg(p)} ${q<0?'−':'+'} ${Math.abs(q)} = ${neg(p+q)}`; };
+    return {topic:'Matrix Multiplication',
+      q:`${mat(A)}${mat(S)} = ?`,
+      a:mat(C),
+      deeper:'a swap on the right',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Multiplying by [[0, 1], [1, 0]] on the right swaps the columns; on the left it swaps the rows. Which side it stands on decides which.', eg:'[[1, 2], [3, 4]][[0, 1], [1, 0]] = [[2, 1], [4, 3]]'},
+      d:[[mat(ds[0]),'that swaps the rows, which the swap does standing on the left; on the right it swaps the columns'],
+         [mat(ds[1]),'that multiplies entry by entry; a product dots rows with columns'],
+         [mat(ds[2]),'that is the transpose, rows turned into columns, not a swap'],
+         [mat(ds[3]),'that is the first matrix unchanged; the swap moves its columns']],
+      ex:`Each column of the right matrix picks a column of the left one: its first column, (0, 1), picks the second column, and its second, (1, 0), picks the first.<br>Top-left, row 1 · column 1: ${entry(0,0)}<br>Top-right, row 1 · column 2: ${entry(0,1)}<br>Bottom-left, row 2 · column 1: ${entry(1,0)}<br>Bottom-right, row 2 · column 2: ${entry(1,1)}`};
+  }
   const k=[3,5,7][d-1]||5;
   const A=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]];
   const B=[[R.nz(-k,k),R.nz(-k,k)],[R.nz(-k,k),R.nz(-k,k)]];
@@ -5958,6 +5981,23 @@ arcLength(d){
    P or the r or the ÷ K dropped, the population K/2 given for the rate, A
    turned upside down, and e^(rt) where the solution has e^(−rt). */
 logistic(d){
+  /* At depth 3, half the time, a population above its ceiling: at P = 2K the
+     room left, 1 − P/K, is −1, so dP/dt = −2rK and the population shrinks.
+     Reading it as growth, +2rK, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const r=R.pick([[1,10],[1,5],[1,4],[3,10],[2,5],[1,2],[3,5],[3,4],[4,5],[3,2],[2,1]]), K=R.pick([100,200,300,400,500,600,800,1000,1200]);
+    const rs=String(+(r[0]/r[1]).toFixed(3)), rK=r[0]*K/r[1];
+    return {topic:'Logistic Growth',
+      q:`dP/dt = ${rs}P(1 − P/${K}). How fast is the population changing when P = ${2*K}?`,
+      a:`−${2*rK}`,
+      deeper:'above the ceiling',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Above the carrying capacity K, 1 − P/K is negative, so dP/dt is negative: the population shrinks back toward K.', eg:'dP/dt = 0.5P(1 − P/100) at P = 200: 0.5 × 200 × (−1) = −100'},
+      d:[[`${2*rK}`,'that has the right size but reads it as growth; above K the room left is negative, so the population shrinks'],
+         [`${rK/4}`,'that is rK/4, the fastest growth, at P = K/2; here P is past the ceiling'],
+         ['0','the rate is 0 only at P = K exactly; at twice K the population is shrinking'],
+         [`−${rK}`,`that leaves the P in front at K; at P = ${2*K} it is twice that`]],
+      ex:`Above the ceiling the room left, 1 − P/K, is negative. Here it is 1 − ${2*K}/${K} = −1, so dP/dt = ${rs} × ${2*K} × (−1) = −${2*rK}: the population is shrinking back toward ${K}.`};
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), sub=(u,v)=>add(u,[-v[0],v[1]]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]), dv=(u,v)=>mul(u,[v[1],v[0]]);
@@ -16499,7 +16539,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16511,13 +16551,13 @@ const Deeper = {
   lore: {},
   ruleOf(k){
     if(this.lore[k]) return this.lore[k];
-    for(let i=0; i<60 && typeof GEN!=='undefined' && GEN[k]; i++){ const q=GEN[k](3); if(q && q.deeper){ return this.lore[k]={turn:q.deeper, rule:(q.codex && q.codex.rule) || ''}; } }
+    for(let i=0; i<60 && typeof GEN!=='undefined' && GEN[k]; i++){ const q=GEN[k](3); if(q && q.deeper){ return this.lore[k]={turn:q.deeper, rule:(q.codex && q.codex.rule) || '', eg:(q.codex && q.codex.eg) || ''}; } }
     return null;
   },
   tome(g){
     if(!g) return '';
     const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
-    const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}</li>` : ''; }).join('');
+    const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}${r.eg ? ` <span style="color:var(--dim)">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}</li>` : ''; }).join('');   // the rule and a worked example, as the Codex gives them
     const bar=`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="${this.KEYS.length}" aria-valuenow="${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>`;   // how far down, at a glance
     return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
