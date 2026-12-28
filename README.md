@@ -1215,7 +1215,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
-- **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands.
+- **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
 - **📐 A triangular matrix.** At depth 3, half the time, det(A − λI) of a triangular matrix: the corner entry above the 0 never enters, and letting it in is a named trap.
 - **🧱 Tiles of width 2/n.** At depth 3, half the time, a Riemann sum of (2/n)(2i/n)ᵏ: its points sweep [0, 2], and reading it as ∫₀¹ is a named trap.
 - **🏔️ A pen split in two.** At depth 3, half the time, the fence pen has a divider: 2x + 3y = P, best area P²/24, and the undivided pen's P²/16 is a named trap.

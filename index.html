@@ -26894,7 +26894,7 @@ const UI = {
            <div class="kbanner">${k.crest}</div>
            <div style="flex:1;min-width:0">
              <div class="kname">${Knights.esc(k.nm)}</div>
-             <div class="small">${g0 ? `🏆 ${won0} of ${REALMS.length} champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper` : ''}` : 'Ready to begin'}</div>
+             <div class="small">${g0 ? `🏆 ${won0} of ${REALMS.length} champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}` : ''}` : 'Ready to begin'}</div>
            </div>
            <button type="button" class="kbd" id="kcardSwitch" style="min-height:40px;padding:0 12px;color:var(--ink)" onclick="Knights.open()">${n>1?'Switch':'Knights'}</button>
          </div>`

@@ -8322,7 +8322,7 @@ const knightLearntNotes = (() => {
   }
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
   want(rt.includes("const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;"), 'met', 'the topics met are not counted');
-  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
+  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
   return checks;
 })();
 
