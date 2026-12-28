@@ -2188,6 +2188,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     const p = GEN.geoSeries(3); n++;
     if (!p.deeper) continue; one++;
     const k = +flat(p.q).match(/\(1(\d)\)n/)[1];
+    if (k < 3) fail('analysis', 'geoSeries', `a sum from 1 with ratio 1/${k} comes to 1, which its working's 1s would give away`);
     let sum = 0; for (let j = 1; j < 200; j++) sum += Math.pow(1 / k, j);
     if (!close(compile(p.a)({}), sum, 1e-9)) fail('analysis', 'geoSeries', `Σ from 1 of (1/${k})ⁿ is ${sum}, answer ${p.a}`);
     if (!p.d.some(x => /sum from n = 0/.test(x[1]) && close(compile(x[0])({}), sum + 1, 1e-9))) fail('analysis', 'geoSeries', 'the sum from 0 is not the named trap');

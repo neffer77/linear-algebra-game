@@ -15,8 +15,8 @@
   },
   {
    "name": "no sum from 1",
-   "find": "     sum from 0, k/(k − 1), is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     sum from 0, k/(k − 1), is the trap. */\n  if(false){",
+   "find": "     terms' own 1s in the working would seem to give away. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     terms' own 1s in the working would seem to give away. */\n  if(false){",
    "run": "verify"
   },
   {
@@ -59,6 +59,12 @@
    "name": "root squared wrong",
    "find": "      a:`${rat(b*b,2)}π`,",
    "replace": "      a:`${rat(2*r**3,3)}π`,",
+   "run": "verify"
+  },
+  {
+   "name": "sum from 1 at k=2",
+   "find": "    const k=R.i(3,6), r=frac(1,k);",
+   "replace": "    const k=R.i(2,6), r=frac(1,k);",
    "run": "verify"
   }
  ]

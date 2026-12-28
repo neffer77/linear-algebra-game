@@ -5094,9 +5094,10 @@ doubleInt(d){
 geoSeries(d){
   /* At depth 3, half the time, the sum starts at n = 1: Σ (1/k)ⁿ leaves out
      the 1 of n = 0, so it is (1/k)/(1 − 1/k) = 1/(k − 1). The formula for a
-     sum from 0, k/(k − 1), is the trap. */
+     sum from 0, k/(k − 1), is the trap. Never k = 2, whose sum of 1 the
+     terms' own 1s in the working would seem to give away. */
   if(d===3 && R.chance(0.5)){
-    const k=R.i(2,6), r=frac(1,k);
+    const k=R.i(3,6), r=frac(1,k);
     return {topic:'Geometric Series',
       q:\`<span style="font-size:18px">Σ</span><sub>n=1</sub><sup>∞</sup> (\${r})<sup>n</sup> = ?\`,
       a:rat(1,k-1),
