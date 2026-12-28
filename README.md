@@ -1223,7 +1223,7 @@ The game is built so that losing teaches you as much as winning.
 - **📐 An angle in space.** At depth 3, half the time, the angle between two vectors with three components: the same formula, and 60° and 120° come in.
 - **🧭 A direction already of length 1.** At depth 3, half the time, the directional derivative comes with a unit vector: dot it with ∇f and stop, and scaling it again is a named trap.
 - **🌙 arctan of a curved inside.** At depth 3, half the time, d/dx arctan(kx²): u² is k²x⁴, and squaring it as k²x² is a named trap.
-- **🌌 The run, on the chip.** A deeper riddle's chip counts the unbroken run so far, run 3/5, so the fifth in a row is seen coming.
+- **🌌 The run, on the chip.** A deeper riddle's chip counts the unbroken run so far, run 3/5, so the fifth in a row is seen coming; the map's Go deeper chip counts it too.
 - **⚖️ An average from 1.** At depth 3, half the time, the average value of xⁿ on [1, b]: the width is b − 1, and dividing by b is a named trap.
 - **🌀 A root that squares away.** At depth 3, half the time, y = √x spun about the x-axis: each disc is πx, and integrating π√x is a named trap.
 - **➗ A quotient over x² + a.** At depth 3, half the time, d/dx x/(x² + a): g′ is 2x, so the top is a − x², and taking g′ as 1 is a named trap.
