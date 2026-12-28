@@ -2203,7 +2203,8 @@ const pSeries = { n: 0, of: 0 };
 const central = { n: 0 };
 for (const key of ['rowReduce', 'ratioTest']) for (const d of [1, 3]) for (let i = 0; i < REPS; i++) {
   const p = GEN[key](d);
-  if (key === 'ratioTest' && d === 3) { pSeries.of++; if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; if (String(p.q).includes('(2n)!')) central.n++; }
+  if (key === 'ratioTest' && d === 3 && !p.deeper) { pSeries.of++;   // the shares of the plain depth-3 riddles; the deeper turn is counted on its own
+ if (/\) 1\/n[²³]?\. What/.test(String(p.q))) pSeries.n++; if (String(p.q).includes('(2n)!')) central.n++; }
   if (key === 'ratioTest' && d === 1 && String(p.q).includes('(2n)!')) fail('analysis', 'ratioTest', 'a (2n)! riddle comes at depth 1');
   try { ANALYSIS[key](p); } catch (e) { fail('analysis', key, `threw at depth ${d}: ${e.message} — q was ${p.q}`); break; }
 }
