@@ -1,64 +1,52 @@
 {
- "change": "Batch Z: a road from 2, a gradient with x²y, a degree-3 Maclaurin polynomial, topics opened to go deeper, a deeper chime",
+ "change": "Batch AA: three columns in the plane, a tangent plane tilted by xy, the knight card counts deeper reads, implicit differentiation with xy, deeper pays in the yard",
  "mutations": [
   {
-   "name": "no road from 2",
-   "find": "     is 2^(1−p)/(p−1). Answering as if from 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     is 2^(1−p)/(p−1). Answering as if from 1 is the trap. */\n  if(false){",
+   "name": "no three columns",
+   "find": "     multiples\" is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     multiples\" is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "road from 2 wrong",
-   "find": "      a:rat(1,den),",
-   "replace": "      a:rat(1,p-1),",
+   "name": "three columns called free",
+   "find": "      a:'No — three vectors in the plane are always dependent',",
+   "replace": "      a:'Yes — no column is a multiple of another',",
    "run": "verify"
   },
   {
-   "name": "no x2y gradient",
-   "find": "     y in x, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     y in x, are the traps. */\n  if(false){",
+   "name": "no xy plane",
+   "find": "     only y² could move it, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     only y² could move it, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "x2y gradient wrong",
-   "find": "      const fx=2*a*x0*y0, fy=a*x0*x0+2*c*y0;",
-   "replace": "      const fx=2*a*x0*y0, fy=2*a*x0*y0+2*c*y0;",
+   "name": "xy plane flat in y",
+   "find": "      const z0=a*x0*x0+b*x0*y0, fx=2*a*x0+b*y0, fy=b*x0;",
+   "replace": "      const z0=a*x0*x0+b*x0*y0, fx=2*a*x0+b*y0, fy=b*y0;",
    "run": "verify"
   },
   {
-   "name": "no degree 3",
-   "find": "     and 3! is 6, not 3. Dividing by 3 is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     and 3! is 6, not 3. Dividing by 3 is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "degree 3 wrong",
-   "find": "      a:`${head} + ${c3(rat(k**3,6))}`,",
-   "replace": "      a:`${head} + ${c3(rat(k**3,3))}`,",
-   "run": "verify"
-  },
-  {
-   "name": "opened unsaid",
-   "find": "          ${Deeper.opened(this.learned)}\n",
+   "name": "card uncounted",
+   "find": "${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "opened wrong band",
-   "find": "d.from<0.5 && d.to>=0.5; });   // a topic met before this fight",
-   "replace": "d.to>=0.5; });   // a topic met before this fight",
+   "name": "no xy curve",
+   "find": "     the fraction never cancels to a number. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     the fraction never cancels to a number. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no chime",
-   "find": "    if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime\n",
-   "replace": "",
+   "name": "xy curve wrong",
+   "find": "      a:`−${frac(`2x + ${ky}`, `${kx} + 2y`)}`,",
+   "replace": "      a:`−${frac(`2x + ${ky}`, '2y')}`,",
    "run": "verify"
   },
   {
-   "name": "opened on first meeting",
-   "find": "this.KEYS.includes(k) && d && !d.fresh && typeof d.from",
-   "replace": "this.KEYS.includes(k) && d && typeof d.from",
+   "name": "yard unpaid",
+   "find": "Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; }",
+   "replace": "Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; }",
    "run": "verify"
   }
  ]
