@@ -4819,6 +4819,21 @@ improper(d){
       : \`The antiderivative of 1/x is ln x, not a power, so ∫₁^b dx/x = ln b — and ln b grows without bound. The area under 1/x past x = 1 is infinite even though the curve itself drops to zero. p = 1 is exactly the borderline case.\`};
 },
 avgValue(d){
+  /* At depth 3, half the time, the interval starts at 1: the total runs
+     from 1, and the width is b − 1, not b. Dividing by b is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const n=R.i(2,3), b=R.i(3,5), tot=b**(n+1)-1;
+    return {topic:'Average Value',
+      q:\`What is the average value of y = x\${sup(n)} on [1, \${b}]?\`,
+      a:rat(tot,(n+1)*(b-1)),
+      deeper:'an interval that starts at 1',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Average = (1/(b − a))∫ₐᵇ f: the total over the interval, divided by its width. From 1 to b the width is b − 1.', eg:'Average of x² on [1, 4] is (1/3)(63/3) = 7.'},
+      d:[[rat(tot,(n+1)*b),\`that divides by \${b}; the interval [1, \${b}] is only \${b-1} wide\`],
+         [rat(b**n,n+1),\`that is the average on [0, \${b}]; this one starts at 1\`],
+         [rat(tot,n+1),'that is the integral itself; the average still has to be divided by the width'],
+         [rat(b**n+1,2),'that averages the two endpoint values, which is not the average of the function']],
+      ex:\`∫₁^\${b} x\${sup(n)} dx = (\${b}\${sup(n+1)} − 1)/\${n+1} = \${rat(tot,n+1)}. The interval [1, \${b}] is \${b-1} wide, so the average is that divided by \${b-1}: \${rat(tot,(n+1)*(b-1))}.\`};
+  }
   const n=R.i(2,3), b=R.i(2,4);
   const av=Math.pow(b,n)/(n+1);
   return {topic:'Average Value',
@@ -4834,6 +4849,22 @@ avgValue(d){
     ex:\`∫₀^\${b} x\${sup(n)} dx = \${b}\${sup(n+1)}/\${n+1} = \${rat(Math.pow(b,n+1),n+1)}. The interval has width \${b}, so the average is that divided by \${b}, which is \${rat(Math.pow(b,n),n+1)}\${Number.isInteger(av)?'':''}. Geometrically it is the height of the rectangle on [0, \${b}] with the same area as the region under the curve.\`};
 },
 volRev(d){
+  /* At depth 3, half the time, y = √x: each disc has area πy² = πx, so the
+     root is gone before you integrate. Integrating π√x, the radius and not
+     its square, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const b=R.pick([4,9]), r=Math.sqrt(b);
+    return {topic:'Volumes of Revolution',
+      q:\`y = √x on [0, \${b}] is rotated about the x-axis.<br>What is the volume swept out?\`,
+      a:\`\${rat(b*b,2)}π\`,
+      deeper:'a root that squares away',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A disc of radius y has area πy², so for y = √x the area is πx: square the radius first, and the root is gone.', eg:'y = √x on [0, 4]: π∫₀⁴ x dx = 8π'},
+      d:[[\`\${rat(2*r**3,3)}π\`,'that integrates π√x, the radius; a disc has area πy², and (√x)² = x'],
+         [rat(b*b,2),'the π from the area of each disc is missing'],
+         [\`\${b*b}π\`,'the disc area is πy², not 2πy²: that factor belongs to the shell method'],
+         [\`\${rat(b**3,3)}π\`,'that squares x, not √x: (√x)² is x, so the disc area is πx']],
+      ex:\`Each slice at x is a disc of radius √x, so its area is π(√x)² = πx, and V = π∫₀^\${b} x dx = π·\${b}²/2 = \${rat(b*b,2)}π. The root squares away before any integrating.\`};
+  }
   const n=R.i(1,2), b=R.i(2,4);
   const p=2*n+1;
   return {topic:'Volumes of Revolution',
@@ -16031,7 +16062,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

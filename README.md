@@ -1216,6 +1216,8 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **⚖️ An average from 1.** At depth 3, half the time, the average value of xⁿ on [1, b]: the width is b − 1, and dividing by b is a named trap.
+- **🌀 A root that squares away.** At depth 3, half the time, y = √x spun about the x-axis: each disc is πx, and integrating π√x is a named trap.
 - **➗ A quotient over x² + a.** At depth 3, half the time, d/dx x/(x² + a): g′ is 2x, so the top is a − x², and taking g′ as 1 is a named trap.
 - **🔁 A sum from n = 1.** At depth 3, half the time, Σ from n = 1 of (1/k)ⁿ: it is 1/(k − 1), and the sum from 0 is a named trap.
 - **🌌 An unbroken run.** Five deeper riddles in a row read right, across fights, with no deeper one missed between, pay 🪙 10.

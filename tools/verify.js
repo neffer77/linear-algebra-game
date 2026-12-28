@@ -2142,6 +2142,33 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 an average value runs over [1, b] about half the time, dividing by b its trap
+{ let one = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.avgValue(3); n++;
+    if (!p.deeper) continue; one++;
+    const m = flat(p.q).match(/y = x(\d) on \[1, (\d+)\]/);
+    if (!m) { fail('analysis', 'avgValue', `the depth-3 riddle does not read: ${flat(p.q)}`); break; }
+    const pw = +m[1], b = +m[2], want = simpson(({ x }) => Math.pow(x, pw), 1, b) / (b - 1);
+    if (!close(compile(p.a)({}), want, 1e-6)) fail('analysis', 'avgValue', `the average of x^${pw} on [1, ${b}] is ${want}, answer ${p.a}`);
+    if (!p.d.some(x => /only \d+ wide/.test(x[1]) && close(compile(x[0])({}), want * (b - 1) / b, 1e-9))) fail('analysis', 'avgValue', 'dividing by b is not the named trap');
+    if (p.strike) fail('analysis', 'avgValue', 'an interval from 1 is levelled as one from 0');
+  }
+  if (!(one > n / 4 && one < n * 3 / 4)) fail('analysis', 'avgValue', `${one} of ${n} depth-3 averages start at 1, not about half`);
+}
+// at depth 3 a volume of revolution spins y = √x about half the time, the radius integrated unsquared its trap
+{ let root = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.volRev(3); n++;
+    if (!p.deeper) continue; root++;
+    const b = +flat(p.q).match(/√x on \[0, (\d+)\]/)[1], want = Math.PI * simpson(({ x }) => x, 0, b);
+    const val = t => compile(String(t).replace('π', '')) ? compile(String(t).replace('π', ''))({}) * (String(t).includes('π') ? Math.PI : 1) : NaN;
+    if (!close(val(p.a), want, 1e-6)) fail('analysis', 'volRev', `y = √x on [0, ${b}] sweeps ${want}, answer ${p.a}`);
+    if (!p.d.some(x => /integrates π√x/.test(x[1]) && close(val(x[0]), Math.PI * 2 / 3 * b ** 1.5, 1e-6))) fail('analysis', 'volRev', 'integrating the radius unsquared is not the named trap');
+    if (p.strike) fail('analysis', 'volRev', 'a root is spun as a power');
+  }
+  if (!(root > n / 4 && root < n * 3 / 4)) fail('analysis', 'volRev', `${root} of ${n} depth-3 volumes spin √x, not about half`);
+}
 // at depth 3 the Quotient Rule has a bottom of x² + a about half the time, g′ = 2x its point
 { let sq = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2533,7 +2560,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25648,7 +25675,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const SP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' }, gd = (x, y) => y ? gd(y, x % y) : Math.abs(x);
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
-    const vq = GEN.volRev(1 + i % 3), vk = `banner#${i}`, vs = vq.strike;
+    const vq = GEN.volRev(1 + i % 2), vk = `banner#${i}`, vs = vq.strike;
     bannerRounds++;
     want(vs && vs.kind === 'vol', vk, 'the volume posts no spinning banner');
     if (!vs) continue;
