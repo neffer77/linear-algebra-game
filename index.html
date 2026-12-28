@@ -4170,7 +4170,23 @@ critical(d){
        [`x = 3 and x = ${neg(a*b)}`,'the 3 out front is a coefficient, not a root — it never vanishes']],
     ex:`Critical points are where the derivative is zero (or fails to exist). A product is zero when a factor is zero, so x = ${neg(a)} and x = ${neg(b)}. These are the candidates for peaks and valleys of f.`};
 },
-partial(){
+partial(d){
+  /* At depth 3, half the time, the partial in y of ax²y³ + cy: x² is frozen
+     as a constant and y³ brings down 3. Differentiating in x instead, or
+     differentiating the frozen x² too, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.i(2,5), c=R.pick([2,3,4,5,6,-2,-3,-4,-5,-6]), sg=c<0?'−':'+', ac=Math.abs(c);
+    return {topic:'Partial Derivative',
+      q:`f(x, y) = ${a}x²y³ ${sg} ${ac}y.<br>What is ∂f/∂y?`,
+      a:`${3*a}x²y² ${sg} ${ac}`,
+      deeper:'a partial in y',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For ∂/∂y, freeze x: x² is a constant that rides along, and only the powers of y are differentiated.', eg:'∂/∂y of 2x²y³ is 6x²y²'},
+      d:[[`${2*a}xy³`,'that is ∂f/∂x; the question differentiates in y, so x is the frozen one'],
+         [`${6*a}xy² ${sg} ${ac}`,'x² was differentiated too; in a partial in y, x² is a constant and stays as it is'],
+         [`${3*a}x²y²`,`the ${ac}y term differentiates to ${neg(c)}, not 0`],
+         [`${a}x²y² ${sg} ${ac}`,'the 3 of y³ never came down']],
+      ex:`Freeze x and differentiate in y: ${a}x²y³ → ${a}x²·3y² = ${3*a}x²y², and ${neg(c)}y → ${neg(c)}. So ∂f/∂y = ${3*a}x²y² ${sg} ${ac}.`};
+  }
   const a=R.nz(2,5), b=R.nz(2,5), c=R.nz(-6,6);
   const sgn=c<0?'−':'+', ac=Math.abs(c);
   return {topic:'Partial Derivative',
@@ -16396,7 +16412,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
