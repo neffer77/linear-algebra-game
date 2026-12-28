@@ -1,28 +1,34 @@
 {
- "change": "Batch BB: a line through the bottom, a power that settles",
+ "change": "Batch BC: the deep of the day",
  "mutations": [
   {
-   "name": "no bottom line",
-   "find": "     Taking λ from the line's coefficients is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Taking λ from the line's coefficients is the trap. */\n  if(false){",
+   "name": "day pays twice",
+   "find": "    if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;",
+   "replace": "    if(B.cur.key!==this.dayTopic()) return 0;",
    "run": "verify"
   },
   {
-   "name": "bottom line off origin",
-   "find": "on the line g = ${term(p,'x',true)}${term(q,'y',false)} = 0, using",
-   "replace": "on the line g = ${term(p,'x',true)}${term(q,'y',false)} = ${a}, using",
+   "name": "day any topic",
+   "find": "    if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;",
+   "replace": "    if(g.deepDay===today) return 0;",
    "run": "verify"
   },
   {
-   "name": "no settling power",
-   "find": "     Calling it 1, and the test silent, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Calling it 1, and the test silent, is the trap. */\n  if(false){",
+   "name": "day unpaid in yard",
+   "find": "    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);   // the deep of the day counts in the yard as in a fight\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "settling power diverges",
-   "find": "      a:`L = ${E}, so it converges`,",
-   "replace": "      a:'L = 1, so the test says nothing',",
+   "name": "map no day",
+   "find": "return t && Game.s.deepDay!==dayKey(new Date()) ? ` · today: ${TOPIC_LABEL[t]||t}, 🪙 ${Deeper.DAY_PAY}` : '';",
+   "replace": "return '';",
+   "run": "verify"
+  },
+  {
+   "name": "tome no day",
+   "find": "${bar}${ways}${dayLine}",
+   "replace": "${bar}${ways}",
    "run": "verify"
   }
  ]
