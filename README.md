@@ -1214,6 +1214,8 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **🐎 Three riders in the plane.** At depth 3, half the time, Linear Independence asks of three columns in the plane, no two parallel: they are dependent all the same, and "no two are multiples" is a named trap.
+- **🛡️ A tilt from xy.** At depth 3, half the time, the tangent plane of ax² + bxy: the xy term tilts it in both directions, and a y-slope of 0 is a named trap.
 - **🛣️ A road from 2.** At depth 3, half the time, an improper integral starts at 2: the area is 2^(1−p)/(p−1), and the area from 1 is a named trap.
 - **🧭 A gradient with x²y.** At depth 3, half the time, f = ax²y + cy²: the x²y term feeds both partials, and taking x² as 2x in y is a named trap.
 - **🖼️ A third degree.** At depth 3, half the time, the Maclaurin polynomial of e^(kx) runs to the cube: it is over 3! = 6, and dividing by 3 is a named trap.

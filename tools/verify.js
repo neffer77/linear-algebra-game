@@ -2142,6 +2142,38 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Linear Independence asks of three columns in the plane about half the time: dependent, though no two are parallel
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.rank(3); n++;
+    if (!p.deeper) continue; three++;
+    const M = mats(p.q)[0];
+    if (!M || M.length !== 2 || M[0].length !== 3 || !p.a.startsWith('No')) { fail('analysis', 'rank', `three columns in the plane are not called dependent: ${flat(p.q)} | ${p.a}`); continue; }
+    const C = [0, 1, 2].map(j => [M[0][j], M[1][j]]);
+    if ([[0, 1], [0, 2], [1, 2]].some(([i, j]) => C[i][0] * C[j][1] === C[i][1] * C[j][0])) fail('analysis', 'rank', `two of the three columns are parallel, so the trap does not tempt: ${flat(p.q)}`);
+    if (!p.d.some(x => x[0] === 'Yes — no column is a multiple of another')) fail('analysis', 'rank', 'no two parallel is not the named trap');
+    if (p.strike) fail('analysis', 'rank', 'three columns are ridden as two');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'rank', `${three} of ${n} depth-3 riddles have three columns, not about half`);
+}
+// at depth 3 a tangent plane has an xy term about half the time, tilting it in both directions
+{ let xy = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.tangentPlane(3); n++;
+    if (!p.deeper) continue; xy++;
+    const q = flat(p.q), m = q.match(/f\(x, y\) = (−?\d*)x2 ([+−]) (\d*)xy.*at \((−?\d+), (−?\d+)\)/);
+    const M = flat(p.a).match(/^z = (−?\d+) ([+−]) (\d*)\(x [+−] \d+\)(?: ([+−]) (\d*)\(y [+−] \d+\))?$/);
+    if (!m || !M) { fail('analysis', 'tangentPlane', `the depth-3 plane does not read: ${q} | ${flat(p.a)}`); break; }
+    const cf = t => t === '' ? 1 : t === '−' ? -1 : num(t), a = cf(m[1]), b = (m[2] === '−' ? -1 : 1) * (m[3] === '' ? 1 : num(m[3])), x0 = num(m[4]), y0 = num(m[5]);
+    const f = (x, y) => a * x * x + b * x * y, h = 1e-5;
+    const z0 = num(M[1]), cx = (M[2] === '−' ? -1 : 1) * (M[3] === '' ? 1 : +M[3]), cy = M[4] ? (M[4] === '−' ? -1 : 1) * (M[5] === '' ? 1 : +M[5]) : 0;
+    const gx = (f(x0 + h, y0) - f(x0 - h, y0)) / (2 * h), gy = (f(x0, y0 + h) - f(x0, y0 - h)) / (2 * h);
+    if (!close(z0, f(x0, y0), 1e-9) || !close(cx, gx, 1e-4) || !close(cy, gy, 1e-4)) fail('analysis', 'tangentPlane', `the plane of ${q} is ${flat(p.a)}, numeric z0 ${f(x0, y0)}, slopes ${gx}, ${gy}`);
+    if (!p.d.some(x => /tilts the plane in y too/.test(x[1]))) fail('analysis', 'tangentPlane', 'a y-slope of 0 is not the named trap');
+    if (p.strike) fail('analysis', 'tangentPlane', 'an xy plane is raised as a plain one');
+  }
+  if (!(xy > n / 4 && xy < n * 3 / 4)) fail('analysis', 'tangentPlane', `${xy} of ${n} depth-3 riddles have an xy term, not about half`);
+}
 // at depth 3 an improper integral starts at 2 about half the time, the area from 1 its trap
 { let two = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2398,13 +2430,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
       globalThis.Sfx = was2;
       if (rang !== 1 || !/  deep\(\)\{ \[392,311,262\]\.forEach/.test(script)) fail('deeper', 'chime', `a deeper riddle read right rings ${rang} times`); }
-    { const one = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.6, to: 0.7 }, rank: { from: 0.3, to: 0.6 } }), two = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.45, to: 0.5 } });
+    { const one = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.6, to: 0.7 }, notATopic: { from: 0.3, to: 0.6 } }), two = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.45, to: 0.5 } });
       if (!one.startsWith('<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product is steady enough to go deeper: the yard has its depth-3 turn.') || !one.includes("Train.startPool('deeper')") || !two.includes('are steady enough to go deeper: the yard has their depth-3 turn.') || D2.opened({ dot: { from: 0.6, to: 0.7 } }) !== '' || D2.opened({ dot: { from: 0, to: 0.55, fresh: true } }) !== '' || D2.opened(null) !== '') fail('deeper', 'opened', one);
       if (!script.includes("          ${Deeper.line(this)}\n          ${Deeper.opened(this.learned)}\n")) fail('deeper', 'opened card', 'the victory card does not say a topic opened its deeper turn'); }
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25880,7 +25912,7 @@ const strikeNotes = (() => {
   let hillRounds = 0;
   const seenHill = new Set();
   for (let i = 0; i < REPS * 3; i++) {
-    const hq = GEN.tangentPlane(1 + i % 3), hkey = `hill#${i}`, hs = hq.strike;
+    const hq = GEN.tangentPlane(1 + i % 2), hkey = `hill#${i}`, hs = hq.strike;
     hillRounds++;
     want(hs && hs.kind === 'tpl', hkey, 'the tangent plane lays no shield');
     if (!hs) continue;
@@ -26291,7 +26323,7 @@ const strikeNotes = (() => {
   const seenRiders = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<[^>]+>/g, '');
-    const lq = GEN.rank(1 + i % 3), lkey = `riders#${i}`, ls = lq.strike;
+    const lq = GEN.rank(1 + i % 2), lkey = `riders#${i}`, ls = lq.strike;
     riderRounds2++;
     want(ls && ls.kind === 'li', lkey, 'the independence riddle sends no riders');
     if (!ls) continue;
