@@ -1,28 +1,28 @@
 {
- "change": "Batch AZ: a vector on a basis line, a line for a line",
+ "change": "Batch BA: a road that stands still, a fixed base",
  "mutations": [
   {
-   "name": "no basis line",
-   "find": "     its coordinates is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     its coordinates is the trap. */\n  if(false){",
+   "name": "no still road",
+   "find": "     dy/dt as 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     dy/dt as 1 is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "basis line components",
-   "find": "      const v=[m*p, m*q], ans=k ? 0 : m;",
-   "replace": "      const v=[m*p, m*q], ans=k ? 0 : v[0];",
+   "name": "still road wrong power",
+   "find": "      const m=R.i(1,3), pp=R.i(1,3), c=R.i(2,6), e=m*pp;",
+   "replace": "      const m=R.i(1,3), pp=R.i(1,3), c=R.i(2,6), e=m+pp;",
    "run": "verify"
   },
   {
-   "name": "no line for line",
-   "find": "     tangent touches, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     tangent touches, is the trap. */\n  if(false){",
+   "name": "no fixed base",
+   "find": "     ln y = x ln k and y′ = kˣ ln k. The power rule, x·kˣ⁻¹, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     ln y = x ln k and y′ = kˣ ln k. The power rule, x·kˣ⁻¹, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "line for line stops",
-   "find": "        a:neg(f(x)),\n        deeper:'a line for a line',",
-   "replace": "        a:neg(f(a)),\n        deeper:'a line for a line',",
+   "name": "fixed base power rule",
+   "find": "      a:`${K} ln(${k})`,",
+   "replace": "      a:`x · ${k}<sup>x − 1</sup>`,",
    "run": "verify"
   }
  ]

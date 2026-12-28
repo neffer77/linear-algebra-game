@@ -5097,6 +5097,21 @@ invTrigDeriv(d){
     } The k on top is the chain rule; the k² inside comes from squaring u.\`};
 },
 logDiff(d){
+  /* At depth 3, half the time, kˣ: a fixed base and x in the exponent, so
+     ln y = x ln k and y′ = kˣ ln k. The power rule, x·kˣ⁻¹, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.pick([2,3,5,7,10]), K=\`\${k}<sup>x</sup>\`;
+    return {topic:'Logarithmic Differentiation',
+      q:\`y = \${K}. What is \${frac('dy','dx')}?\`,
+      a:\`\${K} ln(\${k})\`,
+      deeper:'a fixed base',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For y = kˣ, ln y = x ln k, a line in x, so y′/y = ln k and y′ = kˣ ln k. The power rule is for xⁿ, where the exponent is fixed.', eg:'y = 2ˣ: ln y = x ln 2, so y′ = 2ˣ ln 2'},
+      d:[[\`x · \${k}<sup>x − 1</sup>\`,'that is the power rule, which needs a fixed exponent; here x is the exponent'],
+         [K,'that is the rule for eˣ; for any other base a ln k comes down'],
+         [\`\${K}(ln(x) + 1)\`,'that is the derivative of xˣ; here the base stays fixed'],
+         [frac(K,\`ln(\${k})\`),'that divides by ln k where it multiplies']],
+      ex:\`Take ln of both sides: ln y = x ln(\${k}), and ln(\${k}) is just a number. Differentiating, \${frac('y′','y')} = ln(\${k}), so y′ = \${K} ln(\${k}).\`};
+  }
   const k=R.i(1,3);
   const pw = k===1 ? 'x' : \`\${k}x\`;
   const A = k===1 ? \`x<sup>x</sup>(ln(x) + 1)\` : \`\${k}x<sup>\${pw}</sup>(ln(x) + 1)\`;
@@ -5449,6 +5464,29 @@ dirDeriv(d){
     ex:\`∇f = ⟨\${neg(2*a)}x, \${neg(2*b)}y⟩, which at (\${neg(x0)}, \${neg(y0)}) is \${vecR([fx,fy])}. The direction \${vecR([p,q])} has length √\${p*p+q*q} = \${n}, so û = (1/\${n})\${vecR([p,q])}. Then D_u f = \${vecR([fx,fy])} · û = (\${neg(fx)}·\${par(p)} + \${par(fy)}·\${par(q)})/\${n} = \${rat(dp,n)}. Forgetting to normalise is the one mistake that scales the whole answer.\`};
 },
 chainMulti(d){
+  /* At depth 3, half the time, y held still: z = xᵐy with x = tᵖ and y = c, so
+     dy/dt = 0 and the y-road adds nothing: dz/dt = c·mp·t^(mp − 1). Taking
+     dy/dt as 1 is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const m=R.i(1,3), pp=R.i(1,3), c=R.i(2,6), e=m*pp;
+      if(e<2) continue;
+      const T=k=>k===0 ? '' : k===1 ? 't' : 't'+sup(k), co=n=>n===1?'':String(n);
+      const ans=\`\${c*e}\${T(e-1)}\`;
+      const ds=[[\`\${c*e}\${T(e-1)} + \${T(e)}\`,\`that takes dy/dt as 1; y = \${c} does not change, so dy/dt = 0 and the y-road adds nothing\`],
+                [\`\${co(e)}\${T(e-1)}\`,\`that leaves out y = \${c}, which multiplies x\${m===1?'':sup(m)} in z\`],
+                [\`\${co(c*m)}\${T(e-1)}\`,\`that leaves out dx/dt's \${pp}: x = t\${pp===1?'':sup(pp)} changes at \${pp===1?'1':\`\${pp}t\${pp===2?'':sup(pp-1)}\`}\`],
+                [\`\${c*e}\${T(e)}\`,'the power drops by one when t is differentiated']];
+      if(new Set([ans, ...ds.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Multivariable Chain Rule',
+        q:\`z = x\${m===1?'':sup(m)}y, with x = t\${pp===1?'':sup(pp)} and y = \${c}. What is \${frac('dz','dt')}?\`,
+        a:ans,
+        deeper:'a road that stands still',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'dz/dt = (∂z/∂x)(dx/dt) + (∂z/∂y)(dy/dt). When y is a constant, dy/dt = 0 and the second road adds nothing.', eg:'z = x²y, x = t³, y = 5: dz/dt = (2xy)(3t²) + x² × 0 = 30t⁵'},
+        d:ds,
+        ex:\`y = \${c} is fixed, so \${frac('dy','dt')} = 0 and only the x-road counts: \${frac('dz','dt')} = (∂z/∂x)(\${frac('dx','dt')}) = \${c*m}\${m===1?'':m===2?'x':'x'+sup(m-1)} × \${pp===1?'1':\`\${pp}\${T(pp-1)}\`}. With x = t\${pp===1?'':sup(pp)} that comes to \${ans}.\`};
+    }
+  }
   // Rendering helpers: a monomial in x and y, and a power of t, both written
   // the way a person would write them (no 1t, no t¹, no x⁰).
   const mono=(c,px,py)=>{
@@ -16898,7 +16936,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['chainMulti','logDiff','changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
