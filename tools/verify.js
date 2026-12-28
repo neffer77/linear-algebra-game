@@ -2786,6 +2786,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
       if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
       if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent'); }
+    { const bn = []; globalThis.Celebrate = { banner: (t, x) => bn.push(t + ' · ' + x) };
+      Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1).map(k => [k, 1])) };
+      const last = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
+      if (last !== 110 || Game.s.gold !== 110 || bn[0] !== `🌌 EVERY DEPTH · all ${D2.KEYS.length} topics read deeper · 🪙 +100`) fail('deeper', 'every', `the last first descent is not cheered: ${last} ${bn}`);
+      Game.s = { gold: 0, deepFirst: {} }; bn.length = 0; D2.first({ cur: { key: D2.KEYS[1], deeper: 'x' } }, true);
+      if (bn.length || Game.s.gold !== 10) fail('deeper', 'every early', 'every depth is cheered before every topic is read deeper');
+      delete globalThis.Celebrate; }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);

@@ -1217,6 +1217,7 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
 - **🌌 A first descent.** The first time ever a topic's deeper turn is read right in a fight, it pays 🪙 10 and says how many topics you have read deeper of all those that have a turn.
+- **🌌 Every depth.** The first descent of the last topic, every topic with a deeper turn read deeper, is cheered with a banner and pays 🪙 100.
 - **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been.
 - **⚖️ A shape and no rank.** At depth 3, half the time, Rank–Nullity asks the smallest null space an m × n matrix can have: n − m, and 0 is a named trap.
 - **🔀 Two moves in turn.** At depth 3, half the time, the matrix that does one move then another: BA, the second on the left, and the order said, AB, is a named trap.

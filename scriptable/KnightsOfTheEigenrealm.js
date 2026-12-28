@@ -16397,7 +16397,7 @@ const Deeper = {
   /* A first descent: the first time ever a topic's deeper turn is read
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
-  FIRST: 10,
+  FIRST: 10, EVERY: 100,
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     // only where the read itself was counted, so a fight that counts nothing saves nothing new
@@ -16407,6 +16407,12 @@ const Deeper = {
     f[B.cur.key]=1; g.gold+=this.FIRST;
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 First descent: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.FIRST}\`);
+    // the last topic's first descent: every depth read, cheered and paid
+    if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
+      g.gold+=this.EVERY;
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 EVERY DEPTH', \`all \${n} topics read deeper · 🪙 +\${this.EVERY}\`, '#a9c8ff', null, true);
+      return this.FIRST+this.EVERY;
+    }
     return this.FIRST;
   },
   line(B){
