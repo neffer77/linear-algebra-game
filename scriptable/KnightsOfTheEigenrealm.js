@@ -63178,18 +63178,18 @@ const SizeUp = {
     if(m && +m[3]>0) return (m[1]?-1:1)*(+m[2])/(+m[3]);
     return null;
   },
-  one(k){
+  one(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
     if(!st || !st.q || st.fig) return null;
     const v=this.num(st.a);
     return v===null || !isFinite(v) ? null : {st, v};
   },
-  make(k){
-    const a=this.one(k); if(!a) return null;
+  make(k, d){
+    const a=this.one(k, d); if(!a) return null;
     for(let i=0; i<8; i++){
-      const b=this.one(k);
-      if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q)) return {k, a, b, big: a.v>b.v ? 0 : 1, done:false};
+      const b=this.one(k, d);
+      if(b && Math.abs(b.v-a.v)>1e-9 && String(b.st.q)!==String(a.st.q)) return {k, a, b, big: a.v>b.v ? 0 : 1, done:false, d:d||2};
     }
     return null;
   },
@@ -63208,6 +63208,9 @@ const SizeUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
@@ -63215,7 +63218,7 @@ const SizeUp = {
     const el=document.getElementById('trainPick'); el.style.display='';
     const card=(x,i)=>\`<div class="cxeg sizeQ" data-i="\${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">\${'AB'[i]}</b> · \${x.st.q}</div>\`;
     el.innerHTML=\`<div class="panel" id="sizeDrill"><h2 style="font-size:15px;color:var(--gold)">⚖️ Which is bigger?</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}. Whose answer is bigger? Judge it by size and sign; you need not work either out.</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Whose answer is bigger? Judge it by size and sign; you need not work either out.</div>
         \${card(c.a,0)}\${card(c.b,1)}
         <div id="sizeOpts" style="margin-top:8px;display:flex;gap:8px">
           <button class="btn choice sizeOpt" data-i="0"\${c.big===0?' data-correct="1"':''} onclick="SizeUp.pick(0)">A is bigger</button>
@@ -63276,7 +63279,7 @@ const SignUp = {
   SIGNS:['positive','negative','zero'],
   sign(v){ return v>0 ? 'positive' : v<0 ? 'negative' : 'zero'; },
   word(s){ return s==='positive' ? 'Positive' : s==='negative' ? 'Negative' : 'Zero'; },
-  make(k){ const a=SizeUp.one(k); return a ? {k, a, sign:this.sign(a.v), done:false} : null; },
+  make(k, d){ const a=SizeUp.one(k, d); return a ? {k, a, sign:this.sign(a.v), done:false, d:d||2} : null; },
   topics(){ return SizeUp.topics(); },
   btn(){
     if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
@@ -63287,13 +63290,16 @@ const SignUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="signDrill"><h2 style="font-size:15px;color:var(--gold)">➕ What sign?</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}. Will the answer be positive, negative or zero? Call it from the question; you need not work it out.</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Will the answer be positive, negative or zero? Call it from the question; you need not work it out.</div>
         <div class="cxeg signQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
         <div id="signOpts" style="margin-top:8px;display:flex;gap:8px">
           \${this.SIGNS.map(s=>\`<button class="btn choice signOpt" data-s="\${s}"\${c.sign===s?' data-correct="1"':''} onclick="SignUp.pick('\${s}')">\${this.word(s)}</button>\`).join('')}
@@ -63440,7 +63446,7 @@ const MagUp = {
   BANDS:['under1','units','tens','hundreds'],
   WORD:{under1:'Under 1', units:'1 up to 10', tens:'10 up to 100', hundreds:'100 or more'},
   band(v){ const a=Math.abs(v); return a<1 ? 'under1' : a<10 ? 'units' : a<100 ? 'tens' : 'hundreds'; },
-  make(k){ const a=SizeUp.one(k); return a ? {k, a, band:this.band(a.v), done:false} : null; },
+  make(k, d){ const a=SizeUp.one(k, d); return a ? {k, a, band:this.band(a.v), done:false, d:d||2} : null; },
   topics(){ return SizeUp.topics(); },
   btn(){
     if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
@@ -63451,13 +63457,16 @@ const MagUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="magDrill"><h2 style="font-size:15px;color:var(--gold)">🔢 How big?</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}. About how big will the answer be, sign aside? Call it from the question; you need not work it out.</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. About how big will the answer be, sign aside? Call it from the question; you need not work it out.</div>
         <div class="cxeg magQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
         <div id="magOpts" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
           \${this.BANDS.map(b=>\`<button class="btn choice magOpt" data-b="\${b}"\${c.band===b?' data-correct="1"':''} onclick="MagUp.pick('\${b}')">\${this.WORD[b]}</button>\`).join('')}

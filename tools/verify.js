@@ -15789,6 +15789,12 @@ const sizeUpNotes = (() => {
       && SU.verdict(c, 0).endsWith(`A is <b>${c.a.st.a}</b>, B is <b>${c.b.st.a}</b>.`), 'verdict ' + k, SU.verdict(c, 0));
   }
   want(asked > 500, 'asked', 'too few topics give pairs: ' + asked);
+  { let d3 = 0; const ds = [], o1 = SU.one; SU.one = function (k, d) { ds.push(d); return o1.call(this, k, d); };   // a steady topic sized at depth 3, both riddles drawn there
+    for (const k of Object.keys(GEN)) for (let i = 0; i < 4; i++) { const c = SU.make(k, 3); if (!c) continue; d3++; want(c.d === 3 && c.a.v !== c.b.v && c.big === (c.a.v > c.b.v ? 0 : 1), 'depth 3 ' + k, JSON.stringify([c.a.st.a, c.b.st.a])); }
+    const at3 = ds.every(d => d === 3); SU.one = o1;
+    want(d3 > 70 && at3 && SU.make('det2').d === 2, 'depth 3', `${d3} pairs at depth 3, all drawn there ${at3}`);
+    for (const nm of ['SizeUp', 'SignUp', 'MagUp']) { const b0 = html.indexOf('\nconst ' + nm + ' = {'), b = html.slice(b0, html.indexOf('\n};\n', b0));
+      want(b.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && b.includes(`\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}.`), 'depth 3 dealt ' + nm, nm + ' never deals depth 3, or does not say so'); } }
   // what settled it, for every pair of signs
   const sg = v => v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero';
   for (const va of [-7, -2, -0.5, 0, 0.5, 3, 9]) for (const vb of [-7, -2, -0.5, 0, 0.5, 3, 9]) {
@@ -15889,6 +15895,7 @@ const signUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('SignUp');
   const SG = new Function('SizeUp', 'R', src + ';return SignUp;')(SU, pick);
+  { let c = null; for (let i = 0; i < 30 && !c; i++) c = SG.make('det2', 3); want(!!c && c.d === 3 && c.sign === SG.sign(c.a.v) && SG.make('det2').d === 2, 'depth 3', 'a sign is not called at depth 3'); }
   for (const [v, s] of [[3, 'positive'], [0.25, 'positive'], [-2, 'negative'], [-0.5, 'negative'], [0, 'zero'], [-0, 'zero']]) want(SG.sign(v) === s, 'sign ' + v, SG.sign(v));
   want(SG.SIGNS.join() === 'positive,negative,zero' && SG.SIGNS.map(s => SG.word(s)).join() === 'Positive,Negative,Zero', 'buttons', SG.SIGNS.join());
   let asked = 0; const seen = { positive: 0, negative: 0, zero: 0 };
@@ -16020,6 +16027,7 @@ const magUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('MagUp');
   const MG = new Function('SizeUp', 'R', src + ';return MagUp;')(SU, pick);
+  { let c = null; for (let i = 0; i < 30 && !c; i++) c = MG.make('det2', 3); want(!!c && c.d === 3 && c.band === MG.band(c.a.v) && MG.make('det2').d === 2, 'depth 3', 'a size is not gauged at depth 3'); }
   for (const [v, b] of [[0, 'under1'], [0.25, 'under1'], [-0.75, 'under1'], [0.999, 'under1'], [1, 'units'], [-1, 'units'], [9.5, 'units'], [-9, 'units'], [10, 'tens'], [-12, 'tens'], [99.9, 'tens'], [100, 'hundreds'], [-250, 'hundreds'], [4096, 'hundreds']])
     want(MG.band(v) === b, 'band ' + v, MG.band(v));
   want(MG.BANDS.join() === 'under1,units,tens,hundreds' && MG.BANDS.map(b => MG.WORD[b]).join() === 'Under 1,1 up to 10,10 up to 100,100 or more', 'buttons', MG.BANDS.join());
