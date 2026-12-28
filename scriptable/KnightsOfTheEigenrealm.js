@@ -4692,6 +4692,22 @@ partialFrac(d){
     ex:\`Multiply through by (x \${a<0?'+':'−'} \${Math.abs(a)}) and you get \${frac(N,\`x \${b<0?'+':'−'} \${Math.abs(b)}\`)} = A + (that factor)·B. Now put x = \${neg(a)}: the B term vanishes and A = \${N}/(\${neg(a)} − \${par(b)}) = \${rat(N,a-b)}. That shortcut is the cover-up method, and it works because the substitution kills every other term.\`};
 },
 improper(d){
+  /* At depth 3, half the time, the road starts at 2, not 1. The limit at
+     infinity still vanishes, but the bottom end no longer gives 1: the area
+     is 2^(1−p)/(p−1). Answering as if from 1 is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const p=R.i(3,5), den=(p-1)*2**(p-1);
+    return {topic:'Improper Integrals',
+      q:\`∫<sub>2</sub><sup>∞</sup> \${frac(1, 'x'+sup(p))} dx = ?\`,
+      a:rat(1,den),
+      deeper:'a road that starts at 2',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'∫ₐ^∞ x^(−p) dx = a^(1−p)/(p−1) for p > 1: the top end vanishes, and the bottom end gives the area. From 1 that is 1/(p−1); from 2 it is smaller.', eg:'∫₂^∞ x⁻³ dx = [−1/(2x²)]₂^∞ = 1/8'},
+      d:[[rat(1,p-1),\`that is the area from 1; starting at 2 leaves only 2\${sup(1-p)} of it\`],
+         [rat(1,p*2**(p-1)),\`the antiderivative leaves \${p} − 1 underneath, not \${p}\`],
+         [rat(1,2**(p-1)),\`the 1/(\${p} − 1) from the antiderivative was dropped\`],
+         ['Diverges',\`for p > 1 the tail shrinks fast enough that the area is finite, wherever it starts\`]],
+      ex:\`∫₂^b x^(−\${p}) dx = [x^(\${1-p})/(\${1-p})]₂^b. As b → ∞ the top end vanishes, leaving 2^(\${1-p})/(\${p-1}) = 1/(\${p-1} × \${2**(p-1)}) = \${rat(1,den)}. From 1 it would be \${rat(1,p-1)}: the stretch from 1 to 2 holds most of it.\`};
+  }
   const p = R.chance(.3) ? 1 : R.i(2,5);
   const conv = p>1;
   return {topic:'Improper Integrals',
@@ -4760,6 +4776,28 @@ riemannToInt(d){
 
 /* ---------- Realm 8 : Gradient Summit (multivariable & series) ---------- */
 gradient(d){
+  /* At depth 3, half the time, f = ax²y + cy²: the x²y term feeds both
+     partials, 2axy in x and ax² in y. Keeping x² as 2x in y, or dropping the
+     y in x, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const a=R.nz(-3,3), c=R.nz(-3,3), x0=R.nz(-3,3), y0=R.nz(-3,3);
+      const fx=2*a*x0*y0, fy=a*x0*x0+2*c*y0;
+      const D=[[vecR([fy,fx]),'the two partials are in the wrong order: ∂f/∂x comes first'],
+               [vecR([2*a*x0, fy]),\`∂/∂x of \${lin(a,'x²y')} keeps the y: it is \${lin(2*a,'xy')}, not \${lin(2*a,'x')}\`],
+               [vecR([fx, fx+2*c*y0]),'in y, x is held still: x² is a constant there, so x²y gives x², not 2xy'],
+               [vecR([fx, a*x0*x0+c*y0]),'the 2 from differentiating y² is missing']];
+      if(new Set([vecR([fx,fy]), ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Gradient Vector',
+        q:\`f(x, y) = \${lin(a,'x²y')}\${sgn(c,'y²')}<br>What is ∇f at (\${neg(x0)}, \${neg(y0)})?\`,
+        a:vecR([fx,fy]),
+        deeper:'a term with both x and y',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Each partial holds the other letter still. A term like x²y feeds both: 2xy in x, x² in y.', eg:'f = x²y → ∇f = ⟨2xy, x²⟩'},
+        figAnswer:{kind:'plane', vecs:[{v:[fx,fy],col:'#f2c14e',label:'∇f'}], caption:'∇f points uphill — the direction f climbs fastest from that point.'},
+        d:D,
+        ex:\`In x, hold y still: ∂f/∂x = \${lin(2*a,'xy')}, which at (\${neg(x0)}, \${neg(y0)}) is \${neg(fx)}. In y, hold x still: ∂f/∂y = \${lin(a,'x²')}\${sgn(2*c,'y')} = \${neg(fy)}. So ∇f = \${vecR([fx,fy])}.\`};
+    }
+  }
   const k=[3,4,5][d-1]||4;
   let a,b,c,x0,y0,fx,fy;
   do{
@@ -4932,6 +4970,22 @@ geoSeries(d){
     ex:\`The first term is a = \${a} and the ratio is r = \${rat(s,k)}. Since |r| < 1 the series converges to a/(1 − r) = \${a}/(1 \${s<0?'+':'−'} \${rat(1,k)}) = \${a}/\${rat(k-s,k)} = \${rat(a*k,k-s)}. The whole infinite tail is worth only a finite amount because each term is a fixed fraction of the last.\`};
 },
 taylor(d){
+  /* At depth 3, half the time, e^(kx) to degree 3: the cubic term is k³/3!,
+     and 3! is 6, not 3. Dividing by 3 is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,3), kx=\`\${k}x\`, q2=r=>(r==='1' ? '' : r)+'x²', c3=r=>(r==='1' ? '' : r)+'x³';
+    const head=\`1 + \${kx} + \${q2(rat(k*k,2))}\`;
+    return {topic:'Taylor Polynomials',
+      q:\`What is the degree-3 Maclaurin polynomial of e<sup>\${kx}</sup>?\`,
+      a:\`\${head} + \${c3(rat(k**3,6))}\`,
+      deeper:'a third degree',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The xⁿ term is f⁽ⁿ⁾(0)/n!. For the cube that is over 3! = 6, and each derivative of e^(kx) brings another k.', eg:'e^(2x) ≈ 1 + 2x + 2x² + (4/3)x³'},
+      d:[[\`\${head} + \${c3(rat(k**3,3))}\`,'the cube is divided by 3! = 6, not by 3'],
+         [\`\${head} + \${c3(rat(k*k,6))}\`,\`the third derivative of e^(\${kx}) brings \${k}³, not \${k}²\`],
+         [head,'that stops at degree 2; the question asks for degree 3'],
+         [\`\${head} + \${c3(neg(k**3))}\`,'the 3! under the cube is missing']],
+      ex:\`Every derivative of e^(\${kx}) is a power of \${k} times e^(\${kx}), so at 0 they are 1, \${k}, \${k*k}, \${k**3}. Divide each by n!: 1, \${k}, \${rat(k*k,2)}, \${rat(k**3,6)}. So e<sup>\${kx}</sup> ≈ \${head} + \${c3(rat(k**3,6))}.\`};
+  }
   const k=R.i(2,3), fn=R.pick(['exp','cos','ln']);   // k = 1 collapses two distractors onto the answer
   const kx = k===1?'x':\`\${k}x\`;
   const q2 = r => (r==='1' ? '' : r) + 'x²';        // 1x² is just x²
@@ -15831,7 +15885,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -15858,6 +15912,14 @@ const Deeper = {
       return this.PAY+this.DIVE_PAY+mark;
     }
     return this.PAY+mark;
+  },
+  /* A topic this fight carried up to steady, where its depth-3 turn opens:
+     said on the victory card, once, with a tap to the yard's deeper drill. */
+  opened(learned){
+    const ks=Object.keys(learned||{}).filter(k=>{ const d=learned[k]; return this.KEYS.includes(k) && d && typeof d.from==='number' && typeof d.to==='number' && d.from<0.5 && d.to>=0.5; });
+    if(!ks.length) return '';
+    const nm=ks.map(k=>TOPIC_LABEL[k]||k).join(', ');
+    return \`<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 \${nm} \${ks.length===1 ? 'is' : 'are'} steady enough to go deeper: the yard has \${ks.length===1 ? 'its' : 'their'} depth-3 turn. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper')">Go deeper ▸</span></div>\`;
   },
   line(B){
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
@@ -19925,6 +19987,7 @@ const Battle = {
           \${Rekindle.fightLine(this)}
           \${this.dodgedLine()}
           \${Deeper.line(this)}
+          \${Deeper.opened(this.learned)}
           \${Gild.line(this.gildGold)}
           \${OldRiddle.line(this)}
           \${Elite.houndLine(this)}
