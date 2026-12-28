@@ -16262,8 +16262,12 @@ const Deeper = {
   KEYS: ['relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
-    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
+    // a topic not yet descended comes first, so the button names new depths first
+    const f=(Game.s && Game.s.deepFirst) || {};
+    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5).sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));
   },
+  // how many topics have had a first descent, of all those with a deeper turn
+  descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], RUN: 5, RUN_PAY: 10, YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
@@ -63342,7 +63346,7 @@ const Train = {
     const ks=Game.s && typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(!ks.length) return '';
     return `<button class="btn sm" id="trainDeeper" onclick="Train.startPool('deeper')">🌌 Go deeper: the depth-3 turns
-        <span class="small" style="font-weight:400"><br>${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}${ks.length>4?' …':''}</span></button>`;
+        <span class="small" style="font-weight:400"><br>${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}${ks.length>4?' …':''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</span></button>`;
   },
   slipsBtn(){
     const ks=Game.s ? this.slipKeys() : [];

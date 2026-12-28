@@ -2756,6 +2756,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   { const was = [globalThis.Game, globalThis.Mastery];
     globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, det2: 0.9 })[k] };
     if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
+    if (D.ready()[D.ready().length - 1] !== 'dot' || D.ready().length !== 2) fail('deeper', 'ready order', `a topic already descended is not put last: ${D.ready()}`);
+    if (D.descended(Game.s) !== 1 || D.descended({}) !== 0 || D.descended(null) !== 0) fail('deeper', 'descended', 'the first descents are not counted');
+    if (!script.includes("${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</span></button>`;")) fail('deeper', 'descended', 'the yard\'s Go deeper button does not count the first descents');
     globalThis.Game = { s: null }; if (D.ready().length) fail('deeper', 'ready', 'a deeper drill is offered with no knight');
     [globalThis.Game, globalThis.Mastery] = was; }
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
