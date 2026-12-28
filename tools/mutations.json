@@ -1,70 +1,52 @@
 {
- "change": "Batch AC: a quotient over x² + a, a geometric sum from n = 1, an unbroken run of deeper riddles, an average from 1, a root that squares away",
+ "change": "Batch AD: a direction already of length 1, arctan of kx², the unbroken run on the deeper chip, an angle in space, an unbroken run floated",
  "mutations": [
   {
-   "name": "no x2+a quotient",
-   "find": "     and the top comes to a − x². Taking g′ as 1, as for x + a, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     and the top comes to a − x². Taking g′ as 1, as for x + a, is the trap. */\n  if(false){",
+   "name": "no unit direction",
+   "find": "     out of the habit of dividing by the length, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     out of the habit of dividing by the length, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "x2+a quotient wrong",
-   "find": "      a:frac(`${a} − x²`,`(${g})²`),",
-   "replace": "      a:frac(a,`(${g})²`),",
+   "name": "unit direction scaled",
+   "find": "        a:rat(dp,n),\n        deeper:'a direction already of length 1',",
+   "replace": "        a:rat(dp,n*n),\n        deeper:'a direction already of length 1',",
    "run": "verify"
   },
   {
-   "name": "no sum from 1",
-   "find": "     terms' own 1s in the working would seem to give away. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     terms' own 1s in the working would seem to give away. */\n  if(false){",
+   "name": "no arctan x2",
+   "find": "     trap. */\n  if(d===3 && R.chance(0.5)){\n    const k=R.i(1,3), u=k===1",
+   "replace": "     trap. */\n  if(false){\n    const k=R.i(1,3), u=k===1",
    "run": "verify"
   },
   {
-   "name": "sum from 1 wrong",
-   "find": "      a:rat(1,k-1),\n      deeper:'a sum that starts at n = 1',",
-   "replace": "      a:rat(k,k-1),\n      deeper:'a sum that starts at n = 1',",
+   "name": "arctan x2 wrong",
+   "find": "      a:frac(top, u2),",
+   "replace": "      a:frac(top, `1 + ${k===1 ? '' : k*k}x²`),",
    "run": "verify"
   },
   {
-   "name": "run unpaid",
-   "find": "    if(unbroken) Game.s.gold+=unbroken;\n",
-   "replace": "",
+   "name": "chip run unsaid",
+   "find": "🌌 deeper${run ? ` · run ${run}/${this.RUN}` : ''}</span>`;",
+   "replace": "🌌 deeper</span>`;",
    "run": "verify"
   },
   {
-   "name": "run never broken",
-   "find": "if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }",
-   "replace": "if(!m.includes(B.cur.key)) m.push(B.cur.key); }",
+   "name": "no 3D angle",
+   "find": "     length; 60° and 120° come in, which flat pairs here never reach. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     length; 60° and 120° come in, which flat pairs here never reach. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no average from 1",
-   "find": "     from 1, and the width is b − 1, not b. Dividing by b is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     from 1, and the width is b − 1, not b. Dividing by b is the trap. */\n  if(false){",
+   "name": "3D angle wrong",
+   "find": "    const [u0,v0,kind]=R.pick(P), perm",
+   "replace": "    const [u0,v0,kind0]=R.pick(P), kind=kind0==='60'?'120':kind0, perm",
    "run": "verify"
   },
   {
-   "name": "average from 1 wrong",
-   "find": "      a:rat(tot,(n+1)*(b-1)),",
-   "replace": "      a:rat(tot,(n+1)*b),",
-   "run": "verify"
-  },
-  {
-   "name": "no root squared",
-   "find": "     its square, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     its square, is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "root squared wrong",
-   "find": "      a:`${rat(b*b,2)}π`,",
-   "replace": "      a:`${rat(2*r**3,3)}π`,",
-   "run": "verify"
-  },
-  {
-   "name": "sum from 1 at k=2",
-   "find": "    const k=R.i(3,6), r=frac(1,k);",
-   "replace": "    const k=R.i(2,6), r=frac(1,k);",
+   "name": "no unbroken float",
+   "find": "if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true); }",
+   "replace": "}",
    "run": "verify"
   }
  ]

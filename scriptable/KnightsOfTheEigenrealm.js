@@ -4454,6 +4454,25 @@ unitVec(d){
     ex:\`‖v‖ = √((\${neg(a)})² + (\${neg(b)})²) = √\${a*a+b*b} = \${n}. Dividing by that gives \${frac(1,n)}\${vecR([a,b])}, whose length is \${n}/\${n} = 1. Dividing by the length is the only step — the direction never changes.\`};
 },
 angleVec(d){
+  /* At depth 3, half the time, the vectors have three components. The
+     formula is the same, every component in the dot product and in each
+     length; 60° and 120° come in, which flat pairs here never reach. */
+  if(d===3 && R.chance(0.5)){
+    const P=[[[1,1,0],[0,1,1],'60'],[[1,-1,0],[0,1,1],'120'],[[1,0,1],[1,0,0],'45'],[[1,0,-1],[-1,0,0],'135'],[[1,2,2],[2,1,-2],'90'],[[2,2,1],[1,-2,2],'90']];
+    const [u0,v0,kind]=R.pick(P), perm=R.shuffle([0,1,2]), su=R.pick([1,2]), sv=R.pick([1,2,3]);
+    const u=perm.map(i=>u0[i]*su), v=perm.map(i=>v0[i]*sv);
+    const dp=u.reduce((t,c,i)=>t+c*v[i],0), nu=u.reduce((t,c)=>t+c*c,0), nv=v.reduce((t,c)=>t+c*c,0), cosT=dp/Math.sqrt(nu*nv);
+    const COS={'0':1,'45':Math.SQRT1_2,'60':0.5,'90':0,'120':-0.5,'135':-Math.SQRT1_2,'180':-1};
+    const show=x=>(Math.round(x*100)/100).toFixed(2).replace('-','−');
+    const others=Object.keys(COS).filter(x=>x!==kind).sort((x,y)=>Math.abs(COS[x]-cosT)-Math.abs(COS[y]-cosT)).slice(0,4);
+    return {topic:'Angle Between Vectors',
+      q:\`u = \${vecR(u)}, v = \${vecR(v)}.<br>What is the angle between them?\`,
+      a:\`\${kind}°\`,
+      deeper:'arrows in space',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'In three dimensions cos θ = (u·v)/(‖u‖‖v‖) all the same: every component goes into the dot product and into each length.', eg:'⟨1, 1, 0⟩ and ⟨0, 1, 1⟩: u·v = 1, lengths √2 and √2, cos θ = 1/2, so θ = 60°.'},
+      d:others.map(x=>[\`\${x}°\`, \`\${x}° needs cos θ = \${show(COS[x])}; here u·v = \${neg(dp)} and the lengths give cos θ = \${show(cosT)}\`]),
+      ex:\`u · v = \${u.map((c,i)=>\`(\${neg(c)})(\${neg(v[i])})\`).join(' + ')} = \${neg(dp)}. ‖u‖ = \${rootOf(nu)} and ‖v‖ = \${rootOf(nv)}, so cos θ = \${neg(dp)}/(\${rootOf(nu)}·\${rootOf(nv)}) = \${show(cosT)}, and θ = \${kind}°.\`};
+  }
   const a=R.nz(-5,5), b=R.nz(-5,5);
   const kind=R.pick(['0','45','90','135','180']);
   const mul=R.i(2,3);                     // one factor for both components, or
@@ -4659,6 +4678,22 @@ inflection(d){
     ex:\`f′(x) = \${poly(dPoly(t))} and f″(x) = \${poly(dPoly(dPoly(t)))}. Setting f″ = 0 gives \${neg(6*a)}x \${b>=0?'+':'−'} \${Math.abs(2*b)} = 0, so x = \${neg(x0)}. Because f″ is a straight line with non-zero slope it genuinely changes sign there, which is what makes it an inflection point rather than merely a zero of f″.\`};
 },
 invTrigDeriv(d){
+  /* At depth 3, half the time, arctan of kx²: u′ = 2kx on top, and u² =
+     k²x⁴ underneath. Squaring the inside as if it were kx, to k²x², is the
+     trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(1,3), u=k===1 ? 'x²' : \`\${k}x²\`, u2=\`1 + \${k===1 ? '' : k*k}x⁴\`, top=\`\${2*k}x\`;
+    return {topic:'Inverse Trig Derivatives',
+      q:\`\${frac('d','dx')} arctan(\${u}) = ?\`,
+      a:frac(top, u2),
+      deeper:'arctan of a curved inside',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'d/dx arctan u = u′/(1 + u²) for any inside u: for u = kx², u′ = 2kx and u² = k²x⁴.', eg:'d/dx arctan(x²) = 2x/(1 + x⁴)'},
+      d:[[frac(top, \`1 + \${k===1 ? '' : k*k}x²\`),\`u² is (\${u})², which is \${k===1 ? '' : k*k}x⁴, not \${k===1 ? '' : k*k}x²\`],
+         [frac(k===1 ? '1' : String(k), u2),\`the inside \${u} differentiates to \${top}, not \${k}\`],
+         [frac(1, u2),'the chain rule was skipped: the inside contributes its derivative on top'],
+         [frac(top, \`√(1 − \${k===1 ? '' : k*k}x⁴)\`),'that is the arcsin form; arctan has 1 + u² and no square root']],
+      ex:\`With u = \${u}, u′ = \${top} and u² = \${k===1 ? '' : k*k}x⁴. Since d/dx arctan u = u′/(1 + u²), this is \${frac(top, u2)}.\`};
+  }
   const k=R.i(2,5), fn=R.pick(['asin','atan','acos']);
   const root=\`√(1 − \${k*k}x²)\`;
   const A = fn==='asin' ? frac(k, root)
@@ -4956,6 +4991,29 @@ gradient(d){
     ex:\`Differentiate in x holding y still: ∂f/∂x = \${lin(2*a,'x')}\${sgn(b,'y')}, which at (\${neg(x0)}, \${neg(y0)}) is \${neg(fx)}. Then in y holding x still: ∂f/∂y = \${lin(b,'x')}\${sgn(2*c,'y')} = \${neg(fy)}. Stack them: ∇f = \${vecR([fx,fy])}. The xy term appears in both partials, which is exactly what a mixed term does.\`};
 },
 dirDeriv(d){
+  /* At depth 3, half the time, the direction comes already of length 1, its
+     components fractions. Then ∇f · û is the whole of it: scaling it again,
+     out of the habit of dividing by the length, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const T=[[3,4,5],[4,3,5],[5,12,13],[12,5,13],[8,15,17]];
+    for(let g=0; g<80; g++){
+      const a=R.nz(-4,4), b=R.nz(-4,4), x0=R.nz(-3,3), y0=R.nz(-3,3);
+      let [p,q,n]=R.pick(T); p*=R.pick([1,-1]); q*=R.pick([1,-1]);
+      const fx=2*a*x0, fy=2*b*y0, dp=fx*p+fy*q;
+      if(dp===0 || fx===fy || new Set([rat(dp,n),rat(dp,n*n),rat(fx*q+fy*p,n),rat(-dp,n),neg(dp)]).size!==5) continue;
+      const u=\`⟨\${rat(p,n)}, \${rat(q,n)}⟩\`;
+      return {topic:'Directional Derivative',
+        q:\`f(x, y) = \${poly([[a,2]])}\${sgn(b,'y²')}, at the point (\${neg(x0)}, \${neg(y0)}).<br>What is the derivative in the direction of the unit vector \${u}?\`,
+        a:rat(dp,n),
+        deeper:'a direction already of length 1',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'D_u f = ∇f · û. When the direction is given as a unit vector, it is û already: dot it with ∇f and stop.', eg:'∇f = ⟨5, 10⟩, û = ⟨3/5, 4/5⟩: D_u f = 3 + 8 = 11'},
+        d:[[rat(dp,n*n),\`\${u} already has length 1; dividing by \${n} again shrinks the answer by \${n}\`],
+           [rat(fx*q+fy*p,n),'the direction components are paired with the wrong partials'],
+           [rat(-dp,n),'the sign is flipped: that is the rate in the opposite direction'],
+           [neg(dp),\`that dots ∇f with ⟨\${neg(p)}, \${neg(q)}⟩, \${n} times the unit vector\`]],
+        ex:\`∇f = ⟨\${neg(2*a)}x, \${neg(2*b)}y⟩, which at (\${neg(x0)}, \${neg(y0)}) is \${vecR([fx,fy])}. The direction \${u} already has length 1, so it is û as it stands. D_u f = \${vecR([fx,fy])} · \${u} = (\${neg(fx*p)} \${fy*q<0?'−':'+'} \${Math.abs(fy*q)})/\${n} = \${rat(dp,n)}.\`};
+    }
+  }
   const T=[[3,4,5],[4,3,5],[5,12,13],[12,5,13],[8,15,17],[6,8,10]];
   let a,b,x0,y0,p,q,n,fx,fy,dp;
   do{
@@ -16060,10 +16118,15 @@ const Deeper = {
     return say;
   },
   // the chip by the topic's name on a riddle in its depth-3 turn, in the fight and in the yard
-  chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
+  chip(q){
+    if(!q || !q.deeper) return '';
+    // the unbroken run so far, so the fifth in a row is seen coming
+    const run=((typeof Game!=='undefined' && Game.s && Game.s.deepRun) || 0) % this.RUN;
+    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${run ? \` · run \${run}/\${this.RUN}\` : ''}</span>\`;
+  },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -16087,7 +16150,7 @@ const Deeper = {
     B.deeperRead=(B.deeperRead||0)+1;
     // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
     const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
-    if(unbroken) Game.s.gold+=unbroken;
+    if(unbroken){ Game.s.gold+=unbroken; if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-455, \`🌌 UNBROKEN ×\${this.RUN}\`, '#a9c8ff', true); }   // and floated over the fight
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
