@@ -1241,6 +1241,11 @@ Object.assign(ANALYSIS, {
   // f′ by a central difference, and ∫ √(1 + f′²) dx by Simpson's rule from a
   // to b. Each wrong answer is worked again as the slip its reason names.
   arcLength: p => {
+    if (p.deeper) { analysisChecks++; covered.add('arcLength');   // √(1 + f′²) summed along the flat line
+      const m = p.q.match(/^Find the length of the curve y = (\d) from x = (−?\d) to x = (\d)\.$/);
+      if (!m) { fail('analysis', 'arcLength', `a flat line does not read: ${p.q}`); return; }
+      const a = +m[2].replace('−', '-'), b = +m[3]; let L = 0; for (let i = 0; i < 1000; i++) L += Math.sqrt(1 + 0 ** 2) * (b - a) / 1000;
+      if (Math.abs(L - +p.a) > 1e-9) fail('analysis', 'arcLength', `a flat line's length is wrong: ${p.a} not ${L}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), N = '(-?\\d+(?:/\\d+)?)';
@@ -1397,6 +1402,12 @@ Object.assign(ANALYSIS, {
   // its three coefficients, and its area found from its antiderivative; each
   // wrong answer worked again as the slip its reason names.
   simpson: p => {
+    if (p.deeper) { analysisChecks++; covered.add('simpson');   // the rule run on the cubic, and its exact integral
+      const m = flat(p.q).match(/with (\d) strips estimates ∫0(\d) (\d*)x3 dx/);
+      if (!m) { fail('analysis', 'simpson', `a cubic does not read: ${flat(p.q)}`); return; }
+      const n = +m[1], b = +m[2], k = +(m[3] || 1), f = x => k * x ** 3, h = b / n;
+      let S = f(0) + f(b); for (let i = 1; i < n; i++) S += (i % 2 ? 4 : 2) * f(i * h); S *= h / 3;
+      if (Math.abs(S - k * b ** 4 / 4) > 1e-9 || p.a !== '0') fail('analysis', 'simpson', `a cubic's estimate is not exact: ${S}`); return; }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const t = fl(p.q), val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2229,14 +2240,15 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   }
 }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
     if (!p.deeper) continue; dv++;
     ANALYSIS[k](p);
     if (new Set([p.a, ...p.d.map(x => x[0])]).size !== 5 || p.d.some(x => !x[1])) fail('analysis', k, 'the deeper turn\'s answers repeat, or one has no reason');
-    if (k !== 'trapezoid' && !p.d.some(x => trap.test(x[0]))) fail('analysis', k, `${name} is not a named trap`);
+    if (k !== 'trapezoid' && k !== 'simpson' && !p.d.some(x => trap.test(x[0]))) fail('analysis', k, `${name} is not a named trap`);
+    if (k === 'simpson' && !p.d.some(x => /without its f⁗/.test(x[1]))) fail('analysis', k, 'the error formula without f⁗ is not a named trap');
     if (k === 'trapezoid' && !p.d.some(x => /without its f″/.test(x[1]))) fail('analysis', k, `${name} is not a named trap`);
     if (p.strike) fail('analysis', k, 'a deeper turn is laid siege as the plain one');
   }
@@ -3176,7 +3188,7 @@ for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezo
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -26498,7 +26510,7 @@ const strikeNotes = (() => {
   const seenArch = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const sq = GEN.simpson(1 + i % 3), skey = `arches#${i}`, ss = sq.strike;
+    let sq = GEN.simpson(1 + i % 3); while (sq.deeper) sq = GEN.simpson(1 + i % 3); const skey = `arches#${i}`, ss = sq.strike;
     archRounds++;
     want(ss && ss.kind === 'simp', skey, "Simpson's rule raises no arches");
     if (!ss) continue;
@@ -27001,7 +27013,7 @@ const strikeNotes = (() => {
   const seenWalks = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const wq = GEN.arcLength(1 + i % 3), wkey = `walk#${i}`, ws = wq.strike;
+    let wq = GEN.arcLength(1 + i % 3); while (wq.deeper) wq = GEN.arcLength(1 + i % 3); const wkey = `walk#${i}`, ws = wq.strike;
     walkRounds++;
     want(ws && ws.kind === 'arcl', wkey, 'the arc length riddle takes no walk');
     if (!ws) continue;
@@ -45925,7 +45937,8 @@ for (let d = 1; d <= 3; d++) {
   const AL = 3000;
   alNoRoot = 0; alRun = 0; alWhole = 0;
   for (let i = 0; i < AL; i++) {
-    const p = GEN.arcLength(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.arcLength(d); while (p.deeper) p = GEN.arcLength(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'arcLength', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^−?\d+(\/\d+)?$/.test(v) || /^−?0/.test(v))) fail('analysis', 'arcLength', `a number is not exact, or is 0: ${vals.join(', ')}`);
@@ -46005,7 +46018,8 @@ for (let d = 1; d <= 3; d++) {
   const SP = 3000;
   spKey = 0; spWhole = 0; spSix = 0; spSeen = new Set();
   for (let i = 0; i < SP; i++) {
-    const p = GEN.simpson(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.simpson(d); while (p.deeper) p = GEN.simpson(d);   // the deeper turn has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')));
     if (new Set(vals).size !== 5) fail('analysis', 'simpson', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^\d+(\/\d+)?$/.test(v) || /^0/.test(v))) fail('analysis', 'simpson', `a number is not exact, is 0 or is below 0: ${vals.join(', ')}`);

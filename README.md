@@ -1226,6 +1226,8 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 One more pays.** At four in a row, the map's Go deeper chip says the next deeper riddle read right pays 🪙 10.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
+- **🏛️ A cubic.** At depth 3, half the time, Simpson's rule on kx³: it is exact, so the error is 0. The error formula without its f⁗ is a named trap.
+- **〰️ A flat line.** At depth 3, half the time, the length of y = c from a to b: f′ = 0, so it is b − a. Taking c as the slope is a named trap.
 - **📐 A corner.** At depth 3, half the time, the Mean Value Theorem on |x| over [−a, a]: |x| has no slope at 0, so there is no c. Picking the corner is a named trap.
 - **📏 A straight line.** At depth 3, half the time, the trapezoid rule on a line: its tops lie on the line, so the error is 0. The error formula without its f″ is a named trap.
 - **🧭 A vertical tangent.** At depth 3, half the time, dy/dx where dx/dt = 0: the tangent is vertical and dy/dx has no value. Answering 0 is a named trap.
