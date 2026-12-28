@@ -15822,7 +15822,7 @@ const Deeper = {
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5, DIVE: 3, DIVE_PAY: 10,
+  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100],
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -15830,14 +15830,18 @@ const Deeper = {
     Game.s.gold+=this.PAY;
     B.deeperRead=(B.deeperRead||0)+1;
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\`);
+    // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
+    const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
+    if(mark) Game.s.gold+=mark;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\`);
+    if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', \`\${this.DIVE} deeper riddles read right · 🪙 +\${this.DIVE_PAY}\`, '#a9c8ff', null, true);
-      return this.PAY+this.DIVE_PAY;
+      return this.PAY+this.DIVE_PAY+mark;
     }
-    return this.PAY;
+    return this.PAY+mark;
   },
   line(B){
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
@@ -27053,7 +27057,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(\`<button type="button" class="hchip" data-chip="deeper" data-n="\${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3</button>\`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3\${(Game.s.deepRead||0)>0 ? \` · \${Game.s.deepRead} read\` : ''}</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);
