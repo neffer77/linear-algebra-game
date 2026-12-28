@@ -9654,7 +9654,9 @@ const Sfx = {
   // a deeper riddle read right: three notes falling, then one bright note from below
   deep(){ [392,311,262].forEach((f,i)=>this.play(f,.24,'sine',.055,i*.07)); this.play(784,.3,'triangle',.04,.24); },
   // a first descent: the deeper chime, falling further and held longer
-  descend(){ [392,311,262,196].forEach((f,i)=>this.play(f,.32,'sine',.055,i*.1)); this.play(523,.5,'triangle',.045,.42); }
+  descend(){ [392,311,262,196].forEach((f,i)=>this.play(f,.32,'sine',.055,i*.1)); this.play(523,.5,'triangle',.045,.42); },
+  // the deep of the day: the deeper chime turned upward, a day's dive come good
+  dayDeep(){ [262,330,392,523].forEach((f,i)=>this.play(f,.26,'sine',.05,i*.08)); this.play(784,.4,'triangle',.04,.34); }
 };
 
 /* ------------------------------ celebration ------------------------------ */
@@ -17067,6 +17069,8 @@ const Deeper = {
     g.deepDays=g.deepDay===this.prevDay(today) ? (g.deepDays||0)+1 : 1;   // days in a row: each pays 🪙 5 more, up to 🪙 35
     g.deepDayBest=Math.max(g.deepDayBest||0, g.deepDays);
     g.deepDay=today; const pay=this.DAY_PAY+5*Math.min(g.deepDays-1, 4); g.gold+=pay;
+    if(typeof Sfx!=='undefined' && Sfx.dayDeep) Sfx.dayDeep();   // its own chime, rising where a first descent's falls
+    if('deeperFor' in B && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-530, "🌌 TODAY'S DEEP", '#a9c8ff', true);   // floated over the fight, above FIRST DESCENT
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 The deep of the day: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, read deeper${g.deepDays>1 ? `, ${g.deepDays} days in a row` : ''}. 🪙 +${pay}`);
     return pay;
   },
@@ -64372,7 +64376,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
-    this.deep=0; this.deepPaid=0; this.descents=0;   // no deeper turn read yet in this drill, and no first descent
+    this.deep=0; this.deepPaid=0; this.descents=0; this.dayPaid=0;   // no deeper turn read yet in this drill, and no first descent
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
@@ -64447,7 +64451,7 @@ const Train = {
     }
     if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
     if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;   // a first descent counts in the yard as in a fight, and is said as the drill ends
-    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);   // the deep of the day counts in the yard as in a fight
+    if(ok && this.cur && this.cur.deeper){ const dp=Deeper.daily(this, ok); if(dp) this.dayPaid=dp; }   // the deep of the day counts in the yard as in a fight, and is said as the drill ends
     if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
@@ -64542,7 +64546,7 @@ const Train = {
   // the deeper turns read right in the drill, said as you leave it
   deeperSumHtml(s){
     const n=this.deep || 0, paid=this.deepPaid || 0; if(!s || n<=0) return '';
-    return `<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 ${n===1 ? 'A deeper turn' : `${n} deeper turns`} read right in this drill${s.mode==='deeper' ? ', every one asked at depth 3' : ''}${paid ? `: 🪙 +${paid*Deeper.YARD}` : ''}${this.descents>0 ? ` · ${this.descents===1 ? 'a first descent' : `${this.descents} first descents`}` : ''}.</div>`;
+    return `<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 ${n===1 ? 'A deeper turn' : `${n} deeper turns`} read right in this drill${s.mode==='deeper' ? ', every one asked at depth 3' : ''}${paid ? `: 🪙 +${paid*Deeper.YARD}` : ''}${this.descents>0 ? ` · ${this.descents===1 ? 'a first descent' : `${this.descents} first descents`}` : ''}${this.dayPaid>0 ? ` · today's deep, 🪙 +${this.dayPaid}` : ''}.</div>`;
   },
   dodgeSumHtml(s){
     const n=(s && s.dodged) || 0; if(n<=0) return '';

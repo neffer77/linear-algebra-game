@@ -1,34 +1,34 @@
 {
- "change": "Batch BF: deeper turns missed lately",
+ "change": "Batch BG: today's deep heard and seen",
  "mutations": [
   {
-   "name": "miss kept forever",
-   "find": "    if(ok){ if(m.includes(q.key)) g.deepMiss=m.filter(k=>k!==q.key); return; }",
-   "replace": "    if(ok){ return; }",
-   "run": "verify"
-  },
-  {
-   "name": "miss no cap",
-   "find": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);",
-   "replace": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)];",
-   "run": "verify"
-  },
-  {
-   "name": "miss oldest first",
-   "find": "g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);",
-   "replace": "g.deepMiss=[...m.filter(k=>k!==q.key), q.key].slice(0, this.MISS_MAX);",
-   "run": "verify"
-  },
-  {
-   "name": "miss not in yard",
-   "find": "    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too\n",
+   "name": "no day chime",
+   "find": "    if(typeof Sfx!=='undefined' && Sfx.dayDeep) Sfx.dayDeep();   // its own chime, rising where a first descent's falls\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "tome no miss",
-   "find": "${bar}${ways}${dayLine}${missLine}",
-   "replace": "${bar}${ways}${dayLine}",
+   "name": "no day float",
+   "find": "Anim.float(220, H-530, \"🌌 TODAY'S DEEP\", '#a9c8ff', true);",
+   "replace": "0;",
+   "run": "verify"
+  },
+  {
+   "name": "drill day unsaid",
+   "find": "if(dp) this.dayPaid=dp; }",
+   "replace": "}",
+   "run": "verify"
+  },
+  {
+   "name": "drill day kept",
+   "find": "this.descents=0; this.dayPaid=0;",
+   "replace": "this.descents=0;",
+   "run": "verify"
+  },
+  {
+   "name": "sum no day",
+   "find": "${this.dayPaid>0 ? ` · today's deep, 🪙 +${this.dayPaid}` : ''}.</div>`;",
+   "replace": ".</div>`;",
    "run": "verify"
   }
  ]
