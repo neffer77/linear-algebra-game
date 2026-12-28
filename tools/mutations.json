@@ -1,40 +1,28 @@
 {
- "change": "Batch BH: name the deeper slip",
+ "change": "Batch BI: today's deep on the card and map",
  "mutations": [
   {
-   "name": "deep make plain",
-   "find": "if(!st || !st.q || st.a==null || (deep && !st.deeper)) return null;",
-   "replace": "if(!st || !st.q || st.a==null) return null;",
-   "run": "verify"
-  },
-  {
-   "name": "deep never dealt",
-   "find": "    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);\n",
+   "name": "card day unset",
+   "find": "    if('deeperFor' in B) B.deeperDay=pay;   // for the victory card\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "deep unsaid",
-   "find": "${c.st.deeper ? `, <span style=\"color:#a9c8ff\">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered",
-   "replace": ". A squire answered",
+   "name": "card day kept",
+   "find": "this.deeperPaid=0; this.deeperDay=0;",
+   "replace": "this.deeperPaid=0;",
    "run": "verify"
   },
   {
-   "name": "from deep ignored",
-   "find": "    if(this.pool && this.deepPool) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(met), true);   // a deeper turn missed, its slip named from the Tome\n",
-   "replace": "",
+   "name": "card day unsaid",
+   "find": "${(B.deeperDay||0)>0 ? `, today's deep among them (🪙 +${B.deeperDay})` : ''}.${this.nearDiver()}",
+   "replace": ".${this.nearDiver()}",
    "run": "verify"
   },
   {
-   "name": "deep pool kept",
-   "find": "this.pool=null; this.deepPool=false; Train.renderPick();",
-   "replace": "this.pool=null; Train.renderPick();",
-   "run": "verify"
-  },
-  {
-   "name": "tome no slip",
-   "find": " <span class=\"tomeSlip\" role=\"button\"",
-   "replace": " <span class=\"tomeSlipX\" role=\"button\"",
+   "name": "map base pay",
+   "find": "🪙 ${Deeper.dayPay(Game.s)}` : ''; })()}",
+   "replace": "🪙 ${Deeper.DAY_PAY}` : ''; })()}",
    "run": "verify"
   }
  ]
