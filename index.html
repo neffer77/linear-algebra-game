@@ -3598,8 +3598,24 @@ quotient(){
        [frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],
     ex:`(f/g)′ = (f′g − fg′)/g². With f = x, g = x + ${a}: numerator = 1·(x + ${a}) − x·1 = ${a}. So the derivative is ${a}/(x + ${a})², which is always positive — the function is increasing everywhere it's defined.`};
 },
-chainRule(){
+chainRule(d){
   const n=R.i(2,4), b=R.nz(-6,6);
+  /* At depth 3, half the time, the inside is x² + b, whose derivative is 2x,
+     not a number: the x stays in the answer. Multiplying by 2 alone is the
+     trap a knight used to a linear inside falls into. */
+  if(d===3 && R.chance(0.5)){
+    const inner=poly([[1,2],[b,0]]);
+    return {topic:'Chain Rule',
+      q:`${frac('d','dx')} (${inner})${sup(n)} = ?`,
+      a:`${2*n}x(${inner})${supP(n-1)}`,
+      deeper:'an inside that is not a straight line',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Differentiate the outside, leaving the inside alone, then multiply by the derivative of the inside, whatever it is: for x² + b that is 2x, and the x stays.', eg:'(x² + 1)³ → 3(x² + 1)² · 2x = 6x(x² + 1)²'},
+      d:[[`${2*n}(${inner})${supP(n-1)}`,'the derivative of the inside is 2x, not 2: the x stays in the answer'],
+         [`${n}(${inner})${supP(n-1)}`,'the derivative of the inside was never multiplied in'],
+         [`${2*n}x(${inner})${sup(n)}`,'the outer power was never lowered by one'],
+         [`${n}(2x)${supP(n-1)}`,'that differentiated the inside in place; the inside stays as it is']],
+      ex:`Outside first: ${n}(${inner})${supP(n-1)}. Then the inside, x² ${b<0?'−':'+'} ${Math.abs(b)}, differentiates to 2x, and that multiplies in: ${n} · 2x · (${inner})${supP(n-1)} = ${2*n}x(${inner})${supP(n-1)}.`};
+  }
   // The inner coefficient must differ from the outer power, or the mote
   // distractor "that is the outer power" collides with the correct answer.
   let a=R.i(2,5), guard=0;
@@ -15716,7 +15732,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper</span>` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
