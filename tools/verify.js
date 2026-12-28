@@ -3160,6 +3160,18 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
       Game.s = g0; }
     { const g0 = Game.s; Game.s = { gold: 0, deepFirst: {} }; const s0 = said.length; D2.first({ cur: { key: 'dot', deeper: 'arrows in space' } }, true); D2.first({ cur: { key: 'mag', deeper: 'x' } }, true);   // the toast names the turn
       if (!said.slice(s0)[0].startsWith('🌌 First descent: Dot Product (arrows in space), 1 of ') || !said.slice(s0)[1].startsWith('🌌 First descent: mag, 2 of ')) fail('deeper', 'first names', `a first descent does not name its turn: ${said.slice(s0)}`); Game.s = g0; }
+    { const g0 = Game.s, rd = D2.ready, dk = globalThis.dayKey, s0 = said.length;   // the deep of the day pays once a day, for that day's topic
+      globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag', 'dot', 'cross'];
+      const day = D2.dayTopic(), other = ['mag', 'dot', 'cross'].find(k => k !== day);
+      Game.s = { gold: 0 }; const miss = D2.daily({ cur: { key: other, deeper: 'x' } }, true), wrong = D2.daily({ cur: { key: day, deeper: 'x' } }, false), plain = D2.daily({ cur: { key: day } }, true);
+      const pay = D2.daily({ cur: { key: day, deeper: 'x' } }, true), again = D2.daily({ cur: { key: day, deeper: 'x' } }, true);
+      globalThis.dayKey = () => '2026-12-29'; const tomorrow = D2.dayTopic(); const next = D2.daily({ cur: { key: tomorrow, deeper: 'x' } }, true);
+      D2.ready = () => []; const none = D2.dayTopic(); D2.ready = rd; globalThis.dayKey = dk;
+      if (!day || miss || wrong || plain || pay !== 15 || again || Game.s.gold !== 30 || next !== 15 || Game.s.deepDay !== '2026-12-29' || none !== null || !said.slice(s0).includes(`🌌 The deep of the day: ${day}, read deeper. 🪙 +15`)) fail('deeper', 'daily', `the deep of the day does not pay once a day: ${day} ${pay} ${again} ${next} ${Game.s.gold}`);
+      { globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag']; Game.s = { deepFirst: {} }; const t1 = D2.tome(Game.s); Game.s.deepDay = '2026-12-28'; const t2 = D2.tome(Game.s); const t3 = D2.tome({ deepFirst: {} }); D2.ready = rd; globalThis.dayKey = dk;
+        if (!t1.includes("🌌 Today's deep: mag, 🪙 15 for its first deeper read.</div>") || !t2.includes("🌌 Today's deep: mag, read.</div>") || t3.includes("Today's deep")) fail('deeper', 'tome day', `the Tome does not name the deep of the day: ${t1.slice(-400)}`); }
+      Game.s = g0; }
+    if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
     if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
     B.cur = { key: 'dot', deeper: 'arrows in space' };
@@ -3273,7 +3285,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
   if (!script.includes("else if(what==='deeper'){ this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}${(()=>{ const t=Deeper.dayTopic(); return t && Game.s.deepDay!==dayKey(new Date()) ? ` · today: ${TOPIC_LABEL[t]||t}, 🪙 ${Deeper.DAY_PAY}` : ''; })()}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;

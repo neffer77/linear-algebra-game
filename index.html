@@ -16975,8 +16975,9 @@ const Deeper = {
     const bar=`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="${this.KEYS.length}" aria-valuenow="${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>`;   // how far down, at a glance
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
+    const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.DAY_PAY} for its first deeper read`}.</div>` : '';
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${dayLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -17033,6 +17034,24 @@ const Deeper = {
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
   FIRST: 10, HALF: 25, EVERY: 100,
+  /* The deep of the day. Each day one steady topic is named on the map; its
+     first deeper riddle read right that day, in a fight or the yard, pays 🪙 15.
+     Kept as the day it was paid, so it pays once a day. */
+  DAY_PAY: 15,
+  dayTopic(){
+    const r=this.ready(); if(!r.length || typeof dayKey==='undefined') return null;
+    let h=0; for(const c of dayKey(new Date())) h=(h*31+c.charCodeAt(0))>>>0;
+    return [...r].sort()[h%r.length];
+  },
+  daily(B, ok){
+    const g=typeof Game!=='undefined' ? Game.s : null;
+    if(!ok || !g || !B || !B.cur || !B.cur.deeper || typeof dayKey==='undefined') return 0;
+    const today=dayKey(new Date());
+    if(g.deepDay===today || B.cur.key!==this.dayTopic()) return 0;
+    g.deepDay=today; g.gold+=this.DAY_PAY;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 The deep of the day: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, read deeper. 🪙 +${this.DAY_PAY}`);
+    return this.DAY_PAY;
+  },
   first(B, ok){
     const g=typeof Game!=='undefined' ? Game.s : null;
     // only where the read itself was counted, so a fight that counts nothing saves nothing new
@@ -20462,6 +20481,7 @@ const Battle = {
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
+    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);   // and the deep of the day, once a day, where the read itself counted
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -28307,7 +28327,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(`<button type="button" class="hchip" data-chip="deeper" data-n="${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}${(()=>{ const t=Deeper.dayTopic(); return t && Game.s.deepDay!==dayKey(new Date()) ? ` · today: ${TOPIC_LABEL[t]||t}, 🪙 ${Deeper.DAY_PAY}` : ''; })()}</button>`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);
@@ -64405,6 +64425,7 @@ const Train = {
     }
     if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
     if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;   // a first descent counts in the yard as in a fight, and is said as the drill ends
+    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);   // the deep of the day counts in the yard as in a fight
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
