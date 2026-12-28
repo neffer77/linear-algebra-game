@@ -3416,8 +3416,8 @@ for (const [k, trap, name] of [['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whol
   if (!(full > n / 4 && full < n * 3 / 4)) fail('analysis', 'eigen2', `${full} of ${n} depth-3 riddles are full matrices, not about half`);
   for (let i = 0; i < REPS / 4; i++) if (mats(GEN.eigen2(2).q)[0][1][0] !== 0) { fail('analysis', 'eigen2', 'a depth-2 riddle is not triangular'); break; }
 }
-// at depth 3 Row Reduction clears the middle row about as often as the last
-if (!(rowSeen['3:1'] > REPS / 4 && rowSeen['3:2'] > REPS / 4)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
+// at depth 3 Row Reduction clears the middle row about as often as the last (half the depth-3 riddles are a row already cleared, so each is about a quarter)
+if (!(rowSeen['3:1'] > REPS / 8 && rowSeen['3:2'] > REPS / 8)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
 // cⁿ/nⁿ comes up at depth 2, about one riddle in four
 if (selfSeen.n < REPS / 8) fail('analysis', 'ratioTest', `cⁿ/nⁿ came up ${selfSeen.n} times at depth 2`);
