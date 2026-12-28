@@ -4435,6 +4435,25 @@ unitVec(d){
     ex:`‖v‖ = √((${neg(a)})² + (${neg(b)})²) = √${a*a+b*b} = ${n}. Dividing by that gives ${frac(1,n)}${vecR([a,b])}, whose length is ${n}/${n} = 1. Dividing by the length is the only step — the direction never changes.`};
 },
 angleVec(d){
+  /* At depth 3, half the time, the vectors have three components. The
+     formula is the same, every component in the dot product and in each
+     length; 60° and 120° come in, which flat pairs here never reach. */
+  if(d===3 && R.chance(0.5)){
+    const P=[[[1,1,0],[0,1,1],'60'],[[1,-1,0],[0,1,1],'120'],[[1,0,1],[1,0,0],'45'],[[1,0,-1],[-1,0,0],'135'],[[1,2,2],[2,1,-2],'90'],[[2,2,1],[1,-2,2],'90']];
+    const [u0,v0,kind]=R.pick(P), perm=R.shuffle([0,1,2]), su=R.pick([1,2]), sv=R.pick([1,2,3]);
+    const u=perm.map(i=>u0[i]*su), v=perm.map(i=>v0[i]*sv);
+    const dp=u.reduce((t,c,i)=>t+c*v[i],0), nu=u.reduce((t,c)=>t+c*c,0), nv=v.reduce((t,c)=>t+c*c,0), cosT=dp/Math.sqrt(nu*nv);
+    const COS={'0':1,'45':Math.SQRT1_2,'60':0.5,'90':0,'120':-0.5,'135':-Math.SQRT1_2,'180':-1};
+    const show=x=>(Math.round(x*100)/100).toFixed(2).replace('-','−');
+    const others=Object.keys(COS).filter(x=>x!==kind).sort((x,y)=>Math.abs(COS[x]-cosT)-Math.abs(COS[y]-cosT)).slice(0,4);
+    return {topic:'Angle Between Vectors',
+      q:`u = ${vecR(u)}, v = ${vecR(v)}.<br>What is the angle between them?`,
+      a:`${kind}°`,
+      deeper:'arrows in space',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'In three dimensions cos θ = (u·v)/(‖u‖‖v‖) all the same: every component goes into the dot product and into each length.', eg:'⟨1, 1, 0⟩ and ⟨0, 1, 1⟩: u·v = 1, lengths √2 and √2, cos θ = 1/2, so θ = 60°.'},
+      d:others.map(x=>[`${x}°`, `${x}° needs cos θ = ${show(COS[x])}; here u·v = ${neg(dp)} and the lengths give cos θ = ${show(cosT)}`]),
+      ex:`u · v = ${u.map((c,i)=>`(${neg(c)})(${neg(v[i])})`).join(' + ')} = ${neg(dp)}. ‖u‖ = ${rootOf(nu)} and ‖v‖ = ${rootOf(nv)}, so cos θ = ${neg(dp)}/(${rootOf(nu)}·${rootOf(nv)}) = ${show(cosT)}, and θ = ${kind}°.`};
+  }
   const a=R.nz(-5,5), b=R.nz(-5,5);
   const kind=R.pick(['0','45','90','135','180']);
   const mul=R.i(2,3);                     // one factor for both components, or
@@ -16088,7 +16107,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
