@@ -2142,6 +2142,23 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 implicit differentiation has an xy term about half the time, the product rule inside it
+{ let xy = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.implicitDiff(3); n++;
+    if (!p.deeper) continue; xy++;
+    const m = flat(p.q).match(/^x2 \+ (\d*)xy \+ y2 = (\d+)/), f = compile(p.a);
+    if (!m || !f) { fail('analysis', 'implicitDiff', `the depth-3 riddle does not read: ${flat(p.q)} | ${p.a}`); break; }
+    const k = m[1] === '' ? 1 : +m[1];
+    for (const [x, y] of [[1.3, 0.7], [-0.4, 2.1], [2.2, -0.9]]) {
+      const want = -(2 * x + k * y) / (k * x + 2 * y);   // −F_x/F_y for F = x² + kxy + y²
+      if (!close(f({ x, y }), want, 1e-9)) { fail('analysis', 'implicitDiff', `dy/dx of ${flat(p.q)} at (${x}, ${y}): ${f({ x, y })}, want ${want}`); break; }
+    }
+    if (!p.d.some(x => /needs the product rule/.test(x[1]))) fail('analysis', 'implicitDiff', 'dropping the product rule is not the named trap');
+    if (p.strike) fail('analysis', 'implicitDiff', 'an xy curve is ridden as an ellipse');
+  }
+  if (!(xy > n / 4 && xy < n * 3 / 4)) fail('analysis', 'implicitDiff', `${xy} of ${n} depth-3 riddles have an xy term, not about half`);
+}
 // at depth 3 Linear Independence asks of three columns in the plane about half the time: dependent, though no two are parallel
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2436,7 +2453,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25682,7 +25699,7 @@ const strikeNotes = (() => {
   const seenRider = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
-    const mq = GEN.implicitDiff(1 + i % 3), mk = `rider#${i}`, ms = mq.strike;
+    const mq = GEN.implicitDiff(1 + i % 2), mk = `rider#${i}`, ms = mq.strike;
     riderRounds++;
     want(ms && ms.kind === 'impl', mk, 'implicit differentiation sends no masked rider');
     if (!ms) continue;

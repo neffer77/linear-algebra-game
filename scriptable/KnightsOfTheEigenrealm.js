@@ -4474,6 +4474,23 @@ transMatrix(d){
 },
 /* ---------- Realm 7 : Infinite Expanse (advanced calculus) ---------- */
 implicitDiff(d){
+  /* At depth 3, half the time, x² + kxy + y² = c: the xy term needs the
+     product rule, y + x·dy/dx, so dy/dx = −(2x + ky)/(kx + 2y). Dropping the
+     product rule, and with it the ky and the kx, is the trap. k is odd, so
+     the fraction never cancels to a number. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.pick([1,3,5]), c=R.i(6,30), kx=k===1 ? 'x' : \`\${k}x\`, ky=k===1 ? 'y' : \`\${k}y\`;
+    return {topic:'Implicit Differentiation',
+      q:\`x² + \${kx}y + y² = \${c}.<br>Find \${frac('dy','dx')}.\`,
+      a:\`−\${frac(\`2x + \${ky}\`, \`\${kx} + 2y\`)}\`,
+      deeper:'an xy term, and the product rule inside it',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A term with both x and y needs the product rule: d/dx(xy) = y + x·dy/dx. Gather the dy/dx terms on one side, then divide.', eg:'x² + xy + y² = 7 → 2x + y + x·y′ + 2y·y′ = 0 → y′ = −(2x + y)/(x + 2y)'},
+      d:[[\`−\${frac('x','y')}\`,\`the \${kx}y term needs the product rule: it gives \${ky} + \${kx}·dy/dx, not nothing\`],
+         [\`−\${frac(\`2x + \${ky}\`, '2y')}\`,\`the product rule's \${kx}·dy/dx was dropped: it belongs with the 2y·dy/dx\`],
+         [\`−\${frac('2x', \`\${kx} + 2y\`)}\`,\`the product rule's \${ky} was dropped: d/dx(\${kx}y) = \${ky} + \${kx}·dy/dx\`],
+         [frac(\`2x + \${ky}\`, \`\${kx} + 2y\`),'the minus sign is lost: moving the terms without dy/dx across the equals sign flips their sign']],
+      ex:\`Differentiate every term in x: 2x + (\${ky} + \${kx}·\${frac('dy','dx')}) + 2y·\${frac('dy','dx')} = 0. Gather the \${frac('dy','dx')} terms: (\${kx} + 2y)\${frac('dy','dx')} = −(2x + \${ky}). Divide: \${frac('dy','dx')} = −\${frac(\`2x + \${ky}\`, \`\${kx} + 2y\`)}.\`};
+  }
   const a=R.i(1,4), b=R.i(1,4), c=R.i(6,30);
   // the slope in lowest terms: 2x² + 4y² gives −x/2y, not −2x/4y
   const g=gcd(a,b), A=a/g, B=b/g;
@@ -15930,7 +15947,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

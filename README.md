@@ -1215,6 +1215,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
+- **🎭 The product rule, hidden in a curve.** At depth 3, half the time, implicit differentiation of x² + kxy + y² = c: the xy term needs the product rule, and dropping it is a named trap.
 - **🐎 Three riders in the plane.** At depth 3, half the time, Linear Independence asks of three columns in the plane, no two parallel: they are dependent all the same, and "no two are multiples" is a named trap.
 - **🛡️ A tilt from xy.** At depth 3, half the time, the tangent plane of ax² + bxy: the xy term tilts it in both directions, and a y-slope of 0 is a named trap.
 - **🛣️ A road from 2.** At depth 3, half the time, an improper integral starts at 2: the area is 2^(1−p)/(p−1), and the area from 1 is a named trap.
