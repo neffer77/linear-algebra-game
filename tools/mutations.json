@@ -1,40 +1,40 @@
 {
- "change": "Batch AN: a flat tangent, HALFWAY DOWN, new depths on the map chip, a descent bar in the Tome",
+ "change": "Batch AO: a swap on the right, above the ceiling, a worked example per deeper turn",
  "mutations": [
   {
-   "name": "no flat start",
-   "find": "     no x₁. Dividing by the 0 as if it were 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     no x₁. Dividing by the 0 as if it were 1 is the trap. */\n  if(false){",
+   "name": "no swap",
+   "find": "     columns. Swapping its rows, which the swap on the left would do, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     columns. Swapping its rows, which the swap on the left would do, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "flat start wrong",
-   "find": "      a:'there is none: f′(0) = 0',",
-   "replace": "      a:`√${k}`,",
+   "name": "swap wrong",
+   "find": "      a:mat(C),\n      deeper:'a swap on the right',",
+   "replace": "      a:mat(ds[0]),\n      deeper:'a swap on the right',",
    "run": "verify"
   },
   {
-   "name": "flat trap unnamed",
-   "find": "that divides by 1 where the slope is 0;",
-   "replace": "that divides by 1 where the slope is flat;",
+   "name": "no ceiling",
+   "find": "     Reading it as growth, +2rK, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Reading it as growth, +2rK, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "no halfway banner",
-   "find": "Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true);",
+   "name": "ceiling grows",
+   "find": "      a:`−${2*rK}`,\n      deeper:'above the ceiling',",
+   "replace": "      a:`${2*rK}`,\n      deeper:'above the ceiling',",
+   "run": "verify"
+  },
+  {
+   "name": "tome no eg",
+   "find": "${r.eg ? ` <span style=\"color:var(--dim)\">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "chip new unsaid",
-   "find": "return nw && nw<dp.length ? ` · ${nw} new` : '';",
-   "replace": "return '';",
-   "run": "verify"
-  },
-  {
-   "name": "tome bar empty",
-   "find": "width:${Math.round(100*ks.length/this.KEYS.length)}%",
-   "replace": "width:0%",
+   "name": "tome eg double stop",
+   "find": "${r.eg.replace(/[.!?]+$/,'')}.</span>",
+   "replace": "${r.eg}.</span>",
    "run": "verify"
   }
  ]
