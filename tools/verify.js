@@ -2142,6 +2142,48 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 an improper integral starts at 2 about half the time, the area from 1 its trap
+{ let two = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.improper(3); n++;
+    if (!p.deeper) continue; two++;
+    const pw = +flat(p.q).match(/1x(\d+) dx/)[1], got = compile(p.a)({}), B = 1e7, want = (Math.pow(2, 1 - pw) - Math.pow(B, 1 - pw)) / (pw - 1);
+    if (!p.q.includes('<sub>2</sub>') || !close(got, want, 1e-6)) fail('analysis', 'improper', `from 2, p = ${pw}: answer ${got}, numeric ${want}`);
+    if (!p.d.some(x => /area from 1/.test(x[1]) && close(compile(x[0])({}), 1 / (pw - 1), 1e-9))) fail('analysis', 'improper', 'the area from 1 is not the named trap');
+    if (p.strike) fail('analysis', 'improper', 'a road from 2 is walked as one from 1');
+  }
+  if (!(two > n / 4 && two < n * 3 / 4)) fail('analysis', 'improper', `${two} of ${n} depth-3 riddles start at 2, not about half`);
+}
+// at depth 3 a gradient has an x²y term about half the time, feeding both partials
+{ let xy = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.gradient(3); n++;
+    if (!p.deeper) continue; xy++;
+    const m = flat(p.q).match(/f\(x, y\) = (−?\d*)x2y ([+−]) (\d*)y2.*at \((−?\d+), (−?\d+)\)/);
+    if (!m) { fail('analysis', 'gradient', `the depth-3 riddle does not read: ${flat(p.q)}`); break; }
+    const cf = t => t === '' ? 1 : t === '−' ? -1 : num(t), a = cf(m[1]), c = (m[2] === '−' ? -1 : 1) * (m[3] === '' ? 1 : num(m[3])), x0 = num(m[4]), y0 = num(m[5]);
+    const f = (x, y) => a * x * x * y + c * y * y, h = 1e-5;
+    const gx = (f(x0 + h, y0) - f(x0 - h, y0)) / (2 * h), gy = (f(x0, y0 + h) - f(x0, y0 - h)) / (2 * h);
+    const w = (p.a.match(/⟨([^⟩]*)⟩/) || [])[1].split(',').map(t => num(t.trim()));
+    if (!close(w[0], gx, 1e-4) || !close(w[1], gy, 1e-4)) fail('analysis', 'gradient', `∇(${flat(p.q)}) is ${p.a}, numeric ⟨${gx}, ${gy}⟩`);
+    if (!p.d.some(x => /x² is a constant there/.test(x[1]))) fail('analysis', 'gradient', 'x² taken as 2x in y is not the named trap');
+    if (p.strike) fail('analysis', 'gradient', 'an x²y gradient is wheeled as a plain quadratic');
+  }
+  if (!(xy > n / 4 && xy < n * 3 / 4)) fail('analysis', 'gradient', `${xy} of ${n} depth-3 riddles have an x²y term, not about half`);
+}
+// at depth 3 a Maclaurin polynomial runs to degree 3 about half the time, the cube over 3! not 3
+{ let three = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.taylor(3); n++;
+    if (!p.deeper) continue; three++;
+    const k = +flat(p.q).match(/e(\d)x/)[1], P = compile(p.a);
+    if (!P) { fail('analysis', 'taylor', `the degree-3 polynomial does not read: ${p.a}`); break; }
+    for (const x of [0.1, -0.3, 0.7]) { const want = 1 + k * x + k * k * x * x / 2 + k ** 3 * x ** 3 / 6; if (!close(P({ x }), want, 1e-9)) { fail('analysis', 'taylor', `e^${k}x to degree 3 at ${x}: ${P({ x })}, want ${want}`); break; } }
+    if (!p.d.some(x => /not by 3$/.test(x[1]) && compile(x[0]) && !close(compile(x[0])({ x: 0.5 }), P({ x: 0.5 }), 1e-9))) fail('analysis', 'taylor', 'dividing the cube by 3 is not the named trap');
+    if (p.strike) fail('analysis', 'taylor', 'a degree-3 portrait is painted as degree 2');
+  }
+  if (!(three > n / 4 && three < n * 3 / 4)) fail('analysis', 'taylor', `${three} of ${n} depth-3 riddles run to degree 3, not about half`);
+}
 // at depth 3 a trig integral has an inside of x/k about half the time, dividing by k its trap
 { let slow = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2352,10 +2394,17 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (r9 !== 5 || r10 !== 15 || Game.s.gold !== 20 || Game.s.deepRead !== 10 || !said.slice(said0).some(m => m.endsWith(' · 10 deeper riddles read, all told: 🪙 +10'))) fail('deeper', 'marks', `the tenth deeper riddle all told is not paid: ${r9} ${r10} ${Game.s.gold} ${said.slice(said0)}`);
       Game.s.deepRead = 10; B4.cur = { key: 'orth', deeper: 'x' }; if (D2.fight(B4, true) !== 15 || Game.s.deepRead !== 11) fail('deeper', 'mark once', 'the mark pays again past it'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
+    { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
+      D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
+      globalThis.Sfx = was2;
+      if (rang !== 1 || !/  deep\(\)\{ \[392,311,262\]\.forEach/.test(script)) fail('deeper', 'chime', `a deeper riddle read right rings ${rang} times`); }
+    { const one = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.6, to: 0.7 }, rank: { from: 0.3, to: 0.6 } }), two = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.45, to: 0.5 } });
+      if (!one.startsWith('<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product is steady enough to go deeper: the yard has its depth-3 turn.') || !one.includes("Train.startPool('deeper')") || !two.includes('are steady enough to go deeper: the yard has their depth-3 turn.') || D2.opened({ dot: { from: 0.6, to: 0.7 } }) !== '' || D2.opened({ dot: { from: 0, to: 0.55, fresh: true } }) !== '' || D2.opened(null) !== '') fail('deeper', 'opened', one);
+      if (!script.includes("          ${Deeper.line(this)}\n          ${Deeper.opened(this.learned)}\n")) fail('deeper', 'opened card', 'the victory card does not say a topic opened its deeper turn'); }
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25175,7 +25224,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), P = x => x < 0 ? `(${nm(x)})` : nm(x), V = w => `⟨${w.map(nm).join(', ')}⟩`;
     const Ln = (c, v) => c === 1 ? v : c === -1 ? '−' + v : nm(c) + v, Sg = (c, v) => ` ${c < 0 ? '−' : '+'} ${Math.abs(c) === 1 ? '' : Math.abs(c)}${v}`;
-    const cq = GEN.gradient(1 + i % 3), ck = `compass#${i}`, cs = cq.strike;
+    const cq = GEN.gradient(1 + i % 2), ck = `compass#${i}`, cs = cq.strike;
     compassRounds++;
     want(cs && cs.kind === 'grad', ck, 'the gradient posts no compass');
     if (!cs) continue;
@@ -25443,7 +25492,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const SP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' }, sp = n => [...String(n)].map(c => SP[c]).join('');
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const iq = GEN.improper(1 + i % 3), ik = `road#${i}`, is = iq.strike;
+    const iq = GEN.improper(1 + i % 2), ik = `road#${i}`, is = iq.strike;
     roadRounds++;
     want(is && is.kind === 'imp', ik, 'the improper integral posts no endless road');
     if (!is) continue;
@@ -25547,7 +25596,7 @@ const strikeNotes = (() => {
   const seenPortrait = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const nm = x => String(x).replace('-', '−'), flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '($1/$2)').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '');
-    const yq = GEN.taylor(1 + i % 3), yk = `portrait#${i}`, ys = yq.strike;
+    const yq = GEN.taylor(1 + i % 2), yk = `portrait#${i}`, ys = yq.strike;
     portraitRounds++;
     want(ys && ys.kind === 'tay', yk, 'the Taylor polynomial posts no portrait');
     if (!ys) continue;

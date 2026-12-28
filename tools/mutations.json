@@ -1,64 +1,64 @@
 {
- "change": "Batch Y: a power underneath, a unit vector in three, e to a curved power, a slow wave, deeper riddles said over the fight and counted all told",
+ "change": "Batch Z: a road from 2, a gradient with x²y, a degree-3 Maclaurin polynomial, topics opened to go deeper, a deeper chime",
  "mutations": [
   {
-   "name": "no power underneath",
-   "find": "     from zero, not toward it. That is the trap, with the lost minus sign. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     from zero, not toward it. That is the trap, with the lost minus sign. */\n  if(false){",
+   "name": "no road from 2",
+   "find": "     is 2^(1−p)/(p−1). Answering as if from 1 is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     is 2^(1−p)/(p−1). Answering as if from 1 is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "power underneath wrong",
-   "find": "      a:`${head} ${tail(C,-(n+1))}`,",
-   "replace": "      a:`${head} ${tail(C,-(n-1))}`,",
+   "name": "road from 2 wrong",
+   "find": "      a:rat(1,den),",
+   "replace": "      a:rat(1,p-1),",
    "run": "verify"
   },
   {
-   "name": "no 3D unit vector",
-   "find": "     counts all three, √(a² + b² + c²); leaving the third out is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     counts all three, √(a² + b² + c²); leaving the third out is the trap. */\n  if(false){",
+   "name": "no x2y gradient",
+   "find": "     y in x, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     y in x, are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "3D unit wrong",
-   "find": "      a:`${frac(1,n)}${vecR(v)}`,\n      deeper:'three components',",
-   "replace": "      a:`${frac(1,sum)}${vecR(v)}`,\n      deeper:'three components',",
+   "name": "x2y gradient wrong",
+   "find": "      const fx=2*a*x0*y0, fy=a*x0*x0+2*c*y0;",
+   "replace": "      const fx=2*a*x0*y0, fy=2*a*x0*y0+2*c*y0;",
    "run": "verify"
   },
   {
-   "name": "no curved power",
-   "find": "     alone, as for e^(kx), is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     alone, as for e^(kx), is the trap. */\n  if(false){",
+   "name": "no degree 3",
+   "find": "     and 3! is 6, not 3. Dividing by 3 is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     and 3! is 6, not 3. Dividing by 3 is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "curved power wrong",
-   "find": "      a:`${2*k}x·${e(u)}`,",
-   "replace": "      a:`${k}x·${e(u)}`,",
+   "name": "degree 3 wrong",
+   "find": "      a:`${head} + ${c3(rat(k**3,6))}`,",
+   "replace": "      a:`${head} + ${c3(rat(k**3,3))}`,",
    "run": "verify"
   },
   {
-   "name": "no float",
-   "find": "    if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);",
+   "name": "opened unsaid",
+   "find": "          ${Deeper.opened(this.learned)}\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "marks unpaid",
-   "find": "    if(mark) Game.s.gold+=mark;\n",
+   "name": "opened wrong band",
+   "find": "d.from<0.5 && d.to>=0.5; });   // a topic met before this fight",
+   "replace": "d.to>=0.5; });   // a topic met before this fight",
+   "run": "verify"
+  },
+  {
+   "name": "no chime",
+   "find": "    if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no slow wave",
-   "find": "     a slow wave has a tall antiderivative. Dividing by k is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     a slow wave has a tall antiderivative. Dividing by k is the trap. */\n  if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "slow wave wrong",
-   "find": "      a:`${sg}${k}${sw}(${u}) + C`,",
-   "replace": "      a:`${sg}${frac(1,k)}${sw}(${u}) + C`,",
+   "name": "opened on first meeting",
+   "find": "this.KEYS.includes(k) && d && !d.fresh && typeof d.from",
+   "replace": "this.KEYS.includes(k) && d && typeof d.from",
    "run": "verify"
   }
  ]
