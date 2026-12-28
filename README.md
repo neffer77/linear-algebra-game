@@ -1217,6 +1217,7 @@ The game is built so that losing teaches you as much as winning.
 - **🛣️ A road from 2.** At depth 3, half the time, an improper integral starts at 2: the area is 2^(1−p)/(p−1), and the area from 1 is a named trap.
 - **🧭 A gradient with x²y.** At depth 3, half the time, f = ax²y + cy²: the x²y term feeds both partials, and taking x² as 2x in y is a named trap.
 - **🖼️ A third degree.** At depth 3, half the time, the Maclaurin polynomial of e^(kx) runs to the cube: it is over 3! = 6, and dividing by 3 is a named trap.
+- **🔔 A deeper chime.** A deeper riddle read right rings its own chime: three notes falling, then one bright one.
 - **🌌 Steady enough to go deeper.** A fight that carries a topic up to steady says on the victory card that its depth-3 turn has opened, with a tap to drill it.
 - **🌊 A slow wave.** At depth 3, half the time, ∫ sin(x/k) or cos(x/k): dividing by the inner 1/k multiplies by k, and dividing by k is a named trap.
 - **🌌 Read deeper, over the fight.** A deeper riddle read right floats 🌌 READ DEEPER over the fight as it lands.

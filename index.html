@@ -8573,7 +8573,9 @@ const Sfx = {
   coin(n){ const t=(n||0)*.045; this.play(1050,.06,'square',.045,t); this.play(1560,.09,'square',.035,t+.05); },
   chestShake(){ [0,.16,.32,.48].forEach((t,i)=>this.play(150+i*8,.07,'square',.035,t)); },
   chestOpen(){ this.thud(420,120,.2,'square',.06); [784,988,1175].forEach((f,i)=>this.play(f,.2,'triangle',.055,i*.07)); },
-  heart(){ this.thud(96,44,.16,'sine',.13); this.thud(80,38,.13,'sine',.09,.19); }
+  heart(){ this.thud(96,44,.16,'sine',.13); this.thud(80,38,.13,'sine',.09,.19); },
+  // a deeper riddle read right: three notes falling, then one bright note from below
+  deep(){ [392,311,262].forEach((f,i)=>this.play(f,.24,'sine',.055,i*.07)); this.play(784,.3,'triangle',.04,.24); }
 };
 
 /* ------------------------------ celebration ------------------------------ */
@@ -15886,6 +15888,7 @@ const Deeper = {
     if(mark) Game.s.gold+=mark;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Read deeper: ${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +${this.PAY}${mark ? ` · ${mark} deeper riddles read, all told: 🪙 +${mark}` : ''}`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
+    if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;

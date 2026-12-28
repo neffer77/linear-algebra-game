@@ -2394,6 +2394,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (r9 !== 5 || r10 !== 15 || Game.s.gold !== 20 || Game.s.deepRead !== 10 || !said.slice(said0).some(m => m.endsWith(' · 10 deeper riddles read, all told: 🪙 +10'))) fail('deeper', 'marks', `the tenth deeper riddle all told is not paid: ${r9} ${r10} ${Game.s.gold} ${said.slice(said0)}`);
       Game.s.deepRead = 10; B4.cur = { key: 'orth', deeper: 'x' }; if (D2.fight(B4, true) !== 15 || Game.s.deepRead !== 11) fail('deeper', 'mark once', 'the mark pays again past it'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
+    { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
+      D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
+      globalThis.Sfx = was2;
+      if (rang !== 1 || !/  deep\(\)\{ \[392,311,262\]\.forEach/.test(script)) fail('deeper', 'chime', `a deeper riddle read right rings ${rang} times`); }
     { const one = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.6, to: 0.7 }, rank: { from: 0.3, to: 0.6 } }), two = D2.opened({ dot: { from: 0.4, to: 0.55 }, mag: { from: 0.45, to: 0.5 } });
       if (!one.startsWith('<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product is steady enough to go deeper: the yard has its depth-3 turn.') || !one.includes("Train.startPool('deeper')") || !two.includes('are steady enough to go deeper: the yard has their depth-3 turn.') || D2.opened({ dot: { from: 0.6, to: 0.7 } }) !== '' || D2.opened(null) !== '') fail('deeper', 'opened', one);
       if (!script.includes("          ${Deeper.line(this)}\n          ${Deeper.opened(this.learned)}\n")) fail('deeper', 'opened card', 'the victory card does not say a topic opened its deeper turn'); }
