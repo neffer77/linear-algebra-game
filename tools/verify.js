@@ -2887,6 +2887,12 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);
       if (Game.s.deepRun !== 2) fail('deeper', 'run plain', 'a plain riddle missed ends the deeper run'); }
     if (!script.includes("Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true);")) fail('deeper', 'run float', 'an unbroken run is not said over the fight');
+    { Game.s = { gold: 0, deepRun: 6, deepBest: 6 }; D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true);   // the best unbroken run is kept, and said in the Tome
+      if (Game.s.deepBest !== 7) fail('deeper', 'best', `the best unbroken run is not kept: ${Game.s.deepBest}`);
+      Game.s.deepRun = 0; D2.fight({ cur: { key: 'mag', deeper: 'x' } }, true);
+      if (Game.s.deepBest !== 7) fail('deeper', 'best', 'a shorter run lowers the best');
+      if (!D2.tome({ deepFirst: { dot: 1 }, deepBest: 7 }).includes(', best unbroken run 7.') || D2.tome({ deepFirst: {}, deepBest: 1 }).includes('best unbroken')) fail('deeper', 'best', 'the Tome does not say the best unbroken run'); }
+    if (!/\n  descend\(\)\{ \[392,311,262,196\]/.test(script) || !script.includes("    if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();")) fail('deeper', 'chime', 'a first descent has no chime of its own');
     { Game.s = { gold: 0 }; const c7 = { key: 'dot', deeper: 'x' };   // a fight that did not count the read saves no descent
       if (D2.first({ cur: c7, deeperFor: null }, true) !== 0 || Game.s.deepFirst || D2.first({ cur: c7, deeperFor: c7 }, true) !== 10) fail('deeper', 'uncounted', 'a descent is saved where the read was not counted'); }
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };

@@ -9166,7 +9166,9 @@ const Sfx = {
   chestOpen(){ this.thud(420,120,.2,'square',.06); [784,988,1175].forEach((f,i)=>this.play(f,.2,'triangle',.055,i*.07)); },
   heart(){ this.thud(96,44,.16,'sine',.13); this.thud(80,38,.13,'sine',.09,.19); },
   // a deeper riddle read right: three notes falling, then one bright note from below
-  deep(){ [392,311,262].forEach((f,i)=>this.play(f,.24,'sine',.055,i*.07)); this.play(784,.3,'triangle',.04,.24); }
+  deep(){ [392,311,262].forEach((f,i)=>this.play(f,.24,'sine',.055,i*.07)); this.play(784,.3,'triangle',.04,.24); },
+  // a first descent: the deeper chime, falling further and held longer
+  descend(){ [392,311,262,196].forEach((f,i)=>this.play(f,.32,'sine',.055,i*.1)); this.play(523,.5,'triangle',.045,.42); }
 };
 
 /* ------------------------------ celebration ------------------------------ */
@@ -16485,7 +16487,7 @@ const Deeper = {
     const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
     const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? `<li><b>${TOPIC_LABEL[k]||k}</b>, ${r.turn}. ${r.rule}</li>` : ''; }).join('');
     return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>
-      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper. At depth 3 each topic can take a harder turn; read one right and its rule is written here.</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
+      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
   descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },
@@ -16510,6 +16512,7 @@ const Deeper = {
     B.deeperRead=(B.deeperRead||0)+1;
     // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
     const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
+    if(run>(Game.s.deepBest||0)) Game.s.deepBest=run;   // the knight's best unbroken run, kept for the Tome
     if(unbroken){ Game.s.gold+=unbroken; if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true); }   // and floated over the fight
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
@@ -16545,6 +16548,7 @@ const Deeper = {
     const f=g.deepFirst||(g.deepFirst={});
     if(f[B.cur.key]) return 0;
     f[B.cur.key]=1; g.gold+=this.FIRST;
+    if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();   // a deeper, slower chime than a read's
     if(typeof Sitting!=='undefined') Sitting.descents=(Sitting.descents||0)+1;   // the sitting's tally counts it
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
