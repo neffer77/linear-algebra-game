@@ -63900,16 +63900,17 @@ const OrderWork = {
     if(new Set(xs.map(x=>Working.plain(x))).size!==xs.length) return null;
     return xs;
   },
-  make(k){
+  make(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(st && st.deeper) return null;   // a deeper turn's riddle has a turn of its own, not the topic's working
     const xs=this.steps(st), q=st && String(st.q||'').trim();
     if(!xs || !q) return null;
     const ix=xs.map((x,i)=>i), laid=o=>o.every((v,j)=>v===j);
     let order=R.shuffle(ix);
     for(let i=0; i<4 && laid(order); i++) order=R.shuffle(ix);
     if(laid(order)) order=ix.slice(1).concat(0);   // never dealt in order
-    return {k, q, xs, order, next:0, slip:-1, done:false};
+    return {k, q, xs, order, next:0, slip:-1, done:false, d:d||2};
   },
   // a topic whose riddles have a working to lay out, tried once a sitting
   able(k){
@@ -63926,13 +63927,16 @@ const OrderWork = {
   ask(){
     const ks=this.topics(); if(!ks.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's working is dealt at depth 3, with its longer steps
+    const steady=typeof Deeper!=='undefined' ? ks.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);
     for(const k of R.shuffle(ks)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="orderDrill"><h2 style="font-size:15px;color:var(--gold)">🧱 Order the working</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.k}. Tap the steps of its working in the order they go, from the first move to what it comes to.</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.k}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Tap the steps of its working in the order they go, from the first move to what it comes to.</div>
         <div class="cxeg" id="orderQ" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto">\${c.q}</div>
         <div id="orderOpts" style="margin-top:6px">\${c.order.map(i=>\`<button class="btn choice orderStep" data-i="\${i}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="OrderWork.tap(\${i})"><b class="orderNo"></b>\${c.xs[i]}</button>\`).join('')}</div>
         <div class="small" id="orderHint" style="margin-top:4px">\${this.hint(c)}</div>
@@ -63986,24 +63990,25 @@ const OrderWork = {
 const GapStep = {
   n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic with a working to show, or none
-  one(k){
+  one(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(st && st.deeper) return null;   // a deeper turn's riddle has a turn of its own, not the topic's working
     const xs=OrderWork.steps(st), q=st && String(st.q||'').trim();
     return xs && q ? {q, xs} : null;
   },
-  make(k){
-    const a=this.one(k); if(!a) return null;
+  make(k, d){
+    const a=this.one(k, d); if(!a) return null;
     const P=x=>Working.plain(x), mine=new Set(a.xs.map(P));
     for(const j of R.shuffle(a.xs.map((x,i)=>i))){
       const fakes=[], seen=new Set();
       for(let t=0; t<8 && fakes.length<2; t++){
-        const b=this.one(k); if(!b || b.xs.length!==a.xs.length) continue;
+        const b=this.one(k, d); if(!b || b.xs.length!==a.xs.length) continue;
         const f=b.xs[j], p=P(f);
         if(!p || seen.has(p) || mine.has(p)) continue;
         seen.add(p); fakes.push(f);
       }
-      if(fakes.length===2) return {k, q:a.q, xs:a.xs, j, opts:R.shuffle([{x:a.xs[j], ok:true}].concat(fakes.map(x=>({x, ok:false})))), done:false};
+      if(fakes.length===2) return {k, q:a.q, xs:a.xs, j, opts:R.shuffle([{x:a.xs[j], ok:true}].concat(fakes.map(x=>({x, ok:false})))), done:false, d:d||2};
     }
     return null;
   },
@@ -64022,13 +64027,16 @@ const GapStep = {
   ask(){
     const ks=this.topics(); if(!ks.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's working is dealt at depth 3
+    const steady=typeof Deeper!=='undefined' ? ks.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);
     for(const k of R.shuffle(ks)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="gapDrill"><h2 style="font-size:15px;color:var(--gold)">🕳️ Fill the gap</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.k}. One step of its working is missing. Which belongs in the gap? The other two are the same step from other riddles.</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.k}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. One step of its working is missing. Which belongs in the gap? The other two are the same step from other riddles.</div>
         <div class="cxeg" id="gapQ" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto">\${c.q}</div>
         <div class="cxeg" id="gapWork" style="text-align:left;overflow-x:auto">\${c.xs.map((x,i)=>\`<div\${i ? ' style="margin-top:4px"' : ''}><b>\${i+1}.</b> \${i===c.j ? '<span id="gapHole" style="color:var(--gold);font-weight:800">▢ ?</span>' : x}</div>\`).join('')}</div>
         <div id="gapOpts" style="margin-top:6px">\${c.opts.map((o,i)=>\`<button class="btn choice gapOpt" data-correct="\${o.ok?1:0}" style="text-align:left;white-space:normal;line-height:1.35;overflow-x:auto" onclick="GapStep.pick(\${i})">\${o.x}</button>\`).join('')}</div>
