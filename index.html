@@ -5899,6 +5899,27 @@ meanValue(d){
    or its power, and, where it is a fraction, the exact value f(x), which is
    not what the tangent line gives. */
 linApprox(d){
+  /* At depth 3, half the time, a straight line: its tangent at any point is the
+     line itself, so the estimate is exact. Stopping at f(a), the height where the
+     tangent touches, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const m=R.nz(-4,4), c=R.i(-5,5), a=R.i(1,4), x=a+R.pick([-2,-1,1,2,3]);
+      const f=t=>m*t+c, ds=[f(a), m, f(a)+m, f(x)+m];
+      if(new Set([f(x), ...ds]).size!==5 || [a, Math.abs(m), Math.abs(c)].includes(Math.abs(f(x)))) continue;   // the first hint names a, m and c, so the answer is none of them
+      const fs=`${m===1?'':m===-1?'−':neg(m)}x${c?` ${c<0?'−':'+'} ${Math.abs(c)}`:''}`;
+      return {topic:'Linear Approximation',
+        q:`f(x) = ${fs}. Use its tangent line at x = ${a} to estimate f(${neg(x)}).`,
+        a:neg(f(x)),
+        deeper:'a line for a line',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'The tangent line to a straight line is the line itself, so its linear approximation is exact everywhere: the estimate is f(x) itself.', eg:'f(x) = 3x − 1, tangent at 2, estimate f(5): 5 + 3 × 3 = 14 = f(5)'},
+        d:[[neg(ds[0]),`that is f(${a}), where the tangent touches; the tangent carries on to x = ${neg(x)}`],
+           [neg(ds[1]),'that is the slope, f′, not a value of f'],
+           [neg(ds[2]),`that steps once by the slope, but x = ${neg(x)} is ${Math.abs(x-a)} from ${a}${Math.abs(x-a)===1?' the other way':''}`],
+           [neg(ds[3]),'that adds the slope once more after reaching the value; the estimate stops at f(x)']],
+        ex:`f is a straight line, so its tangent at x = ${a} is f itself: y = ${neg(f(a))} ${m<0?'−':'+'} ${Math.abs(m)===1?'':Math.abs(m)}(x − ${a}). At x = ${neg(x)} that gives ${neg(f(x))}, which is exactly f(${neg(x)}).`};
+    }
+  }
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
   const add=(u,v)=>F(u[0]*v[1]+v[0]*u[1],u[1]*v[1]), mul=(u,v)=>F(u[0]*v[0],u[1]*v[1]);
@@ -6546,6 +6567,28 @@ paramDeriv(d){
    instead of P⁻¹, the basis put in the rows instead of the columns, and v's
    own coordinate in the standard basis. */
 changeBasis(d){
+  /* At depth 3, half the time, v is a multiple of b₁ already: v = mb₁ + 0b₂, so
+     its coordinates are (m, 0), whatever b₂ is. Reading v's own components as
+     its coordinates is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const p=R.nz(-3,3), q=R.nz(-3,3), r=R.nz(-3,3), s2=R.nz(-3,3), m=R.nz(-3,3), k=R.i(0,1);
+      if(p*s2-q*r===0) continue;
+      const v=[m*p, m*q], ans=k ? 0 : m;
+      const ds=[[neg(v[k]),`that is v's ${k?'second':'first'} component; coordinates in B say how much of each basis vector v takes`],
+                [neg(k ? m : 0),k ? 'that is c₁, the amount of b₁; v takes none of b₂' : 'that is c₂; v is all b₁, so it is c₁ that holds the amount'],
+                ['1','that would make v equal to the basis vector itself; v is a multiple of b₁'],
+                [neg(v[1-k]),`that is v's ${k?'first':'second'} component, read in the standard basis, not in B`]];
+      if(new Set([neg(ans), ...ds.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Change of Basis',
+        q:`The basis B is b₁ = (${neg(p)}, ${neg(q)}) and b₂ = (${neg(r)}, ${neg(s2)}). Write v = (${neg(v[0])}, ${neg(v[1])}) as v = c₁b₁ + c₂b₂. What is ${k?'c₂':'c₁'}?`,
+        a:neg(ans),
+        deeper:'a vector on a basis line',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'When v is already a multiple of one basis vector, v = mb₁, its coordinates are (m, 0): no solving needed, and nothing of b₂.', eg:'b₁ = (1, 2), b₂ = (3, 1), v = (−2, −4) = −2b₁: c₁ = −2 and c₂ = 0'},
+        d:ds,
+        ex:`v lies on the line of b₁ = (${neg(p)}, ${neg(q)}), so it takes nothing of b₂. Each component of v is ${neg(m)} times b₁'s, so v = ${neg(m)}b₁ + 0b₂, and ${k?`c₂ = 0`:`c₁ = ${neg(m)}`}.`};
+    }
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b); return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const whole=R.chance(0.5), C=['c₁','c₂'];
@@ -16836,7 +16879,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

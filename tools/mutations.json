@@ -1,28 +1,28 @@
 {
- "change": "Batch AY: a turn not a stretch, the title in sight",
+ "change": "Batch AZ: a vector on a basis line, a line for a line",
  "mutations": [
   {
-   "name": "no turn",
-   "find": "     Counting the top-right term alone is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     Counting the top-right term alone is the trap. */\n  if(false){",
+   "name": "no basis line",
+   "find": "     its coordinates is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     its coordinates is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "turn top-right",
-   "find": "      a:'0',\n      deeper:'a turn, not a stretch',",
-   "replace": "      a:neg(k*pq),\n      deeper:'a turn, not a stretch',",
+   "name": "basis line components",
+   "find": "      const v=[m*p, m*q], ans=k ? 0 : m;",
+   "replace": "      const v=[m*p, m*q], ans=k ? 0 : v[0];",
    "run": "verify"
   },
   {
-   "name": "diver never near",
-   "find": "left>0 && left<=3 ?",
-   "replace": "left>0 && left<=0 ?",
+   "name": "no line for line",
+   "find": "     tangent touches, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     tangent touches, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "diver near after title",
-   "find": "return g && !(g.titles && g.titles.diver) && left>0",
-   "replace": "return g && left>0",
+   "name": "line for line stops",
+   "find": "        a:neg(f(x)),\n        deeper:'a line for a line',",
+   "replace": "        a:neg(f(a)),\n        deeper:'a line for a line',",
    "run": "verify"
   }
  ]
