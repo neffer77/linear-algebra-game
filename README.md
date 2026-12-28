@@ -1227,6 +1227,7 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
+- **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
 - **🛣️ A road that stands still.** At depth 3, half the time, the multivariable chain rule with y a constant: dy/dt = 0, so only the x-road counts. Taking dy/dt as 1 is a named trap.
 - **🔢 A fixed base.** At depth 3, half the time, logarithmic differentiation of kˣ: ln y = x ln k, so y′ = kˣ ln k. The power rule is a named trap.
 - **🎨 A vector on a basis line.** At depth 3, half the time, change of basis for a v that is already a multiple of b₁: its coordinates are (m, 0). Reading v's own components is a named trap.
