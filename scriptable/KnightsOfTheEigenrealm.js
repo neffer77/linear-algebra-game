@@ -3674,8 +3674,23 @@ productRule(){
        [poly([[A,1],[-B,0]]),'the constant term has the wrong sign; add the two cross terms, f′g + fg′, do not subtract']],
     ex:\`(fg)′ = f′g + fg′. Here f′ = \${a} and g′ = \${c}, so we get \${a}(\${poly([[c,1],[e,0]])}) + (\${poly([[a,1],[b,0]])})(\${c}) = \${poly([[A,1],[B,0]])}. Expanding first and differentiating gives the same thing — the rule just saves work when expanding is ugly.\`};
 },
-quotient(){
+quotient(d){
   const a=R.nz(2,6);
+  /* At depth 3, half the time, the bottom is x² + a: g′ = 2x, so fg′ is 2x²
+     and the top comes to a − x². Taking g′ as 1, as for x + a, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const g=\`x² + \${a}\`;
+    return {topic:'Quotient Rule',
+      q:\`\${frac('d','dx')} \${frac('x',g)} = ?\`,
+      a:frac(\`\${a} − x²\`,\`(\${g})²\`),
+      deeper:'a bottom of x² + a',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'(f/g)′ = (f′g − fg′)/g², with g′ worked out for whatever g is: for x² + a that is 2x, so fg′ = 2x².', eg:'d/dx x/(x² + 3) = (3 − x²)/(x² + 3)²'},
+      d:[[frac(a,\`(\${g})²\`),\`g′ is 2x, not 1: f′g − fg′ = (x² + \${a}) − x·2x = \${a} − x²\`],
+         [frac(\`x² − \${a}\`,\`(\${g})²\`),'the numerator ran backwards; it is f′g − fg′, in that order'],
+         [frac(\`\${a} + x²\`,\`(\${g})²\`),'the second term is subtracted: f′g − fg′, so the 2x² takes x² away'],
+         [frac(1,'2x'),'the derivative of a quotient is not the quotient of the derivatives']],
+      ex:\`(f/g)′ = (f′g − fg′)/g². With f = x and g = \${g}: f′ = 1 and g′ = 2x, so the top is 1·(\${g}) − x·2x = \${a} − x². The derivative is (\${a} − x²)/(\${g})², which is 0 where x² = \${a}, where the curve turns.\`};
+  }
   return {topic:'Quotient Rule',
     strike:{kind:'quotient', a},
     q:\`\${frac('d','dx')} \${frac('x',\`x + \${a}\`)} = ?\`,
@@ -5046,6 +5061,22 @@ doubleInt(d){
     ex:\`Do the inner integral first, treating x as a constant: ∫₀<sup>\${b}</sup> \${pw('y',n)||'1'} dy = \${n ? \`\${b}\${sup(n+1)}/\${n+1} = \` : ''}\${rat(B,n+1)}. That constant comes outside, leaving \${rat(B,n+1)}∫₀<sup>\${a}</sup> \${pw('x',m)||'1'} dx = \${rat(B,n+1)}·\${rat(A,m+1)} = \${rat(A*B,(m+1)*(n+1))}. Over a rectangle with a product integrand the two integrals simply multiply.\`};
 },
 geoSeries(d){
+  /* At depth 3, half the time, the sum starts at n = 1: Σ (1/k)ⁿ leaves out
+     the 1 of n = 0, so it is (1/k)/(1 − 1/k) = 1/(k − 1). The formula for a
+     sum from 0, k/(k − 1), is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,6), r=frac(1,k);
+    return {topic:'Geometric Series',
+      q:\`<span style="font-size:18px">Σ</span><sub>n=1</sub><sup>∞</sup> (\${r})<sup>n</sup> = ?\`,
+      a:rat(1,k-1),
+      deeper:'a sum that starts at n = 1',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'a/(1 − r) needs a to be the first term actually in the sum. From n = 1 the first term is r, so Σ rⁿ = r/(1 − r).', eg:'Σₙ₌₁ (1/3)ⁿ = (1/3)/(1 − 1/3) = 1/2'},
+      d:[[rat(k,k-1),\`that is the sum from n = 0, which adds a first term of 1 this sum does not have\`],
+         [rat(1,k),'that is only the first term'],
+         [rat(1,k+1),'the subtraction is reversed: it is r/(1 − r), not r/(1 + r)'],
+         ['Diverges',\`the ratio is 1/\${k}, under 1, so the terms shrink fast enough to sum\`]],
+      ex:\`The terms are 1/\${k}, 1/\${k*k}, 1/\${k**3}, …: first term 1/\${k}, ratio 1/\${k}. So the sum is (1/\${k})/(1 − 1/\${k}) = (1/\${k})/(\${k-1}/\${k}) = \${rat(1,k-1)}. Starting at n = 0 would add a 1, giving \${rat(k,k-1)}.\`};
+  }
   if(R.chance(.25)){
     let r,a;
     do{ r=R.i(2,4); a=R.i(1,5); }
@@ -16000,14 +16031,14 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
   },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
-  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
+  PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], RUN: 5, RUN_PAY: 10, YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
   /* The knight's plume, starlit: three stars of the deep caught in it,
      twinkling in turn, once 25 deeper riddles are read right all told. It is
      only worn; it changes no fight. */
@@ -16017,25 +16048,28 @@ const Deeper = {
     [[7,-131],[4,-140],[11,-125]].forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
   },
   fight(B, ok){
-    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
+    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }   // for the card's drill, and the unbroken run ends
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     Game.s.gold+=this.PAY;
     B.deeperRead=(B.deeperRead||0)+1;
+    // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
+    const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
+    if(unbroken) Game.s.gold+=unbroken;
     if(typeof Sitting!=='undefined') Sitting.deeper=(Sitting.deeper||0)+1;   // the sitting's tally counts it
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : ''}\`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : ''}\${unbroken ? \` · \${this.RUN} in a row unbroken: 🪙 +\${unbroken}\` : ''}\`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', \`\${this.DIVE} deeper riddles read right · 🪙 +\${this.DIVE_PAY}\`, '#a9c8ff', null, true);
-      return this.PAY+this.DIVE_PAY+mark;
+      return this.PAY+this.DIVE_PAY+mark+unbroken;
     }
-    return this.PAY+mark;
+    return this.PAY+mark+unbroken;
   },
   /* A topic this fight carried up to steady, where its depth-3 turn opens:
      said on the victory card, once, with a tap to the yard's deeper drill. */
