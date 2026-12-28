@@ -5116,6 +5116,21 @@ logDiff(d){
     ex:\`Neither the power rule nor the exponential rule applies, because x appears in both places. Take logs: ln y = \${k===1?'':k}x ln(x). Differentiating gives y′/y = \${k===1?'':k}(ln(x) + 1), so y′ = y·\${k===1?'':k}(ln(x) + 1) = \${A}.\`};
 },
 byParts(d){
+  /* At depth 3, half the time, ∫ ln(kx) dx: u = ln(kx), dv = dx, so the
+     answer is x ln(kx) − x + C. Leaving off the −x, the ∫v du, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.pick([1,2,3,5]), L=k===1 ? 'ln(x)' : \`ln(\${k}x)\`;
+    return {topic:'Integration by Parts',
+      q:\`∫ \${L} dx = ?\`,
+      a:\`x \${L} − x + C\`,
+      deeper:'a lone logarithm',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'With nothing beside it, ln is integrated by parts as u = ln(kx), dv = dx: then du = dx/x and v = x, and ∫ v du is ∫ 1 dx.', eg:'∫ ln(x) dx = x ln(x) − x + C'},
+      d:[[\`x \${L} + C\`,'that stops at uv; ∫ v du = ∫ x · (1/x) dx = x still has to be taken away'],
+         [\`\${frac(1,'x')} + C\`,\`that differentiates \${L} instead of integrating it\`],
+         [\`\${k===1?'':k}x \${L} − \${k===1?'':k}x + C\`,\`the \${k===1?'1':k} inside ln(\${k===1?'':k}x) does not come out in front: d/dx \${L} = 1/x\`],
+         [\`\${frac(\`(\${L})²\`,'2')} + C\`,\`that is ∫ \${L}/x dx, where the 1/x is du; here dv is dx alone\`]],
+      ex:\`Take u = \${L} and dv = dx, so du = \${frac(1,'x')} dx and v = x. Then ∫ u dv = uv − ∫ v du = x \${L} − ∫ x · \${frac(1,'x')} dx = x \${L} − x + C.\`};
+  }
   const a=R.i(2,4);
   const E=\`e<sup>\${a}x</sup>\`;
   return {topic:'Integration by Parts',
@@ -6743,6 +6758,27 @@ cramer(d){
     });
     return \`\${s} = \${neg(b)}\`;
   };
+  /* At depth 3, half the time, a system Cramer's rule cannot solve: the second
+     row is a multiple of the first, so det A = 0, and its right side is not, so
+     the lines are parallel. Writing Dₓ down as x, with nothing to divide by, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(;;){
+      const a=R.nz(-4,4), b=R.nz(-4,4), m=R.pick([2,3,-2,-1]), b1=R.nz(-6,6), b2=R.nz(-9,9);
+      if(b2===m*b1) continue;
+      const Dx=b1*(m*b)-b*b2;
+      if(Dx===0 || Dx===b1 || Math.abs(Dx)>40) continue;
+      return {topic:"Cramer's Rule",
+        q:\`Use Cramer's rule to solve<br>\${eq([a,b],b1)}<br>\${eq([m*a,m*b],b2)}<br>What is x?\`,
+        a:'there is none: det A = 0 and the lines are parallel',
+        deeper:'a determinant of 0',   // said once a sitting, the first time this topic asks it
+        codex:{rule:"Cramer's rule divides by det A, so it needs det A ≠ 0. With det A = 0 there is no single solution: the lines are parallel (none) or the same line (infinitely many).", eg:'x + 2y = 3 and 2x + 4y = 7: det A = 0 and 7 is not 2 × 3, so there is no solution'},
+        d:[[\`x = \${neg(Dx)}\`,\`that is Dₓ, the top of Cramer's fraction; with det A = 0 there is nothing to divide it by\`],
+           ['x = 0','Dₓ over det A would be over 0, not 0 itself'],
+           ['infinitely many solutions',\`that needs the right sides in the same ratio too, and \${neg(b2)} is not \${neg(m)} × \${b1<0?\`(\${neg(b1)})\`:b1}\`],
+           [\`x = \${neg(b1)}\`,'that reads the right side of the first equation as x']],
+        ex:\`Cramer's rule divides by det A, which here is (\${neg(a)})(\${neg(m*b)}) − (\${neg(b)})(\${neg(m*a)}) = 0. The second equation's left side is \${neg(m)} times the first's, but its right side is not, so the two lines are parallel and never meet.\`};
+    }
+  }
   for(let g=0;;g++){
     const n=d===3?3:2, k=d===1?0:R.i(0,n-1), lo=d===1?1:d===2?-5:-3, hi=d===1?6:d===2?5:3;
     const A=[...Array(n)].map(()=>[...Array(n)].map(()=>R.i(lo,hi)));
@@ -16558,7 +16594,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16600,7 +16636,9 @@ const Deeper = {
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }   // for the card's drill, and the unbroken run ends
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
-    Game.s.gold+=this.PAY;
+    // against a realm's champion a deeper riddle pays double
+    const pay=(B.mode==='campaign' && B.foe && B.foe.boss) ? 2*this.PAY : this.PAY;
+    Game.s.gold+=pay; B.deeperPaid=(B.deeperPaid||0)+pay;
     B.deeperRead=(B.deeperRead||0)+1;
     // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
     const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
@@ -16610,16 +16648,16 @@ const Deeper = {
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : all===this.STARRY ? ' · your plume holds five stars now' : ''}\${unbroken ? \` · \${this.RUN} in a row unbroken: 🪙 +\${unbroken}\` : ''}\`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${pay}\${pay>this.PAY ? ', double against a champion' : ''}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : all===this.STARRY ? ' · your plume holds five stars now' : ''}\${unbroken ? \` · \${this.RUN} in a row unbroken: 🪙 +\${unbroken}\` : ''}\`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', \`\${this.DIVE} deeper riddles read right · 🪙 +\${this.DIVE_PAY}\`, '#a9c8ff', null, true);
-      return this.PAY+this.DIVE_PAY+mark+unbroken;
+      return pay+this.DIVE_PAY+mark+unbroken;
     }
-    return this.PAY+mark+unbroken;
+    return pay+mark+unbroken;
   },
   /* A topic this fight carried up to steady, where its depth-3 turn opens:
      said on the victory card, once, with a tap to the yard's deeper drill. */
@@ -16662,7 +16700,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
-    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\` : ''}\${miss}</div>\`;
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\` : ''}\${miss}</div>\`;
   }
 };
 
@@ -19303,7 +19341,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0;   // no deeper riddle read or missed yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;   // no deeper riddle read or missed yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight

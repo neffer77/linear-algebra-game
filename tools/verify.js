@@ -1851,6 +1851,14 @@ Object.assign(ANALYSIS, {
     covered.add('rowReduce');
   },
   cramer: p => {
+    if (p.deeper) {   // a determinant of 0: the rows proportional, the right sides not
+      analysisChecks++; covered.add('cramer');
+      const t = p.q.split('<br>').map(x => flat(x).replace(/−/g, '-')).join('|'), rows = t.split('|').slice(1, 3).map(r => { const m = r.match(/^(-?\d*)x ([+-]) (\d*)y = (-?\d+)$/); if (!m) return null; const c = s => s === '' ? 1 : s === '-' ? -1 : +s; return [c(m[1]), (m[2] === '-' ? -1 : 1) * c(m[3]), +m[4]]; });
+      if (!rows[0] || !rows[1]) { fail('analysis', 'cramer', `a determinant of 0 does not read: ${t}`); return; }
+      const [[a, b, e], [c, d, f]] = rows;
+      if (a * d - b * c !== 0 || a * f - c * e === 0 || p.a !== 'there is none: det A = 0 and the lines are parallel') fail('analysis', 'cramer', `the system is not parallel lines: ${t}`);
+      return;
+    }
     const fl = v => String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')
       .replace(/<[^>]+>/g, ' ').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
     const val = v => v.includes('/') ? v.split('/')[0] / v.split('/')[1] : +v;
@@ -2179,6 +2187,30 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 integration by parts asks ∫ ln(kx) dx about half the time, u = ln(kx) and dv = dx
+{ let lg = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.byParts(3); n++;
+    if (!p.deeper) continue; lg++;
+    const g = integrand(p.q);
+    if (!compile(g) || !compile(p.a) || p.motes) { fail('analysis', 'byParts', `a lone logarithm does not read: ${g} | ${p.a}`); break; }
+    integCheck('byParts', g, p.a);
+    if (!p.d.some(x => /that stops at uv/.test(x[1]))) fail('analysis', 'byParts', 'leaving off the −x is not the named trap');
+    if (p.strike) fail('analysis', 'byParts', 'a lone logarithm is laid siege as x times an exponential');
+  }
+  if (!(lg > n / 4 && lg < n * 3 / 4)) fail('analysis', 'byParts', `${lg} of ${n} depth-3 riddles are a lone logarithm, not about half`);
+}
+// at depth 3 Cramer's rule meets a determinant of 0 about half the time, where it cannot be used
+{ let z = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.cramer(3); n++;
+    if (!p.deeper) continue; z++;
+    ANALYSIS.cramer(p);
+    if (!p.d.some(x => /nothing to divide it by/.test(x[1])) || new Set([p.a, ...p.d.map(x => x[0])]).size !== 5) fail('analysis', 'cramer', 'writing Dₓ down as x is not the named trap, or the answers repeat');
+    if (p.strike) fail('analysis', 'cramer', 'a determinant of 0 is laid siege as a solvable system');
+  }
+  if (!(z > n / 4 && z < n * 3 / 4)) fail('analysis', 'cramer', `${z} of ${n} depth-3 systems have a determinant of 0, not about half`);
 }
 // at depth 3 a matrix product has a swap on the right about half the time, its columns swapped
 { let sw = 0, n = 0;
@@ -2921,6 +2953,11 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     const D2 = new Function('TOPIC_LABEL', 'UI', 'return ' + script.slice(k + 'const Deeper = '.length, l + 3).replace(/;$/, '') + ';')({ dot: 'Dot Product' }, { toast: m => said.push(m) });
     const B = { cur: { key: 'dot', deeper: 'arrows in space' } };
     if (D2.fight(B, true) !== 5 || Game.s.gold !== 15 || B.deeperRead !== 1 || !said.includes('🌌 Read deeper: Dot Product. 🪙 +5')) fail('deeper', 'pays', 'a deeper riddle got right does not pay');
+    { const g0 = Game.s; Game.s = { gold: 0 }; const Bb = { mode: 'campaign', foe: { boss: true }, cur: { key: 'dot', deeper: 'x' } }, s0 = said.length;   // a champion pays double
+      const r = D2.fight(Bb, true), Bp = { mode: 'arena', foe: { boss: true }, cur: { key: 'dot', deeper: 'x' } }, rp = D2.fight(Bp, true);
+      if (r !== 10 || rp !== 5 || Bb.deeperPaid !== 10 || !said.slice(s0).includes('🌌 Read deeper: Dot Product. 🪙 +10, double against a champion') || !D2.line(Bb).includes('read right this fight: 🪙 +10.')) fail('deeper', 'champion', `a champion's deeper riddle does not pay double: ${r} ${rp} ${said.slice(s0)}`);
+      Game.s = g0; }
+    if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
     if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
     B.cur = { key: 'dot', deeper: 'arrows in space' };
     if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
@@ -3007,7 +3044,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -25587,7 +25624,7 @@ const strikeNotes = (() => {
     const g = (p, q) => q ? g(q, p % q) : Math.abs(p), mi = x => (x < 0 ? '−' : '') + Math.abs(x), P = x => x < 0 ? `(${mi(x)})` : mi(x);
     const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), ansOf = h => h.replace(/<[^>]+>/g, '|').replace(/^\|+|\|+$/g, '').replace(/\|+/g, '/');
     const det = M => M[0][0] * M[1][1] - M[0][1] * M[1][0], box = M => `det[${mi(M[0][0])}, ${mi(M[0][1])}; ${mi(M[1][0])}, ${mi(M[1][1])}]`;
-    const d = 1 + i % 3, cq = GEN.cramer(d), ck = `disguise#${i}`, cs = cq.strike;
+    const d = 1 + i % 3; let cq = GEN.cramer(d); while (cq.deeper) cq = GEN.cramer(d); const ck = `disguise#${i}`, cs = cq.strike;
     if (d === 3) want(!cs, ck, 'a 3×3 system posts a disguise built for a 2×2');
     else {
       disguiseRounds++;
@@ -26053,7 +26090,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const SP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', x: 'ˣ' };
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '($1/$2)').replace(/<sup>(.*?)<\/sup>/g, (m, x) => [...x].map(c => SP[c] || c).join('')).replace(/<[^>]+>/g, '');
-    const pq = GEN.byParts(1 + i % 3), pk = `exchange#${i}`, ps = pq.strike;
+    let pq = GEN.byParts(1 + i % 3); while (pq.deeper) pq = GEN.byParts(1 + i % 3); const pk = `exchange#${i}`, ps = pq.strike;
     exchangeRounds++;
     want(ps && ps.kind === 'parts', pk, 'integration by parts posts no exchange of arms');
     if (!ps) continue;
@@ -46060,7 +46097,8 @@ for (let d = 1; d <= 3; d++) {
   const CR = 3000;
   crWhole = 0; crSeen = new Set(); crAsk = {};
   for (let i = 0; i < CR; i++) {
-    const p = GEN.cramer(d), vals = [p.a, ...p.d.map(x => x[0])]
+    let p = GEN.cramer(d); while (p.deeper) p = GEN.cramer(d);   // a determinant of 0 has its own block
+    const vals = [p.a, ...p.d.map(x => x[0])]
       .map(v => plainT(String(v).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2')).replace(/−/g, '-'));
     if (new Set(vals).size !== 5) fail('analysis', 'cramer', `the answer and its slips are not five different numbers: ${vals.join(', ')}`);
     if (vals.some(v => !/^-?\d+(\/\d+)?$/.test(v) || /^-?0/.test(v))) fail('analysis', 'cramer', `a number is not exact, or is 0: ${vals.join(', ')}`);
