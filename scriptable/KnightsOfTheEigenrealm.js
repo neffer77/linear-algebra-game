@@ -6518,7 +6518,7 @@ linODE(d){
       const p=R.i(2,6), q=R.nz(-12,12), y0=R.i(-9,9);
       if(y0*p+q===0 || q%p) continue;   // a start off the balance, and a whole balance −q/p
       const up=y0*p+q>0, bal=-q/p;
-      if(bal===0 || bal===y0) continue;
+      if(bal===0 || bal===y0 || y0===0) continue;
       return {topic:'Linear Differential Equations',
         q:\`y′ − \${p}y = \${neg(q)} with y(0) = \${neg(y0)}. As t → ∞, what does y tend to?\`,
         a:up ? '∞' : '−∞',
@@ -6668,6 +6668,22 @@ lagrange(d){
    m + 1, xᵐ differentiated instead, y(0) put in for C where 1/y(0) belongs,
    1/y given for y, y held at y(0) for one Euler-like step, and y(0) itself. */
 separable(d){
+  /* At depth 3, half the time, y′ = y² from y(0) = c > 0: 1/y = 1/c − x, so y
+     blows up at x = 1/c, a finite x. Saying it only reaches ∞ as x → ∞, as
+     exponential growth would, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const c=R.i(2,6);
+    return {topic:'Separable Equations',
+      q:\`y′ = y², with y(0) = \${c}. At what x does y blow up?\`,
+      a:\`x = \${rat(1,c)}\`,
+      deeper:'a blow-up',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'y′ = y² separates as ∫ y⁻² dy = ∫ dx, so 1/y = 1/y(0) − x. y blows up where 1/y reaches 0, at x = 1/y(0): a finite x, sooner the bigger the start.', eg:'y′ = y² with y(0) = 2: 1/y = 1/2 − x, so y blows up at x = 1/2'},
+      d:[['x = ∞','that is how exponential growth runs; y² grows on itself so fast that y reaches ∞ at a finite x'],
+         [\`x = \${c}\`,\`that is y(0) itself; 1/y starts at 1/\${c} and falls by 1 for each 1 of x\`],
+         [\`x = \${rat(1,c*c)}\`,'that uses 1/y(0)²; ∫ y⁻² dy = −1/y, so 1/y = 1/y(0) − x'],
+         [\`x = \${rat(2,c)}\`,'that is twice as far; 1/y falls by 1 for each 1 of x, from 1/y(0)']],
+      ex:\`Separate: ∫ y⁻² dy = ∫ dx gives −1/y = x − 1/\${c}, so 1/y = 1/\${c} − x. That reaches 0, and y blows up, at x = \${rat(1,c)}.\`};
+  }
   const F=(a,b=1)=>{ if(b<0){ a=-a; b=-b; } const g=gcd(a,b)||1; return [a/g,b/g]; };
   const show=u=>rat(u[0],u[1]), key=u=>u[0]+'/'+u[1];
   const add=(x,y)=>F(x[0]*y[1]+y[0]*x[1],x[1]*y[1]), sub=(x,y)=>F(x[0]*y[1]-y[0]*x[1],x[1]*y[1]), mul=(x,y)=>F(x[0]*y[0],x[1]*y[1]);
@@ -16661,7 +16677,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

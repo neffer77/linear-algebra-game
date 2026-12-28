@@ -1,28 +1,40 @@
 {
- "change": "Batch AR: Diver of the Deep, Abyss Walker, their way in the Tome",
+ "change": "Batch AS: growth from nothing, a balance that runs away, a blow-up",
  "mutations": [
   {
-   "name": "diver early",
-   "find": "    t:g=>(g.deepRead||0)>=25},",
-   "replace": "    t:g=>(g.deepRead||0)>=24},",
+   "name": "no growth from 0",
+   "find": "     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     ever, however fast k would grow anything else. eᵏᵀ, the solution from 1, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "abyss early",
-   "find": "    t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=Deeper.KEYS.length}",
-   "replace": "    t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=1}",
+   "name": "growth from 0 wrong",
+   "find": "      a:'0',\n      deeper:'growth from nothing',",
+   "replace": "      a:'1',\n      deeper:'growth from nothing',",
    "run": "verify"
   },
   {
-   "name": "tome titles unsaid",
-   "find": "${bar}${ways}",
-   "replace": "${bar}",
+   "name": "no runaway",
+   "find": "     as where y settles, as it does with + py, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     as where y settles, as it does with + py, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "tome diver uncapped",
-   "find": "rd=Math.min(25, g.deepRead||0);",
-   "replace": "rd=g.deepRead||0;",
+   "name": "runaway wrong way",
+   "find": "        a:up ? '∞' : '−∞',",
+   "replace": "        a:up ? '−∞' : '∞',",
+   "run": "verify"
+  },
+  {
+   "name": "no blow-up",
+   "find": "     exponential growth would, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     exponential growth would, is the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "blow-up wrong",
+   "find": "      a:`x = ${rat(1,c)}`,",
+   "replace": "      a:`x = ${rat(1,c*c)}`,",
    "run": "verify"
   }
  ]
