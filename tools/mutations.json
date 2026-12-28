@@ -1,51 +1,45 @@
 {
- "change": "Batch AJ: a product with an exponential, a partial in y, an x without its 2, halfway down, descents in the tally",
+ "change": "Batch AK: L'Hôpital twice over, a shear's power, the best unbroken run, a chime for a first descent",
  "mutations": [
   {
-   "name": "no exp product",
-   "find": "     trap, and so is keeping only the second term. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     trap, and so is keeping only the second term. */\n  if(false){",
+   "name": "no lhop twice",
+   "find": "  if(d===3 && R.chance(0.5)){\n    const k=R.i(2,6), E=`e<sup>${k}x</sup>`;",
+   "replace": "  if(false){\n    const k=R.i(2,6), E=`e<sup>${k}x</sup>`;",
    "run": "verify"
   },
   {
-   "name": "exp product wrong",
-   "find": "      a:`(1 + ${k}x)${E}`,",
-   "replace": "      a:`(x + ${k})${E}`,",
+   "name": "lhop twice wrong",
+   "find": "      a:rat(k*k,2),\n      deeper:'0/0 twice over',",
+   "replace": "      a:rat(k,2),\n      deeper:'0/0 twice over',",
    "run": "verify"
   },
   {
-   "name": "no partial y",
-   "find": "     differentiating the frozen x² too, are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     differentiating the frozen x² too, are the traps. */\n  if(false){",
+   "name": "no shear",
+   "find": "     [[1, nb], [0, 1]], the b added n times. Raising b itself to the nth is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     [[1, nb], [0, 1]], the b added n times. Raising b itself to the nth is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "partial y wrong",
-   "find": "      a:`${3*a}x²y² ${sg} ${ac}`,",
-   "replace": "      a:`${3*a}x²y²`,",
+   "name": "shear wrong",
+   "find": "      a:mat(ans),\n      deeper:'a shear, repeated',",
+   "replace": "      a:mat(ds[2]),\n      deeper:'a shear, repeated',",
    "run": "verify"
   },
   {
-   "name": "no half u",
-   "find": "     were there, 1/(n + 1), is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     were there, 1/(n + 1), is the trap. */\n  if(false){",
+   "name": "best not kept",
+   "find": "    if(run>(Game.s.deepBest||0)) Game.s.deepBest=run;",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "half u wrong",
-   "find": "      a:`${frac(1,2*(n+1))}${u}${sup(n+1)} + C`,",
-   "replace": "      a:`${frac(1,n+1)}${u}${sup(n+1)} + C`,",
+   "name": "best unsaid",
+   "find": "${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "halfway unpaid",
-   "find": "n<this.KEYS.length){ g.gold+=this.HALF;",
-   "replace": "n<this.KEYS.length){",
-   "run": "verify"
-  },
-  {
-   "name": "tally descents unsaid",
-   "find": "${this.descents>0 ? `, ${this.descents} a first descent` : ''}",
+   "name": "no descent chime",
+   "find": "    if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();",
    "replace": "",
    "run": "verify"
   }
