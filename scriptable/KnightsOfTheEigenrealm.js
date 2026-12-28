@@ -3141,7 +3141,23 @@ solve2(d){
        [\`x = \${neg(x)}, y = \${neg(-y)}\`,'the sign of y is wrong — substitute back into the second equation and it fails']],
     ex:\`Written as a matrix equation this is \${mat([[a,b],[c,e]])}\${vec(['x','y'])} = \${vec([p,q2])}. The determinant \${neg(a*e-b*c)} is not zero, so there is exactly one solution. \${elim2(a,b,p,c,e,q2,x,y)} Substitute both back to check the second equation.\`};
 },
-inv2(){
+inv2(d){
+  /* At depth 3, half the time, the inverse of a shear [[1, k], [0, 1]]: its
+     determinant is 1, so the inverse is the shear that slides back, [[1, −k], [0, 1]].
+     Keeping k's sign, or negating the diagonal too, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.nz(-5,5), A=[[1,k],[0,1]];
+    return {topic:'Inverse of a 2×2',
+      q:\`A = \${mat(A)}. A⁻¹ = ?\`,
+      a:mat([[1,-k],[0,1]]),
+      deeper:'a shear, undone',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A shear [[1, k], [0, 1]] has determinant 1, so its inverse needs no dividing: it is the shear that slides back, [[1, −k], [0, 1]].', eg:'[[1, 3], [0, 1]]⁻¹ = [[1, −3], [0, 1]]'},
+      d:[[mat(A),\`that is A itself; A slides by \${neg(k)}, so undoing it slides back by \${neg(-k)}\`],
+         [mat([[-1,-k],[0,-1]]),'that negates the diagonal too; only the off-diagonal entries change sign, and the 1s stay'],
+         [mat([[1,0],[-k,1]]),'that is the transpose with its sign turned; the corner stays at the top right'],
+         [mat([[1,0],[k,1]]),'that is the transpose, which slides the other way round, not back']],
+      ex:\`Swap the diagonal and negate the other two: the 1s trade places and stay 1, and \${neg(k)} becomes \${neg(-k)}. The determinant is 1 × 1 − \${k<0?\`(\${neg(k)})\`:k} × 0 = 1, so there is nothing to divide by.\`};
+  }
   // Equal diagonal entries make "swap the diagonal" a no-op, and b = −c makes
   // the negation step ambiguous — both produce a degenerate drill.
   let A, det, guard=0, degenerate=true;
@@ -16482,11 +16498,11 @@ const Deeper = {
     if(!q || !q.deeper) return '';
     // the unbroken run so far, so the fifth in a row is seen coming
     const run=((typeof Game!=='undefined' && Game.s && Game.s.deepRun) || 0) % this.RUN;
-    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${run ? \` · run \${run}/\${this.RUN}\` : ''}</span>\`;
+    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}\${run ? \` · run \${run}/\${this.RUN}\` : ''}</span>\`;
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -16569,6 +16585,7 @@ const Deeper = {
     f[B.cur.key]=1; g.gold+=this.FIRST;
     if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();   // a deeper, slower chime than a read's
     if('deeperFor' in B && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-490, '🌌 FIRST DESCENT', '#a9c8ff', true);   // floated over the fight, above READ DEEPER
+    if('deeperFor' in B) B.deeperDescents=(B.deeperDescents||0)+1;   // for the victory card
     if(typeof Sitting!=='undefined') Sitting.descents=(Sitting.descents||0)+1;   // the sitting's tally counts it
     const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 First descent: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.FIRST}\`);
@@ -16588,7 +16605,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
-    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}.\` : ''}\${miss}</div>\`;
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY+(n>=this.DIVE ? this.DIVE_PAY : 0)}\${n>=this.DIVE ? ', a deep dive' : ''}\${(B.deeperDescents||0)>0 ? \`, \${B.deeperDescents===1 ? 'one a first descent' : \`\${B.deeperDescents} of them first descents\`} (🪙 +\${B.deeperDescents*this.FIRST})\` : ''}.\` : ''}\${miss}</div>\`;
   }
 };
 
@@ -19229,7 +19246,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];   // no deeper riddle read or missed yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0;   // no deeper riddle read or missed yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
