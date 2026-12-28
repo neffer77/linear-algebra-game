@@ -16328,6 +16328,20 @@ const Deeper = {
     const nm=ks.map(k=>TOPIC_LABEL[k]||k).join(', ');
     return \`<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 \${nm} \${ks.length===1 ? 'is' : 'are'} steady enough to go deeper: the yard has \${ks.length===1 ? 'its' : 'their'} depth-3 turn. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper')">Go deeper ▸</span></div>\`;
   },
+  /* A first descent: the first time ever a topic's deeper turn is read
+     right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
+     seeking out. Counted for the knight, so it never pays twice. */
+  FIRST: 10,
+  first(B, ok){
+    const g=typeof Game!=='undefined' ? Game.s : null;
+    if(!ok || !g || !B || !B.cur || !B.cur.deeper || !B.cur.key) return 0;
+    const f=g.deepFirst||(g.deepFirst={});
+    if(f[B.cur.key]) return 0;
+    f[B.cur.key]=1; g.gold+=this.FIRST;
+    const n=Object.keys(f).filter(k=>this.KEYS.includes(k)).length;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 First descent: \${TOPIC_LABEL[B.cur.key]||B.cur.key}, \${n} of \${this.KEYS.length} topics read deeper. 🪙 +\${this.FIRST}\`);
+    return this.FIRST;
+  },
   line(B){
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
     if(!n && !m.length) return '';
@@ -19727,6 +19741,7 @@ const Battle = {
     Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
+    Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
