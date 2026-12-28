@@ -3471,7 +3471,30 @@ powerRule(d){
     strike:{kind:'power', t},
     ex:`Bring the power down and drop it by one: ${t.filter(x=>x[0]).map(([c,p])=>p===0?`the constant ${neg(c)} → 0`:`${lin(c,'x'+(p===1?'':sup(p)))} → ${p-1===0?neg(c*p):lin(c*p,'x'+(p-1===1?'':sup(p-1)))}`).join(', ')}. Result: ${poly(dt)}.`};
 },
-evalDeriv(){
+evalDeriv(d){
+  /* At depth 3, half the time, a quartic at a negative point: the power rule
+     brings each power down, and the x³ of the derivative keeps the sign of a
+     negative point. Taking (−a)³ as positive is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const t=[[R.nz(1,2),4],[R.nz(-3,3),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-9,9),0]], a=-R.i(1,2), dt=dPoly(t), s=evalPoly(dt,a);
+      const flip=dt.reduce((z,[c,p])=>z+c*(p%2 ? Math.abs(a)**p : a**p),0);
+      const ds=[[neg(flip),`the odd powers of ${neg(a)} were taken as positive; (${neg(a)})³ = ${neg(a**3)}`],
+                [neg(evalPoly(t,a)),'that is f(a), the height of the curve, not its slope'],
+                [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor'],
+                [neg(-s),'a sign slipped while substituting']];
+      const seen=new Set([neg(s)]), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Derivative at a Point',
+        q:`f(x) = ${poly(t)}<br>f′(${neg(a)}) = ?`,
+        a:neg(s),
+        deeper:'a quartic at a negative point',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'Differentiate first, every power brought down, then substitute; a negative number to an odd power stays negative.', eg:'f(x) = x⁴, f′(−1) = 4(−1)³ = −4'},
+        fig:{kind:'curve', f:{poly:t}, lo:a-1.5, hi:a+1.5, pts:[[a]]},
+        d:d3,
+        ex:`First differentiate: f′(x) = ${poly(dt)}. Then substitute x = ${neg(a)}: f′(${neg(a)}) = ${plugIn(dt,a)} = ${neg(s)}. The cube of a negative number stays negative.`};
+    }
+  }
   const t=[[R.nz(1,4),3],[R.nz(-6,6),2],[R.nz(-8,8),1],[R.i(-9,9),0]];
   const dt=dPoly(t), a=R.nz(-3,3), s=evalPoly(dt,a);
   return {topic:'Derivative at a Point', strike:{kind:'at', t, a},
@@ -3486,9 +3509,24 @@ evalDeriv(){
        [neg(t.filter(([,p])=>p>0).reduce((z,[c,p])=>z+c*a**(p-1),0)),'that lowers each power but never brings it down as a factor: the derivative of 3x² is 6x, not 3x']],
     ex:`First differentiate: f′(x) = ${poly(dt)}. Then substitute x = ${neg(a)}: f′(${neg(a)}) = ${plugIn(dt,a)} = ${neg(s)}. That number is the slope of the curve at that exact point — and the instantaneous rate of change.`};
 },
-trigDeriv(){
+trigDeriv(d){
   const k=R.i(2,6);
   const which=R.pick(['sin','cos']);
+  /* At depth 3, half the time, the inside is kx², so the chain rule brings
+     down 2kx, an x and all. Multiplying by k alone, or by 2k, are the traps. */
+  if(d===3 && R.chance(0.5)){
+    const sw=which==='sin' ? 'cos' : 'sin', sg=which==='sin' ? '' : '−';
+    return {topic:'Derivative of Trig',
+      q:`${frac('d','dx')} ${which}(${k}x²) = ?`,
+      a:`${sg}${2*k}x·${sw}(${k}x²)`,
+      deeper:'an inside of kx²',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The chain rule multiplies by the derivative of the inside, whatever it is: for kx² that is 2kx, and the x stays.', eg:'d/dx sin(3x²) = 6x·cos(3x²)'},
+      d:[[`${sg}${2*k}${sw}(${k}x²)`,`the inside ${k}x² differentiates to ${2*k}x, not ${2*k}: the x stays`],
+         [`${sg}${k}x·${sw}(${k}x²)`,`the 2 of x² was never brought down: ${k}x² differentiates to ${2*k}x`],
+         [`${which==='sin' ? '−' : ''}${2*k}x·${sw}(${k}x²)`,which==='sin' ? 'the sign is wrong: the derivative of sin is +cos' : 'the sign is wrong: the derivative of cos is −sin'],
+         [`${sg}${sw}(${k}x²)`,'the chain rule was skipped: the inside contributes its derivative']],
+      ex:`Outside first: ${which} becomes ${sg}${sw}, inside left alone. Then multiply by the inside's derivative: ${k}x² → ${2*k}x. Answer: ${sg}${2*k}x·${sw}(${k}x²).`};
+  }
   const q = which==='sin' ? `sin(${k}x)` : `cos(${k}x)`;
   const a = which==='sin' ? `${k}cos(${k}x)` : `−${k}sin(${k}x)`;
   return {topic:'Derivative of Trig',
@@ -3575,8 +3613,24 @@ quotient(){
        [frac(1,`(x + ${a})²`),`that drops the ${a} from the top: f′g − fg′ = (x + ${a}) − x, which leaves ${a}`]],
     ex:`(f/g)′ = (f′g − fg′)/g². With f = x, g = x + ${a}: numerator = 1·(x + ${a}) − x·1 = ${a}. So the derivative is ${a}/(x + ${a})², which is always positive — the function is increasing everywhere it's defined.`};
 },
-chainRule(){
+chainRule(d){
   const n=R.i(2,4), b=R.nz(-6,6);
+  /* At depth 3, half the time, the inside is x² + b, whose derivative is 2x,
+     not a number: the x stays in the answer. Multiplying by 2 alone is the
+     trap a knight used to a linear inside falls into. */
+  if(d===3 && R.chance(0.5)){
+    const inner=poly([[1,2],[b,0]]);
+    return {topic:'Chain Rule',
+      q:`${frac('d','dx')} (${inner})${sup(n)} = ?`,
+      a:`${2*n}x(${inner})${supP(n-1)}`,
+      deeper:'an inside that is not a straight line',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Differentiate the outside, leaving the inside alone, then multiply by the derivative of the inside, whatever it is: for x² + b that is 2x, and the x stays.', eg:'(x² + 1)³ → 3(x² + 1)² · 2x = 6x(x² + 1)²'},
+      d:[[`${2*n}(${inner})${supP(n-1)}`,'the derivative of the inside is 2x, not 2: the x stays in the answer'],
+         [`${n}(${inner})${supP(n-1)}`,'the derivative of the inside was never multiplied in'],
+         [`${2*n}x(${inner})${sup(n)}`,'the outer power was never lowered by one'],
+         [`${n}(2x)${supP(n-1)}`,'that differentiated the inside in place; the inside stays as it is']],
+      ex:`Outside first: ${n}(${inner})${supP(n-1)}. Then the inside, x² ${b<0?'−':'+'} ${Math.abs(b)}, differentiates to 2x, and that multiplies in: ${n} · 2x · (${inner})${supP(n-1)} = ${2*n}x(${inner})${supP(n-1)}.`};
+  }
   // The inner coefficient must differ from the outer power, or the mote
   // distractor "that is the outer power" collides with the correct answer.
   let a=R.i(2,5), guard=0;
@@ -15689,9 +15743,11 @@ const Deeper = {
     if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
     return say;
   },
+  // the chip by the topic's name on a riddle in its depth-3 turn, in the fight and in the yard
+  chip(q){ return q && q.deeper ? ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper</span>` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -18877,6 +18933,7 @@ const Battle = {
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (this.unassisted ? ' <span class="rev" style="border-color:var(--gold);color:var(--gold)">unassisted ×2</span>' : '') +
       Mastery.shyChip(this.cur.key, !this.rite && !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1) +   // this answer makes it solid
+      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so
       ArenaBoon.loreChip(this) +   // a riddle Lore doubles says so
       Weak.chip(this) +
       (this.rite ? '' : Bounty.chip(this.cur.key)+Bounty.solveChip()+Bounty.liftChip(this, !this.nudged && Lesson.weight(this.lesson && this.lesson.format)===1));   // a hunt for topics lifted says when this answer would lift one
@@ -62948,6 +63005,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
+    this.deep=0;   // no deeper turn read yet in this drill
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
@@ -62982,7 +63040,7 @@ const Train = {
       (this.pool.length>1 ? this.title+' — ' : '') + this.cur.topic +
       Lesson.chip(this.lesson) + this.toSolidLine(key) +
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
-      (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '');
+      (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '') + Deeper.chip(this.cur);
     document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
@@ -63020,6 +63078,7 @@ const Train = {
       // A built answer: the tiles go, and what was assembled stays to be read.
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
+    if(ok && this.cur && this.cur.deeper) this.deep=(this.deep||0)+1;   // a deeper turn read right, said as the drill ends
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
@@ -63110,6 +63169,11 @@ const Train = {
   /* Old traps walked past in the drill, said as you leave it: a slip that
      caught the knight before, on offer again in the yard and not taken. The
      drill of your own slips is where it counts most. */
+  // the deeper turns read right in the drill, said as you leave it
+  deeperSumHtml(s){
+    const n=this.deep || 0; if(!s || n<=0) return '';
+    return `<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 ${n===1 ? 'A deeper turn' : `${n} deeper turns`} read right in this drill${s.mode==='deeper' ? ', every one asked at depth 3' : ''}.</div>`;
+  },
   dodgeSumHtml(s){
     const n=(s && s.dodged) || 0; if(n<=0) return '';
     return `<div class="small" id="trainDodged" style="margin-top:4px;color:#9fe6c1">🪤 ${n===1 ? 'An old trap' : `${n} old traps`} walked past in this drill${s.mode==='slips' ? ': your own slips, not taken this time' : ''}</div>`;
@@ -63183,7 +63247,7 @@ const Train = {
     const pc=x=>Math.round(x*100), up=s.top && s.top.to>s.top.from;
     return `<div class="panel" id="trainLast" style="font-size:14px;font-weight:700">🎯 That drill: ${s.c} of ${s.n} right${s.top
       ? ` · ${TOPIC_LABEL[s.top.k]} <span style="color:${up?'var(--green)':'var(--red)'};white-space:nowrap">${pc(s.top.from)}% → ${pc(s.top.to)}%</span>`:''}${s.best>=3
-      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;
+      ? ` · <span style="white-space:nowrap">🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}${this.deeperSumHtml(s)}</div>`;
   },
   quit(){ this.last=this.summary(); this.renderPick(); },
   /* Under the drill's summary, the same drill again in one tap, so a run

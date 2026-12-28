@@ -2142,6 +2142,39 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 a trig derivative has an inside of kx² about half the time, the dropped x its trap
+{ let sq = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.trigDeriv(3); n++;
+    if (!p.deeper) continue; sq++;
+    derivCheck('trigDeriv', stripD(p.q), p.a);
+    if (!p.d.some(x => /the x stays/.test(x[1]))) fail('analysis', 'trigDeriv', 'the dropped x is not the named trap');
+    if (p.strike) fail('analysis', 'trigDeriv', 'a curved inside is wheeled as a straight one');
+  }
+  if (!(sq > n / 4 && sq < n * 3 / 4)) fail('analysis', 'trigDeriv', `${sq} of ${n} depth-3 riddles have a curved inside, not about half`);
+}
+// at depth 3 the Chain Rule has an inside of x² + b about half the time, the dropped x its trap
+{ let sq = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.chainRule(3); n++;
+    if (!p.deeper) continue; sq++;
+    if (!/\(x² [+−] \d+\)/.test(flat(p.q).replace(/x2/g, 'x²')) && !/\(x²/.test(p.q)) fail('analysis', 'chainRule', `an inside that is not a straight line is one: ${flat(p.q)}`);
+    if (!p.d.some(x => /is 2x, not 2/.test(x[1]))) fail('analysis', 'chainRule', 'the dropped x is not the named trap');
+    derivCheck('chainRule', stripD(p.q), p.a);
+    if (p.strike) fail('analysis', 'chainRule', 'a curved inside is chained as a straight one');
+  }
+  if (!(sq > n / 4 && sq < n * 3 / 4)) fail('analysis', 'chainRule', `${sq} of ${n} depth-3 riddles have a curved inside, not about half`);
+}
+// at depth 3 Derivative at a Point asks a quartic at a negative point about half the time, the odd powers taken positive its trap
+{ let q4 = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.evalDeriv(3); n++;
+    if (!p.deeper) continue; q4++;
+    if (!/x⁴/.test(p.q) || !p.d.some(x => /odd powers of/.test(x[1]))) fail('analysis', 'evalDeriv', `a quartic has no named sign trap: ${flat(p.q)}`);
+    if (p.strike) fail('analysis', 'evalDeriv', 'a quartic is struck as a cubic');
+  }
+  if (!(q4 > n / 4 && q4 < n * 3 / 4)) fail('analysis', 'evalDeriv', `${q4} of ${n} depth-3 riddles are quartics, not about half`);
+}
 // at depth 3 Critical Points asks which is a peak about half the time, the bigger x its trap
 { let pk = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2234,6 +2267,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
+  if (D.chip({ deeper: 'arrows in space' }) !== ' <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="arrows in space">🌌 deeper</span>' || D.chip({}) !== '' || D.chip(null) !== '') fail('deeper', 'chip', 'a riddle on its depth-3 turn is not marked, or a plain one is');
+  if (!script.includes('      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so') || !script.includes("Mastery.isReview(key) ? ' <span class=\"rev\">⟳ review</span>' : '') + Deeper.chip(this.cur);")) fail('deeper', 'chip', 'the fight or the yard does not mark a deeper riddle');
+  { const ts = script.indexOf('  deeperSumHtml(s){'), te = script.indexOf('\n  },', ts);
+    const T = new Function('return {' + script.slice(ts, te + 4) + '};')();
+    T.deep = 2; const two = T.deeperSumHtml({ mode: 'deeper' }); T.deep = 0; const none = T.deeperSumHtml({}); T.deep = 1; const one = T.deeperSumHtml({ mode: 'weak' });
+    if (two !== '<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 2 deeper turns read right in this drill, every one asked at depth 3.</div>' || none !== '' || !one.includes('A deeper turn read right in this drill.')) fail('deeper', 'drill sum', two);
+    if (!script.includes('    if(ok && this.cur && this.cur.deeper) this.deep=(this.deep||0)+1;') || !script.includes('    this.deep=0;   // no deeper turn read yet in this drill')) fail('deeper', 'drill count', 'a drill does not count its deeper turns'); }
   { let kept = 0; for (let i = 0; i < 40; i++) if (buildQuestion('dot', 3).deeper) kept++;
     if (!(kept > 5)) fail('deeper', 'built', `a built riddle drops its depth-3 turn: ${kept} of 40 kept it`); }
   { const was = globalThis.Game; globalThis.Game = { s: { gold: 10 } };
@@ -2257,7 +2297,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -2811,7 +2851,7 @@ for (let d = 1; d <= 3; d++) {
   if (T.dodgeSumHtml({ dodged: 0, mode: 'weak' }) !== '') fail('slips', 'drill sum', 'a drill with no old trap walked past says one was');
   if (!T.dodgeSumHtml({ dodged: 1, mode: 'weak' }).includes('🪤 An old trap walked past in this drill</div>')) fail('slips', 'drill sum', 'one old trap is not said');
   if (!T.dodgeSumHtml({ dodged: 3, mode: 'slips' }).includes('🪤 3 old traps walked past in this drill: your own slips, not taken this time')) fail('slips', 'drill sum', 'the slip drill does not say its traps were the knight\'s own');
-  if (!script.includes("    const dodged=(typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0)-(this.dodged0||0);   // old traps walked past in this drill\n    return {dodged, c:this.c,") || !script.includes("    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;") || !script.includes('${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;'))
+  if (!script.includes("    const dodged=(typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0)-(this.dodged0||0);   // old traps walked past in this drill\n    return {dodged, c:this.c,") || !script.includes("    this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;") || !script.includes('${this.climbHtml(s)}${this.dodgeSumHtml(s)}${this.deeperSumHtml(s)}</div>`;'))
     fail('slips', 'drill sum', 'the drill does not count its own old traps from where it began, or does not say them as it is left');
 })();
 
@@ -7417,7 +7457,7 @@ const guessNotes = (() => {
   const one = sig => { const a = html.indexOf('\n  ' + sig, ts); return a > ts && a < te ? html.slice(a, html.indexOf('\n', a + 1)) : ''; };
   const ex = { style: { display: 'none' } }, btn = { hidden: false, textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
   const document = { getElementById: id => id === 'tExplain' ? ex : id === 'tGuess' ? btn : null };
-  const T = new Function('document', 'return {GUESS:0.5, guess:false, cur:null, lesson:null,' + one('canGuess(){') + method('showGuess(){') + ',' + one('markGuess(){') + method('guessHtml(ok, g){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')(document);
+  const T = new Function('document', 'return {GUESS:0.5, guess:false, cur:null, lesson:null,' + one('canGuess(){') + method('showGuess(){') + ',' + one('markGuess(){') + method('guessHtml(ok, g){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + ',' + method('deeperSumHtml(s){') + '};')(document);
   want(T.GUESS === 0.5 && html.includes('  GUESS:0.5, guess:false, guesses:null,'), 'half', 'a right guess does not count as half an answer');
   // what can be marked
   want(!T.canGuess() && T.markGuess() === false && !T.guess, 'no riddle', 'a guess is marked with no riddle');
@@ -7515,7 +7555,7 @@ const drillSummaryNotes = (() => {
   const TOPIC_LABEL = { a: 'A', b: 'B', c: 'C' };
   let now = {};
   const Mastery = { eff: k => now[k], label: () => 'steady' };   // no band crossed: what climbed a band is checked on its own
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')(TOPIC_LABEL, Mastery);
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + ',' + method('deeperSumHtml(s){') + '};')(TOPIC_LABEL, Mastery);
   const run = (c, w, from, to) => { T.c = c; T.w = w; T.from = from; now = to; return T.summary(); };
   // nothing answered: nothing said
   want(run(0, 0, { a: .3 }, { a: .3 }) === null && T.summaryHtml(null) === '', 'none', 'a drill with nothing answered is summed up');
@@ -7824,7 +7864,7 @@ const yardRunNotes = (() => {
   const sc = html.slice(html.indexOf('\n  score(){', ts), html.indexOf('\n', html.indexOf('\n  score(){', ts) + 1) + 1);
   const sum = method('summary(){'), sh = method('summaryHtml(s){');
   want(sc.length > 10 && sum && sh, 'found', 'the yard keeps no count of a run');
-  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
+  const T = new Function('TOPIC_LABEL', 'Mastery', 'return {' + sc + sum + ',' + sh + ',' + method('slipOf(pool, by){') + ',' + method('climbedOf(from){') + ',' + method('climbHtml(s){') + ',' + method('redoSumHtml(s){') + ',' + method('dodgeSumHtml(s){') + ',' + method('deeperSumHtml(s){') + '};')({}, { eff: () => 0, label: () => 'weak' });
   // play every run of right and wrong over eight answers, as answer() counts them
   const ans = html.slice(html.indexOf('\n  answer(btn,choice){', ts), te);
   want(ans.includes('if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }\n    else { this.w++; this.run=0; '), 'count', 'a right answer does not lengthen the run, or a wrong one does not end it');
@@ -11911,7 +11951,7 @@ const bandClimbNotes = (() => {
   }
   want(T.climbedOf(null).length === 0 && T.climbHtml(null) === '', 'none', 'a climb with no drill');
   want(html.includes("slip:this.slipOf(this.pool, this.missBy), climbed:this.climbedOf(this.from), redos:this.redos, guesses:this.guesses};"), 'kept', 'the summary does not keep the climb');
-  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
+  want(html.includes("🔥 best run ${s.best}</span>`:''}${this.redoSumHtml(s)}${this.climbHtml(s)}${this.dodgeSumHtml(s)}${this.deeperSumHtml(s)}</div>`;"), 'drawn', 'leaving a drill does not say it');
   return checks;
 })();
 /* What a level adds. A victory that brings a level says how much more health
