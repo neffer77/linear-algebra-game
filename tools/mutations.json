@@ -1,34 +1,28 @@
 {
- "change": "Batch BD: the deep of the day, day after day",
+ "change": "Batch BE: today's deep on the chip and in the Tome",
  "mutations": [
   {
-   "name": "streak never resets",
-   "find": "    g.deepDays=g.deepDay===this.prevDay(today) ? (g.deepDays||0)+1 : 1;",
-   "replace": "    g.deepDays=(g.deepDays||0)+1;",
+   "name": "chip day always",
+   "find": "${this.isDay(q.key) ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}",
+   "replace": "${q.key ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}",
    "run": "verify"
   },
   {
-   "name": "streak uncapped",
-   "find": "const pay=this.DAY_PAY+5*Math.min(g.deepDays-1, 4);",
-   "replace": "const pay=this.DAY_PAY+5*(g.deepDays-1);",
+   "name": "chip day after read",
+   "find": "isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && typeof dayKey!=='undefined' && g.deepDay!==dayKey(new Date()) && key===this.dayTopic()); },",
+   "replace": "isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && key===this.dayTopic()); },",
    "run": "verify"
   },
   {
-   "name": "best not kept",
-   "find": "    g.deepDayBest=Math.max(g.deepDayBest||0, g.deepDays);\n",
-   "replace": "",
+   "name": "pay no run",
+   "find": "return this.DAY_PAY+5*Math.min(g && g.deepDay===this.prevDay(t) ? (g.deepDays||0) : 0, 4); },",
+   "replace": "return this.DAY_PAY; },",
    "run": "verify"
   },
   {
-   "name": "title at 6",
-   "find": "    t:g=>(g.deepDayBest||0)>=7}",
-   "replace": "    t:g=>(g.deepDayBest||0)>=6}",
-   "run": "verify"
-  },
-  {
-   "name": "tome no run",
-   "find": "return n>1 ? `, ${n} days in a row` : '';",
-   "replace": "return '';",
+   "name": "no dive",
+   "find": "Train.startPool('deeper:${day}')}\">Dive ▸</span>`}</div>` : '';",
+   "replace": "Train.startPool('deeper:${day}')}\">Dive ▸</span>` && ''}</div>` : '';",
    "run": "verify"
   }
  ]
