@@ -2171,6 +2171,18 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 the inverse of a 2 × 2 is a shear about half the time, undone by sliding back
+{ let sh = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.inv2(3); n++;
+    if (!p.deeper) continue; sh++;
+    if (!ALGEBRA.inv2(p)) fail('analysis', 'inv2', `the shear's inverse is wrong: ${flat(p.q)} ${flat(p.a)}`);
+    if (!p.d.some(x => /negates the diagonal too/.test(x[1])) || p.motes) fail('analysis', 'inv2', 'negating the diagonal is not the named trap');
+    if (p.strike) fail('analysis', 'inv2', 'a shear is laid siege as a general inverse');
+  }
+  if (!(sh > n / 4 && sh < n * 3 / 4)) fail('analysis', 'inv2', `${sh} of ${n} depth-3 riddles are shears, not about half`);
+  if (GEN.inv2().deeper || GEN.inv2(2).deeper) fail('analysis', 'inv2', 'a shallow inverse takes the deeper turn');
+}
 // at depth 3 L'Hôpital's Rule asks a 0/0 that stays 0/0 once about half the time, used twice
 { let two = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2844,6 +2856,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
   const gChip = globalThis.Game; globalThis.Game = { s: { deepRun: 3 } }; const runChip = D.chip({ deeper: 'x' }); globalThis.Game = { s: { deepRun: 5 } }; const fullChip = D.chip({ deeper: 'x' }); globalThis.Game = { s: {} };
   if (!runChip.endsWith('>🌌 deeper · run 3/5</span>') || !fullChip.endsWith('>🌌 deeper</span>')) fail('deeper', 'chip run', `the chip does not count the unbroken run: ${runChip} | ${fullChip}`);
+  globalThis.Game = { s: { deepFirst: { dot: 1 } } };
+  if (!D.chip({ deeper: 'x', key: 'mag' }).includes('🌌 deeper · new</span>') || D.chip({ deeper: 'x', key: 'dot' }).includes('new')) fail('deeper', 'chip new', 'the deeper chip does not say when a topic has never been read deeper');
+  globalThis.Game = { s: {} };
   const chipBad = D.chip({ deeper: 'arrows in space' }) !== ' <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="arrows in space">🌌 deeper</span>' || D.chip({}) !== '' || D.chip(null) !== ''; globalThis.Game = gChip;
   if (chipBad) fail('deeper', 'chip', 'a riddle on its depth-3 turn is not marked, or a plain one is');
   if (!script.includes('      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so') || !script.includes("Mastery.isReview(key) ? ' <span class=\"rev\">⟳ review</span>' : '') + Deeper.chip(this.cur);")) fail('deeper', 'chip', 'the fight or the yard does not mark a deeper riddle');
@@ -2875,6 +2890,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
     B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
     if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
+    if (!D2.line({ deeperRead: 2, deeperDescents: 1 }).includes('read right this fight: 🪙 +10, one a first descent (🪙 +10).</div>') || !D2.line({ deeperRead: 3, deeperDescents: 2 }).includes(', a deep dive, 2 of them first descents (🪙 +20).</div>')) fail('deeper', 'line descents', D2.line({ deeperRead: 2, deeperDescents: 1 }));
+    { Game.s = { gold: 0, deepFirst: {} }; const c8 = { key: 'mag', deeper: 'x' }, B8 = { cur: c8, deeperFor: c8 }; D2.first(B8, true); const c9 = { key: 'cross', deeper: 'x' }; B8.cur = c9; B8.deeperFor = c9; D2.first(B8, true); D2.first(B8, true);
+      if (B8.deeperDescents !== 2 || D2.first({ cur: c9 }, true) !== 0) fail('deeper', 'descents counted', `a fight does not count its first descents: ${B8.deeperDescents}`); }
+    if (!script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0;')) fail('deeper', 'descents reset', 'a new fight does not start with no first descents');
     if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     { Game.s = { gold: 0, deepRead: 8 }; const said0 = said.length, B4 = { cur: { key: 'dot', deeper: 'x' } };
       const r9 = D2.fight(B4, true); B4.cur = { key: 'mag', deeper: 'x' }; const r10 = D2.fight(B4, true);
@@ -2937,13 +2956,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
-    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, inv2: 0.9 })[k] };
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, notATopic: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, notATopic: 0.9 })[k] };
     if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
-    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, notATopic: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
     if (D.ready()[D.ready().length - 1] !== 'dot' || D.ready().length !== 2) fail('deeper', 'ready order', `a topic already descended is not put last: ${D.ready()}`);
     if (D.descended(Game.s) !== 1 || D.descended({}) !== 0 || D.descended(null) !== 0) fail('deeper', 'descended', 'the first descents are not counted');
     if (!script.includes("${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</span></button>`;")) fail('deeper', 'descended', 'the yard\'s Go deeper button does not count the first descents');

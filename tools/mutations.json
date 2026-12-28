@@ -1,46 +1,40 @@
 {
- "change": "Batch AL: FIRST DESCENT over the fight, descents on the knight card, in a drill and in the ledger, what is ready next in the Tome",
+ "change": "Batch AM: a shear undone, first descents on the victory card, a new-depth chip",
  "mutations": [
   {
-   "name": "drill descents uncounted",
-   "find": "    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0)+1;",
-   "replace": "    if(ok && this.cur && this.cur.deeper && Deeper.first(this, ok)) this.descents=(this.descents||0);",
+   "name": "no shear inverse",
+   "find": "     Keeping k's sign, or negating the diagonal too, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Keeping k's sign, or negating the diagonal too, are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "drill descents unsaid",
-   "find": "${this.descents>0 ? ` · ${this.descents===1 ? 'a first descent' : `${this.descents} first descents`}` : ''}",
-   "replace": "",
+   "name": "shear inverse wrong",
+   "find": "      a:mat([[1,-k],[0,1]]),\n      deeper:'a shear, undone',",
+   "replace": "      a:mat([[1,k],[0,1]]),\n      deeper:'a shear, undone',",
    "run": "verify"
   },
   {
-   "name": "no descent float",
-   "find": "Anim.float(220, H-490, '🌌 FIRST DESCENT', '#a9c8ff', true);",
+   "name": "descents uncounted on card",
+   "find": "    if('deeperFor' in B) B.deeperDescents=(B.deeperDescents||0)+1;",
    "replace": "",
    "run": "verify"
   },
   {
    "name": "card descents unsaid",
-   "find": " : Deeper.descended(g0) ? `, ${Deeper.descended(g0)} of ${Deeper.KEYS.length} descended` : ''}` : ''}",
-   "replace": " : ''}` : ''}",
+   "find": "${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "tome next unsaid",
-   "find": "return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : '';",
-   "replace": "return '';",
+   "name": "descents not reset",
+   "find": " this.deeperMissed=[]; this.deeperDescents=0;",
+   "replace": " this.deeperMissed=[];",
    "run": "verify"
   },
   {
-   "name": "tome next descended",
-   "find": "(g===Game.s ? this.ready() : []).filter(k=>!f[k])",
-   "replace": "(g===Game.s ? this.ready() : [])",
-   "run": "verify"
-  },
-  {
-   "name": "ledger descents unsaid",
-   "find": "bits.push(`🌌 ${deep} read deeper${dn ? `, ${dn} ${dn===1 ? 'topic' : 'topics'} descended` : ''}`);",
-   "replace": "bits.push(`🌌 ${deep} read deeper`);",
+   "name": "chip never new",
+   "find": "${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
