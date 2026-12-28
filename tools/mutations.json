@@ -1,28 +1,28 @@
 {
- "change": "Batch AV: a cubic, a flat line",
+ "change": "Batch AW: already square, drill one deeper turn",
  "mutations": [
   {
-   "name": "no cubic",
-   "find": "     0 for a cubic, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     0 for a cubic, is the trap. */\n  if(false){",
+   "name": "no square",
+   "find": "     u₁ itself, are the traps. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     u₁ itself, are the traps. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "cubic error",
-   "find": "      a:'0',\n      deeper:'a cubic',",
-   "replace": "      a:rat(1,2),\n      deeper:'a cubic',",
+   "name": "square zeroed",
+   "find": "      a:vecR(u2),\n      deeper:'already square',",
+   "replace": "      a:vecR([0,0]),\n      deeper:'already square',",
    "run": "verify"
   },
   {
-   "name": "no flat line",
-   "find": "     ∫ √(1 + 0) dx = b − a, the run alone. Taking c as the slope is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     ∫ √(1 + 0) dx = b − a, the run alone. Taking c as the slope is the trap. */\n  if(false){",
+   "name": "tome drill whole pool",
+   "find": "this.pool=only ? [only] : typeof Deeper",
+   "replace": "this.pool=typeof Deeper",
    "run": "verify"
   },
   {
-   "name": "flat line area",
-   "find": "      a:String(b-a),\n      deeper:'a flat line',",
-   "replace": "      a:String(c*(b-a)),\n      deeper:'a flat line',",
+   "name": "tome no drill",
+   "find": " <span class=\"tomeDrill\" role=\"button\"",
+   "replace": "<span class=\"tomeDrill\" hidden role=\"button\"",
    "run": "verify"
   }
  ]
