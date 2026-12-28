@@ -1218,6 +1218,7 @@ The game is built so that losing teaches you as much as winning.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
 - **🌌 A first descent.** The first time ever a topic's deeper turn is read right in a fight, it pays 🪙 10 and says how many topics you have read deeper of all those that have a turn.
 - **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been.
+- **❓ An unknown on the diagonal.** At depth 3, half the time, "for which k is det [k b; c k] = 0?": both roots of k² = bc count, and the lost negative root is a named trap.
 - **🎈 A balloon, not a ripple.** At depth 3, half the time, Related Rates asks how fast a balloon's volume grows: 4πr²·dr/dt, and the circle's 2πr is a named trap.
 - **🚫 Nothing to banish.** At depth 3, half the time, the null space of an invertible matrix: only the zero vector, and a vector clearing just the first row is a named trap.
 - **✨ Five stars in the plume.** At 50 deeper riddles read right, all told, the starlit plume holds five stars, said as the 50th lands.

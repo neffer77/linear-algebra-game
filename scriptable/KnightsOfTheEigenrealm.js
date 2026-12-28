@@ -2960,6 +2960,25 @@ matVec(d){
     ex:\`Each output row is that row dotted with the vector. Top: (\${neg(A[0][0])})(\${neg(v[0])}) + (\${neg(A[0][1])})(\${neg(v[1])}) = \${neg(s[0])}. Bottom: (\${neg(A[1][0])})(\${neg(v[0])}) + (\${neg(A[1][1])})(\${neg(v[1])}) = \${neg(s[1])}.\`};
 },
 det2(d){
+  /* At depth 3, half the time, the diagonal is an unknown k: det = k² − bc,
+     which is 0 at k = ±√(bc). Both roots count; finding only the positive
+     one is the trap, and so is stopping at k² = bc. */
+  if(d===3 && R.chance(0.5)){
+    const m=R.i(3,8), divs=[...Array(m*m+1).keys()].slice(2).filter(x=>(m*m)%x===0 && x<=12 && (m*m)/x<=12);
+    if(divs.length){
+      const b=R.pick(divs), c=m*m/b, A=[['k',b],[c,'k']];
+      return {topic:'Determinant (2×2)',
+        q:\`For which k is det \${mat(A)} = 0?\`,
+        a:\`k = \${m} or k = −\${m}\`,
+        deeper:'an unknown on the diagonal',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'det [k b; c k] = k² − bc. Setting it to 0 gives k² = bc, and a square has two roots: k = ±√(bc).', eg:'det [k 2; 8 k] = k² − 16 = 0 → k = 4 or k = −4'},
+        d:[[\`k = \${m}\`,\`k² = \${m*m} has two roots: k = −\${m} squares to \${m*m} as well\`],
+           [\`k = \${m*m}\`,\`that is k², not k: k² = \${m*m} gives k = ±\${m}\`],
+           [\`k = \${b+c}\`,\`the determinant multiplies b and c, k² − \${b}·\${c}; it does not add them\`],
+           ['No value of k',\`k² − \${m*m} is 0 at k = ±\${m}, where the two columns line up\`]],
+        ex:\`det = k·k − (\${b})(\${c}) = k² − \${m*m}. Setting that to 0 gives k² = \${m*m}, so k = \${m} or k = −\${m}: at either, the columns are multiples of each other and the matrix squashes the plane flat.\`};
+    }
+  }
   const k=[5,8,11][d-1]||8;
   const A=[[R.nz(-k,k),R.i(-k,k)],[R.i(-k,k),R.nz(-k,k)]];
   const s=A[0][0]*A[1][1]-A[0][1]*A[1][0];
@@ -16278,7 +16297,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first

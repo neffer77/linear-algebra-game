@@ -2098,7 +2098,7 @@ for (const key of ['trace', 'limRational', 'limInf', 'expLog', 'quotient']) for 
 }
 // det2 and the transpose name every wrong answer, each the slip its reason says: no number picked at random
 for (let i = 0; i < REPS; i++) for (const d of [1, 2, 3]) {
-  const p = GEN.det2(d), [[a, b], [c, e]] = mats(p.q)[0];
+  const p = GEN.det2(d === 3 ? 2 : d), [[a, b], [c, e]] = mats(p.q)[0];   // depth 3 can ask for an unknown k, checked on its own
   const named = { added: a * e + b * c, backwards: b * c - a * e, trace: a + e, 'ad alone': a * e };
   for (const x of p.d) {
     if (!Array.isArray(x)) { if (b * c !== 0) fail('analysis', 'det2', `a wrong answer has no reason: ${x}`); continue; }
@@ -2159,6 +2159,21 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 a 2 × 2 determinant has k on its diagonal about half the time, both roots of k² = bc the answer
+{ let unk = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.det2(3); n++;
+    if (!p.deeper) continue; unk++;
+    const t = flat(p.q), m = p.q.replace(/<[^>]+>/g, ' ').match(/k\s+(\d+)\s+(\d+)\s+k/);
+    const r = p.a.match(/^k = (\d+) or k = −(\d+)$/);
+    if (!m || !r) { fail('analysis', 'det2', `the depth-3 riddle does not read: ${t} | ${p.a}`); continue; }
+    const bc = +m[1] * +m[2], k = +r[1];
+    if (+r[2] !== k || k * k !== bc) fail('analysis', 'det2', `k² − ${bc} is not 0 at ±${k}`);
+    if (!p.d.some(x => x[0] === `k = ${k}` && /two roots/.test(x[1]))) fail('analysis', 'det2', 'the lost negative root is not the named trap');
+    if (p.strike) fail('analysis', 'det2', 'an unknown determinant is crossed as a number');
+  }
+  if (!(unk > n / 4 && unk < n * 3 / 4)) fail('analysis', 'det2', `${unk} of ${n} depth-3 riddles have k on the diagonal, not about half`);
 }
 // at depth 3 a related-rates riddle is a balloon about half the time, the circle's 2πr its trap
 { let ball = 0, n = 0;
@@ -2750,13 +2765,13 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
-    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, det2: 0.9 })[k] };
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, inv2: 0.9 })[k] };
     if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
-    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
     if (D.ready()[D.ready().length - 1] !== 'dot' || D.ready().length !== 2) fail('deeper', 'ready order', `a topic already descended is not put last: ${D.ready()}`);
     if (D.descended(Game.s) !== 1 || D.descended({}) !== 0 || D.descended(null) !== 0) fail('deeper', 'descended', 'the first descents are not counted');
     if (!script.includes("${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</span></button>`;")) fail('deeper', 'descended', 'the yard\'s Go deeper button does not count the first descents');
@@ -24629,7 +24644,7 @@ const strikeNotes = (() => {
   // det of a 2×2: Crossed Blades, each slash worked again from the matrix in the riddle
   let crossRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const q = GEN.det2(1 + i % 3), key = `cross#${i}`, c = q.strike;
+    const q = GEN.det2(1 + i % 2), key = `cross#${i}`, c = q.strike;
     crossRounds++;
     want(c && c.kind === 'det', key, 'the determinant riddle has no blades');
     if (!c) continue;
