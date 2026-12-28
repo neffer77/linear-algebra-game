@@ -1,5 +1,5 @@
 {
- "change": "Batch AS: growth from nothing, a balance that runs away, a blow-up",
+ "change": "Batch AS: growth from nothing, a balance that runs away, a blow-up, a start on a balance",
  "mutations": [
   {
    "name": "no growth from 0",
@@ -35,6 +35,18 @@
    "name": "blow-up wrong",
    "find": "      a:`x = ${rat(1,c)}`,",
    "replace": "      a:`x = ${rat(1,c*c)}`,",
+   "run": "verify"
+  },
+  {
+   "name": "no balance start",
+   "find": "     Stepping with ay alone, leaving off the − ac, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     Stepping with ay alone, leaving off the − ac, is the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "balance start drifts",
+   "find": "      a:String(c),\n      deeper:'a start on a balance',",
+   "replace": "      a:String(c+a),\n      deeper:'a start on a balance',",
    "run": "verify"
   }
  ]

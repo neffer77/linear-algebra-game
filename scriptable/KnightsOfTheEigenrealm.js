@@ -5666,6 +5666,23 @@ taylor(d){
    slope without multiplying by h, and reading the slope at the far end of the
    step instead of where it starts. */
 euler(d){
+  /* At depth 3, half the time, a start on a balance: y′ = ay − ac from y(0) = c
+     has slope 0 there, so every Euler step adds nothing and the estimate stays c.
+     Stepping with ay alone, leaving off the − ac, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let a, c;
+    do{ a=R.i(2,4); c=R.i(1,5); }while(new Set([c, c*(1+a), c+a, a*c, 0]).size!==5);
+    return {topic:"Euler's Method",
+      q:\`Use Euler's method with step h = \${rat(1,2)} on y′ = \${a}y − \${a*c}, starting from y(0) = \${c}.<br>What is its estimate of y(1)?\`,
+      a:String(c),
+      deeper:'a start on a balance',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"Euler's method steps by h times the slope where it stands. Where the slope is 0, at a balance, every step adds nothing, and the estimate stays put.", eg:'y′ = 2y − 6 from y(0) = 3: the slope is 0, so every step keeps y = 3'},
+      d:[[String(c*(1+a)),\`that steps with \${a}y alone; the − \${a*c} cancels it at y = \${c}, so the slope there is 0\`],
+         ['0',\`nothing pulls y to 0; at y = \${c} the slope is 0, so each step adds nothing\`],
+         [String(c+a),\`that adds the \${a} in front of y; the slope at y = \${c} is \${a} × \${c} − \${a*c} = 0\`],
+         [String(a*c),'that is the number in the equation, not the value of y']],
+      ex:\`At y = \${c} the slope is \${a} × \${c} − \${a*c} = 0, so the first step gives y = \${c} + \${rat(1,2)} × 0 = \${c}. The second step starts at the same place with the same slope, 0, so the estimate of y(1) is still \${c}.\`};
+  }
   const n=d===3?3:2, hd=d===1?1:2;
   // exact fractions as [top, bottom]
   const F=(a,b=1)=>{ const g=gcd(a,b)*(b<0?-1:1); return [a/g,b/g]; };
@@ -16677,7 +16694,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
