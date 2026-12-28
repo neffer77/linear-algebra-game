@@ -62925,17 +62925,18 @@ const NameRule = {
    picked and the one the rule is for, and records nothing. */
 const FindQ = {
   n:0, right:0, run:0, cur:null,
-  make(k){
+  make(k, d){
     const opts=NameRule.options(k); if(!opts) return null;
     const qs=[], seen=new Set();
     for(const o of opts){
       let st=null;
-      try{ st=buildQuestion(o.k, 2); }catch(e){ st=null; }
+      try{ st=buildQuestion(o.k, d||2); for(let i=0; d && i<6 && st && st.deeper; i++) st=buildQuestion(o.k, d); }catch(e){ st=null; }
+      if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's
       const q=st && String(st.q||'').trim();
       if(!q || seen.has(q)) return null;
       seen.add(q); qs.push({k:o.k, q});
     }
-    return {k, rule:NameRule.rule(k).rule, qs, done:false};
+    return {k, rule:NameRule.rule(k).rule, qs, done:false, d:d||2};
   },
   btn(){
     if(!Game.s || !NameRule.met().length) return '';
@@ -62946,13 +62947,16 @@ const FindQ = {
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's rule is found among depth-3 riddles
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="findDrill"><h2 style="font-size:15px;color:var(--gold)">🔎 Find the question</h2>
-        <div class="sub" style="margin-top:4px">This rule solves one of these. Which? There is no sum to do yet.</div>
+        <div class="sub" style="margin-top:4px">${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}This rule solves one of these. Which? There is no sum to do yet.</div>
         <div class="cxeg" id="findRule" style="text-align:left;margin-top:8px">${c.rule}</div>
         <div id="findOpts" style="margin-top:8px">${c.qs.map((o,i)=>`<button class="btn choice findOpt" data-i="${i}"${o.k===c.k?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="FindQ.pick(${i})">${o.q}</button>`).join('')}</div>
         <div id="findOut"></div>
@@ -63643,26 +63647,27 @@ const KindUp = {
 const OddOne = {
   n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
-  one(k){
+  one(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's
     const q=st && !st.fig && String(st.q||'').trim();
     return q ? {k, q} : null;
   },
-  make(k){
+  make(k, d){
     const opts=NameRule.options(k); if(!opts) return null;
     const qs=[], seen=new Set();
     for(let i=0; i<12 && qs.length<3; i++){
-      const x=this.one(k);
+      const x=this.one(k, d);
       if(x && !seen.has(x.q)){ seen.add(x.q); qs.push(x); }
     }
     if(qs.length<3) return null;
     // a topic drawn only with a figure gives no riddle here, so the next other one is tried
     let odd=null;
-    for(const o of opts){ if(o.k===k || odd) continue; const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }
+    for(const o of opts){ if(o.k===k || odd) continue; const x=this.one(o.k, d); if(x && !seen.has(x.q)) odd=x; }
     if(!odd) return null;
     const j=odd.k;
-    return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false};
+    return {k, j, qs:R.shuffle(qs.concat([odd])), rule:NameRule.rule(k).rule, odd:NameRule.rule(j).rule, done:false, d:d||2};
   },
   // a topic whose riddles all come with a figure deals no four, so it is left out
   able(k){
@@ -63679,13 +63684,16 @@ const OddOne = {
   ask(){
     const met=this.topics(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's riddles are dealt at depth 3: the same rules, a harder look
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);
     for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="oddDrill"><h2 style="font-size:15px;color:var(--gold)">🦓 Odd one out</h2>
-        <div class="sub" style="margin-top:4px">One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
+        <div class="sub" style="margin-top:4px">${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}One rule solves three of these. Which one needs another? There is no sum to do yet.</div>
         <div id="oddOpts" style="margin-top:8px">${c.qs.map((o,i)=>`<button class="btn choice oddOpt" data-i="${i}"${o.k===c.j?' data-correct="1"':''} style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="OddOne.pick(${i})">${o.q}</button>`).join('')}</div>
         <div id="oddOut"></div>
         <div class="small" id="oddTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
@@ -63834,27 +63842,28 @@ const MatchUp = {
 const SameRule = {
   n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic, read without a figure, or none
-  one(k){
+  one(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's
     const q=st && !st.fig && String(st.q||'').trim();
     return q ? {k, q} : null;
   },
-  make(k){
+  make(k, d){
     const opts=NameRule.options(k); if(!opts) return null;
     const own=opts.find(o=>o.k===k), others=opts.filter(o=>o.k!==k);
     if(!own || !others.length) return null;
     const same=R.chance(0.5);
-    const a=this.one(k); if(!a) return null;
+    const a=this.one(k, d); if(!a) return null;
     // a topic drawn only with a figure gives no riddle here, so the next other one is tried
     let b=null, two=null;
     for(const o of same ? [own] : R.shuffle(others)){
-      for(let i=0; i<6 && !b; i++){ const y=this.one(o.k); if(y && y.q!==a.q) b=y; }
+      for(let i=0; i<6 && !b; i++){ const y=this.one(o.k, d); if(y && y.q!==a.q) b=y; }
       if(b){ two=o; break; }
     }
     if(!b) return null;
     a.rule=own.rule; b.rule=two.rule;
-    return {k, same, xs:R.shuffle([a, b]), done:false};
+    return {k, same, xs:R.shuffle([a, b]), done:false, d:d||2};
   },
   // a topic whose riddles all come with a figure deals no pair, so it is left out
   able(k){
@@ -63871,13 +63880,16 @@ const SameRule = {
   ask(){
     const met=this.topics(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a steady topic's riddles are dealt at depth 3: the same rules, a harder look
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);
     for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="sameDrill"><h2 style="font-size:15px;color:var(--gold)">🪞 Same rule?</h2>
-        <div class="sub" style="margin-top:4px">Does one rule answer both riddles? Say before working either.</div>
+        <div class="sub" style="margin-top:4px">${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Does one rule answer both riddles? Say before working either.</div>
         <div id="sameQs" style="margin-top:8px">${c.xs.map((x,i)=>`<div class="cxeg sameQ" data-i="${i}" style="text-align:left;font-size:14px;line-height:1.4;overflow-x:auto"><b>${i+1}.</b> ${x.q}</div>`).join('')}</div>
         <div id="sameOpts" style="margin-top:6px"><button class="btn choice" id="sameYes" data-correct="${c.same?1:0}" onclick="SameRule.pick(true)">One rule answers both</button><button class="btn choice" id="sameNo" data-correct="${c.same?0:1}" onclick="SameRule.pick(false)">Each needs its own rule</button></div>
         <div id="sameOut"></div>
