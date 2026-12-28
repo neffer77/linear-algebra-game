@@ -3180,6 +3180,16 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         Game.s = { deepFirst: { mag: 1, dot: 1 }, deepDay: '2026-12-27', deepDays: 2 }; const c1 = D2.chip({ deeper: 'x', key: dt }), c2 = D2.chip({ deeper: 'x', key: ot });
         Game.s.deepDay = '2026-12-28'; const c3 = D2.chip({ deeper: 'x', key: dt }); D2.ready = rd; globalThis.dayKey = dk;
         if (!c1.endsWith(' · today 🪙 25</span>') || c2.includes('today') || c3.includes('today')) fail('deeper', 'chip day', `the deeper chip does not name today's deep: ${c1} ${c2} ${c3}`); }
+      { Game.s = {}; const q = k => ({ key: k, deeper: 'x' });   // the deeper turns missed lately: newest first, five at most, struck off when read right
+        D2.miss(q('mag'), true); const quiet = !('deepMiss' in Game.s);
+        for (const k of ['mag', 'dot', 'cross', 'proj', 'det2', 'inv2']) D2.miss(q(k), false); const five = Game.s.deepMiss.join();
+        D2.miss(q('cross'), false); const again = Game.s.deepMiss.join(); D2.miss(q('proj'), true); const right = Game.s.deepMiss.join(); D2.miss({ key: 'dot' }, false); D2.miss(null, false); const plain = Game.s.deepMiss.join();
+        if (!quiet || five !== 'inv2,det2,proj,cross,dot' || again !== 'cross,inv2,det2,proj,dot' || right !== 'cross,inv2,det2,dot' || plain !== right) fail('deeper', 'missed', `the deeper turns missed lately are not kept right: ${quiet} ${five} | ${again} | ${right}`);
+        const rl = D2.lore.mag; D2.lore.mag = { turn: 'in space', rule: 'Square, add, root.', eg: '' };
+        const tm = D2.tome({ deepFirst: {}, deepMiss: ['mag', 'nosuch'] }), t0 = D2.tome({ deepFirst: {} }); D2.lore.mag = rl;
+        if (!tm.includes('<b style="color:#ffb3a7">Missed lately</b>, to read again:') || !tm.includes(`<li><b>mag</b>, in space. Square, add, root. ${D2.drill('mag')}</li>`) || tm.includes('nosuch') || t0.includes('Missed lately') || !D2.drill('mag').includes("Train.startPool('deeper:mag')}\">Drill ▸</span>")) fail('deeper', 'missed', `the Tome does not list the deeper turns missed lately: ${tm.slice(tm.indexOf('Missed'), tm.indexOf('Missed') + 300)}`);
+        Game.s = g0; }
+      if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);") || !script.includes('    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);')) fail('deeper', 'missed', 'a missed deeper turn is not kept in a fight and in the yard');
       Game.s = g0; }
     if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
