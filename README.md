@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **📈 e to a curved power.** At depth 3, half the time, d/dx e^(kx²): the exponential comes back times 2kx, and bringing down k alone is a named trap.
 - **🧭 A unit vector in three.** At depth 3, half the time, the vector has three components: its length counts all three, and dropping the third is a named trap.
 - **⬇️ A power underneath.** At depth 3, half the time, the Power Rule has a term c/xⁿ: as cx⁻ⁿ its power drops to −(n+1), and dropping toward zero is a named trap.
 - **〰️ A trig wheel with a curved inside.** At depth 3, half the time, d/dx sin(kx²) or cos(kx²): the inside brings down 2kx, and dropping the x is a named trap.

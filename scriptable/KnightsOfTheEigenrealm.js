@@ -3575,8 +3575,24 @@ trigDeriv(d){
        [\`\${k}\${which}(\${k}x)\`,\`the \${k} came down, but \${which} stayed \${which}; it turns into \${which==='sin'?'cos':'−sin'}\`]],
     ex:\`sin differentiates to cos, cos differentiates to −sin. The inner function \${k}x has derivative \${k}, and the chain rule says multiply by it — so the answer is \${a}.\`};
 },
-expLog(){
+expLog(d){
   const k=R.i(2,7);
+  /* At depth 3, half the time, e to a curved power: e^(kx²). The exponential
+     comes back whole, times the inside's derivative 2kx. Bringing down k
+     alone, as for e^(kx), is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const e=p=>\`e<sup>\${p}</sup>\`, u=\`\${k}x²\`;
+    return {topic:'Derivative of eˣ',
+      q:\`\${frac('d','dx')} \${e(u)} = ?\`,
+      a:\`\${2*k}x·\${e(u)}\`,
+      deeper:'a curved power',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'e to any power differentiates to itself times the power\\'s derivative: d/dx eᵘ = u′eᵘ, and for u = kx² that is 2kx.', eg:'d/dx e^(3x²) = 6x·e^(3x²)'},
+      d:[[\`\${k}\${e(u)}\`,\`the inside \${u} differentiates to \${2*k}x, not \${k}: that is the rule for e to the \${k}x\`],
+         [e(u),\`the chain rule was skipped: the inside \${u} contributes its derivative \${2*k}x\`],
+         [\`\${2*k}x·\${e(2*k+'x')}\`,'the power was differentiated too: e to the u stays e to the u, untouched'],
+         [\`2x·\${e(u)}\`,\`the \${k} of the inside was dropped: \${u} differentiates to \${2*k}x\`]],
+      ex:\`e<sup>u</sup> differentiates to e<sup>u</sup> times u′. With u = \${u}, u′ = \${2*k}x, so the answer is \${2*k}x·\${e(u)}: the exponential comes back whole.\`};
+  }
   if(R.chance(.5)) return {topic:'Derivative of eˣ',
     strike:{kind:'exp', k, fn:'e'},
     q:\`\${frac('d','dx')} e<sup>\${k}x</sup> = ?\`,
@@ -15799,7 +15815,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
