@@ -1,58 +1,52 @@
 {
- "change": "Batch AH: a shape and no rank, two moves in turn, every depth, the Tome's deeper turns, the card says every depth",
+ "change": "Batch AI: an eigenline, a symmetric matrix, first descents in the yard, descents on the map chip, a matrix wider than tall",
  "mutations": [
   {
-   "name": "no shape only",
-   "find": "     be independent, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     be independent, is the trap. */\n  if(false){",
+   "name": "no eigenline",
+   "find": "     traps; the other eigenvalue's vector is one more. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     traps; the other eigenvalue's vector is one more. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "shape only wrong",
-   "find": "      a:String(n-m),\n      deeper:'a shape and no rank',",
-   "replace": "      a:'0',\n      deeper:'a shape and no rank',",
+   "name": "eigenline shifted",
+   "find": "      const A=[[lam+q*s, -p*s],[q*t, lam-p*t]], ans=[m*p, m*q];",
+   "replace": "      const A=[[lam+q*s, -p*s],[q*t, lam-p*t]], ans=[m*p+1, m*q];",
    "run": "verify"
   },
   {
-   "name": "no two moves",
-   "find": "     they are said, AB, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     they are said, AB, is the trap. */\n  if(false){",
+   "name": "no symmetric",
+   "find": "     complex pair were possible, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     complex pair were possible, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "two moves AB",
-   "find": "        a:mat(BA),\n        deeper:'two moves in turn',",
-   "replace": "        a:mat(AB),\n        deeper:'two moves in turn',",
+   "name": "symmetric no",
+   "find": "        a:'Yes — two different eigenvalues',\n        deeper:'a symmetric matrix',",
+   "replace": "        a:'No — its eigenvalues are not real',\n        deeper:'a symmetric matrix',",
    "run": "verify"
   },
   {
-   "name": "every depth unpaid",
-   "find": "      g.gold+=this.EVERY;\n",
+   "name": "yard no first",
+   "find": "    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "every depth early",
-   "find": "    if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){",
-   "replace": "    if(n>=1 && this.KEYS.includes(B.cur.key)){",
+   "name": "map descents unsaid",
+   "find": "${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);\n    const lit",
+   "replace": "</button>`);\n    const lit",
    "run": "verify"
   },
   {
-   "name": "tome missing",
-   "find": "      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');",
-   "replace": "      '';",
+   "name": "no wide",
+   "find": "     columns, 4, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     columns, 4, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "tome no rules",
-   "find": "    const rows=ks.map(k=>{ const r=this.ruleOf(k);",
-   "replace": "    const rows=[].map(k=>{ const r=this.ruleOf(k);",
-   "run": "verify"
-  },
-  {
-   "name": "card every unsaid",
-   "find": "${Deeper.descended(g0)===Deeper.KEYS.length ? ', every depth' : ''}",
-   "replace": "",
+   "name": "wide wrong",
+   "find": "      a:'2',\n      deeper:'a matrix wider than it is tall',",
+   "replace": "      a:'4',\n      deeper:'a matrix wider than it is tall',",
    "run": "verify"
   }
  ]

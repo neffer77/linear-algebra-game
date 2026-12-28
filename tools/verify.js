@@ -2160,6 +2160,45 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 a column space is of a 2 × 4 matrix about half the time, its dimension 2, not 4
+{ let wide = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.colSpace(3); n++;
+    if (!p.deeper) continue; wide++;
+    const [M] = mats(p.q);
+    const r = M && M.length === 2 && M[0].length === 4 && [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].some(([i, j]) => M[0][i] * M[1][j] - M[0][j] * M[1][i] !== 0) ? 2 : -1;
+    if (r !== 2 || p.a !== '2') fail('analysis', 'colSpace', `${flat(p.q)}: rank ${r}, answer ${p.a}`);
+    if (!p.d.some(x => x[0] === '4')) fail('analysis', 'colSpace', 'counting the columns is not the named trap');
+    if (p.strike) fail('analysis', 'colSpace', 'a wide matrix is read as a square one');
+  }
+  if (!(wide > n / 4 && wide < n * 3 / 4)) fail('analysis', 'colSpace', `${wide} of ${n} depth-3 matrices are wide, not about half`);
+}
+// at depth 3 an eigenvector riddle asks for a second arrow on the eigenline about half the time
+{ let line = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.eigenvec(3); n++;
+    if (!p.deeper) continue; line++;
+    const [A] = mats(p.q), lam = num(flat(p.q).match(/λ = (−?\d+)/)[1]);
+    const ok = v => { const w = v.slice(1, -1).split(', ').map(num); return (w[0] || w[1]) && A[0][0] * w[0] + A[0][1] * w[1] === lam * w[0] && A[1][0] * w[0] + A[1][1] * w[1] === lam * w[1]; };
+    if (!ok(p.a)) fail('analysis', 'eigenvec', `${p.a} is not an eigenvector of ${flat(p.q)}`);
+    for (const x of p.d) if (ok(x[0])) fail('analysis', 'eigenvec', `${x[0]} is an eigenvector for λ too, so it is not wrong`);
+    if (!p.d.some(x => /only scaling keeps it there/.test(x[1]))) fail('analysis', 'eigenvec', 'a shifted arrow is not the named trap');
+    if (p.strike) fail('analysis', 'eigenvec', 'a second arrow stands steadfast as the first');
+  }
+  if (!(line > n / 4 && line < n * 3 / 4)) fail('analysis', 'eigenvec', `${line} of ${n} depth-3 riddles ask for a second arrow, not about half`);
+}
+// at depth 3 a diagonalisability riddle is a symmetric matrix about half the time, always yes
+{ let sym = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.diagonalisable(3); n++;
+    if (!p.deeper) continue; sym++;
+    const [A] = mats(p.q), tr = A[0][0] + A[1][1], disc = tr * tr - 4 * det2(A);
+    if (A[0][1] !== A[1][0] || A[0][1] === 0 || !(disc > 0) || !p.a.startsWith('Yes — two different')) fail('analysis', 'diagonalisable', `${flat(p.q)}: discriminant ${disc}, answer ${p.a}`);
+    if (!p.d.some(x => /never negative/.test(x[1]))) fail('analysis', 'diagonalisable', 'complex eigenvalues are not the named trap');
+    if (p.strike) fail('analysis', 'diagonalisable', 'a symmetric matrix is unlocked as a plain one');
+  }
+  if (!(sym > n / 4 && sym < n * 3 / 4)) fail('analysis', 'diagonalisable', `${sym} of ${n} depth-3 matrices are symmetric, not about half`);
+}
 // at depth 3 Rank–Nullity gives a shape and no rank about half the time: the least nullity is n − m
 { let sh = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2785,7 +2824,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
       const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
       if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
-      if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent'); }
+      if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent');
+      if (!script.includes("    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight")) fail('deeper', 'first yard', 'the yard never pays a first descent'); }
     { const bn = []; globalThis.Celebrate = { banner: (t, x) => bn.push(t + ' · ' + x) };
       Game.s = { gold: 0, deepFirst: Object.fromEntries(D2.KEYS.slice(1).map(k => [k, 1])) };
       const last = D2.first({ cur: { key: D2.KEYS[0], deeper: 'x' } }, true);
@@ -2809,7 +2849,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -2824,7 +2864,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
@@ -25442,7 +25482,8 @@ const strikeNotes = (() => {
     const g = (p, q) => q ? g(q, p % q) : Math.abs(p), mi = x => (x < 0 ? '−' : '') + Math.abs(x);
     const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), ansOf = h => h.replace(/<[^>]+>/g, '|').replace(/^\|+|\|+$/g, '').replace(/\|+/g, '/');
     const sq = M => `[${mi(M[0][0])}, ${mi(M[0][1])}; ${mi(M[1][0])}, ${mi(M[1][1])}]`;
-    const d = 1 + i % 3, eq = GEN.eigenvec(d), ek = `steadfast#${i}`, es = eq.strike;
+    const d = 1 + i % 3, ek = `steadfast#${i}`; let eq = GEN.eigenvec(d); while (eq.deeper) eq = GEN.eigenvec(d);   // a second arrow on the eigenline is checked on its own
+    const es = eq.strike;
     steadRounds++;
     want(es && es.kind === 'eig', ek, 'the eigenvector posts no steadfast arrow');
     if (es) {
@@ -26507,7 +26548,7 @@ const strikeNotes = (() => {
   const seenKeys = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<[^>]+>/g, '');
-    const kq = GEN.diagonalisable(1 + i % 3), kkey = `keys#${i}`, ks = kq.strike;
+    const kq = GEN.diagonalisable(1 + i % 2), kkey = `keys#${i}`, ks = kq.strike;
     keyRounds++;
     want(ks && ks.kind === 'diag', kkey, 'the diagonalisability riddle carries no keys');
     if (!ks) continue;
@@ -26539,7 +26580,8 @@ const strikeNotes = (() => {
   const seenDirs = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<[^>]+>/g, '');
-    const cq = GEN.colSpace(1 + i % 3), ckey = `dirs#${i}`, cs = cq.strike;
+    let cq = GEN.colSpace(1 + i % 3); while (cq.deeper) cq = GEN.colSpace(1 + i % 3);   // a wide matrix is checked on its own
+    const ckey = `dirs#${i}`, cs = cq.strike;
     dirRounds++;
     want(cs && cs.kind === 'col', ckey, 'the column space riddle rides no directions');
     if (!cs) continue;

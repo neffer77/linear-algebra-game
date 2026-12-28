@@ -4235,6 +4235,30 @@ charPoly(d){
     ex:`Subtracting λ down the diagonal gives ${mat([[`${neg(A[0][0])} − λ`,neg(A[0][1])],[neg(A[1][0]),`${neg(A[1][1])} − λ`]])}, whose determinant is (${neg(A[0][0])} − λ)(${neg(A[1][1])} − λ) − (${neg(A[0][1])})(${neg(A[1][0])}). Multiply out and you always land on λ² − (trace)λ + det: trace ${neg(tr)}, determinant ${neg(dt)}, so ${P(-tr,dt)}. Its roots are the eigenvalues.`};
 },
 eigenvec(d){
+  /* At depth 3, half the time, one eigenvector is given and the riddle asks
+     for another: any non-zero multiple of it lies on the same line and is an
+     eigenvector too. Shifting it, or scaling one component only, are the
+     traps; the other eigenvalue's vector is one more. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<120; g++){
+      const p=R.nz(-3,3), q=R.nz(-3,3), lam=R.nz(-4,4), s=R.nz(-3,3), t=R.nz(-3,3), m=R.pick([2,3,-1,-2]);
+      if(q*s-p*t===0) continue;
+      const A=[[lam+q*s, -p*s],[q*t, lam-p*t]], ans=[m*p, m*q];
+      const D=[[vecR([p+1,q+1]),'adding 1 to each component moves the arrow off the eigenline; only scaling keeps it there'],
+               [vecR([m*p,q]),'only one component was scaled; both must be, or the direction changes'],
+               [vecR([s,t]),`that is the eigenvector for the other eigenvalue, λ = ${neg(lam+q*s-p*t)}`],
+               [vecR([m*q,m*p]),'the components are swapped; check it against Av = λv']];
+      const off=v=>v[0]*q-v[1]*p!==0;
+      if(!D.every(x=>{ const v=x[0].slice(1,-1).split(', ').map(z=>+z.replace('−','-')); return off(v); }) || new Set([vecR(ans), ...D.map(x=>x[0])]).size!==5) continue;
+      return {topic:'Eigenvectors',
+        q:`A = ${mat(A)} has λ = ${neg(lam)}, with eigenvector ${vecR([p,q])}.<br>Which of these is also an eigenvector for λ = ${neg(lam)}?`,
+        a:vecR(ans),
+        deeper:'an eigenline, not one arrow',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'If v is an eigenvector for λ, so is every non-zero multiple of it: A(cv) = cAv = cλv. An eigenvector is a whole line of arrows.', eg:'⟨1, 2⟩ an eigenvector, so ⟨−3, −6⟩ is one too.'},
+        d:D,
+        ex:`${vecR(ans)} is ${neg(m)} times ${vecR([p,q])}, so A${vecR(ans)} = (${neg(m)})·A${vecR([p,q])} = (${neg(m)})(${neg(lam)})${vecR([p,q])} = (${neg(lam)})${vecR(ans)}. Any non-zero multiple stays on the eigenline.`};
+    }
+  }
   const k=[2,2,3][d-1]||2;
   let p,q,lam,s,t,A,ans,ds;
   do{
@@ -4261,6 +4285,25 @@ eigenvec(d){
     ex:`A − λI = ${mat([[A[0][0]-lam,A[0][1]],[A[1][0],A[1][1]-lam]])}, and you want the vector it sends to zero. Check ${vecR(ans)}: top row gives (${neg(A[0][0]-lam)})(${neg(p)}) + (${neg(A[0][1])})(${neg(q)}) = 0. So A${vecR(ans)} = ${neg(lam)}${vecR(ans)} — the arrow keeps its own line and only changes length.`};
 },
 diagonalisable(d){
+  /* At depth 3, half the time, a symmetric matrix: its discriminant is
+     (a − c)² + 4b², never negative, so its eigenvalues are real, and with b
+     not 0 they are distinct. Judging it by its look, as if a repeated or
+     complex pair were possible, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const a=R.nz(-5,5), c=R.nz(-5,5), b=R.nz(-4,4), disc=(a-c)**2+4*b*b, A=[[a,b],[b,c]];
+      if(Math.abs(a-c)===0 && b===0) continue;
+      return {topic:'Diagonalisability',
+        q:`Is ${mat(A)} diagonalisable over the reals?`,
+        a:'Yes — two different eigenvalues',
+        deeper:'a symmetric matrix',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'A real symmetric matrix is always diagonalisable: its discriminant (a − c)² + 4b² is never negative, so its eigenvalues are real.', eg:'[2 3; 3 2]: discriminant 0² + 36 = 36, eigenvalues 5 and −1.'},
+        d:[['No — its eigenvalues are not real',`a symmetric matrix's discriminant, (a − c)² + 4b² = ${disc}, is never negative`],
+           ['No — one repeated eigenvalue, and only one eigenvector direction',`a repeat needs the discriminant to be 0; here it is ${disc}, since b = ${neg(b)} is not 0`],
+           ['Yes — it is already a multiple of the identity','a multiple of the identity has zeros off the diagonal, and this one does not']],
+        ex:`Trace ${neg(a+c)}, determinant ${neg(a*c-b*b)}, so the discriminant is (${neg(a+c)})² − 4(${neg(a*c-b*b)}) = ${disc}, which is (a − c)² + 4b², never negative for a symmetric matrix. It is positive, so there are two different real eigenvalues, and it diagonalises.`};
+    }
+  }
   const kind=R.pick(['distinct','distinct','defective','scalar','complex']);
   const c=R.nz(-4,4), b=R.nz(1,5), e=R.nz(1,4);
   let A, why;
@@ -4393,6 +4436,22 @@ rankNullity(d){
     ex:`The theorem says rank + nullity = number of columns, and the number of columns is ${n}. So the nullity is ${n} − ${r} = ${n-r}. The row count ${m} never enters it: each of the ${n} columns either contributes a new direction to the image or a dimension of freedom to the null space.`};
 },
 colSpace(d){
+  /* At depth 3, half the time, a wide matrix, 2 × 4: four columns, but each
+     lives in the plane, so together they span at most it. Counting the
+     columns, 4, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let A; do{ A=[[0,1,2,3].map(()=>R.nz(-5,5)),[0,1,2,3].map(()=>R.nz(-5,5))]; }while(A[0][0]*A[1][1]-A[0][1]*A[1][0]===0);
+    return {topic:'Column Space',
+      q:`What is the dimension of the column space of ${mat(A)}?`,
+      a:'2',
+      deeper:'a matrix wider than it is tall',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The column space lives where the columns live: a 2 × n matrix\'s columns are in the plane, so its rank is at most 2, however many columns it has.', eg:'[1 0 2 5; 0 1 3 4] has four columns and a column space of dimension 2.'},
+      d:[['4','there are four columns, but each has only two entries: in the plane, no more than two can point in new directions'],
+         ['3','a column space inside the plane cannot have dimension 3'],
+         ['1','that would mean every column is a multiple of a single one; the first two here point different ways'],
+         ['0','only the zero matrix has a zero-dimensional column space']],
+      ex:`Each column has two entries, so all four live in the plane. The first two, ⟨${neg(A[0][0])}, ${neg(A[1][0])}⟩ and ⟨${neg(A[0][1])}, ${neg(A[1][1])}⟩, are not multiples of each other, so they already span the whole plane, and the other two add nothing new. The rank, and the dimension, is 2.`};
+  }
   const want=R.i(1,3);
   let A;
   const det3=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])
@@ -16321,7 +16380,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
@@ -27646,7 +27705,7 @@ const UI = {
     // three or more topics steady enough for their depth-3 turn: a tap drills those turns
     const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(dp.length>=3) chips.push(`<button type="button" class="hchip" data-chip="deeper" data-n="${dp.length}"
-        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}</button>`);
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</button>`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(`<button type="button" class="hchip" data-chip="keep" data-room="${lit.r.id}"
         onclick="Rooms.open('${lit.r.id}')">${lit.r.ic} ${lit.r.nm.replace(/^The /,'')}: ${lit.s.txt}</button>`);
@@ -63741,6 +63800,7 @@ const Train = {
       box.innerHTML=`<div class="btn choice ${ok?'right':'wrong'}" style="cursor:default">${choice}</div>`;
     }
     if(ok && this.cur && this.cur.deeper){ this.deep=(this.deep||0)+1; if(Game.s && Deeper.yardPaid<Deeper.YARD_CAP){ Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; } }   // a deeper turn read right pays a little, ten a sitting, said as the drill ends
+    if(ok && this.cur && this.cur.deeper) Deeper.first(this, ok);   // a first descent counts in the yard as in a fight
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
