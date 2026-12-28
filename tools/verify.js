@@ -47245,6 +47245,15 @@ const orderWorkNotes = (() => {
     want(OW.able(k) === (made > 0) || made > 0 || !OW.able(k), 'able ' + k, String(OW.able(k)));
   }
   want(able >= 40 && ladder > 0, 'made', `${able} of ${keys.length} topics, ${ladder} ladders`);
+  { let d3 = 0;   // a steady topic's working at depth 3: the same shape, never a deeper turn's riddle
+    for (const k of keys) for (let r = 0; r < 6; r++) { const c = OW.make(k, 3); if (!c) continue; d3++;
+      const ps = c.xs.map(P);
+      want(c.d === 3 && c.xs.length >= 3 && c.xs.length <= 5 && new Set(ps).size === c.xs.length && !c.order.every((v, j) => v === j), 'depth 3 ' + k, JSON.stringify(ps)); }
+    want(d3 >= 60, 'depth 3', `only ${d3} workings could be laid out at depth 3`);
+    want(OW.make('det3').d === 2 && html.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && html.includes("${TOPIC_LABEL[c.k]||c.k}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. Tap"), 'depth 3 dealt', 'a steady topic is never dealt at depth 3, or the round does not say so');
+    const bq = buildQuestion; const OW3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', 'Working', src + ';return OrderWork;')(
+      NR, (k, d) => Object.assign(bq('det3', 2), { deeper: 'x' }), R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run, Working);
+    want(OW3.make('det3', 3) === null, 'no deeper', 'a deeper turn\'s riddle is laid out as the topic\'s working'); }
   // what is never dealt: a figure, two steps, six, or two the same
   const W = Working.forStep;
   const steps = (xs, o = {}) => { Working.forStep = () => ({ steps: xs }); const r = OW.steps(Object.assign({ q: 'q', a: 1 }, o)); Working.forStep = W; return r; };
@@ -47353,6 +47362,12 @@ const gapStepNotes = (() => {
     if (made) able++;
   }
   want(able >= 40 && at.size >= 3, 'made', `${able} of ${keys.length} topics, gaps at ${[...at]}`);
+  { let d3 = 0;   // a steady topic's gap at depth 3: fakes of the same depth, never a deeper turn's riddle
+    for (const k of keys) for (let r = 0; r < 4; r++) { const c = G.make(k, 3); if (!c) continue; d3++;
+      const mine = c.xs.map(P), os = c.opts.map(o => P(o.x));
+      want(c.d === 3 && c.opts.length === 3 && new Set(os).size === 3 && c.opts.filter(o => o.ok).length === 1 && c.opts.filter(o => !o.ok).every(o => !mine.includes(P(o.x))), 'depth 3 ' + k, JSON.stringify(os)); }
+    want(d3 >= 40, 'depth 3', `only ${d3} gaps could be dealt at depth 3`);
+    want(html.includes("${TOPIC_LABEL[c.k]||c.k}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. One") && (html.slice(html.indexOf('const GapStep = {')).match(/c=this\.make\(k, 3\);/) || []).length, 'depth 3 dealt', 'Fill the gap never deals depth 3, or does not say so'); }
   // a step that reads the same in every riddle is never the gap
   const one = G.one;
   let k1 = 0; G.one = () => ({ q: 'q', xs: ['the rule', `numbers ${k1++}`, 'what it means'] });

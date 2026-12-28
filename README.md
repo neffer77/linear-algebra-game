@@ -1239,6 +1239,8 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name a missed turn's slip.** Each deeper turn missed lately has a Name its slip ▸ link in the Tome, which deals that turn's riddle as Name the slip.
 - **🌌 Today's deep on the victory card.** The card's deeper line says when today's deep was among the riddles read, and what it paid.
 - **🌌 Today's pay on the map.** The map's Go deeper chip gives what today's deep pays with the run of days so far, not just its base.
+- **🧱 Order the working, at depth 3.** A third of the rounds deal a steady topic's working at depth 3, with its longer steps, and say so.
+- **🕳️ Fill the gap, at depth 3.** The same for Fill the gap: a steady topic's depth-3 working, its fakes drawn at depth 3 too.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
