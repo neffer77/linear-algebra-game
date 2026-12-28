@@ -519,7 +519,8 @@ const ALGEBRA = {
 
   matPow: p => {
     const A = mats(p.q)[0], got = mats(p.a)[0];
-    const n = p.q.includes('³') ? 3 : 2;
+    const SUP = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7 }, sm = p.q.match(/A([²³⁴⁵⁶⁷]) = \?/);
+    const n = sm ? SUP[sm[1]] : p.q.includes('³') ? 3 : 2;
     let P = [[1, 0], [0, 1]];
     for (let i = 0; i < n; i++) P = mm(P, A, 2);
     return same(P, got);
@@ -893,6 +894,12 @@ Object.assign(ANALYSIS, {
   lhopital: p => {
     const t = p.q.replace(/<\/?[a-z][^>]*>/gi, '');
     let f, m;
+    if ((m = t.match(/e(\d+)x − 1 − (\d+)xx²/))) {   // 0/0 twice over: read at a gap where neither the series nor the rounding bites
+      const k = +m[1], h = 1e-4, a = compile(p.a);
+      analysisChecks++; covered.add('lhopital');
+      if (+m[2] !== k || !a || !close(a({}), (Math.exp(k * h) - 1 - k * h) / (h * h), 2e-2)) fail('analysis', 'lhopital', `${t}: answer ${p.a}`);
+      return;
+    }
     if ((m = t.match(/sin\((\d+)x\)(\d+)x/))) f = x => Math.sin(m[1] * x) / (m[2] * x);
     else if ((m = t.match(/e(\d+)x − 1(\d+)x/))) f = x => (Math.exp(m[1] * x) - 1) / (m[2] * x);
     else { m = t.match(/1 − cos\((\d+)x\)(\d+)x²/); f = x => (1 - Math.cos(m[1] * x)) / (m[2] * x * x); }
@@ -2160,6 +2167,28 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 L'Hôpital's Rule asks a 0/0 that stays 0/0 once about half the time, used twice
+{ let two = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.lhopital(3); n++;
+    if (!p.deeper) continue; two++;
+    ANALYSIS.lhopital(p);
+    if (!p.d.some(x => x[0] === '0' && /still 0\/0/.test(x[1]))) fail('analysis', 'lhopital', 'stopping after one go is not the named trap');
+    if (p.strike) fail('analysis', 'lhopital', 'a limit used twice is laid siege as one used once');
+  }
+  if (!(two > n / 4 && two < n * 3 / 4)) fail('analysis', 'lhopital', `${two} of ${n} depth-3 riddles are 0/0 twice over, not about half`);
+}
+// at depth 3 a matrix power is a shear about half the time, its corner adding up
+{ let sh = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.matPow(3); n++;
+    if (!p.deeper) continue; sh++;
+    if (!ALGEBRA.matPow(p)) fail('analysis', 'matPow', `the shear's power is wrong: ${flat(p.q)} ${flat(p.a)}`);
+    if (!p.d.some(x => /raised to the \d+th on its own/.test(x[1]))) fail('analysis', 'matPow', 'raising b to the nth is not the named trap');
+    if (p.strike) fail('analysis', 'matPow', 'a shear is laid siege as a cube');
+  }
+  if (!(sh > n / 4 && sh < n * 3 / 4)) fail('analysis', 'matPow', `${sh} of ${n} depth-3 riddles are shears, not about half`);
+}
 // at depth 3 a u-substitution has x without its 2 about half the time, a 1/2 out in front
 { let half = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2858,6 +2887,12 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);
       if (Game.s.deepRun !== 2) fail('deeper', 'run plain', 'a plain riddle missed ends the deeper run'); }
     if (!script.includes("Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true);")) fail('deeper', 'run float', 'an unbroken run is not said over the fight');
+    { Game.s = { gold: 0, deepRun: 6, deepBest: 6 }; D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true);   // the best unbroken run is kept, and said in the Tome
+      if (Game.s.deepBest !== 7) fail('deeper', 'best', `the best unbroken run is not kept: ${Game.s.deepBest}`);
+      Game.s.deepRun = 0; D2.fight({ cur: { key: 'mag', deeper: 'x' } }, true);
+      if (Game.s.deepBest !== 7) fail('deeper', 'best', 'a shorter run lowers the best');
+      if (!D2.tome({ deepFirst: { dot: 1 }, deepBest: 7 }).includes(', best unbroken run 7.') || D2.tome({ deepFirst: {}, deepBest: 1 }).includes('best unbroken')) fail('deeper', 'best', 'the Tome does not say the best unbroken run'); }
+    if (!/\n  descend\(\)\{ \[392,311,262,196\]/.test(script) || !script.includes("    if(typeof Sfx!=='undefined' && Sfx.descend) Sfx.descend();")) fail('deeper', 'chime', 'a first descent has no chime of its own');
     { Game.s = { gold: 0 }; const c7 = { key: 'dot', deeper: 'x' };   // a fight that did not count the read saves no descent
       if (D2.first({ cur: c7, deeperFor: null }, true) !== 0 || Game.s.deepFirst || D2.first({ cur: c7, deeperFor: c7 }, true) !== 10) fail('deeper', 'uncounted', 'a descent is saved where the read was not counted'); }
     { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
@@ -2891,7 +2926,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25406,7 +25441,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS * 3; i++) {
     const g = (p, q) => q ? g(q, p % q) : Math.abs(p), mi = x => (x < 0 ? '−' : '') + Math.abs(x), P = x => x < 0 ? `(${mi(x)})` : mi(x);
     const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), ansOf = h => h.replace(/<[^>]+>/g, '|').replace(/^\|+|\|+$/g, '').replace(/\|+/g, '/');
-    const d = 1 + i % 3, mq = GEN.matPow(d), mk = `repeat#${i}`, ms = mq.strike;
+    const d = 1 + i % 3; let mq = GEN.matPow(d); while (mq.deeper) mq = GEN.matPow(d); const mk = `repeat#${i}`, ms = mq.strike;
     repeatRounds++;
     want(ms && ms.kind === 'mpow', mk, 'the matrix power posts no repeat charge');
     if (ms) {
