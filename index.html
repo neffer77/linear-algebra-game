@@ -3321,10 +3321,28 @@ limRational(){
        [neg(a*a),`that is ${neg(a)} squared; cancel the factor first, and what is left, x + ${a}, comes to ${neg(2*a)} there`]],
     ex:`Substituting gives 0/0, so factor first: x² − ${a*a} = (x − ${a})(x + ${a}). Cancel the (x − ${a}) and you're left with x + ${a}, which at x = ${a} equals ${neg(s)}. The hole in the graph doesn't affect the limit.`};
 },
-limInf(){
+limInf(d){
   // a = b makes a/b and b/a the same choice, and 4/2 is also a − b.
   let a, b;
   do{ a=R.i(2,9); b=R.i(2,9); } while(a===b || a===b*(a-b));
+  /* At depth 3, half the time, cubics over cubics written with their x² terms
+     first and bigger: the highest power still decides, and the ratio of the
+     bigger-looking x² numbers is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const c=R.i(10,30), e=R.i(10,30);
+      if(c===e || c*b===a*e || rat(c,e)===rat(a,b) || rat(e,c)===rat(a,b) || rat(b,a)===rat(c,e)) continue;
+      return {topic:'Limit at Infinity',
+        q:`lim<sub>x→∞</sub> ${frac(`${c}x² + ${a}x³`,`${e}x² + ${b}x³`)} = ?`,
+        a:rat(a,b),
+        codex:{rule:'At infinity the highest power on top and bottom decides, wherever it is written and however small its number: the limit is the ratio of those leading coefficients.', eg:'(20x² + 3x³)/(10x² + 4x³) → 3/4'},
+        d:[[rat(c,e),'those are the x² terms, written first and bigger; at infinity the x³ terms outgrow them'],
+           ['∞','top and bottom are both cubics, so the ratio stays finite'],
+           [rat(b,a),'the ratio is upside down; it is the top leading coefficient over the bottom one'],
+           ['0','the numerator does not vanish; both sides grow like x³']],
+        ex:`The highest power is x³ on both sides, so the limit is the ratio of the x³ coefficients: ${a}/${b}${gcd(a,b)>1 ? ` = ${rat(a,b)}` : ''}. The x² terms, however big their numbers, become negligible once x is enormous.`};
+    }
+  }
   const k=R.pick([1,2]);
   if(k===1){
     const p=R.i(1,9), q=R.i(1,9);   // drawn in the order they are written
@@ -3508,7 +3526,41 @@ chainRule(){
        [`${n*a}(${a})${supP(n-1)}`,'the inner function was swapped for its own derivative; the bracket keeps what was inside it']],
     ex:`Outside first, then inside. The outer power gives ${n}(inner)${supP(n-1)}; the inner function ${inner} has derivative ${a}. Multiply: ${n*a}(${inner})${supP(n-1)}. Forgetting that inner ${a} is the single most common calculus slip.`};
 },
-tangent(){
+tangent(d){
+  /* At depth 3, half the time, the whole tangent line: its slope is f′(a), it
+     passes through (a, f(a)), and where it crosses the y-axis is
+     f(a) − f′(a)·a. Giving f(a), the height at the point, as the intercept is
+     the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const t=[[R.nz(1,3),2],[R.nz(-6,6),1],[R.i(-6,6),0]], a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a), c=y-m*a;
+      const nb=x=>x<0 ? `(${neg(x)})` : neg(x);
+      const three=(ans, xs)=>{ const seen=new Set([ans]), out=[]; for(const x of xs) if(!seen.has(x[0]) && out.length<3){ seen.add(x[0]); out.push(x); } return out.length===3 ? out : null; };
+      const ds=three(neg(c), [[neg(y),`that is f(${neg(a)}), the height at the point; the line still has to run back to x = 0, taking away ${neg(m)} × ${nb(a)}`],
+        [neg(y+m*a),'the run back to x = 0 was added; the intercept is f(a) − f′(a)·a'],
+        [neg(m),'that is the slope; the question asks where the line crosses the y-axis'],
+        [neg(t[2][0]),'that is where the curve crosses the y-axis, not its tangent line']]);
+      const m0=three(neg(m), [[neg(y),'that is the height, not the slope'],[neg(-m),'a sign slipped while substituting'],[neg(t[0][0]*a+t[1][0]),'the 2 of x² was never brought down as a factor']]);
+      const m1=three(neg(y), [[neg(m),'that is the slope, not the height'],[neg(-y),'a sign slipped; a negative squared is positive'],[neg(t[0][0]*a+t[1][0]*a+t[2][0]),`x² needs ${neg(a)} twice`]]);
+      if(!ds || !m0 || !m1 || m===0) continue;
+      return {topic:'Tangent Line',
+        complexity:3,
+        codex:{rule:'The tangent line at x = a has slope f′(a) and passes through (a, f(a)), so it is y = f(a) + f′(a)(x − a), and it crosses the y-axis at f(a) − f′(a)·a.',
+               eg:'f(x) = x² at x = 1: slope 2 through (1, 1), so y = 2x − 1'},
+        motes:[
+          {q:`f(x) = ${poly(t)}<br>Slope of the tangent at x = ${neg(a)}?`, a:neg(m), d:m0,
+           ex:`f′(x) = ${poly(dt)}, so the slope at ${neg(a)} is ${neg(m)}.`},
+          {q:`f(x) = ${poly(t)}<br>Height of the curve at x = ${neg(a)}?`, a:neg(y), d:m1,
+           ex:`f(${neg(a)}) = ${plugIn(t,a)} = ${neg(y)}: the tangent passes through (${neg(a)}, ${neg(y)}).`}
+        ],
+        q:`f(x) = ${poly(t)}<br>The tangent line at x = ${neg(a)} is y = mx + c. c = ?`,
+        a:neg(c),
+        fig:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]], caption:'Where does the line grazing the curve here cross the y-axis?'},
+        figAnswer:{kind:'curve', f:{poly:t}, lo:a-3, hi:a+3, pts:[[a]], tangent:a, caption:'The tangent line, run back to the y-axis.'},
+        d:ds,
+        ex:`The slope is f′(${neg(a)}) = ${neg(m)} and the line passes through (${neg(a)}, ${neg(y)}). Running back to x = 0 takes away the slope times ${neg(a)}: c = ${neg(y)} − ${nb(m)}·${nb(a)} = ${neg(c)}, so the tangent is ${poly([[m,1],[c,0]],'x').replace(/^/,'y = ')}.`};
+    }
+  }
   const t=[[R.nz(1,4),2],[R.nz(-7,7),1],[R.i(-7,7),0]];
   const a=R.nz(-3,3), dt=dPoly(t), m=evalPoly(dt,a), y=evalPoly(t,a);
   return {topic:'Tangent Line',
@@ -3539,7 +3591,44 @@ indefPower(){
        [`${poly([[c*(n+1),n+1]])} + C`,'multiplied by the new power instead of dividing by it']],
     ex:`Reverse the power rule: raise the power by one, then divide by the new power. x${supP(n)} → x${sup(n+1)}/${n+1}, so ${lin(c,'x'+supP(n))} → ${lin(c/(n+1),'x'+sup(n+1))}. Never forget the + C — every constant differentiates to zero, so infinitely many antiderivatives fit.`};
 },
-defPoly(){
+defPoly(d){
+  /* At depth 3, half the time, the bottom limit is not 0, so F(bottom) is no
+     longer nothing: it has to be worked out and taken away. Stopping at F(top)
+     is the trap a knight used to a 0 at the bottom falls into. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const c=R.i(1,4)*2, b=R.nz(-5,5), lo=R.pick([-2,-1,1,2]), hi=lo+R.i(1,3);
+      const t=[[c,1],[b,0]], F=[[c/2,2],[b,1]], Fh=evalPoly(F,hi), Fl=evalPoly(F,lo), s=Fh-Fl;
+      if(Fl===0 || s===0 || hi===0) continue;
+      const nb=x=>x<0 ? `(${neg(x)})` : neg(x), F2=[[c,2],[b,1]];
+      const three=(ans, xs)=>{ const seen=new Set([ans]), out=[]; for(const x of xs) if(!seen.has(x[0]) && out.length<3){ seen.add(x[0]); out.push(x); } return out.length===3 ? out : null; };
+      const ds=three(neg(s), [[neg(Fh),`that is F(${hi}) alone; the bottom limit is ${neg(lo)}, not 0, so F(${neg(lo)}) = ${neg(Fl)} must be taken away`],
+        [neg(-s),'the limits were subtracted the wrong way; it is F(top) − F(bottom)'],
+        [neg(evalPoly(F2,hi)-evalPoly(F2,lo)),'the x² term was not divided by 2 when antidifferentiating'],
+        [neg(evalPoly(t,hi)-evalPoly(t,lo)),'that takes the integrand at the limits; antidifferentiate first']]);
+      const m1=three(neg(Fh), [[neg(evalPoly(t,hi)),'that evaluates the integrand, not the antiderivative'],[neg(evalPoly(F2,hi)),'the x² term is c/2 · x², halved'],[neg(-Fh),'a sign slipped in the substitution']]);
+      const m2=three(neg(Fl), [['0',`the bottom limit is ${neg(lo)} here, not 0, so F(${neg(lo)}) is not 0`],[neg(evalPoly(t,lo)),'that evaluates the integrand, not the antiderivative'],[neg(-Fl),'a sign slipped substituting the bottom limit']]);
+      const m0=three(poly(F), [[poly(F2),'the x² term must be divided by its new power, 2'],[poly(t),'that is the integrand, unchanged'],[poly([[c,0]]),'that differentiates rather than integrates']]);
+      if(!ds || !m0 || !m1 || !m2) continue;
+      return {topic:'Definite Integral',
+        complexity:3,
+        codex:{rule:'Antidifferentiate, evaluate at the top limit, then subtract the value at the bottom limit; when the bottom limit is not 0, F(bottom) is not 0 either.',
+               eg:'∫₁³ 2x dx = [x²]₁³ = 9 − 1 = 8'},
+        motes:[
+          {q:`An antiderivative of ${poly(t)} is?`, a:poly(F), d:m0,
+           ex:`Raise each power and divide by the new one: ${lin(c,'x')} → ${lin(c/2,'x²')}, and ${neg(b)} → ${lin(b,'x')}.`},
+          {q:`Evaluate ${poly(F)} at x = ${neg(hi)}.`, a:neg(Fh), d:m1,
+           ex:`Substituting x = ${neg(hi)} into ${poly(F)} gives ${neg(Fh)}.`},
+          {q:`Evaluate ${poly(F)} at the bottom limit, x = ${neg(lo)}.`, a:neg(Fl), d:m2,
+           ex:`The bottom limit is ${neg(lo)}, not 0, so F(${neg(lo)}) = ${neg(Fl)} is something to take away.`}
+        ],
+        q:`∫<sub>${neg(lo)}</sub><sup>${neg(hi)}</sup> (${poly(t)}) dx = ?`,
+        a:neg(s),
+        fig:{kind:'region', f:{poly:t}, lo, hi, caption:'The shaded area is what the integral measures.'},
+        d:ds,
+        ex:`Antidifferentiate: F(x) = ${poly(F)}. Then F(top) − F(bottom): F(${neg(hi)}) − F(${neg(lo)}) = ${neg(Fh)} − ${nb(Fl)} = ${neg(s)}. With a bottom limit other than 0, F(bottom) has to be worked out too.`};
+    }
+  }
   const c=R.i(1,4)*2, b=R.nz(-5,5), hi=R.i(2,4);
   const t=[[c,1],[b,0]];
   const F=[[c/2,2],[b,1]];
@@ -3665,7 +3754,27 @@ area(){
 },
 
 /* ---------- Realm 5 : mixed mastery ---------- */
-secondDeriv(){
+secondDeriv(d){
+  /* At depth 3, half the time, what the second derivative says: is the curve
+     bending up or down at a point? The sign of f″ there decides it, and the
+     points are picked where the slope's sign says the opposite, so reading
+     f′ instead is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<80; g++){
+      const t=[[R.nz(-2,2),3],[R.nz(-4,4),2],[R.nz(-6,6),1],[R.i(-5,5),0]], a=R.nz(-2,2);
+      const d1=dPoly(t), d2=dPoly(d1), m=evalPoly(d1,a), k=evalPoly(d2,a);
+      if(k===0 || m===0 || Math.sign(m)===Math.sign(k)) continue;
+      const up=k>0, A=up ? 'Concave up' : 'Concave down', B=up ? 'Concave down' : 'Concave up';
+      return {topic:'Second Derivative',
+        q:`f(x) = ${poly(t)}<br>At x = ${neg(a)}, is the curve concave up or concave down?`,
+        a:A,
+        codex:{rule:'Concavity is the sign of the second derivative: f″ > 0 bends up like a bowl, f″ < 0 bends down like a cap. The sign of f′ says only which way the curve is heading.', eg:'f(x) = x³ at x = 1: f″(1) = 6 > 0, concave up'},
+        d:[[B,`that reads the sign of f′(${neg(a)}) = ${neg(m)}, the slope; concavity is the sign of f″(${neg(a)}) = ${neg(k)}`],
+           ['Neither: it is a turning point',`a turning point needs f′ = 0, and f′(${neg(a)}) = ${neg(m)}`],
+           ['It depends on f(a)','the height of the curve says nothing about how it bends']],
+        ex:`Differentiate twice: f′(x) = ${poly(d1)}, f″(x) = ${poly(d2)}. At x = ${neg(a)}, f″ = ${neg(k)}, ${up ? 'above' : 'below'} 0, so the curve bends ${up ? 'up, like a bowl' : 'down, like a cap'} there, even though it is ${m>0 ? 'rising' : 'falling'}.`};
+    }
+  }
   const t=[[R.nz(1,4),4],[R.nz(-5,5),3],[R.nz(-6,6),2],[R.i(-9,9),1]];
   const d1=dPoly(t), d2=dPoly(d1);
   return {topic:'Second Derivative',
@@ -14546,7 +14655,7 @@ const Weak = {
   next(){ return this.READ+this.RUN_STEP*(Math.min(this.run+1, this.RUN_MAX)-1); },
   ahead(f){
     const k=f && this.OF[f.nm]; if(!k) return '';
-    return `<div class="hd" id="heroRead" style="color:#7ff0a8">🎯 Read its weak point, ${TOPIC_LABEL[k]||k}, clean: 🪙 +${this.next()}${this.run>=1 ? `, a run of ${this.run+1}` : ''}</div>`;
+    return `<div class="hd" id="heroRead" style="color:#7ff0a8">🎯 Read its weak point, ${TOPIC_LABEL[k]||k}, clean: 🪙 +${this.next()}${this.run>=1 ? `, a run of ${this.run+1}` : ''}${this.run+1>=this.RUN_MAX ? ', the purse at its fullest' : ''}</div>`;
   },
   /* On the victory card, how the weak point went: struck, and how often, or
      asked and missed every time, which is worth a drill before the next fight. */

@@ -765,7 +765,10 @@ const ANALYSIS = {
   productRule: p => derivCheck('productRule', stripD(p.q), p.a),
   quotient:    p => derivCheck('quotient', stripD(p.q), p.a),
   chainRule:   p => derivCheck('chainRule', stripD(p.q), p.a),
-  secondDeriv: p => derivCheck('secondDeriv', fnLine(p.q), p.a, 2),
+  secondDeriv: p => { if (!/concave up or concave down/.test(p.q)) return derivCheck('secondDeriv', fnLine(p.q), p.a, 2);
+                      const f = compile(fnLine(p.q)), a = num(p.q.match(/At x = (−?\d+),/)[1]), h = 1e-3;
+                      const k = (f({ x: a + h }) - 2 * f({ x: a }) + f({ x: a - h })) / (h * h);
+                      analysisChecks++; if ((k > 0) !== (p.a === 'Concave up')) fail('analysis', 'secondDeriv', `the curve bends the other way at ${a}: ${p.a}`); },
 
   indefPower:  p => integCheck('indefPower', integrand(p.q), p.a),
   uSub:        p => integCheck('uSub', integrand(p.q), p.a),
@@ -777,6 +780,8 @@ const ANALYSIS = {
                       valueCheck('evalDeriv', ddx(f, 'x', { x: at }), p.a, 5e-4);
                       workedSum('evalDeriv', p.ex, p.a); },
   tangent:     p => { const f = compile(fnLine(p.q));
+                      if (/y = mx \+ c/.test(p.q)) { const a = num(p.q.match(/at x = (−?\d+) is/)[1]), m = ddx(f, 'x', { x: a });
+                        valueCheck('tangent', f({ x: a }) - m * a, p.a, 5e-4); return; }
                       const at = parseFloat(p.q.match(/at x = (.*?)\?/)[1].replace('−', '-'));
                       valueCheck('tangent', ddx(f, 'x', { x: at }), p.a, 5e-4);
                       workedSum('tangent', p.ex, p.a); },
@@ -836,8 +841,8 @@ const ANALYSIS = {
                       if (!new RegExp(`x = ${ans[1]}\\.`).test(ex)) fail('analysis', 'solve2', `the worked solution does not end on x = ${ans[1]}`);
                       covered.add('solve2'); },
   defPoly:     p => { const f = compile(p.q.match(/\((.*?)\)\s*dx/)[1]);
-                      const hi = parseInt(p.q.match(/<sup>(\d+)<\/sup>/)[1], 10);
-                      valueCheck('defPoly', simpson(f, 0, hi), p.a, 1e-4); },
+                      const lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
+                      valueCheck('defPoly', simpson(f, lo, hi), p.a, 1e-4); },
   area:        p => { const a = parseInt(p.q.match(/from 0 to (\d+)/)[1], 10);
                       valueCheck('area', a * a * a / 3, p.a, 1e-9); },
   limInf:      p => { const f = compile(p.q.replace(/^lim<sub>.*?<\/sub>\s*/, '').replace(/\s*=\s*\?\s*$/, ''));
@@ -2136,6 +2141,54 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 Limit at Infinity writes cubics with their bigger x² terms first about half the time, their ratio the trap
+{ let cub = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.limInf(3); n++;
+    if (!/x³/.test(p.q)) continue; cub++;
+    const t = p.d.find(x => /those are the x² terms/.test(x[1])), [, c, e] = p.q.match(/(\d+)x² \+ \d+x³<\/span><span>(\d+)x² \+/) || [];
+    const val = h => { const f = String(h).match(/<span>(−?\d+)<\/span><span>(\d+)<\/span>/); return f ? num(f[1]) / +f[2] : num(h); };
+    if (!t || t[0] === p.a || !c || Math.abs(val(t[0]) - c / e) > 1e-9) fail('analysis', 'limInf', `the x² ratio is not the named trap: ${flat(p.q)} · ${t && flat(t[0])}`);
+    if (p.strike) fail('analysis', 'limInf', 'a cubic limit marches as a quadratic one');
+  }
+  if (!(cub > n / 4 && cub < n * 3 / 4)) fail('analysis', 'limInf', `${cub} of ${n} depth-3 riddles are cubics, not about half`);
+}
+// at depth 3 Second Derivative asks the bend at a point about half the time, where the slope's sign says the opposite
+{ let bend = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.secondDeriv(3); n++;
+    if (!/concave up or concave down/.test(p.q)) continue; bend++;
+    { const f = compile(fnLine(p.q)), a = num(p.q.match(/At x = (−?\d+),/)[1]), h = 1e-3;
+      const k = f && (f({ x: a + h }) - 2 * f({ x: a }) + f({ x: a - h })) / (h * h);
+      if (!f || (k > 0) !== (p.a === 'Concave up')) fail('analysis', 'secondDeriv', `the curve bends the other way at ${a}: ${p.a} for ${flat(p.q)}`); }
+    if (!p.d.some(x => /reads the sign of f′/.test(x[1]) && x[0] !== p.a && /^Concave/.test(x[0]))) fail('analysis', 'secondDeriv', 'reading the slope is not the named trap');
+    if (p.strike) fail('analysis', 'secondDeriv', 'a question of concavity is struck as a derivative');
+  }
+  if (!(bend > n / 4 && bend < n * 3 / 4)) fail('analysis', 'secondDeriv', `${bend} of ${n} depth-3 riddles ask the bend, not about half`);
+}
+// at depth 3 Tangent Line asks for the whole line about half the time, the height at the point as intercept its trap
+{ let whole = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.tangent(3); n++;
+    if (!/y = mx \+ c/.test(p.q)) continue; whole++;
+    if (!p.d.some(x => /the height at the point/.test(x[1]))) fail('analysis', 'tangent', 'the height at the point is not the named trap');
+    if (!p.motes || p.motes.length !== 2) fail('analysis', 'tangent', 'the whole tangent line has no ladder of slope and height');
+    if (p.strike) fail('analysis', 'tangent', 'the whole tangent line is struck as its slope alone');
+  }
+  if (!(whole > n / 4 && whole < n * 3 / 4)) fail('analysis', 'tangent', `${whole} of ${n} depth-3 riddles ask the whole line, not about half`);
+}
+// at depth 3 a Definite Integral has a bottom limit other than 0 about half the time, F(top) alone its trap
+{ let off = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.defPoly(3), lo = num(p.q.match(/<sub>(−?\d+)<\/sub>/)[1]); n++;
+    if (lo === 0) continue; off++;
+    const top = p.d.find(x => /the bottom limit is .*, not 0/.test(x[1])), hi = num(p.q.match(/<sup>(−?\d+)<\/sup>/)[1]);
+    if (top && Math.abs(num(top[0]) - simpson(compile(p.q.match(/\((.*?)\)\s*dx/)[1]), 0, hi)) > 1e-6) fail('analysis', 'defPoly', `F(top) alone is not the trap's number: ${top[0]} for ${flat(p.q)}`);
+    if (!top || !p.motes || p.motes.length !== 3 || !/bottom limit/.test(p.motes[2].q) || p.motes[2].a === '0') fail('analysis', 'defPoly', `a bottom limit other than 0 has no F(top) trap or no step for F(bottom): ${p.q}`);
+    if (p.strike) fail('analysis', 'defPoly', 'an integral off 0 is laid siege as one from 0');
+  }
+  if (!(off > n / 4 && off < n * 3 / 4)) fail('analysis', 'defPoly', `${off} of ${n} depth-3 integrals start off 0, not about half`);
+}
 // at depth 3 Trace asks a 3×3 about half the time, two diagonal entries its trap
 { let three = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2516,6 +2569,10 @@ for (let d = 1; d <= 3; d++) {
   if (!W.ahead({ nm: 'Slime' }).includes('🎯 Read its weak point, Dot Product, clean: 🪙 +15</div>')) fail('weak', 'ahead', `the first clean read is not foretold: ${W.ahead({ nm: 'Slime' })}`);
   W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
   if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +20, a run of 2</div>')) fail('weak', 'ahead', `the run's next pay is not foretold: ${W.ahead({ nm: 'Slime' })}`);
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (W.ahead({ nm: 'Slime' }).includes('fullest')) fail('weak', 'ahead', 'the purse is foretold full a read early');
+  W.purse({ k: 'dot', weakHits: 1, weakMissed: false, weakAsked: true, foe: { nm: 'Slime' } }, { gold: 0 });
+  if (!W.ahead({ nm: 'Slime' }).includes('clean: 🪙 +30, a run of 4, the purse at its fullest</div>')) fail('weak', 'ahead', `the full purse is not foretold: ${W.ahead({ nm: 'Slime' })}`);
   if (!script.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}')) fail('weak', 'ahead', 'the map card does not foretell the clean read');
 })();
 
