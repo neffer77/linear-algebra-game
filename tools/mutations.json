@@ -1,34 +1,28 @@
 {
- "change": "Batch AQ: a factorial below, a sum not a product, a first descent names its turn",
+ "change": "Batch AR: Diver of the Deep, Abyss Walker, their way in the Tome",
  "mutations": [
   {
-   "name": "no factorial",
-   "find": "     tends to 0 for every x, so R = ∞. Taking R as the limit 0 itself is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     tends to 0 for every x, so R = ∞. Taking R as the limit 0 itself is the trap. */\n  if(false){",
+   "name": "diver early",
+   "find": "    t:g=>(g.deepRead||0)>=25},",
+   "replace": "    t:g=>(g.deepRead||0)>=24},",
    "run": "verify"
   },
   {
-   "name": "factorial R zero",
-   "find": "      a:'∞',\n      deeper:'a factorial below',",
-   "replace": "      a:'0',\n      deeper:'a factorial below',",
+   "name": "abyss early",
+   "find": "    t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=Deeper.KEYS.length}",
+   "replace": "    t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=1}",
    "run": "verify"
   },
   {
-   "name": "no det sum",
-   "find": "     det A and det B alone do not fix it. Adding them is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     det A and det B alone do not fix it. Adding them is the trap. */\n  if(false){",
+   "name": "tome titles unsaid",
+   "find": "${bar}${ways}",
+   "replace": "${bar}",
    "run": "verify"
   },
   {
-   "name": "det sum adds",
-   "find": "      a:'it cannot be found from det A and det B alone',",
-   "replace": "      a:neg(a+b),",
-   "run": "verify"
-  },
-  {
-   "name": "descent unnamed",
-   "find": "${typeof B.cur.deeper==='string' && B.cur.deeper.length>1 ? ` (${B.cur.deeper})` : ''}",
-   "replace": "",
+   "name": "tome diver uncapped",
+   "find": "rd=Math.min(25, g.deepRead||0);",
+   "replace": "rd=g.deepRead||0;",
    "run": "verify"
   }
  ]
