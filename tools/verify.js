@@ -2142,6 +2142,37 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 a directional derivative comes with a unit vector about half the time, scaling it again its trap
+{ let unit = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.dirDeriv(3); n++;
+    if (!p.deeper) continue; unit++;
+    const { a, c: b } = quadratic(p.q.match(/f\(x, y\) = (.*?),/)[1]);
+    const [x0, y0] = flat(p.q).match(/point \((−?\d+), (−?\d+)\)/).slice(1).map(num);
+    const fm = [...p.q.split('unit vector')[1].matchAll(/<span class="frac"><span>(−?\d+)<\/span><span>(\d+)<\/span><\/span>/g)], fr = fm.map(m => num(m[1]) / +m[2]), den = fm.length ? +fm[0][2] : 1;
+    if (fr.length !== 2 || !close(Math.hypot(fr[0], fr[1]), 1, 1e-9)) { fail('analysis', 'dirDeriv', `the direction is not a unit vector: ${flat(p.q)}`); continue; }
+    const f = (x, y) => a * x * x + b * y * y, h = 1e-5;
+    const want = (f(x0 + h * fr[0], y0 + h * fr[1]) - f(x0 - h * fr[0], y0 - h * fr[1])) / (2 * h);
+    if (!close(compile(p.a)({}), want, 1e-4)) fail('analysis', 'dirDeriv', `along the unit vector the rate is ${want}, answer ${p.a}`);
+    if (!p.d.some(x => /already has length 1/.test(x[1]) && close(compile(x[0])({}), want / den, 1e-4))) fail('analysis', 'dirDeriv', 'scaling the unit vector again is not the named trap');
+    if (p.strike) fail('analysis', 'dirDeriv', 'a unit direction duels as a long one');
+  }
+  if (!(unit > n / 4 && unit < n * 3 / 4)) fail('analysis', 'dirDeriv', `${unit} of ${n} depth-3 riddles give a unit vector, not about half`);
+}
+// at depth 3 arctan has an inside of kx² about half the time, its square k²x⁴
+{ let cur = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.invTrigDeriv(3); n++;
+    if (!p.deeper) continue; cur++;
+    const m = flat(p.q).match(/arctan\((\d*)x2\)/), A = compile(p.a);
+    if (!m || !A) { fail('analysis', 'invTrigDeriv', `the depth-3 riddle does not read: ${flat(p.q)} | ${p.a}`); break; }
+    const k = m[1] === '' ? 1 : +m[1];
+    for (const x of [-0.4, 0.15, 0.6]) { const want = numDeriv(t => Math.atan(k * t * t), x); if (!close(A({ x }), want, 1e-4)) { fail('analysis', 'invTrigDeriv', `arctan(${k}x²) at ${x}: answer ${A({ x })}, numeric ${want}`); break; } }
+    if (!p.d.some(x => /x⁴, not \d*x²$/.test(x[1]) && compile(x[0]) && close(compile(x[0])({ x: 0.5 }), 2 * k * 0.5 / (1 + k * k * 0.25), 1e-9))) fail('analysis', 'invTrigDeriv', 'squaring the inside as kx is not the named trap');
+    if (p.strike) fail('analysis', 'invTrigDeriv', 'a curved inside is drawn as a straight crescent');
+  }
+  if (!(cur > n / 4 && cur < n * 3 / 4)) fail('analysis', 'invTrigDeriv', `${cur} of ${n} depth-3 riddles have arctan of kx², not about half`);
+}
 // at depth 3 an average value runs over [1, b] about half the time, dividing by b its trap
 { let one = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2507,7 +2538,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   if (D.note({ deeper: 'arrows in space, three products' }, 'dot') !== '' || said.length !== 1) fail('deeper', 'once', 'a topic going deeper is said twice in a sitting');
   if (D.note({}, 'mag') !== '' || said.length !== 1) fail('deeper', 'plain', 'a plain riddle is said to go deeper');
   if (!script.includes("    if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);")) fail('deeper', 'wired', 'a fight never says a topic goes deeper');
-  if (D.chip({ deeper: 'arrows in space' }) !== ' <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="arrows in space">🌌 deeper</span>' || D.chip({}) !== '' || D.chip(null) !== '') fail('deeper', 'chip', 'a riddle on its depth-3 turn is not marked, or a plain one is');
+  const gChip = globalThis.Game; globalThis.Game = { s: { deepRun: 3 } }; const runChip = D.chip({ deeper: 'x' }); globalThis.Game = { s: { deepRun: 5 } }; const fullChip = D.chip({ deeper: 'x' }); globalThis.Game = { s: {} };
+  if (!runChip.endsWith('>🌌 deeper · run 3/5</span>') || !fullChip.endsWith('>🌌 deeper</span>')) fail('deeper', 'chip run', `the chip does not count the unbroken run: ${runChip} | ${fullChip}`);
+  const chipBad = D.chip({ deeper: 'arrows in space' }) !== ' <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="arrows in space">🌌 deeper</span>' || D.chip({}) !== '' || D.chip(null) !== ''; globalThis.Game = gChip;
+  if (chipBad) fail('deeper', 'chip', 'a riddle on its depth-3 turn is not marked, or a plain one is');
   if (!script.includes('      Deeper.chip(this.cur) +   // a riddle on its depth-3 turn says so') || !script.includes("Mastery.isReview(key) ? ' <span class=\"rev\">⟳ review</span>' : '') + Deeper.chip(this.cur);")) fail('deeper', 'chip', 'the fight or the yard does not mark a deeper riddle');
   { const ts = script.indexOf('  deeperSumHtml(s){'), te = script.indexOf('\n  },', ts);
     const T = new Function('Deeper', 'return {' + script.slice(ts, te + 4) + '};')({ YARD: 2 });
@@ -2561,7 +2595,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -25982,7 +26016,7 @@ const strikeNotes = (() => {
   const seenArc = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const iq = GEN.invTrigDeriv(1 + i % 3), ikey = `crescent#${i}`, is = iq.strike;
+    const iq = GEN.invTrigDeriv(1 + i % 2), ikey = `crescent#${i}`, is = iq.strike;
     arcRounds2++;
     want(is && is.kind === 'itd', ikey, 'the inverse trig riddle draws no arc');
     if (!is) continue;
