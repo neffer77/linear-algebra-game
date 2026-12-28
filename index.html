@@ -64146,11 +64146,13 @@ const RuleMix = {
     const d=this.pickFrom(ds, this.prev); this.prev=d; this.dealt++;
     d.ask();
     const p=document.querySelector('#trainPick > .panel');
-    if(p && d.cur) p.insertAdjacentHTML('afterbegin', this.tag());
+    if(p && d.cur) p.insertAdjacentHTML('afterbegin', this.tag(d.cur));
   },
-  tag(){
+  tag(c){
     const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;
-    return `<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round ${this.dealt}${n ? ` · ${r} of ${n} right so far` : ''}</div>`;
+    // a round dealt at depth 3, or a deeper turn's, says so beside the round
+    const deep=c && (c.d===3 || (c.st && c.st.deeper));
+    return `<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round ${this.dealt}${deep ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${n ? ` · ${r} of ${n} right so far` : ''}</div>`;
   },
   next(d){ if(this.on) this.deal(); else d.ask(); },
   stop(){ this.on=false; }
@@ -64462,6 +64464,8 @@ const Train = {
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
     this.deep=0; this.deepPaid=0; this.descents=0; this.dayPaid=0;   // no deeper turn read yet in this drill, and no first descent
+    // the deeper drill opens on today's deep, while it is still unread
+    this.firstKey=what==='deeper' && !only && typeof Deeper!=='undefined' && Deeper.isDay(Deeper.dayTopic()) && this.pool.includes(Deeper.dayTopic()) ? Deeper.dayTopic() : null;
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
     // where each topic stood as the drill began, so leaving can say what it did
     this.from=Game.s ? Object.fromEntries(this.pool.map(k=>[k, Mastery.eff(k)])) : {};
@@ -64478,7 +64482,8 @@ const Train = {
        same rung, as a fight does, so the explanation just read is used at
        once; a second go is never followed by a third. Held for one question. */
     const again=this.redo; this.redo=null;
-    const key = again ? again.key : this.pool.length>1 ? Mastery.pick(this.pool) : this.pool[0];
+    const first=this.firstKey; this.firstKey=null;
+    const key = again ? again.key : first ? first : this.pool.length>1 ? Mastery.pick(this.pool) : this.pool[0];
     const diff = again ? again.diff : this.mode==='deeper' ? 3 : Game.s ? Lesson.diff(key, Mastery.adjustDiff(key, 2)) : R.i(1,3);
     this.curDiff=diff;
     this.cur=buildQuestion(key, diff);
