@@ -2160,6 +2160,36 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
 }
+// at depth 3 Rank–Nullity gives a shape and no rank about half the time: the least nullity is n − m
+{ let sh = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.rankNullity(3); n++;
+    if (!p.deeper) continue; sh++;
+    const m = flat(p.q).match(/A (\d)×(\d) matrix/);
+    if (!m || +m[2] <= +m[1] || p.a !== String(+m[2] - +m[1])) fail('analysis', 'rankNullity', `${flat(p.q)}: answer ${p.a}`);
+    if (!p.d.some(x => x[0] === '0')) fail('analysis', 'rankNullity', 'a nullity of 0 is not the named trap');
+    if (p.strike) fail('analysis', 'rankNullity', 'a shape with no rank is weighed as one with');
+  }
+  if (!(sh > n / 4 && sh < n * 3 / 4)) fail('analysis', 'rankNullity', `${sh} of ${n} depth-3 riddles give only a shape, not about half`);
+}
+// at depth 3 a transformation is two moves in turn about half the time, the matrix BA
+{ let two = 0, n = 0;
+  const MV = { 'a rotation by 90° anticlockwise': [[0, -1], [1, 0]], 'a reflection in the x-axis': [[1, 0], [0, -1]], 'a reflection in the y-axis': [[-1, 0], [0, 1]], 'a reflection in the line y = x': [[0, 1], [1, 0]], 'a horizontal shear of 2': [[1, 2], [0, 1]], 'a vertical shear of 2': [[1, 0], [2, 1]] };
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.transMatrix(3); n++;
+    if (!p.deeper) continue; two++;
+    const m = flat(p.q).match(/performs (.*), then (.*)\?$/), [M] = mats(p.a);
+    const A = m && MV[m[1]], B = m && MV[m[2]];
+    if (!A || !B || !M) { fail('analysis', 'transMatrix', `the depth-3 riddle does not read: ${flat(p.q)}`); continue; }
+    for (const v of [[1, 0], [0, 1], [2, -3]]) {
+      const Av = [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]], BAv = [B[0][0] * Av[0] + B[0][1] * Av[1], B[1][0] * Av[0] + B[1][1] * Av[1]];
+      if (M[0][0] * v[0] + M[0][1] * v[1] !== BAv[0] || M[1][0] * v[0] + M[1][1] * v[1] !== BAv[1]) { fail('analysis', 'transMatrix', `${flat(p.q)}: ${flat(p.a)} does not do the first move then the second`); break; }
+    }
+    if (!p.d.some(x => /that is AB/.test(x[1]))) fail('analysis', 'transMatrix', 'the order said, AB, is not the named trap');
+    if (p.strike) fail('analysis', 'transMatrix', 'two moves are heralded as one');
+  }
+  if (!(two > n / 4 && two < n * 3 / 4)) fail('analysis', 'transMatrix', `${two} of ${n} depth-3 riddles are two moves, not about half`);
+}
 // at depth 3 a 2 × 2 determinant has k on its diagonal about half the time, both roots of k² = bc the answer
 { let unk = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2767,7 +2797,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -26549,7 +26579,7 @@ const strikeNotes = (() => {
   const seenHeralds = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const hq = GEN.transMatrix(1 + i % 3), hkey = `heralds#${i}`, hs = hq.strike;
+    const hq = GEN.transMatrix(1 + i % 2), hkey = `heralds#${i}`, hs = hq.strike;
     heraldRounds++;
     want(hs && hs.kind === 'tm', hkey, 'the transformation riddle sends no heralds');
     if (!hs) continue;
