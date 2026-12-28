@@ -1214,6 +1214,7 @@ The game is built so that losing teaches you as much as winning.
 - **🪤 The traps it sets.** Under a topic's rule, on the fall card and after a slip in a win, up to four of the slips that topic's foes will try.
 - **🪤 The reveal shows the traps.** Name the slip's reveal lists the traps the riddle's topic sets.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
+- **🌊 A slow wave.** At depth 3, half the time, ∫ sin(x/k) or cos(x/k): dividing by the inner 1/k multiplies by k, and dividing by k is a named trap.
 - **🌌 Read deeper, over the fight.** A deeper riddle read right floats 🌌 READ DEEPER over the fight as it lands.
 - **🌌 Deeper, all told.** The 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold, and the map's Go deeper chip counts how many you have read.
 - **📈 e to a curved power.** At depth 3, half the time, d/dx e^(kx²): the exponential comes back times 2kx, and bringing down k alone is a named trap.

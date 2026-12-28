@@ -3924,9 +3924,25 @@ uSub(){
        [\`\${frac(1,n+1)}(x² + \${a})\${sup(n)} + C\`,'divided by the new power, but the power itself never rose']],
     ex:\`Let u = x² + \${a}; then du = 2x dx, which is exactly the rest of the integrand. The problem becomes ∫u\${sup(n)} du = u\${sup(n+1)}/\${n+1}. Substitute back to get \${frac(1,n+1)}(x² + \${a})\${sup(n+1)} + C.\`};
 },
-intTrig(){
+intTrig(d){
   const k=R.i(2,6);
   const which=R.pick(['sin','cos']);
+  /* At depth 3, half the time, the inside is x/k. Dividing by the inner
+     number still undoes the chain rule, and dividing by 1/k multiplies by k:
+     a slow wave has a tall antiderivative. Dividing by k is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const u=\`x/\${k}\`, sg=which==='sin' ? '−' : '', sw=which==='sin' ? 'cos' : 'sin', fl=which==='sin' ? '' : '−';
+    return {topic:'Integrating Trig',
+      q:\`∫ \${which}(\${u}) dx = ?\`,
+      a:\`\${sg}\${k}\${sw}(\${u}) + C\`,
+      deeper:'an inside of x over a number',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Integrating undoes the chain rule by dividing by the inner number. For x/k that number is 1/k, and dividing by 1/k multiplies by k.', eg:'∫ cos(x/3) dx = 3sin(x/3) + C'},
+      d:[[\`\${sg}\${frac(1,k)}\${sw}(\${u}) + C\`,\`the inner number is 1/\${k}, and dividing by 1/\${k} multiplies by \${k}\`],
+         [\`\${fl}\${k}\${sw}(\${u}) + C\`,'the sign is wrong: ∫sin = −cos and ∫cos = +sin'],
+         [\`\${sg}\${sw}(\${u}) + C\`,\`the 1/\${k} of the inside was never divided out\`],
+         [\`\${which}(\${u}) + C\`,'integrating swaps sin and cos; the function cannot come back unchanged']],
+      ex:\`∫\${which} = \${sg}\${sw}, and the inside \${u} has derivative 1/\${k}, so divide by 1/\${k}: that multiplies by \${k}. Answer: \${sg}\${k}\${sw}(\${u}) + C. Check: its derivative is \${sg}\${k} × \${which==='sin' ? '(−sin)' : 'cos'}(\${u}) × 1/\${k} = \${which}(\${u}).\`};
+  }
   const a = which==='sin' ? \`−\${frac(1,k)}cos(\${k}x) + C\` : \`\${frac(1,k)}sin(\${k}x) + C\`;
   return {topic:'Integrating Trig',
     strike:{kind:'itrig', k, fn:which},   // the wheel turns backwards
@@ -15815,7 +15831,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
