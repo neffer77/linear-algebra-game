@@ -2142,6 +2142,32 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 a projection is cast in space about half the time, the part at right angles its trap
+{ let sp = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.vecProj(3); n++;
+    if (!p.deeper) continue; sp++;
+    const V = [...p.q.matchAll(/⟨([^⟩]*)⟩/g)].map(m => m[1].split(',').map(t => num(t.trim()))), A = (p.a.match(/⟨([^⟩]*)⟩/) || [])[1];
+    if (V.length !== 2 || V[1].length !== 3 || !A) { fail('analysis', 'vecProj', `the depth-3 projection does not read: ${flat(p.q)} | ${p.a}`); continue; }
+    const [u, v] = V, c = u.reduce((t, x, j) => t + x * v[j], 0) / v.reduce((t, x) => t + x * x, 0), w = A.split(',').map(t => num(t.trim()));
+    if (!v.every((x, j) => close(c * x, w[j], 1e-9))) fail('analysis', 'vecProj', `the projection of ${flat(p.q)} is ${v.map(x => c * x)}, answer ${p.a}`);
+    if (!p.d.some(x => /at right angles to v/.test(x[1]))) fail('analysis', 'vecProj', 'the part at right angles is not the named trap');
+    if (p.strike) fail('analysis', 'vecProj', 'a shadow in space is cast as a flat one');
+  }
+  if (!(sp > n / 4 && sp < n * 3 / 4)) fail('analysis', 'vecProj', `${sp} of ${n} depth-3 projections are in space, not about half`);
+}
+// at depth 3 a transpose is of a 2 × 3 matrix about half the time, its shape turned to 3 × 2
+{ let wide = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.transpose(3); n++;
+    if (!p.deeper) continue; wide++;
+    const [M] = mats(p.q), [T] = mats(p.a);
+    if (!M || !T || M.length !== 2 || M[0].length !== 3 || T.length !== 3 || T[0].length !== 2 || !T.every((r, j) => r[0] === M[0][j] && r[1] === M[1][j])) fail('analysis', 'transpose', `the transpose of ${flat(p.q)} is not ${flat(p.a)}`);
+    if (!p.d.some(x => /keeping the matrix 2 × 3/.test(x[1]))) fail('analysis', 'transpose', 'keeping the shape is not the named trap');
+    if (p.strike) fail('analysis', 'transpose', 'a 2 × 3 matrix is mirrored as a square one');
+  }
+  if (!(wide > n / 4 && wide < n * 3 / 4)) fail('analysis', 'transpose', `${wide} of ${n} depth-3 transposes are 2 × 3, not about half`);
+}
 // at depth 3 an inflection riddle is a quartic whose f″ touches zero without crossing about half the time
 { let none = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2626,7 +2652,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
