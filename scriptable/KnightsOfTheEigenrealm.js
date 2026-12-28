@@ -3134,7 +3134,30 @@ inv2(){
        [show([[-A[1][1],A[0][1]],[A[1][0],-A[0][0]]]),'the signs went on the diagonal instead: swap the diagonal as it is, and negate the other two']],
     ex:\`The recipe: swap the diagonal entries, flip the sign of the other two, then divide by the determinant. det = \${neg(det)}, so the inverse is \${rat(1,det)} times \${mat(adj)}. If the determinant were 0 no inverse would exist.\`};
 },
-det3(){
+det3(d){
+  /* At depth 3, half the time, one row is a multiple of another. The rows
+     then squash space flat, and the determinant is 0 before any arithmetic:
+     seeing it is the lesson, and the full expansion still agrees. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<40; g++){
+      const r1=[R.nz(-3,3),R.i(-3,3),R.i(-3,3)], k=R.pick([-2,2,3]), r2=[R.i(-3,3),R.nz(-3,3),R.i(-3,3)];
+      const at=R.i(1,2), A=at===1 ? [r1, r1.map(x=>k*x), r2] : [r1, r2, r1.map(x=>k*x)];
+      if(r1.filter(x=>x!==0).length<2) continue;
+      const m=(r,c)=>{const rs=[0,1,2].filter(i=>i!==r), cs=[0,1,2].filter(i=>i!==c);
+        return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
+      const diag=A[0][0]*A[1][1]*A[2][2], plus=A[0][0]*m(0,0)+A[0][1]*m(0,1)+A[0][2]*m(0,2), first=A[0][0]*m(0,0);
+      const ds=[[String(k),\`row \${at+1} is \${neg(k)} times row 1, but that makes the determinant 0, not \${neg(k)}\`],[neg(diag),'that is only the diagonal product; a 3×3 determinant needs all the cofactor terms'],[neg(plus),'the middle term must be subtracted, not added'],[neg(first),'that is the first cofactor term alone']];
+      const seen=new Set(['0']), d3=ds.filter(x=>!seen.has(x[0]) && seen.add(x[0]));
+      if(d3.length<4) continue;
+      return {topic:'Determinant (3×3)',
+        q:\`det \${mat(A)} = ?\`,
+        a:'0',
+        deeper:'a row that is a multiple of another',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'When one row is a multiple of another, the rows squash space flat, so the determinant is 0, with no arithmetic needed.', eg:'Rows ⟨1, 2, 0⟩ and ⟨2, 4, 0⟩ in one 3×3: det = 0'},
+        d:d3,
+        ex:\`Row \${at+1} is \${neg(k)} times row 1, so the three rows lie in a plane and squash space flat: the determinant is 0. The expansion agrees: \${neg(A[0][0])}·\${par(m(0,0))} − \${par(A[0][1])}·\${par(m(0,1))} + \${par(A[0][2])}·\${par(m(0,2))} = 0.\`};
+    }
+  }
   const A=[[R.nz(-4,4),R.i(-3,3),R.i(-3,3)],[R.i(-3,3),R.nz(-4,4),R.i(-3,3)],[R.i(-3,3),R.i(-3,3),R.nz(-4,4)]];
   const m=(r,c)=>{const rs=[0,1,2].filter(i=>i!==r), cs=[0,1,2].filter(i=>i!==c);
     return A[rs[0]][cs[0]]*A[rs[1]][cs[1]]-A[rs[0]][cs[1]]*A[rs[1]][cs[0]];};
@@ -3149,9 +3172,27 @@ det3(){
        [neg(A[0][0]*m(0,0)),'that is the first cofactor term alone; the second and third terms of the row count too']],
     ex:\`Expand along the top row with alternating signs + − +: \${neg(A[0][0])}·\${par(m(0,0))} − \${par(A[0][1])}·\${par(m(0,1))} + \${par(A[0][2])}·\${par(m(0,2))} = \${neg(s)}. Each small number is the 2×2 determinant left after deleting that entry's row and column. \${detMeans(s, true)}\`};
 },
-cross(){
-  const u=[R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)], v=[R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)];
+cross(d){
+  /* At depth 3, half the time, the second arrow is a multiple of the first.
+     Parallel arrows span no area, so every slot crosses to 0: the zero
+     vector. Expecting a vector with something in it is the trap. */
+  const par3=d===3 && R.chance(0.5), u=[R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)], k=R.pick([-3,-2,2,3]);
+  const v=par3 ? u.map(x=>k*x) : [R.nz(-4,4),R.nz(-4,4),R.nz(-4,4)];
   const s=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+  if(par3){
+    const comp=(i,j)=>{ const p=u[i]*v[j], q=u[j]*v[i];
+      return \`(\${neg(u[i])})(\${neg(v[j])}) − (\${neg(u[j])})(\${neg(v[i])}) = \${neg(p)} \${q<0?'+':'−'} \${Math.abs(q)} = \${neg(p-q)}\`; };
+    return {topic:'Cross Product',
+      q:\`\${vecR(u)} × \${vecR(v)} = ?\`,
+      a:vecR([0,0,0]),
+      deeper:'parallel arrows',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'The cross product is as long as the area its two arrows span. Parallel arrows span none, so the cross product of a vector and any multiple of it is the zero vector.', eg:'⟨1, 2, 3⟩ × ⟨2, 4, 6⟩ = ⟨0, 0, 0⟩'},
+      d:[[vecR(v),\`v is \${neg(k)} times u: parallel arrows span no area, so their cross product is the zero vector, not v\`],
+         [vecR(u.map((x,i)=>x*v[i])),'componentwise multiplication is not the cross product'],
+         [neg(u[0]*v[0]+u[1]*v[1]+u[2]*v[2]),'that is the dot product, a single number, not a vector'],
+         ['Undefined','the cross product of parallel arrows is defined: it is the zero vector']],
+      ex:\`Each component crosses the other two slots.<br>First, u₂v₃ − u₃v₂: \${comp(1,2)}<br>Second, u₃v₁ − u₁v₃: \${comp(2,0)}<br>Third, u₁v₂ − u₂v₁: \${comp(0,1)}<br>So u × v = \${vecR([0,0,0])}. v is \${neg(k)} times u, and parallel arrows span no area.\`};
+  }
   return {topic:'Cross Product',
     q:\`\${vecR(u)} × \${vecR(v)} = ?\`,
     a:vecR(s),
@@ -15619,10 +15660,18 @@ const Deeper = {
     if(typeof UI!=='undefined' && UI.toast) UI.toast(say);
     return say;
   },
+  /* The topics with a turn at depth 3, and those of them a knight is ready
+     for: met, and at least steady, so the yard can offer their deeper turns. */
+  KEYS: ['det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  ready(){
+    const st=Game.s && Game.s.topicStats; if(!st) return [];
+    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
+  },
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5,
   fight(B, ok){
+    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     Game.s.gold+=this.PAY;
@@ -15631,8 +15680,12 @@ const Deeper = {
     return this.PAY;
   },
   line(B){
-    const n=(B && B.deeperRead)||0; if(!n) return '';
-    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY}.</div>\`;
+    const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
+    if(!n && !m.length) return '';
+    // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
+    const go="UI.go('s-train');Train.startPool('deeper')";
+    const miss=m.length ? \`\${n ? ' ' : ''}\${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="\${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();\${go}}">Go deeper ▸</span>\` : '';
+    return \`<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 \${n ? \`\${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +\${n*this.PAY}.\` : ''}\${miss}</div>\`;
   }
 };
 
@@ -18252,7 +18305,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null;   // no deeper riddle read yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];   // no deeper riddle read or missed yet
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -26835,6 +26888,10 @@ const UI = {
     const sl=typeof Train!=='undefined' && Train.slipKeys ? Train.slipKeys() : [];
     if(sl.length) chips.push(\`<button type="button" class="hchip" data-chip="slips" data-n="\${sl.length}"
         onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill your slips · \${sl.length===1 ? TOPIC_LABEL[sl[0][0]]||sl[0][0] : \`\${sl.length} topics\`}</button>\`);
+    // three or more topics steady enough for their depth-3 turn: a tap drills those turns
+    const dp=typeof Deeper!=='undefined' ? Deeper.ready() : [];
+    if(dp.length>=3) chips.push(\`<button type="button" class="hchip" data-chip="deeper" data-n="\${dp.length}"
+        onclick="UI.go('s-train');Train.startPool('deeper')">🌌 Go deeper · \${dp.length} topics have a turn at depth 3</button>\`);
     const lit=ROOMS.filter(r=>r.id!=='crucible').map(r=>({r, s:Rooms.status(r.id)})).find(x=>x.s.go);
     if(lit) chips.push(\`<button type="button" class="hchip" data-chip="keep" data-room="\${lit.r.id}"
         onclick="Rooms.open('\${lit.r.id}')">\${lit.r.ic} \${lit.r.nm.replace(/^The /,'')}: \${lit.s.txt}</button>\`);
@@ -62613,6 +62670,13 @@ const Train = {
     const b=Slips.log[Slips.who()]||{}, n=k=>Object.values(b[k]||{}).reduce((a,v)=>a+v,0);
     return Slips.topics().map(k=>[k, n(k)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
   },
+  // the depth-3 turns of the topics the knight is ready for, drilled at depth 3
+  deeperBtn(){
+    const ks=Game.s && typeof Deeper!=='undefined' ? Deeper.ready() : [];
+    if(!ks.length) return '';
+    return \`<button class="btn sm" id="trainDeeper" onclick="Train.startPool('deeper')">🌌 Go deeper: the depth-3 turns
+        <span class="small" style="font-weight:400"><br>\${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}\${ks.length>4?' …':''}</span></button>\`;
+  },
   slipsBtn(){
     const ks=Game.s ? this.slipKeys() : [];
     if(!ks.length) return '';
@@ -62634,6 +62698,7 @@ const Train = {
         <span class="small" style="font-weight:400"><br>\${fading.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${fading.length>4?' …':''}</span></button>\`;
     }
     head += this.slipsBtn();
+    head += this.deeperBtn();
     if(weak.length){
       head += \`<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>\${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}\${weak.length>4?' …':''}</span></button>\`;
@@ -62836,6 +62901,7 @@ const Train = {
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
     else if(what==='fading'){ this.pool=Mastery.fading(); this.title='Fading'; }
     else if(what==='slips'){ this.pool=this.slipKeys().map(x=>x[0]); this.title='Your slips this sitting'; }
+    else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title='Deeper: the depth-3 turns'; }
     else if(what==='daily'){ this.pool=(Daily.missed||[]).slice(); this.title="Today's misses"; }
     else if(what==='fell'){ this.pool=Battle.fell(); this.title='What slipped'; }
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
@@ -62862,9 +62928,11 @@ const Train = {
        once; a second go is never followed by a third. Held for one question. */
     const again=this.redo; this.redo=null;
     const key = again ? again.key : this.pool.length>1 ? Mastery.pick(this.pool) : this.pool[0];
-    const diff = again ? again.diff : Game.s ? Lesson.diff(key, Mastery.adjustDiff(key, 2)) : R.i(1,3);
+    const diff = again ? again.diff : this.mode==='deeper' ? 3 : Game.s ? Lesson.diff(key, Mastery.adjustDiff(key, 2)) : R.i(1,3);
     this.curDiff=diff;
     this.cur=buildQuestion(key, diff);
+    // the deeper drill asks each topic's depth-3 turn, not its plainer form
+    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);
     if(again) this.cur.redo=true;
     /* The yard teaches the way a fight does — the same ladder, read off the
        same mastery — so drilling a topic here walks it up the same rungs, and

@@ -2141,6 +2141,28 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 a 3×3 Determinant has a row a multiple of another about half the time: 0, the multiple its trap
+{ let flat0 = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.det3(3), [A] = mats(p.q); n++;
+    const mult = (a, b) => a[0] * b[1] === a[1] * b[0] && a[0] * b[2] === a[2] * b[0] && a[1] * b[2] === a[2] * b[1];
+    if (!p.deeper) continue; flat0++;
+    if (!(mult(A[0], A[1]) || mult(A[0], A[2]))) fail('analysis', 'det3', `a flat determinant has no row a multiple of another: ${flat(p.q)}`);
+    if (p.a !== '0' || !p.d.some(x => /times row 1, but that makes the determinant 0/.test(x[1]))) fail('analysis', 'det3', `rows that squash space flat are not 0, or the trap is unnamed: ${p.a}`);
+    if (p.strike) fail('analysis', 'det3', 'a flat determinant is struck as a full one');
+  }
+  if (!(flat0 > n / 4 && flat0 < n * 3 / 4)) fail('analysis', 'det3', `${flat0} of ${n} depth-3 riddles are flat, not about half`);
+}
+// at depth 3 Cross Product asks parallel arrows about half the time: the zero vector, and the multiple itself its trap
+{ let par = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.cross(3), [u, v] = vecsN(p.q); n++;
+    if (!p.deeper) continue; par++;
+    if (u[1] * v[0] !== u[0] * v[1] || u[2] * v[0] !== u[0] * v[2]) fail('analysis', 'cross', `parallel blades are not parallel: ${flat(p.q)}`);
+    if (p.a !== '⟨0, 0, 0⟩' || !p.d.some(x => /parallel arrows span no area/.test(x[1]))) fail('analysis', 'cross', `parallel arrows do not cross to zero, or the trap is unnamed: ${p.a}`);
+  }
+  if (!(par > n / 4 && par < n * 3 / 4)) fail('analysis', 'cross', `${par} of ${n} depth-3 riddles are parallel, not about half`);
+}
 // at depth 3 Limit by Substitution asks a cubic at a negative point about half the time, the dropped sign its trap
 { let cub = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2187,11 +2209,27 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (D2.fight(B, true) !== 0 || Game.s.gold !== 15) fail('deeper', 'once', 'a deeper riddle pays twice, once for each step');
     B.cur = { key: 'dot', deeper: 'arrows in space' };
     if (D2.fight(B, false) !== 0 || D2.fight({ cur: { key: 'mag' } }, true) !== 0) fail('deeper', 'miss', 'a miss or a plain riddle pays as deeper');
-    D2.fight(B, true);
+    D2.fight(B, true); B.deeperMissed = [];
     if (D2.line(B) !== '<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 2 deeper riddles read right this fight: 🪙 +10.</div>' || D2.line({}) !== '') fail('deeper', 'line', D2.line(B));
+    B.cur = { key: 'dot', deeper: 'arrows in space' }; D2.fight(B, false); D2.fight(B, false);
+    if (JSON.stringify(B.deeperMissed) !== '["dot"]' || !D2.line(B).includes('Dot Product went deeper and got past you. <span class="deeperDrill"') || !D2.line(B).includes("Train.startPool('deeper')")) fail('deeper', 'missed', D2.line(B));
+    if (!D2.line({ deeperMissed: ['dot'] }).startsWith('<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product went deeper')) fail('deeper', 'missed only', D2.line({ deeperMissed: ['dot'] }));
     globalThis.Game = was; }
-  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null;')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  for (const t of ['vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly']) {
+  if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
+  const keys = ['det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
+  for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
+  { const was = [globalThis.Game, globalThis.Mastery];
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, det2: 0.9 })[k] };
+    if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
+    globalThis.Game = { s: null }; if (D.ready().length) fail('deeper', 'ready', 'a deeper drill is offered with no knight');
+    [globalThis.Game, globalThis.Mastery] = was; }
+  if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
+      || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
+    fail('deeper', 'drill', 'the yard does not drill the deeper turns');
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3</button>`);"))
+    fail('deeper', 'chip', 'the map card does not offer the deeper drill');
+  for (const t of keys) {
     let deep = 0;
     for (let i = 0; i < 40; i++) { if (GEN[t](3).deeper) deep++; if (GEN[t](2).deeper) { fail('deeper', t, 'a depth-2 riddle says it goes deeper'); break; } }
     if (!(deep > 5 && deep < 35)) fail('deeper', t, `${deep} of 40 depth-3 riddles go deeper, not about half`);

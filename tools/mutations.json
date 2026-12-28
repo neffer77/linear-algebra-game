@@ -1,58 +1,58 @@
 {
- "change": "Batch U: a negative power, a falling exponential, a cubic at a negative point, a deeper riddle said and paid",
+ "change": "Batch V: the deeper drill, a deeper turn that got past you, parallel blades, rows that squash space flat, go deeper from the map",
  "mutations": [
   {
-   "name": "no negative powers",
-   "find": "     dividing by a negative number turns the sign. Going the wrong way down the\n     powers, losing that sign, and reaching for ln are the traps. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     dividing by a negative number turns the sign. Going the wrong way down the\n     powers, losing that sign, and reaching for ln are the traps. */\n  if(false){",
+   "name": "deeper drill unoffered",
+   "find": "    head += this.deeperBtn();",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "ln trap unnamed",
-   "find": "[`${neg(c)} ln|x| + C`,'ln|x| is the integral of x⁻¹ alone;",
-   "replace": "[`${neg(c)} ln|x| + C`,'ln|x| is not it;",
+   "name": "deeper drill plain",
+   "find": "    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "deeper never said",
-   "find": "    if(!q || !q.deeper || this.seen[key]) return '';",
-   "replace": "    if(true) return '';",
+   "name": "ready ignores steadiness",
+   "find": "    return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);",
+   "replace": "    return this.KEYS.filter(k=>st[k]);",
    "run": "verify"
   },
   {
-   "name": "deeper said every time",
-   "find": "    this.seen[key]=true;\n    const say=`🌌 Deeper:",
-   "replace": "    const say=`🌌 Deeper:",
+   "name": "missed deeper unnamed",
+   "find": "    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }",
+   "replace": "    if(false){ }",
    "run": "verify"
   },
   {
-   "name": "no falling exponential",
-   "find": "     divide by the inner number, and that number is negative, so the sign\n     turns. Dividing by k and keeping the sign is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     divide by the inner number, and that number is negative, so the sign\n     turns. Dividing by k and keeping the sign is the trap. */\n  if(false){",
+   "name": "no parallel blades",
+   "find": "  const par3=d===3 && R.chance(0.5), u=",
+   "replace": "  const par3=false, u=",
    "run": "verify"
   },
   {
-   "name": "falling sign kept",
-   "find": "    a:`−${frac(1,k)}e<sup>−${k}x</sup> + C`,",
-   "replace": "    a:`${frac(1,k)}e<sup>−${k}x</sup> + C`,",
+   "name": "parallel trap unnamed",
+   "find": "`v is ${neg(k)} times u: parallel arrows span no area, so their cross product is the zero vector, not v`",
+   "replace": "`that is v`",
    "run": "verify"
   },
   {
-   "name": "deeper unpaid",
-   "find": "    Game.s.gold+=this.PAY;\n    B.deeperRead=",
-   "replace": "    B.deeperRead=",
+   "name": "no flat rows",
+   "find": "     seeing it is the lesson, and the full expansion still agrees. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     seeing it is the lesson, and the full expansion still agrees. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "deeper paid each step",
-   "find": "    B.deeperFor=B.cur;   // once a riddle",
-   "replace": "    B.deeperFor=null;   // once a riddle",
+   "name": "flat trap unnamed",
+   "find": "`row ${at+1} is ${neg(k)} times row 1, but that makes the determinant 0, not ${neg(k)}`",
+   "replace": "`not ${neg(k)}`",
    "run": "verify"
   },
   {
-   "name": "no cubic limit",
-   "find": "     substitution, but a negative cubed stays negative, and dropping that sign\n     is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     substitution, but a negative cubed stays negative, and dropping that sign\n     is the trap. */\n  if(false){",
+   "name": "no deeper chip",
+   "find": "    if(dp.length>=3) chips.push(",
+   "replace": "    if(false) chips.push(",
    "run": "verify"
   }
  ]
