@@ -3063,6 +3063,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
         if (!eg.includes('<li><b>mag</b>, in space. Square, add, root. <span style="color:var(--dim)">For example: |(1, 2, 2)| = 3.</span></li>')) fail('deeper', 'tome eg', `the Tome does not give a deeper turn's example: ${eg.slice(-300)}`); }
       { const rd = D2.ready, wasS = Game.s; D2.ready = () => ['mag', 'dot', 'cross', 'det3', 'rank']; Game.s = { deepFirst: { dot: 1 } };
         const next = D2.tome(Game.s), other = D2.tome({ deepFirst: { dot: 1 } }); D2.ready = () => ['dot']; const all = D2.tome(Game.s); D2.ready = rd; Game.s = wasS;
+        { const t1 = D2.tome({ deepFirst: { [D2.KEYS[0]]: 1 }, deepRead: 30 }), t2 = D2.tome({ deepFirst: {}, deepRead: 30, titles: { diver: 1 } }), t3 = D2.tome({ deepFirst: {}, deepRead: 7 });   // the deeper titles' way
+          if (!t1.includes(`🌌 Diver of the Deep: 25/25 read · 🌠 Abyss Walker: 1/${D2.KEYS.length} topics</div>`) || !t2.includes('Diver of the Deep: earned · ') || !t3.includes('Diver of the Deep: 7/25 read')) fail('deeper', 'tome titles', `the Tome does not say how far off the deeper titles are: ${t3.slice(0, 600)}`); }
         { const bar = D2.tome({ deepFirst: { [D2.KEYS[0]]: 1, [D2.KEYS[1]]: 1 } }), w = Math.round(200 / D2.KEYS.length);
           if (!bar.includes(`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="${D2.KEYS.length}" aria-valuenow="2"`) || !bar.includes(`width:${w}%;background:#a9c8ff`) || !D2.tome({}).includes('width:0%;')) fail('deeper', 'tome bar', 'the Tome has no bar of how far down'); }
         if (!next.includes(' Ready to go deeper next: mag, cross, det3.</div>') || other.includes('Ready to go') || all.includes('Ready to go')) fail('deeper', 'tome next', `the Tome does not name what is ready to go deeper next: ${next.slice(0, 400)}`); } }
@@ -4901,9 +4903,13 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
+  { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
+    globalThis.Deeper = { KEYS: ['a', 'b'], descended: g => Object.keys(g.deepFirst || {}).length };
+    want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
+    delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
   let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
   const each = [undefined, true, 'C', 'B', 'A', 'S'];
@@ -7489,7 +7495,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-6, -1).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 1].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-8, -3).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 3].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();

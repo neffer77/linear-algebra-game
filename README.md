@@ -1220,6 +1220,8 @@ The game is built so that losing teaches you as much as winning.
 - **📖 The deeper turns, in the Tome.** The Tome of Lore keeps a page of deeper turns: each topic read deeper, with the turn it takes at depth 3 and its rule, written in at its first descent.
 - **🎭 L'Hôpital twice over.** At depth 3, half the time, (eᵏˣ − 1 − kx)/x²: still 0/0 after one go, so the rule is used again. Calling it 0 after one go is a named trap.
 - **🔁 A shear, repeated.** At depth 3, half the time, Matrix Powers asks [[1, b], [0, 1]]ⁿ: the corner adds up to nb, and raising b to the nth is a named trap.
+- **🌌 Diver of the Deep and 🌠 Abyss Walker.** Two new titles: 25 deeper riddles read right, and every topic's deeper turn read.
+- **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
 - **♾️ A factorial below.** At depth 3, half the time, the radius of Σ (kx)ⁿ/n!: the ratio falls to 0 at every x, so R = ∞. Taking R as that 0 is a named trap.
 - **➕ A sum, not a product.** At depth 3, half the time, det(A + B) from det A and det B: no rule fixes it. Adding the determinants is a named trap.

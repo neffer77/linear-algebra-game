@@ -16645,7 +16645,10 @@ const Deeper = {
     const f=g.deepFirst || {}, ks=this.KEYS.filter(k=>f[k]);
     const rows=ks.map(k=>{ const r=this.ruleOf(k); return r ? \`<li><b>\${TOPIC_LABEL[k]||k}</b>, \${r.turn}. \${r.rule}\${r.eg ? \` <span style="color:var(--dim)">For example: \${r.eg.replace(/[.!?]+$/,'')}.</span>\` : ''}</li>\` : ''; }).join('');   // the rule and a worked example, as the Codex gives them
     const bar=\`<div id="tomeDeepBar" role="progressbar" aria-label="Topics read deeper" aria-valuemin="0" aria-valuemax="\${this.KEYS.length}" aria-valuenow="\${ks.length}" style="height:6px;border-radius:3px;background:#2a2450;margin-top:8px;overflow:hidden"><div style="height:100%;width:\${Math.round(100*ks.length/this.KEYS.length)}%;background:#a9c8ff"></div></div>\`;   // how far down, at a glance
-    return \`<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>\${bar}
+    // the two deeper titles, and how far off each is
+    const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
+    const ways=\`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: \${tt.diver ? 'earned' : \`\${rd}/25 read\`} · 🌠 Abyss Walker: \${tt.abyss ? 'earned' : \`\${ks.length}/\${this.KEYS.length} topics\`}</div>\`;
+    return \`<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>\${bar}\${ways}
       <div class="sub" style="margin-top:6px;font-size:14px">\${ks.length} of \${this.KEYS.length} topics read deeper\${(g.deepBest||0)>1 ? \`, best unbroken run \${g.deepBest}\` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.\${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? \` Ready to go deeper next: \${nx.join(', ')}.\` : ''; })()}</div>\${rows ? \`<ul class="small" style="margin:8px 0 0 18px;padding:0">\${rows}</ul>\` : ''}</div>\`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -21038,7 +21041,12 @@ const TITLES = [
     t:()=>typeof SkillBook!=='undefined' && !!SkillBook.flawless},
   // five Arena waves in a row in one run, each without a miss; the run keeps the count, the title keeps the deed
   {id:'unbroken', ic:'🎯', nm:'Unbroken',        ds:'Clear five Arena waves in a row without a miss',
-    t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN}
+    t:()=>typeof Arena!=='undefined' && (Arena.clean||0)>=Arena.UNBROKEN},
+  // the deeper turns: 25 of them read right all told, and every topic's turn read once; kept after the rest, for the save code
+  {id:'diver',    ic:'🌌', nm:'Diver of the Deep', ds:'Read 25 deeper riddles right',
+    t:g=>(g.deepRead||0)>=25},
+  {id:'abyss',    ic:'🌠', nm:'Abyss Walker',    ds:'Read every topic\\'s deeper turn right',
+    t:g=>typeof Deeper!=='undefined' && Deeper.descended(g)>=Deeper.KEYS.length}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21072,6 +21080,8 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
+      case 'diver':    return n(g.deepRead,25);
+      case 'abyss':    return typeof Deeper!=='undefined' ? n(Deeper.descended(g),Deeper.KEYS.length) : null;
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
       case 'arms':     { const k=this.skills(); return k.all ? n(k.got,k.all) : null; }
