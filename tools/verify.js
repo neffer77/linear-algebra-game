@@ -2098,7 +2098,7 @@ for (const key of ['trace', 'limRational', 'limInf', 'expLog', 'quotient']) for 
 }
 // det2 and the transpose name every wrong answer, each the slip its reason says: no number picked at random
 for (let i = 0; i < REPS; i++) for (const d of [1, 2, 3]) {
-  const p = GEN.det2(d), [[a, b], [c, e]] = mats(p.q)[0];
+  const p = GEN.det2(d === 3 ? 2 : d), [[a, b], [c, e]] = mats(p.q)[0];   // depth 3 can ask for an unknown k, checked on its own
   const named = { added: a * e + b * c, backwards: b * c - a * e, trace: a + e, 'ad alone': a * e };
   for (const x of p.d) {
     if (!Array.isArray(x)) { if (b * c !== 0) fail('analysis', 'det2', `a wrong answer has no reason: ${x}`); continue; }
@@ -2159,6 +2159,36 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     on = true; left = 1; if (L.ahead({ cleared: {}, qCount: 0 }) !== '') fail('ledger', 'nothing', 'a knight with no road yet is given a ledger');
     if (!script.includes('${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;')) fail('ledger', 'card', 'the map card does not carry the ledger');
   }
+}
+// at depth 3 a 2 × 2 determinant has k on its diagonal about half the time, both roots of k² = bc the answer
+{ let unk = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.det2(3); n++;
+    if (!p.deeper) continue; unk++;
+    const t = flat(p.q), m = p.q.replace(/<[^>]+>/g, ' ').match(/k\s+(\d+)\s+(\d+)\s+k/);
+    const r = p.a.match(/^k = (\d+) or k = −(\d+)$/);
+    if (!m || !r) { fail('analysis', 'det2', `the depth-3 riddle does not read: ${t} | ${p.a}`); continue; }
+    const bc = +m[1] * +m[2], k = +r[1];
+    if (+r[2] !== k || k * k !== bc) fail('analysis', 'det2', `k² − ${bc} is not 0 at ±${k}`);
+    if (!p.d.some(x => x[0] === `k = ${k}` && /two roots/.test(x[1]))) fail('analysis', 'det2', 'the lost negative root is not the named trap');
+    if (p.strike) fail('analysis', 'det2', 'an unknown determinant is crossed as a number');
+  }
+  if (!(unk > n / 4 && unk < n * 3 / 4)) fail('analysis', 'det2', `${unk} of ${n} depth-3 riddles have k on the diagonal, not about half`);
+}
+// at depth 3 a related-rates riddle is a balloon about half the time, the circle's 2πr its trap
+{ let ball = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.relatedRates(3); n++;
+    if (!p.deeper) continue; ball++;
+    const t = flat(p.q), m = t.match(/at (\d+) cm\/s.*?r = (\d+) cm/);
+    const val = x => { const f = compile(String(x).replace(/π/g, 'pi').replace(/ cm³\/s$/, '')); return f ? f({}) : NaN; };
+    if (!m || !t.includes('balloon')) { fail('analysis', 'relatedRates', `the depth-3 riddle does not read: ${t}`); continue; }
+    const v = +m[1], r = +m[2], h = 1e-6, V = x => 4 / 3 * Math.PI * x ** 3, want = (V(r + v * h) - V(r - v * h)) / (2 * h);
+    if (!close(val(p.a), want, 1e-5)) fail('analysis', 'relatedRates', `${t}: answer ${p.a}, numeric ${want}`);
+    if (!p.d.some(x => /circle/.test(x[1]) && close(val(x[0]), 2 * Math.PI * r * v, 1e-9))) fail('analysis', 'relatedRates', 'the circle\'s 2πr is not the named trap');
+    if (p.strike) fail('analysis', 'relatedRates', 'a balloon turns the gears of a ripple');
+  }
+  if (!(ball > n / 4 && ball < n * 3 / 4)) fail('analysis', 'relatedRates', `${ball} of ${n} depth-3 riddles are balloons, not about half`);
 }
 // at depth 3 a null space is just the zero vector about half the time, a vector clearing one row its trap
 { let zero = 0, n = 0;
@@ -2720,6 +2750,12 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);
       if (Game.s.deepRun !== 2) fail('deeper', 'run plain', 'a plain riddle missed ends the deeper run'); }
     if (!script.includes("Anim.float(220, H-455, `🌌 UNBROKEN ×${this.RUN}`, '#a9c8ff', true);")) fail('deeper', 'run float', 'an unbroken run is not said over the fight');
+    { Game.s = { gold: 0 }; const c7 = { key: 'dot', deeper: 'x' };   // a fight that did not count the read saves no descent
+      if (D2.first({ cur: c7, deeperFor: null }, true) !== 0 || Game.s.deepFirst || D2.first({ cur: c7, deeperFor: c7 }, true) !== 10) fail('deeper', 'uncounted', 'a descent is saved where the read was not counted'); }
+    { Game.s = { gold: 0 }; const s0 = said.length, B6 = { cur: { key: 'dot', deeper: 'x' } };
+      const f1 = D2.first(B6, true), f2 = D2.first(B6, true), f3 = D2.first({ cur: { key: 'mag', deeper: 'x' } }, false), f4 = D2.first({ cur: { key: 'mag' } }, true);
+      if (f1 !== 10 || f2 !== 0 || f3 !== 0 || f4 !== 0 || Game.s.gold !== 10 || !said.slice(s0).some(m => m === `🌌 First descent: Dot Product, 1 of ${D2.KEYS.length} topics read deeper. 🪙 +10`)) fail('deeper', 'first', `a first descent is not paid once: ${f1} ${f2} ${f3} ${f4} ${said.slice(s0)}`);
+      if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens\n    Deeper.first(this, ok);")) fail('deeper', 'first wired', 'a fight never pays a first descent'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
@@ -2731,12 +2767,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
-    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, det2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, det2: 0.9 })[k] };
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} } } }; globalThis.Mastery = { eff: k => ({ dot: 0.8, mag: 0.3, inv2: 0.9 })[k] };
     if (JSON.stringify(D.ready()) !== '["dot"]') fail('deeper', 'ready', `the deeper drill offers the wrong topics: ${D.ready()}`);
+    globalThis.Game = { s: { topicStats: { dot: {}, mag: {}, inv2: {} }, deepFirst: { dot: 1 } } }; globalThis.Mastery = { eff: () => 0.8 };
+    if (D.ready()[D.ready().length - 1] !== 'dot' || D.ready().length !== 2) fail('deeper', 'ready order', `a topic already descended is not put last: ${D.ready()}`);
+    if (D.descended(Game.s) !== 1 || D.descended({}) !== 0 || D.descended(null) !== 0) fail('deeper', 'descended', 'the first descents are not counted');
+    if (!script.includes("${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}</span></button>`;")) fail('deeper', 'descended', 'the yard\'s Go deeper button does not count the first descents');
     globalThis.Game = { s: null }; if (D.ready().length) fail('deeper', 'ready', 'a deeper drill is offered with no knight');
     [globalThis.Game, globalThis.Mastery] = was; }
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
@@ -7742,7 +7782,9 @@ const trainSignNotes = (() => {
   want(each > 0, 'each', 'the purse for a topic brought back is not found');
   const run = +(/AT:5, PURSE:(\d+), paid:\{\}/.exec(html) || [])[1];
   want(run > 0, 'run', 'the purse for a run in a rule drill is not found');
-  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back and 🪙 ${run} for a run of five in a rule drill.</div>`)
+  const yard = +(/YARD: (\d+), YARD_CAP:/.exec(html) || [])[1];
+  want(yard > 0, 'deeper', 'the yard\'s purse for a deeper turn is not found');
+  want(html.includes(`<div class="sub" id="trainSub">Practise freely. No damage taken and no gold earned, except 🪙 ${each} for each fading topic you bring back, 🪙 ${run} for a run of five in a rule drill and 🪙 ${yard} for each deeper turn read right.</div>`)
     && !html.includes('no gold earned — just repetitions'), 'sign', 'the yard still says no gold is earned there, or names another purse');
   // the button into the fading review carries the purse, beside its name
   want(html.includes(`<button class="btn sm" id="trainFading" onclick="Train.startPool('fading')">⟳ Bring back what's fading <span class="tag purse">earn 🪙 \${Rekindle.EACH} each</span>`), 'button', 'the yard\'s fading button does not say what it pays');
@@ -24604,7 +24646,7 @@ const strikeNotes = (() => {
   // det of a 2×2: Crossed Blades, each slash worked again from the matrix in the riddle
   let crossRounds = 0;
   for (let i = 0; i < REPS * 3; i++) {
-    const q = GEN.det2(1 + i % 3), key = `cross#${i}`, c = q.strike;
+    const q = GEN.det2(1 + i % 2), key = `cross#${i}`, c = q.strike;
     crossRounds++;
     want(c && c.kind === 'det', key, 'the determinant riddle has no blades');
     if (!c) continue;

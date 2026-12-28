@@ -1216,6 +1216,10 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **🌌 A first descent.** The first time ever a topic's deeper turn is read right in a fight, it pays 🪙 10 and says how many topics you have read deeper of all those that have a turn.
+- **🌌 New depths first.** The yard's Go deeper button names topics not yet descended first, and counts how many have been.
+- **❓ An unknown on the diagonal.** At depth 3, half the time, "for which k is det [k b; c k] = 0?": both roots of k² = bc count, and the lost negative root is a named trap.
+- **🎈 A balloon, not a ripple.** At depth 3, half the time, Related Rates asks how fast a balloon's volume grows: 4πr²·dr/dt, and the circle's 2πr is a named trap.
 - **🚫 Nothing to banish.** At depth 3, half the time, the null space of an invertible matrix: only the zero vector, and a vector clearing just the first row is a named trap.
 - **✨ Five stars in the plume.** At 50 deeper riddles read right, all told, the starlit plume holds five stars, said as the 50th lands.
 - **🛡️ A top with an x in it.** At depth 3, half the time, the partial fraction (px + q)/((x − a)(x − b)): covering up puts x = a into the top too, and keeping only q is a named trap.
@@ -1253,7 +1257,7 @@ The game is built so that losing teaches you as much as winning.
 - **⬇️ A power underneath.** At depth 3, half the time, the Power Rule has a term c/xⁿ: as cx⁻ⁿ its power drops to −(n+1), and dropping toward zero is a named trap.
 - **〰️ A trig wheel with a curved inside.** At depth 3, half the time, d/dx sin(kx²) or cos(kx²): the inside brings down 2kx, and dropping the x is a named trap.
 - **🌌 Deeper turns, counted in the yard.** Leaving a drill says how many deeper turns were read right in it.
-- **🪙 Deeper pays in the yard too.** Each deeper turn read right in the Training Grounds pays 🪙 2, less than a fight's 5, for ten a sitting, said as the drill ends.
+- **🪙 Deeper pays in the yard too.** Each deeper turn read right in the Training Grounds pays 🪙 2, less than a fight's 5, for ten a sitting, said as the drill ends and on the Training Grounds' sign.
 - **⛓️ A curved inside.** At depth 3, half the time, the Chain Rule's inside is x² + b, whose derivative is 2x, and multiplying by 2 alone is a named trap.
 - **📐 A quartic at a negative point.** At depth 3, half the time, the Derivative at a Point of a quartic at −1 or −2, and taking the odd powers as positive is a named trap.
 - **🌌 A deeper chip.** A riddle on its depth-3 turn wears a 🌌 deeper chip by its topic's name, in fights and in the yard.
