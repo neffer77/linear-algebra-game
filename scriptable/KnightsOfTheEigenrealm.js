@@ -4661,6 +4661,21 @@ optimisation(d){
     ex:\`With x + y = \${S}, the product is P = x(\${S} − x) = \${S}x − x². Then P′ = \${S} − 2x, zero at x = \${S/2}, so y = \${S/2} as well and P = \${S/2} × \${S/2} = \${S*S/4}. P″ = −2 < 0 confirms it is a maximum. Equal shares always maximise a product with a fixed sum.\`};
 },
 inflection(d){
+  /* At depth 3, half the time, a quartic whose f″ = 12ax² is zero at 0 but
+     never changes sign: concave the same way on both sides, so there is no
+     inflection point at all. Taking f″ = 0 as enough is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const a=R.pick([1,2,-1,-2]), c=R.nz(-6,6), e=R.i(-5,5), t=[[a,4],[c,1],[e,0]];
+    return {topic:'Inflection Points',
+      q:\`f(x) = \${poly(t)}.<br>Where is its inflection point?\`,
+      a:'There is no inflection point',
+      deeper:'an f″ that touches zero without crossing',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'An inflection point is where f″ changes sign, not merely where it is 0. f″ = 12ax² is 0 at x = 0 but keeps one sign on both sides.', eg:'f = x⁴: f″ = 12x² ≥ 0, so x⁴ is concave up everywhere and has no inflection point.'},
+      d:[['x = 0',\`f″ = \${lin(12*a,'x²')} is 0 at x = 0, but it does not change sign there: the curve is concave \${a>0?'up':'down'} on both sides\`],
+         ['x = −1 and x = 1',\`that would need f″ = \${lin(12*a,'x²')} \${a>0?'−':'+'} \${Math.abs(12*a)}; here f″ = \${lin(12*a,'x²')}, which vanishes only at 0\`],
+         ['Where f′(x) = 0','that is a turning point; an inflection point is where f″ changes sign']],
+      ex:\`f′(x) = \${poly(dPoly(t))} and f″(x) = \${lin(12*a,'x²')}. That is 0 only at x = 0, and on either side it has the sign of \${neg(12*a)}: \${a>0?'positive':'negative'} both ways. f″ never changes sign, so there is no inflection point.\`};
+  }
   const a=R.pick([1,2,-1,-2]);
   const x0=R.nz(-3,3);
   const b=-3*a*x0, c=R.nz(-6,6), e=R.i(-5,5);
@@ -16126,7 +16141,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);

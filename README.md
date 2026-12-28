@@ -1216,6 +1216,7 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name these slips.** A fight's list of its slips offers a round of Name the slip on just those topics.
 - **🌌 Read deeper, on the knight's card.** The title screen's knight card counts the deeper riddles the knight has read right, all told.
 - **✨ A starlit plume.** Once 25 deeper riddles are read right, all told, three stars of the deep twinkle in the knight's plume, said as the 25th lands, and the knight card on the title screen says so.
+- **〽️ A zero that is not a bend.** At depth 3, half the time, a quartic whose f″ = 12ax² is 0 at x = 0 but never changes sign: there is no inflection point, and taking f″ = 0 as enough is a named trap.
 - **📐 An angle in space.** At depth 3, half the time, the angle between two vectors with three components: the same formula, and 60° and 120° come in.
 - **🧭 A direction already of length 1.** At depth 3, half the time, the directional derivative comes with a unit vector: dot it with ∇f and stop, and scaling it again is a named trap.
 - **🌙 arctan of a curved inside.** At depth 3, half the time, d/dx arctan(kx²): u² is k²x⁴, and squaring it as k²x² is a named trap.
