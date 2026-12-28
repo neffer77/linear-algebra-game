@@ -7199,6 +7199,22 @@ rowReduce(d){
    beats any power. At depth 1 a geometric part with at most n beside it, at
    depth 2 n², n³ beside it, and at depth 3 the factorial too. */
 ratioTest(d){
+  /* At depth 3, half the time, Σ n!/nⁿ: the ratio of terms is (n/(n + 1))ⁿ,
+     a power of something near 1 that settles at 1/e, not 1, so it converges.
+     Calling it 1, and the test silent, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const E=frac(1,'e');
+    return {topic:'Ratio Test',
+      q:\`Use the ratio test on Σ (n = 1 to ∞) \${frac('n!','n<sup>n</sup>')}. What is L = lim |aₙ₊₁/aₙ|, and what does it say?\`,
+      a:\`L = \${E}, so it converges\`,
+      deeper:'a power that settles',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'For n!/nⁿ the ratio of terms is (n/(n + 1))ⁿ = 1/(1 + 1/n)ⁿ, which tends to 1/e. That is under 1, so the series converges.', eg:'n = 100: (100/101)¹⁰⁰ ≈ 0.37, close to 1/e ≈ 0.368'},
+      d:[['L = 1, so the test says nothing','n/(n + 1) is near 1, but it is raised to the nth power, and (1 + 1/n)⁻ⁿ settles at 1/e'],
+         ['L = 0, so it converges','that is for cⁿ/n!; here nⁿ keeps pace with n!, so the ratio does not vanish'],
+         ['L = e, so it diverges','that turns the ratio over: (1 + 1/n)ⁿ tends to e, and the ratio is its reciprocal'],
+         [\`L = \${E}, so it diverges\`,'that reads the test backwards: L under 1 means it converges']],
+      ex:\`aₙ₊₁/aₙ = \${frac('(n + 1)!','(n + 1)<sup>n + 1</sup>')} × \${frac('n<sup>n</sup>','n!')} = \${frac('n<sup>n</sup>','(n + 1)<sup>n</sup>')}, which is 1/(1 + 1/n)ⁿ. As n grows (1 + 1/n)ⁿ tends to e, so L = 1/e, which is under 1, and the series converges.\`};
+  }
   const F=(a,b=1)=>{ const g=gcd(a,b)||1; return [a/g,b/g]; };
   const SUP=['','','²','³'], INF='inf';
   const show=u=>u===INF ? '∞' : rat(u[0],u[1]), key=u=>u===INF ? INF : u[0]+'/'+u[1];
@@ -16956,7 +16972,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['lagrange','chainMulti','logDiff','changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['ratioTest','lagrange','chainMulti','logDiff','changeBasis','linApprox','quadForm','rowReduce','leastSq','gramSchmidt','simpson','arcLength','meanValue','trapezoid','paramDeriv','euler','separable','growth','linODE','radiusConv','detRules','byParts','cramer','matMul','logistic','newton','inv2','lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
