@@ -1,28 +1,28 @@
 {
- "change": "Batch AU: Unbroken Deep, new this sitting, one more pays",
+ "change": "Batch AV: a cubic, a flat line",
  "mutations": [
   {
-   "name": "deeprun early",
-   "find": "    t:g=>(g.deepBest||0)>=10}",
-   "replace": "    t:g=>(g.deepBest||0)>=5}",
+   "name": "no cubic",
+   "find": "     0 for a cubic, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     0 for a cubic, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "tome new unsaid",
-   "find": "${now ? ' <span style=\"color:#a9c8ff\">✨ new this sitting</span>' : ''}",
-   "replace": "",
+   "name": "cubic error",
+   "find": "      a:'0',\n      deeper:'a cubic',",
+   "replace": "      a:rat(1,2),\n      deeper:'a cubic',",
    "run": "verify"
   },
   {
-   "name": "sitting descended unkept",
-   "find": " (Sitting.descended||(Sitting.descended=[])).push(B.cur.key); }",
-   "replace": " }",
+   "name": "no flat line",
+   "find": "     ∫ √(1 + 0) dx = b − a, the run alone. Taking c as the slope is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     ∫ √(1 + 0) dx = b − a, the run alone. Taking c as the slope is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "one more unsaid",
-   "find": "${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}",
-   "replace": "",
+   "name": "flat line area",
+   "find": "      a:String(b-a),\n      deeper:'a flat line',",
+   "replace": "      a:String(c*(b-a)),\n      deeper:'a flat line',",
    "run": "verify"
   }
  ]
