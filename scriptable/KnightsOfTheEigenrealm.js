@@ -4409,6 +4409,27 @@ diagonalisable(d){
       : 'A negative discriminant means the eigenvalues are a complex conjugate pair, so there is no real basis of eigenvectors.'}\`};
 },
 matPow(d){
+  /* At depth 3, half the time, a shear: [[1, b], [0, 1]] to the nth power is
+     [[1, nb], [0, 1]], the b added n times. Raising b itself to the nth is the trap. */
+  if(d===3 && R.chance(0.5)){
+    let n, b, ans, ds;
+    do{
+      n=R.i(4,7); b=R.nz(-4,4);
+      ans=[[1, n*b],[0, 1]];
+      ds=[[[1, b**n],[0, 1]], [[n, n*b],[0, n]], [[1, (n-1)*b],[0, 1]], [[1, b],[0, 1]]];
+    }while(new Set([ans,...ds].map(m=>mat(m))).size!==5);
+    const A=[[1,b],[0,1]];
+    return {topic:'Matrix Powers',
+      q:\`A = \${mat(A)}. A\${sup(n)} = ?\`,
+      a:mat(ans),
+      deeper:'a shear, repeated',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'A shear [[1, b], [0, 1]] adds b each time it is applied, so its nth power is [[1, nb], [0, 1]], not b to the nth.', eg:'[[1, 3], [0, 1]]⁴ = [[1, 12], [0, 1]]'},
+      d:[[mat(ds[0]),\`each entry was raised to the \${n}th on its own; a power is repeated multiplication, and a shear's corner adds up\`],
+         [mat(ds[1]),\`that is \${n}A, multiplying by \${n}, not A applied \${n} times\`],
+         [mat(ds[2]),\`that is A to the \${n-1}th; A applied \${n} times adds b \${n} times\`],
+         [mat(ds[3]),\`that is A itself; each time A is applied the corner gains another \${neg(b)}\`]],
+      ex:\`Each time A is applied, the 1s on the diagonal stay 1 and the corner gains another \${neg(b)}: A² = \${mat([[1,2*b],[0,1]])}. So A\${sup(n)} adds it \${n} times, for a corner of \${n*b}.\`};
+  }
   const n = d>=3 ? 3 : 2;
   let a,b,c,ans,ds;
   do{
@@ -4816,6 +4837,22 @@ implicitDiff(d){
     ex:\`Differentiate every term with respect to x, remembering that y is a function of x: \${2*a}x + \${2*b}y·\${frac('dy','dx')} = 0. The y² term needs the chain rule, which is where the extra dy/dx comes from. Solving gives \${frac('dy','dx')} = −\${frac(2*a+'x', 2*b+'y')} = −\${frac(nx, ny)}, in lowest terms. You never had to solve for y first.\`};
 },
 lhopital(d){
+  /* At depth 3, half the time, a limit that is 0/0 twice over: (e^(kx) − 1 − kx)/x².
+     Differentiated once it is still 0/0, so the rule is used again, and the
+     answer is k²/2. Stopping after one go and calling it 0 is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(2,6), E=\`e<sup>\${k}x</sup>\`;
+    return {topic:"L'Hôpital's Rule",
+      q:\`lim<sub>x→0</sub> \${frac(\`\${E} − 1 − \${k}x\`, 'x²')} = ?\`,
+      a:rat(k*k,2),
+      deeper:'0/0 twice over',   // said once a sitting, the first time this topic asks it
+      codex:{rule:"If differentiating top and bottom still gives 0/0, use the rule again: keep going until the limit can be read off.", eg:'(e^(2x) − 1 − 2x)/x² → (2e^(2x) − 2)/(2x) → 4e^(2x)/2 → 2'},
+      d:[['0','after one go it is (k·eᵏˣ − k)/(2x), still 0/0 at x = 0, not 0; the rule is used again'],
+         [\`\${k*k}\`,'the 2 from differentiating x² twice was left off the bottom'],
+         [rat(k,2),'the chain rule brings a k down each time the top is differentiated, so k²'],
+         [\`\${k}\`,'that is the first derivative of the top at 0 over nothing; the bottom matters too']],
+      ex:\`At x = 0 the top is 1 − 1 − 0 and the bottom is 0, so this is 0/0. Differentiating top and bottom gives \${frac(\`\${k}\${E} − \${k}\`, '2x')}, which is 0/0 again, so go once more: \${frac(\`\${k*k}\${E}\`, '2')}. At x = 0 that is \${rat(k*k,2)}.\`};
+  }
   let k,m;
   do{ k=R.i(2,7); m=R.i(2,7); }while(k===m);
   const form=R.pick(['sin','exp','cos']);
@@ -16447,7 +16484,7 @@ const Deeper = {
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['lhopital','matPow','uSub','partial','productRule','colSpace','eigenvec','diagonalisable','rankNullity','transMatrix','det2','relatedRates','nullSpace','partialFrac','solve2','doubleInt','vecProj','transpose','inflection','angleVec','dirDeriv','invTrigDeriv','avgValue','volRev','quotient','geoSeries','charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     // a topic not yet descended comes first, so the button names new depths first
