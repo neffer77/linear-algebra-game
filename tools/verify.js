@@ -2142,6 +2142,48 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// at depth 3 the characteristic polynomial is of a triangular matrix about half the time, its corner entry kept out
+{ let tri = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.charPoly(3); n++;
+    if (!p.deeper) continue; tri++;
+    const M = mats(p.q)[0], f = compile(String(p.a).replace(/λ/g, 'x'));
+    if (!M || M[1][0] !== 0 || M[0][1] === 0 || !f) { fail('analysis', 'charPoly', `the depth-3 matrix is not triangular, or its answer does not read: ${flat(p.q)} | ${p.a}`); break; }
+    if (![-2, -0.5, 1.3, 4].every(x => close(f({ x }), (M[0][0] - x) * (M[1][1] - x), 1e-9))) fail('analysis', 'charPoly', `det(A − λI) of ${flat(p.q)} is not ${p.a}`);
+    if (!p.d.some(x => /never enters/.test(x[1]))) fail('analysis', 'charPoly', 'letting the corner entry in is not the named trap');
+    if (p.strike) fail('analysis', 'charPoly', 'a triangular matrix posts a notch');
+  }
+  if (!(tri > n / 4 && tri < n * 3 / 4)) fail('analysis', 'charPoly', `${tri} of ${n} depth-3 matrices are triangular, not about half`);
+}
+// at depth 3 a Riemann sum has a width of 2/n about half the time, its integral running to 2
+{ let two = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.riemannToInt(3); n++;
+    if (!p.deeper) continue; two++;
+    const k = +(flat(p.q).match(/2in\)(\d?)/)[1] || 1), m = String(p.a).match(/∫<sub>(\d+)<\/sub><sup>(\d+)<\/sup> x(\S*) dx/);
+    if (!m) { fail('analysis', 'riemannToInt', `the depth-3 answer is not an integral: ${p.a}`); break; }
+    const N = 200000; let sum = 0;
+    for (let j = 1; j <= N; j++) sum += (2 / N) * Math.pow(2 * j / N, k);
+    const want = simpson(({ x }) => Math.pow(x, +(flat(m[3]) || 1)), +m[1], +m[2]);
+    if (!close(sum, want, 1e-3)) fail('analysis', 'riemannToInt', `the 2/n sum → ${sum}, but the stated integral is ${want}`);
+    if (!p.d.some(x => x[0].includes('<sub>0</sub><sup>1</sup>') && /not 1/.test(x[1]))) fail('analysis', 'riemannToInt', 'reading it as ∫₀¹ is not the named trap');
+    if (p.strike) fail('analysis', 'riemannToInt', 'a width of 2/n is tiled as 1/n');
+  }
+  if (!(two > n / 4 && two < n * 3 / 4)) fail('analysis', 'riemannToInt', `${two} of ${n} depth-3 sums have a width of 2/n, not about half`);
+}
+// at depth 3 Optimisation pens a field split in two about half the time, the undivided square its trap
+{ let split = 0, n = 0;
+  for (let i = 0; i < REPS; i++) {
+    const p = GEN.optimisation(3); n++;
+    if (!p.deeper) continue; split++;
+    const P = +flat(p.q).match(/have (\d+) m of fence/)[1];
+    let best = 0; for (let y = 0; y <= P / 3; y += P / 3000) best = Math.max(best, y * (P - 3 * y) / 2);
+    if (!close(parseFloat(p.a), best, 1e-6 * best)) fail('analysis', 'optimisation', `a split pen of ${P} m: answer ${p.a}, best ${best}`);
+    if (!p.d.some(x => close(parseFloat(x[0]), P * P / 16, 1e-9) && /no fence across it/.test(x[1]))) fail('analysis', 'optimisation', 'the undivided pen is not the named trap');
+    if (p.strike) fail('analysis', 'optimisation', 'a split pen is climbed as a plain one');
+  }
+  if (!(split > n / 4 && split < n * 3 / 4)) fail('analysis', 'optimisation', `${split} of ${n} depth-3 riddles split the pen, not about half`);
+}
 // at depth 3 implicit differentiation has an xy term about half the time, the product rule inside it
 { let xy = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
@@ -2442,6 +2484,10 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       const r9 = D2.fight(B4, true); B4.cur = { key: 'mag', deeper: 'x' }; const r10 = D2.fight(B4, true);
       if (r9 !== 5 || r10 !== 15 || Game.s.gold !== 20 || Game.s.deepRead !== 10 || !said.slice(said0).some(m => m.endsWith(' · 10 deeper riddles read, all told: 🪙 +10'))) fail('deeper', 'marks', `the tenth deeper riddle all told is not paid: ${r9} ${r10} ${Game.s.gold} ${said.slice(said0)}`);
       Game.s.deepRead = 10; B4.cur = { key: 'orth', deeper: 'x' }; if (D2.fight(B4, true) !== 15 || Game.s.deepRead !== 11) fail('deeper', 'mark once', 'the mark pays again past it'); }
+    { Game.s = { gold: 0, deepRead: 24 }; const s0 = said.length; D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true);
+      if (!said.slice(s0).some(m => m.endsWith(' · 25 deeper riddles read, all told: 🪙 +25 · your plume is starlit now')) || !D2.starlit(Game.s) || D2.starlit({ deepRead: 24 }) || D2.starlit(null)) fail('deeper', 'starlit', `the 25th deeper riddle does not light the plume: ${said.slice(s0)}`);
+      const k = html.slice(html.indexOf('function drawKnight('), html.indexOf('/* --- enemies --- */'));
+      if (!k.includes("  setFill(plume); cx.fill();\n  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();")) fail('deeper', 'starlit', 'the knight is not drawn with a starlit plume'); }
     if (!script.includes("Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);")) fail('deeper', 'float', 'a deeper riddle read right is not said over the fight');
     { const was2 = globalThis.Sfx; let rang = 0; globalThis.Sfx = { deep: () => rang++ }; Game.s = { gold: 0 };
       D2.fight({ cur: { key: 'dot', deeper: 'x' } }, true); D2.fight({ cur: { key: 'dot' } }, true);
@@ -2453,7 +2499,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   { const was = [globalThis.Game, globalThis.Mastery];
@@ -8276,7 +8322,7 @@ const knightLearntNotes = (() => {
   }
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
   want(rt.includes("const met0 = g0 ? Object.keys(g0.topicStats||{}).filter(key=>TOPIC_LABEL[key] && g0.topicStats[key].seen>0).length : 0;"), 'met', 'the topics met are not counted');
-  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
+  want(rt.includes("champions · ${Knights.learnt(solid0, met0)}${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}` : ''}` : 'Ready to begin'}"), 'card', 'the knight card does not use it, or does not count the deeper riddles read');
   return checks;
 })();
 
@@ -25052,7 +25098,7 @@ const strikeNotes = (() => {
         want(html.includes("🎭 Cramer's Disguise") && S.run.B.map(x => S.text(x)).join('|') === wantC.join('|') && S.run.B[S.run.B.length - 1].why === cq.ex, ck, 'the panel does not put on the disguise');
       }
     }
-    const pq = GEN.charPoly(d), pk = `notch#${i}`, ps = pq.strike;
+    const pq = GEN.charPoly(Math.min(d, 2)), pk = `notch#${i}`, ps = pq.strike;   // depth 3 can turn triangular, with no notch
     notchRounds++;
     want(ps && ps.kind === 'notch', pk, 'the characteristic polynomial posts no notch');
     if (!ps) continue;
@@ -25594,7 +25640,7 @@ const strikeNotes = (() => {
   const seenTile = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const SP = { 2: '²', 3: '³', 4: '⁴' }, flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
-    const tq = GEN.riemannToInt(1 + i % 3), tkey = `tiles#${i}`, ts = tq.strike;
+    const tq = GEN.riemannToInt(1 + i % 2), tkey = `tiles#${i}`, ts = tq.strike;
     tileRounds++;
     want(ts && ts.kind === 'rs', tkey, 'the Riemann sum posts no shield tiles');
     if (!ts) continue;

@@ -1,52 +1,58 @@
 {
- "change": "Batch AA: three columns in the plane, a tangent plane tilted by xy, the knight card counts deeper reads, implicit differentiation with xy, deeper pays in the yard",
+ "change": "Batch AB: tiles of width 2/n, a pen split in two, a starlit plume, a triangular characteristic polynomial, the plume on the knight card",
  "mutations": [
   {
-   "name": "no three columns",
-   "find": "     multiples\" is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     multiples\" is the trap. */\n  if(false){",
+   "name": "no 2/n tiles",
+   "find": "     out of habit is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     out of habit is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "three columns called free",
-   "find": "      a:'No — three vectors in the plane are always dependent',",
-   "replace": "      a:'Yes — no column is a multiple of another',",
+   "name": "2/n tiles wrong",
+   "find": "      a:`∫<sub>0</sub><sup>2</sup> x${supP(k)} dx`,",
+   "replace": "      a:`∫<sub>0</sub><sup>1</sup> x${supP(k)} dx`,",
    "run": "verify"
   },
   {
-   "name": "no xy plane",
-   "find": "     only y² could move it, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     only y² could move it, is the trap. */\n  if(false){",
+   "name": "no split pen",
+   "find": "     undivided pen, P²/16, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     undivided pen, P²/16, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "xy plane flat in y",
-   "find": "      const z0=a*x0*x0+b*x0*y0, fx=2*a*x0+b*y0, fy=b*x0;",
-   "replace": "      const z0=a*x0*x0+b*x0*y0, fx=2*a*x0+b*y0, fy=b*y0;",
+   "name": "split pen wrong",
+   "find": "      a:`${P*P/24} m²`,",
+   "replace": "      a:`${P*P/16} m²`,",
    "run": "verify"
   },
   {
-   "name": "card uncounted",
-   "find": "${(g0 && g0.deepRead) ? ` · 🌌 ${g0.deepRead} read deeper` : ''}",
+   "name": "plume dark",
+   "find": "  starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },",
+   "replace": "  starlit(g){ return false; },",
+   "run": "verify"
+  },
+  {
+   "name": "plume undrawn",
+   "find": "  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();   // stars of the deep in the plume, for 25 deeper riddles read\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no xy curve",
-   "find": "     the fraction never cancels to a number. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     the fraction never cancels to a number. */\n  if(false){",
+   "name": "no triangular",
+   "find": "     The polynomial is just (a − λ)(d − λ). Letting b in is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     The polynomial is just (a − λ)(d − λ). Letting b in is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "xy curve wrong",
-   "find": "      a:`−${frac(`2x + ${ky}`, `${kx} + 2y`)}`,",
-   "replace": "      a:`−${frac(`2x + ${ky}`, '2y')}`,",
+   "name": "triangular wrong",
+   "find": "        a:P(-tr, dt),\n        deeper:'a triangular matrix',",
+   "replace": "        a:P(-tr, dt-b),\n        deeper:'a triangular matrix',",
    "run": "verify"
   },
   {
-   "name": "yard unpaid",
-   "find": "Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; Game.s.gold+=Deeper.YARD; }",
-   "replace": "Deeper.yardPaid++; this.deepPaid=(this.deepPaid||0)+1; }",
+   "name": "card plume unsaid",
+   "find": "${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]

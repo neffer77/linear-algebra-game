@@ -4141,6 +4141,26 @@ partial(){
 
 /* ---------- Realm 6 : Spectral Reach (advanced linear algebra) ---------- */
 charPoly(d){
+  /* At depth 3, half the time, a triangular matrix: the entry below the
+     diagonal is 0, so the one above it is multiplied by 0 and never enters.
+     The polynomial is just (a − λ)(d − λ). Letting b in is the trap. */
+  if(d===3 && R.chance(0.5)){
+    for(let g=0; g<60; g++){
+      const a=R.nz(-6,6), e=R.nz(-6,6), b=R.nz(-6,6), tr=a+e, dt=a*e;
+      if(a===e || tr===0 || dt===b || tr===-b) continue;
+      const A=[[a,b],[0,e]], P=(u,v)=>poly([[1,2],[u,1],[v,0]],'λ');
+      return {topic:'Characteristic Polynomial',
+        q:\`det(A − λI) for A = \${mat(A)}?\`,
+        a:P(-tr, dt),
+        deeper:'a triangular matrix',   // said once a sitting, the first time this topic asks it
+        codex:{rule:'For a triangular matrix, det(A − λI) is the product of the diagonal entries minus λ: the entry off the diagonal is multiplied by the 0 across from it.', eg:\`A = \${mat([[2,5],[0,3]])} → (2 − λ)(3 − λ) = λ² − 5λ + 6\`},
+        d:[[P(-tr, dt-b),\`\${neg(b)} sits across from the 0: their product is 0, so \${neg(b)} never enters det(A − λI)\`],
+           [P(-(tr+b), dt),\`\${neg(b)} is not on the diagonal, so it is not part of the trace\`],
+           [P(tr, dt),'the trace enters with a minus sign — it is λ² − (trace)λ + det'],
+           [P(-tr, -dt),'the determinant enters as itself, not negated']],
+        ex:\`Subtracting λ down the diagonal gives \${mat([[\`\${neg(a)} − λ\`,neg(b)],[0,\`\${neg(e)} − λ\`]])}, whose determinant is (\${neg(a)} − λ)(\${neg(e)} − λ) − (\${neg(b)})(0) = \${P(-tr, dt)}. The eigenvalues sit on the diagonal: \${neg(a)} and \${neg(e)}.\`};
+    }
+  }
   const k=[4,6,8][d-1]||6;
   let A, tr, dt;
   do{
@@ -4563,6 +4583,22 @@ relatedRates(d){
     ex:\`A = πr², so differentiating in t gives \${frac('dA','dt')} = 2πr·\${frac('dr','dt')}. Substituting r = \${Rr} and dr/dt = \${v} gives 2π(\${Rr})(\${v}) = \${2*Rr*v}π cm²/s. Substituting r = \${Rr} *before* differentiating would have made A a constant and the answer zero — the order matters.\`};
 },
 optimisation(d){
+  /* At depth 3, half the time, the pen has a fence across its middle: 2x +
+     3y = P, so the best y is P/6 and the area P²/24. The square of an
+     undivided pen, P²/16, is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const P=12*R.i(2,8);
+    return {topic:'Optimisation',
+      q:\`You have \${P} m of fence for a rectangular pen split in two by one more fence across its middle,<br>parallel to two of its sides. What is the largest possible area?\`,
+      a:\`\${P*P/24} m²\`,
+      deeper:'a pen split in two',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Write the constraint with every length of fence in it, then the area in one variable, then set its derivative to zero.', eg:'2x + 3y = 48 → A = y(48 − 3y)/2, best at y = 8, x = 12: 96 m²'},
+      d:[[\`\${P*P/16} m²\`,'that is the best pen with no fence across it; the divider is a third length of fence, which moves the optimum'],
+         [\`\${P*P/25} m²\`,\`that splits the \${P} m into five equal lengths; the best pen spends half the fence each way, \${P/2} m on the two long sides and \${P/2} m on the three short ones\`],
+         [\`\${P/6} m²\`,'that is the width that achieves the maximum, not the area it achieves'],
+         [\`\${P*P/12} m²\`,'that is larger than any pen this much fence can enclose with a divider']],
+      ex:\`The pen is x by y, with three fences of length y (its two ends and the divider) and two of length x, so 2x + 3y = \${P}. Then A = xy = y(\${P} − 3y)/2, A′ = (\${P} − 6y)/2 = 0 at y = \${P/6}, so x = \${P/4} and A = \${P/4} × \${P/6} = \${P*P/24} m².\`};
+  }
   if(R.chance(.5)){
     const P=4*R.i(3,10);
     return {topic:'Optimisation',
@@ -4798,6 +4834,22 @@ volRev(d){
     ex:\`Each slice at position x is a disc of radius y = x\${n===1?'':sup(n)}, so its area is πx\${sup(2*n)} and V = π∫₀^\${b} x\${sup(2*n)} dx = π·\${b}\${sup(p)}/\${p} = \${rat(Math.pow(b,p),p)}π. Squaring the radius before integrating is the step that separates this from an area problem.\`};
 },
 riemannToInt(d){
+  /* At depth 3, half the time, the width is 2/n and the sample point 2i/n:
+     the points sweep [0, 2], so the integral runs to 2. Reading it as ∫₀¹
+     out of habit is the trap. */
+  if(d===3 && R.chance(0.5)){
+    const k=R.i(1,3);
+    return {topic:'Riemann Sums',
+      q:\`lim<sub>n→∞</sub> <span style="font-size:18px">Σ</span><sub>i=1</sub><sup>n</sup> \${frac(2,'n')}(\${frac('2i','n')})\${supP(k)}<br>Which integral is this?\`,
+      a:\`∫<sub>0</sub><sup>2</sup> x\${supP(k)} dx\`,
+      deeper:'a width of 2/n',   // said once a sitting, the first time this topic asks it
+      codex:{rule:'Read the interval off the sample points: 2i/n runs from 0 up to 2, and the width 2/n is (b − a)/n with b − a = 2.', eg:'Σ (2/n)(2i/n)² → ∫₀² x² dx'},
+      d:[[\`∫<sub>0</sub><sup>1</sup> x\${supP(k)} dx\`,'the sample points are 2i/n, which sweep from 0 up to 2, not 1; the width 2/n says the same'],
+         [\`∫<sub>0</sub><sup>2</sup> 2x\${supP(k)} dx\`,'the 2/n is the width dx, not another factor of 2 inside the integrand'],
+         [\`∫<sub>0</sub><sup>n</sup> x\${supP(k)} dx\`,'2i/n runs from 0 to 2 however large n gets, so n never appears in the limits'],
+         [rat(2**(k+1),k+1),'that is the value the integral comes to, not the integral itself']],
+      ex:\`Match it to ∫ₐᵇ f(x)dx = lim Σ f(xᵢ)Δx. Here Δx = 2/n, so b − a = 2; the sample point xᵢ = 2i/n sweeps from 0 up to 2; and f(x) = x\${supP(k)}. That gives ∫₀² x\${supP(k)} dx.\`};
+  }
   const k=R.i(1,4);
   return {topic:'Riemann Sums',
     strike:{kind:'rs', k},   // the shield tiles
@@ -8943,6 +8995,7 @@ function drawKnight(x,y,s,lunge,hurt,dead,pose,dents){
   cx.quadraticCurveTo(16+Math.sin(Anim.t*4)*4,-136,4,-146);
   cx.quadraticCurveTo(10,-130,-2,-122);
   setFill(plume); cx.fill();
+  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();   // stars of the deep in the plume, for 25 deeper riddles read
 
   // shield (left arm)
   cx.save(); cx.translate(-38,-58); cx.rotate(-0.15);
@@ -15947,7 +16000,7 @@ const Deeper = {
   chip(q){ return q && q.deeper ? \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper</span>\` : ''; },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
-  KEYS: ['implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
+  KEYS: ['charPoly','riemannToInt','optimisation','implicitDiff','rank','tangentPlane','taylor','gradient','improper','intTrig','expLog','unitVec','powerRule','trigDeriv','chainRule','evalDeriv','critical','limRational','area','det3','cross','vecAdd','vecScale','vecCombo','dot','mag','orth','matVec','trace','eigen2','proj','limPoly','limInf','tangent','indefPower','defPoly','secondDeriv','intExp'],
   ready(){
     const st=Game.s && Game.s.topicStats; if(!st) return [];
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5);
@@ -15955,6 +16008,14 @@ const Deeper = {
   /* A deeper riddle got right pays 🪙 5, said as it happens and counted on
      the victory card, so the new turn is worth meeting rather than dodging. */
   PAY: 5, DIVE: 3, DIVE_PAY: 10, MARKS: [10, 25, 50, 100], YARD: 2, YARD_CAP: 10, yardPaid: 0,   // the yard pays less than a fight, and for ten a sitting
+  /* The knight's plume, starlit: three stars of the deep caught in it,
+     twinkling in turn, once 25 deeper riddles are read right all told. It is
+     only worn; it changes no fight. */
+  STARLIT: 25,
+  starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },
+  sparkle(){
+    [[7,-131],[4,-140],[11,-125]].forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
+  },
   fight(B, ok){
     if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); }   // for the card's drill
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
@@ -15965,7 +16026,7 @@ const Deeper = {
     // all told, across every fight: the 10th, 25th, 50th and 100th deeper riddle read right pay their own number in gold
     const all=Game.s.deepRead=(Game.s.deepRead||0)+1, mark=this.MARKS.includes(all) ? all : 0;
     if(mark) Game.s.gold+=mark;
-    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\`);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Read deeper: \${TOPIC_LABEL[B.cur.key]||B.cur.key}. 🪙 +\${this.PAY}\${mark ? \` · \${mark} deeper riddles read, all told: 🪙 +\${mark}\` : ''}\${all===this.STARLIT ? ' · your plume is starlit now' : ''}\`);
     if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-425, '🌌 READ DEEPER', '#a9c8ff', true);   // said over the fight, as it happens
     if(typeof Sfx!=='undefined' && Sfx.deep) Sfx.deep();   // and heard: its own chime
     // the third deeper riddle read right in one fight: a deep dive, cheered and paid
@@ -26852,7 +26913,7 @@ const UI = {
            <div class="kbanner">\${k.crest}</div>
            <div style="flex:1;min-width:0">
              <div class="kname">\${Knights.esc(k.nm)}</div>
-             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${Knights.learnt(solid0, met0)}\${(g0 && g0.deepRead) ? \` · 🌌 \${g0.deepRead} read deeper\` : ''}\` : 'Ready to begin'}</div>
+             <div class="small">\${g0 ? \`🏆 \${won0} of \${REALMS.length} champions · \${Knights.learnt(solid0, met0)}\${(g0 && g0.deepRead) ? \` · 🌌 \${g0.deepRead} read deeper\${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}\` : ''}\` : 'Ready to begin'}</div>
            </div>
            <button type="button" class="kbd" id="kcardSwitch" style="min-height:40px;padding:0 12px;color:var(--ink)" onclick="Knights.open()">\${n>1?'Switch':'Knights'}</button>
          </div>\`
