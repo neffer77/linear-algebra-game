@@ -969,6 +969,11 @@ Object.assign(ANALYSIS, {
   },
 
   logDiff: p => {
+    if (p.deeper) { analysisChecks++; covered.add('logDiff');   // kˣ ln k against a numeric derivative of kˣ
+      const k = +((p.q.match(/^y = (\d+)<sup>x<\/sup>\./) || [])[1]);
+      if (!k || p.a !== `${k}<sup>x</sup> ln(${k})`) { fail('analysis', 'logDiff', `a fixed base does not read: ${p.q} → ${p.a}`); return; }
+      for (const x of [0.4, 1.7]) if (Math.abs((Math.pow(k, x + 1e-6) - Math.pow(k, x - 1e-6)) / 2e-6 - Math.pow(k, x) * Math.log(k)) > 1e-4 * Math.pow(k, x)) fail('analysis', 'logDiff', 'kˣ ln k is not the derivative');
+      return; }
     const k = +(p.q.replace(/<\/?[a-z][^>]*>/gi, '').match(/x(\d*)x/) || [0, ''])[1] || 1;
     const a = compile(p.a);
     for (const x of [0.6, 1.4, 2.3]) {
@@ -1090,6 +1095,14 @@ Object.assign(ANALYSIS, {
   },
 
   chainMulti: p => {
+    if (p.deeper) { analysisChecks++; covered.add('chainMulti');   // z = cx(t)ᵐ differentiated numerically
+      const m = p.q.match(/^z = x(?:<sup>)?([²³]?)(?:<\/sup>)?y, with x = t([²³]?) and y = (\d)\./) || flat(p.q).match(/^z = x(\d?)y, with x = t(\d?) and y = (\d)\./);
+      if (!m) { fail('analysis', 'chainMulti', `a road that stands still does not read: ${flat(p.q)}`); return; }
+      const D = x => ({ '²': 2, '³': 3, '2': 2, '3': 3 })[x] || 1, mm = D(m[1]), pp = D(m[2]), c = +m[3], z = t => c * Math.pow(t, mm * pp);
+      const am = flat(p.a).match(/^(\d+)(t(\d?))?$/); if (!am) { fail('analysis', 'chainMulti', `a road that stands still's answer does not read: ${p.a}`); return; }
+      const got = t => +am[1] * (am[2] ? Math.pow(t, am[3] ? +am[3] : 1) : 1);
+      for (const t of [1.3, 2.1]) if (Math.abs(numDeriv(z, t, 1e-6) - got(t)) > 1e-3 * Math.max(1, Math.abs(got(t)))) { fail('analysis', 'chainMulti', `a road that stands still is worked wrong: ${flat(p.q)} → ${p.a}`); return; }
+      return; }
     const t = flat(p.q);
     const m = +(t.match(/z = x(\d?)y/)[1] || 1), n = +(t.match(/y(\d?),/)[1] || 1);
     const pp = +(t.match(/x = t(\d?) /)[1] || 1), qq = +(t.match(/y = t(\d?)\./)[1] || 1);
@@ -2281,7 +2294,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
 // one topic's deeper turn drilled from the Tome
 { const script = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); if (!script.includes("    if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }") || !script.includes("this.pool=only ? [only] : typeof Deeper!=='undefined' ? Deeper.ready() : []; this.title=only ? `Deeper: ${TOPIC_LABEL[only]||only}` : 'Deeper: the depth-3 turns';")) fail('deeper', 'tome drill', 'the Tome cannot drill one topic\'s deeper turn'); }
 // at depth 3 three more topics take a turn that breaks a rule's assumption about half the time: a corner, a straight line, a vertical tangent
-for (const [k, trap, name] of [['changeBasis', /^1$/, 'the basis vector itself'], ['linApprox', /./, 'unused'], ['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
+for (const [k, trap, name] of [['chainMulti', / \+ t/, 'dy/dt taken as 1'], ['logDiff', /^x · /, 'the power rule'], ['changeBasis', /^1$/, 'the basis vector itself'], ['linApprox', /./, 'unused'], ['quadForm', /./, 'unused'], ['rowReduce', /\(0, 0 \| 0\)/, 'clearing the whole row'], ['leastSq', /^4$/, 'counting the points'], ['simpson', /^0$/, 'unused'], ['arcLength', /^0$/, 'the rise alone'], ['meanValue', /^c = 0$/, 'the corner'], ['trapezoid', /^1\/12$|frac/, 'the error formula without f″'], ['paramDeriv', /^0$/, 'dx/dt itself']]) {
   let dv = 0, n = 0;
   for (let i = 0; i < REPS; i++) {
     const p = GEN[k](3); n++;
@@ -3233,7 +3246,7 @@ for (const [k, trap, name] of [['changeBasis', /^1$/, 'the basis vector itself']
     globalThis.Game = was; }
   if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
-  const keys = ['changeBasis', 'linApprox', 'quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
+  const keys = ['chainMulti', 'logDiff', 'changeBasis', 'linApprox', 'quadForm', 'rowReduce', 'leastSq', 'gramSchmidt', 'simpson', 'arcLength', 'meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
   for (const t of Object.keys(GEN)) if (!keys.includes(t)) for (let i = 0; i < 10; i++) if (GEN[t](3).deeper) { fail('deeper', t, 'a topic goes deeper but is not listed'); break; }
   for (const t of keys) for (let i = 0; i < 60; i++) { const q = GEN[t](3); if (!q.deeper) continue;   // the Tome reads each turn's rule and example as sentences of its own
@@ -26616,7 +26629,7 @@ const strikeNotes = (() => {
   for (let i = 0; i < REPS; i++) {
     const SUPC = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', x: 'ˣ' };
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<sup>(.*?)<\/sup>/g, (_, e) => [...e].map(ch => SUPC[ch] || ch).join('')).replace(/<[^>]+>/g, '');
-    const lq = GEN.logDiff(1 + i % 3), lkey = `unchained#${i}`, ls = lq.strike;
+    let lq = GEN.logDiff(1 + i % 3); while (lq.deeper) lq = GEN.logDiff(1 + i % 3); const lkey = `unchained#${i}`, ls = lq.strike;
     chainRounds2++;
     want(ls && ls.kind === 'logd', lkey, 'logarithmic differentiation breaks no chain');
     if (!ls) continue;
@@ -26753,7 +26766,7 @@ const strikeNotes = (() => {
   const seenRoads = new Set();
   for (let i = 0; i < REPS * 3; i++) {
     const flat = h => h.replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '');
-    const cq = GEN.chainMulti(1 + i % 3), ckey = `roads#${i}`, cs = cq.strike;
+    let cq = GEN.chainMulti(1 + i % 3); while (cq.deeper) cq = GEN.chainMulti(1 + i % 3); const ckey = `roads#${i}`, cs = cq.strike;
     roadRounds2++;
     want(cs && cs.kind === 'cm', ckey, 'the chain riddle opens no roads');
     if (!cs) continue;
