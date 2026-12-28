@@ -2544,7 +2544,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (!k.includes("  setFill(plume); cx.fill();\n  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();")) fail('deeper', 'starlit', 'the knight is not drawn with a starlit plume'); }
     { Game.s = { gold: 0, deepRun: 3 }; const s0 = said.length, B5 = { cur: { key: 'dot', deeper: 'x' } };
       const r4 = D2.fight(B5, true); B5.cur = { key: 'mag', deeper: 'x' }; const r5 = D2.fight(B5, true);
-      if (r4 !== 5 || r5 !== 15 || Game.s.deepRun !== 5 || !said.slice(s0).some(m => m.endsWith(' · 5 in a row unbroken: 🪙 +10'))) fail('deeper', 'run', `five deeper riddles in a row are not paid: ${r4} ${r5} ${said.slice(s0)}`);
+      if (r4 !== 5 || r5 !== 15 || Game.s.gold !== 20 || Game.s.deepRun !== 5 || !said.slice(s0).some(m => m.endsWith(' · 5 in a row unbroken: 🪙 +10'))) fail('deeper', 'run', `five deeper riddles in a row are not paid: ${r4} ${r5} ${said.slice(s0)}`);
       B5.cur = { key: 'orth', deeper: 'x' }; D2.fight(B5, false);
       if (Game.s.deepRun !== 0) fail('deeper', 'run broken', 'a deeper riddle missed does not end the run');
       Game.s.deepRun = 2; D2.fight({ cur: { key: 'mag' } }, false);

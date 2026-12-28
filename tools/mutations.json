@@ -1,58 +1,64 @@
 {
- "change": "Batch AB: tiles of width 2/n, a pen split in two, a starlit plume, a triangular characteristic polynomial, the plume on the knight card",
+ "change": "Batch AC: a quotient over x² + a, a geometric sum from n = 1, an unbroken run of deeper riddles, an average from 1, a root that squares away",
  "mutations": [
   {
-   "name": "no 2/n tiles",
-   "find": "     out of habit is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     out of habit is the trap. */\n  if(false){",
+   "name": "no x2+a quotient",
+   "find": "     and the top comes to a − x². Taking g′ as 1, as for x + a, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     and the top comes to a − x². Taking g′ as 1, as for x + a, is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "2/n tiles wrong",
-   "find": "      a:`∫<sub>0</sub><sup>2</sup> x${supP(k)} dx`,",
-   "replace": "      a:`∫<sub>0</sub><sup>1</sup> x${supP(k)} dx`,",
+   "name": "x2+a quotient wrong",
+   "find": "      a:frac(`${a} − x²`,`(${g})²`),",
+   "replace": "      a:frac(a,`(${g})²`),",
    "run": "verify"
   },
   {
-   "name": "no split pen",
-   "find": "     undivided pen, P²/16, is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     undivided pen, P²/16, is the trap. */\n  if(false){",
+   "name": "no sum from 1",
+   "find": "     sum from 0, k/(k − 1), is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     sum from 0, k/(k − 1), is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "split pen wrong",
-   "find": "      a:`${P*P/24} m²`,",
-   "replace": "      a:`${P*P/16} m²`,",
+   "name": "sum from 1 wrong",
+   "find": "      a:rat(1,k-1),\n      deeper:'a sum that starts at n = 1',",
+   "replace": "      a:rat(k,k-1),\n      deeper:'a sum that starts at n = 1',",
    "run": "verify"
   },
   {
-   "name": "plume dark",
-   "find": "  starlit(g){ return !!(g && (g.deepRead||0)>=this.STARLIT); },",
-   "replace": "  starlit(g){ return false; },",
-   "run": "verify"
-  },
-  {
-   "name": "plume undrawn",
-   "find": "  if(typeof Deeper!=='undefined' && Deeper.starlit(Game.s)) Deeper.sparkle();   // stars of the deep in the plume, for 25 deeper riddles read\n",
+   "name": "run unpaid",
+   "find": "    if(unbroken) Game.s.gold+=unbroken;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no triangular",
-   "find": "     The polynomial is just (a − λ)(d − λ). Letting b in is the trap. */\n  if(d===3 && R.chance(0.5)){",
-   "replace": "     The polynomial is just (a − λ)(d − λ). Letting b in is the trap. */\n  if(false){",
+   "name": "run never broken",
+   "find": "if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }",
+   "replace": "if(!m.includes(B.cur.key)) m.push(B.cur.key); }",
    "run": "verify"
   },
   {
-   "name": "triangular wrong",
-   "find": "        a:P(-tr, dt),\n        deeper:'a triangular matrix',",
-   "replace": "        a:P(-tr, dt-b),\n        deeper:'a triangular matrix',",
+   "name": "no average from 1",
+   "find": "     from 1, and the width is b − 1, not b. Dividing by b is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     from 1, and the width is b − 1, not b. Dividing by b is the trap. */\n  if(false){",
    "run": "verify"
   },
   {
-   "name": "card plume unsaid",
-   "find": "${Deeper.starlit(g0) ? ', plume starlit ✨' : ''}",
-   "replace": "",
+   "name": "average from 1 wrong",
+   "find": "      a:rat(tot,(n+1)*(b-1)),",
+   "replace": "      a:rat(tot,(n+1)*b),",
+   "run": "verify"
+  },
+  {
+   "name": "no root squared",
+   "find": "     its square, is the trap. */\n  if(d===3 && R.chance(0.5)){",
+   "replace": "     its square, is the trap. */\n  if(false){",
+   "run": "verify"
+  },
+  {
+   "name": "root squared wrong",
+   "find": "      a:`${rat(b*b,2)}π`,",
+   "replace": "      a:`${rat(2*r**3,3)}π`,",
    "run": "verify"
   }
  ]
