@@ -16978,7 +16978,7 @@ const Deeper = {
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.dayPay(g)} for its first deeper read`}${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? `, ${n} days in a row` : ''; })()}.${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : ` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${day}')}">Dive ▸</span>`}</div>` : '';
-    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); return `<li><b>${TOPIC_LABEL[k]||k}</b>${r ? `, ${r.turn}. ${r.rule}` : '.'} ${this.drill(k)}</li>`; }).join('')}</ul></div>` : '';
+    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); return `<li><b>${TOPIC_LABEL[k]||k}</b>${r ? `, ${r.turn}. ${r.rule}` : '.'} ${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['${k}'], true)}">Name its slip ▸</span></li>`; }).join('')}</ul></div>` : '';
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
     return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${dayLine}${missLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
@@ -63061,10 +63061,10 @@ const CheckWork = {
 const SlipName = {
   n:0, right:0, run:0, cur:null,
   plain(t){ return String(t||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); },
-  make(k){
+  make(k, deep){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
-    if(!st || !st.q || st.a==null) return null;
+    try{ st=buildQuestion(k, deep ? 3 : 2); for(let i=0; deep && i<30 && !(st && st.deeper); i++) st=buildQuestion(k, 3); }catch(e){ st=null; }   // a deeper turn's riddle, where asked for one
+    if(!st || !st.q || st.a==null || (deep && !st.deeper)) return null;
     const why=st.why||{}, seen=new Set();
     const named=(st.choices||[]).filter(c=>c!==st.a && why[c] && !seen.has(this.plain(why[c])) && seen.add(this.plain(why[c])));
     if(named.length<2) return null;
@@ -63078,23 +63078,27 @@ const SlipName = {
   },
   tally(){ return this.n ? `Diagnosed ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
   // the slips of one fight, named: a drill that asks only the topics it slipped on
-  pool:null,
-  from(keys){
+  pool:null, deepPool:false,
+  from(keys, deep){
     const ks=(keys||[]).filter(k=>GEN[k]);
     if(!ks.length) return false;
-    this.pool=[...new Set(ks)]; UI.go('s-train'); this.ask();
+    this.pool=[...new Set(ks)]; this.deepPool=!!deep; UI.go('s-train'); this.ask();
     return true;
   },
   ask(){
     const met=this.pool && this.pool.length ? this.pool : NameRule.met(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, a topic the knight has read deeper sets its deeper turn's slip
+    const deep=this.pool || typeof Deeper==='undefined' ? [] : Object.keys((Game.s && Game.s.deepFirst) || {}).filter(k=>met.includes(k) && Deeper.KEYS.includes(k));
+    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);
+    if(this.pool && this.deepPool) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(met), true);   // a deeper turn missed, its slip named from the Tome
     for(let i=0; i<16 && !c; i++) c=this.make(R.pick(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="nameSlipDrill"><h2 style="font-size:15px;color:var(--gold)">🔍 Name the slip</h2>
-        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}. A squire answered this one wrongly. Which slip made that answer?</div>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}${c.st.deeper ? `, <span style="color:#a9c8ff">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered this one wrongly. Which slip made that answer?</div>
         <div id="nameSlipQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">${c.st.q}</div><div id="nameSlipFig"></div>
         <div class="cxeg" id="nameSlipShown" style="text-align:center">The squire's answer: <b>${c.w}</b></div>
         <div id="nameSlipOpts" style="margin-top:8px">${c.opts.map((o,i)=>`<button class="btn choice nameSlipOpt" style="text-align:left" data-i="${i}"${o===c.w?' data-correct="1"':''} onclick="SlipName.pick(${i})">${c.st.why[o]}</button>`).join('')}</div>
@@ -63125,7 +63129,7 @@ const SlipName = {
       ${ok ? '' : `<button class="btn sm" id="nameSlipDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('nameSlipTally').textContent=this.tally();
   },
-  close(){ this.cur=null; this.pool=null; Train.renderPick(); }
+  close(){ this.cur=null; this.pool=null; this.deepPool=false; Train.renderPick(); }
 };
 
 /* Which is bigger? Two riddles of one met topic, side by side, and one

@@ -1,34 +1,40 @@
 {
- "change": "Batch BG: today's deep heard and seen",
+ "change": "Batch BH: name the deeper slip",
  "mutations": [
   {
-   "name": "no day chime",
-   "find": "    if(typeof Sfx!=='undefined' && Sfx.dayDeep) Sfx.dayDeep();   // its own chime, rising where a first descent's falls\n",
+   "name": "deep make plain",
+   "find": "if(!st || !st.q || st.a==null || (deep && !st.deeper)) return null;",
+   "replace": "if(!st || !st.q || st.a==null) return null;",
+   "run": "verify"
+  },
+  {
+   "name": "deep never dealt",
+   "find": "    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no day float",
-   "find": "Anim.float(220, H-530, \"🌌 TODAY'S DEEP\", '#a9c8ff', true);",
-   "replace": "0;",
+   "name": "deep unsaid",
+   "find": "${c.st.deeper ? `, <span style=\"color:#a9c8ff\">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered",
+   "replace": ". A squire answered",
    "run": "verify"
   },
   {
-   "name": "drill day unsaid",
-   "find": "if(dp) this.dayPaid=dp; }",
-   "replace": "}",
+   "name": "from deep ignored",
+   "find": "    if(this.pool && this.deepPool) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(met), true);   // a deeper turn missed, its slip named from the Tome\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "drill day kept",
-   "find": "this.descents=0; this.dayPaid=0;",
-   "replace": "this.descents=0;",
+   "name": "deep pool kept",
+   "find": "this.pool=null; this.deepPool=false; Train.renderPick();",
+   "replace": "this.pool=null; Train.renderPick();",
    "run": "verify"
   },
   {
-   "name": "sum no day",
-   "find": "${this.dayPaid>0 ? ` · today's deep, 🪙 +${this.dayPaid}` : ''}.</div>`;",
-   "replace": ".</div>`;",
+   "name": "tome no slip",
+   "find": " <span class=\"tomeSlip\" role=\"button\"",
+   "replace": " <span class=\"tomeSlipX\" role=\"button\"",
    "run": "verify"
   }
  ]

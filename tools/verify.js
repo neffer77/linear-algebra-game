@@ -3190,7 +3190,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         if (!quiet || five !== 'inv2,det2,proj,cross,dot' || again !== 'cross,inv2,det2,proj,dot' || right !== 'cross,inv2,det2,dot' || plain !== right) fail('deeper', 'missed', `the deeper turns missed lately are not kept right: ${quiet} ${five} | ${again} | ${right}`);
         const rl = D2.lore.mag; D2.lore.mag = { turn: 'in space', rule: 'Square, add, root.', eg: '' };
         const tm = D2.tome({ deepFirst: {}, deepMiss: ['mag', 'nosuch'] }), t0 = D2.tome({ deepFirst: {} }); D2.lore.mag = rl;
-        if (!tm.includes('<b style="color:#ffb3a7">Missed lately</b>, to read again:') || !tm.includes(`<li><b>mag</b>, in space. Square, add, root. ${D2.drill('mag')}</li>`) || tm.includes('nosuch') || t0.includes('Missed lately') || !D2.drill('mag').includes("Train.startPool('deeper:mag')}\">Drill ▸</span>")) fail('deeper', 'missed', `the Tome does not list the deeper turns missed lately: ${tm.slice(tm.indexOf('Missed'), tm.indexOf('Missed') + 300)}`);
+        if (!tm.includes('<b style="color:#ffb3a7">Missed lately</b>, to read again:') || !tm.includes(`<li><b>mag</b>, in space. Square, add, root. ${D2.drill('mag')} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['mag'], true)"`) || !tm.includes(`SlipName.from(['mag'], true)}">Name its slip ▸</span></li>`) || tm.includes('nosuch') || t0.includes('Missed lately') || !D2.drill('mag').includes("Train.startPool('deeper:mag')}\">Drill ▸</span>")) fail('deeper', 'missed', `the Tome does not list the deeper turns missed lately: ${tm.slice(tm.indexOf('Missed'), tm.indexOf('Missed') + 300)}`);
         Game.s = g0; }
       if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);") || !script.includes('    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);')) fail('deeper', 'missed', 'a missed deeper turn is not kept in a fight and in the yard');
       Game.s = g0; }
@@ -3715,6 +3715,14 @@ for (let d = 1; d <= 3; d++) {
     if (c.opts.length < 2 || c.opts.length > 3 || new Set(rs).size !== rs.length || rs.some(r => !r)) { fail('name the slip', k, `the slips offered are not two or three distinct reasons: ${JSON.stringify(rs)}`); break; }
   }
   if (made < Object.keys(GEN).length * 3) fail('name the slip', 'made', `only ${made} riddles could be asked as Name the slip`);
+  { const keys = (script.match(/KEYS:\s*\[([^\]]*)\]/) || ['', ''])[1].match(/'(\w+)'/g).map(x => x.slice(1, -1)); let deep = 0;   // a topic read deeper sets its deeper turn's slip
+    for (const k of keys) { const c = S.make(k, true); if (!c) continue; deep++;
+      const rs = c.opts.map(o => S.plain(c.st.why[o]));
+      if (!c.st.deeper || !c.opts.includes(c.w) || c.opts.includes(c.st.a) || new Set(rs).size !== rs.length || rs.some(r => !r)) { fail('name the slip', 'deeper ' + k, `a deeper turn's slip is not dealt right: ${c.st.deeper} ${JSON.stringify(rs)}`); break; } }
+    { const S3 = new Function('buildQuestion', 'R', script.slice(i, j) + '\n};return SlipName;')(() => buildQuestion('dot', 2), GameR);
+      if (S3.make('dot', true)) fail('name the slip', 'deeper plain', 'a round asked for a deeper turn is dealt a plain riddle'); }
+    if (deep < keys.length * 0.9) fail('name the slip', 'deeper', `only ${deep} of ${keys.length} deeper turns could be asked as Name the slip`);
+    if (!script.includes("    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);") || !script.includes("${c.st.deeper ? `, <span style=\"color:#a9c8ff\">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered")) fail('name the slip', 'deeper', 'Name the slip does not deal deeper turns, or does not say so'); }
   if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
   if (!script.includes("${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}")) fail('name the slip', 'traps', 'the reveal does not list the traps the topic sets');
   { // a fight's own slips, named in the yard: only its topics are asked
@@ -3727,6 +3735,10 @@ for (let d = 1; d <= 3; d++) {
     S2.cur = { done: true }; S2.close = S2.close.bind(S2);
     try { S2.close(); } catch (e) { /* the yard is not drawn here */ }
     if (S2.pool !== null) fail('name the slip', 'from', 'leaving the drill keeps the fight\'s topics');
+    asked.length = 0; S2.from(['dot'], true); const dc = S2.cur;   // a deeper turn missed, its slip named from the Tome
+    if (!S2.deepPool || !dc || !dc.st.deeper || asked.some(k => k !== 'dot')) fail('name the slip', 'from deeper', `the Tome's slip drill does not deal the deeper turn: ${dc && dc.st.q}`);
+    try { S2.close(); } catch (e) { /* the yard is not drawn here */ }
+    if (S2.deepPool) fail('name the slip', 'from deeper', 'leaving the drill keeps it on deeper turns');
   }
 })();
 
