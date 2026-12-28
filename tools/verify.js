@@ -3149,6 +3149,11 @@ for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezo
       globalThis.GEN = wasG;
       if (!page.includes(`1 of ${D2.KEYS.length} topics read deeper.`) || !page.includes('<li><b>Dot Product</b>, arrows in space. Three products, added.</li>') || none.includes('<li>') || !none.includes(`0 of ${D2.KEYS.length} topics read deeper.`) || D2.tome(null) !== '' || calls !== 1) fail('deeper', 'tome', `the Tome's page of deeper turns is wrong: ${page}`);
       if (!script.includes("      (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');")) fail('deeper', 'tome', 'the Tome does not carry the deeper turns');
+      { const wasG = globalThis.GEN, wasS = globalThis.Sitting; globalThis.GEN = { mag: () => ({ deeper: 'in space', codex: { rule: 'Square, add, root.' , eg: 'x' } }) }; delete D2.lore.mag;   // a topic descended this sitting is marked in the Tome
+        globalThis.Sitting = { descended: ['mag'] }; const nw = D2.tome({ deepFirst: { mag: 1 } }); globalThis.Sitting = { descended: [] }; const old = D2.tome({ deepFirst: { mag: 1 } });
+        globalThis.GEN = wasG; globalThis.Sitting = wasS; delete D2.lore.mag;
+        if (!nw.includes('<li><b>mag</b> <span style="color:#a9c8ff">✨ new this sitting</span>, in space.') || old.includes('new this sitting')) fail('deeper', 'tome new', `the Tome does not mark the sitting's first descents: ${nw.slice(-300)}`);
+        if (!script.includes("(Sitting.descended||(Sitting.descended=[])).push(B.cur.key);")) fail('deeper', 'tome new', 'a first descent is not noted for the sitting'); }
       { const wasG = globalThis.GEN; globalThis.GEN = { mag: () => ({ deeper: 'in space', codex: { rule: 'Square, add, root.', eg: '|(1, 2, 2)| = 3.' } }) }; delete D2.lore.mag;
         const eg = D2.tome({ deepFirst: { mag: 1 } }); globalThis.GEN = wasG; delete D2.lore.mag;
         if (!eg.includes('<li><b>mag</b>, in space. Square, add, root. <span style="color:var(--dim)">For example: |(1, 2, 2)| = 3.</span></li>')) fail('deeper', 'tome eg', `the Tome does not give a deeper turn's example: ${eg.slice(-300)}`); }
@@ -3169,7 +3174,7 @@ for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezo
       if (!one.startsWith('<div class="small" id="deeperOpened" style="color:#a9c8ff;margin-top:4px">🌌 Dot Product is steady enough to go deeper: the yard has its depth-3 turn.') || !one.includes("Train.startPool('deeper')") || !two.includes('are steady enough to go deeper: the yard has their depth-3 turn.') || D2.opened({ dot: { from: 0.6, to: 0.7 } }) !== '' || D2.opened({ dot: { from: 0, to: 0.55, fresh: true } }) !== '' || D2.opened(null) !== '') fail('deeper', 'opened', one);
       if (!script.includes("          ${Deeper.line(this)}\n          ${Deeper.opened(this.learned)}\n")) fail('deeper', 'opened card', 'the victory card does not say a topic opened its deeper turn'); }
     globalThis.Game = was; }
-  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\') Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
+  if (!script.includes("${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}") || !script.includes('  deeper: 0,   // deeper riddles read right this sitting') || !script.includes('    if(typeof Sitting!==\'undefined\'){ Sitting.descents=(Sitting.descents||0)+1;')) fail('deeper', 'tally', 'the sitting tally does not count deeper riddles');
   if (!script.includes("    Deeper.fight(this, ok);   // a deeper riddle got right pays a little") || !script.includes("          ${this.dodgedLine()}\n          ${Deeper.line(this)}\n") || !script.includes('    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[];')) fail('deeper', 'wired', 'a deeper riddle is not paid, carded or reset in the fight');
   const keys = ['meanValue', 'trapezoid', 'paramDeriv', 'euler', 'separable', 'growth', 'linODE', 'radiusConv', 'detRules', 'byParts', 'cramer', 'matMul', 'logistic', 'newton', 'inv2', 'lhopital', 'matPow', 'uSub', 'partial', 'productRule', 'colSpace', 'eigenvec', 'diagonalisable', 'rankNullity', 'transMatrix', 'det2', 'relatedRates', 'nullSpace', 'partialFrac', 'solve2', 'doubleInt', 'vecProj', 'transpose', 'inflection', 'angleVec', 'dirDeriv', 'invTrigDeriv', 'avgValue', 'volRev', 'quotient', 'geoSeries', 'charPoly', 'riemannToInt', 'optimisation', 'implicitDiff', 'rank', 'tangentPlane', 'taylor', 'gradient', 'improper', 'intTrig', 'expLog', 'unitVec', 'powerRule', 'trigDeriv', 'chainRule', 'evalDeriv', 'critical', 'limRational', 'area', 'det3', 'cross', 'vecAdd', 'vecScale', 'vecCombo', 'dot', 'mag', 'orth', 'matVec', 'trace', 'eigen2', 'proj', 'limInf', 'tangent', 'indefPower', 'defPoly', 'secondDeriv', 'intExp', 'limPoly'];
   if (JSON.stringify([...D.KEYS].sort()) !== JSON.stringify([...keys].sort())) fail('deeper', 'keys', `the topics with a depth-3 turn are not the ones listed: ${D.KEYS}`);
@@ -3188,7 +3193,7 @@ for (const [k, trap, name] of [['meanValue', /^c = 0$/, 'the corner'], ['trapezo
   if (!script.includes("else if(what==='deeper'){ this.pool=typeof Deeper!=='undefined' ? Deeper.ready() : [];") || !script.includes('    head += this.deeperBtn();')
       || !script.includes("    const diff = again ? again.diff : this.mode==='deeper' ? 3 :") || !script.includes("    if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);"))
     fail('deeper', 'drill', 'the yard does not drill the deeper turns');
-  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);"))
+  if (!script.includes("    if(dp.length>=3) chips.push(`<button type=\"button\" class=\"hchip\" data-chip=\"deeper\" data-n=\"${dp.length}\"") || !script.includes("Train.startPool('deeper')\">🌌 Go deeper · ${dp.length} topics have a turn at depth 3${(Game.s.deepRead||0)>0 ? ` · ${Game.s.deepRead} read` : ''}${(Game.s.deepRun||0)%Deeper.RUN ? ` · run ${(Game.s.deepRun||0)%Deeper.RUN}/${Deeper.RUN}${(Game.s.deepRun||0)%Deeper.RUN===Deeper.RUN-1 ? `, one more pays 🪙 ${Deeper.RUN_PAY}` : ''}` : ''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${(()=>{ const f=Game.s.deepFirst||{}, nw=dp.filter(k=>!f[k]).length; return nw && nw<dp.length ? ` · ${nw} new` : ''; })()}</button>`);"))
     fail('deeper', 'chip', 'the map card does not offer the deeper drill');
   for (const t of keys) {
     let deep = 0;
@@ -4995,11 +5000,13 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
     globalThis.Deeper = { KEYS: ['a', 'b'], descended: g => Object.keys(g.deepFirst || {}).length };
+    const dr = T.find(t => t.id === 'deeprun');
+    want(dr && dr.t({ deepBest: 10 }) && !dr.t({ deepBest: 9 }) && !dr.t({}), 'deeprun', 'Unbroken Deep is not earned at a best run of 10');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7587,7 +7594,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-8, -3).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 3].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-9, -4).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 4].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();

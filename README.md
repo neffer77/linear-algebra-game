@@ -1221,6 +1221,9 @@ The game is built so that losing teaches you as much as winning.
 - **🎭 L'Hôpital twice over.** At depth 3, half the time, (eᵏˣ − 1 − kx)/x²: still 0/0 after one go, so the rule is used again. Calling it 0 after one go is a named trap.
 - **🔁 A shear, repeated.** At depth 3, half the time, Matrix Powers asks [[1, b], [0, 1]]ⁿ: the corner adds up to nb, and raising b to the nth is a named trap.
 - **🌌 Diver of the Deep and 🌠 Abyss Walker.** Two new titles: 25 deeper riddles read right, and every topic's deeper turn read.
+- **🌊 Unbroken Deep.** A title for ten deeper riddles read right in a row.
+- **✨ New this sitting.** The Tome's deeper page marks the topics first read deeper this sitting.
+- **🌌 One more pays.** At four in a row, the map's Go deeper chip says the next deeper riddle read right pays 🪙 10.
 - **🌌 The titles' way in the Tome.** The Tome's deeper page says how far off each deeper title is.
 - **🌌 A first descent names its turn.** The first-descent toast says which harder turn was read, such as a lone logarithm.
 - **📐 A corner.** At depth 3, half the time, the Mean Value Theorem on |x| over [−a, a]: |x| has no slope at 0, so there is no c. Picking the corner is a named trap.
