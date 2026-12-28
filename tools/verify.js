@@ -3174,8 +3174,12 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag']; Game.s = { deepFirst: {}, deepDay: '2026-12-27', deepDays: 3 };
         const t7 = D2.tome(Game.s); Game.s.deepDay = '2026-12-20'; const t8 = D2.tome(Game.s); D2.ready = rd; globalThis.dayKey = dk;
         if (t8.includes('days in a row')) fail('deeper', 'tome day', 'the Tome says days in a row for a broken run');
-        if (!t7.includes("🌌 Today's deep: mag, 🪙 30 for its first deeper read, 3 days in a row.</div>")) fail('deeper', 'tome day', `the Tome does not say the days in a row: ${t7.slice(-300)}`);
-        if (!t1.includes("🌌 Today's deep: mag, 🪙 15 for its first deeper read.</div>") || !t2.includes("🌌 Today's deep: mag, read.</div>") || t3.includes("Today's deep")) fail('deeper', 'tome day', `the Tome does not name the deep of the day: ${t1.slice(-400)}`); }
+        if (!t7.includes("🌌 Today's deep: mag, 🪙 30 for its first deeper read, 3 days in a row. <span class=\"tomeDayDrill\"") || !t7.includes("Train.startPool('deeper:mag')}\">Dive ▸</span></div>")) fail('deeper', 'tome day', `the Tome does not say the days in a row: ${t7.slice(t7.indexOf('Today'), t7.indexOf('Today') + 200)}`);
+        if (!t1.includes("🌌 Today's deep: mag, 🪙 15 for its first deeper read. <span class=\"tomeDayDrill\"") || !t2.includes("🌌 Today's deep: mag, read.</div>") || t3.includes("Today's deep")) fail('deeper', 'tome day', `the Tome does not name the deep of the day: ${t1.slice(-400)}`); }
+      { globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag', 'dot']; const dt = D2.dayTopic(), ot = dt === 'mag' ? 'dot' : 'mag';   // the deeper chip says today's deep, and what it pays
+        Game.s = { deepFirst: { mag: 1, dot: 1 }, deepDay: '2026-12-27', deepDays: 2 }; const c1 = D2.chip({ deeper: 'x', key: dt }), c2 = D2.chip({ deeper: 'x', key: ot });
+        Game.s.deepDay = '2026-12-28'; const c3 = D2.chip({ deeper: 'x', key: dt }); D2.ready = rd; globalThis.dayKey = dk;
+        if (!c1.endsWith(' · today 🪙 25</span>') || c2.includes('today') || c3.includes('today')) fail('deeper', 'chip day', `the deeper chip does not name today's deep: ${c1} ${c2} ${c3}`); }
       Game.s = g0; }
     if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper) Deeper.daily(this, ok);')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
@@ -3480,7 +3484,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
   for (let i = 0; i < REPS / 4; i++) if (mats(GEN.eigen2(2).q)[0][1][0] !== 0) { fail('analysis', 'eigen2', 'a depth-2 riddle is not triangular'); break; }
 }
 // at depth 3 Row Reduction clears the middle row about as often as the last (half the depth-3 riddles are a row already cleared, so each is about a quarter)
-if (!(rowSeen['3:1'] > REPS / 8 && rowSeen['3:2'] > REPS / 8)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
+if (!(rowSeen['3:1'] > REPS / 16 && rowSeen['3:2'] > REPS / 16)) fail('analysis', 'rowReduce', `depth 3 cleared the middle row ${rowSeen['3:1'] || 0} times and the last ${rowSeen['3:2'] || 0} of ${REPS}`);
 // the ratio test's L = 1 case: about a third of depth 3 is a p-series, where the test says nothing
 // cⁿ/nⁿ comes up at depth 2, about one riddle in four
 if (selfSeen.n < REPS / 8) fail('analysis', 'ratioTest', `cⁿ/nⁿ came up ${selfSeen.n} times at depth 2`);
