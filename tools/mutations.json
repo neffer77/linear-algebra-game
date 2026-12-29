@@ -1,28 +1,28 @@
 {
- "change": "Batch BU: champion goes deeper",
+ "change": "Batch BV",
  "mutations": [
   {
-   "name": "champ every time",
-   "find": "|| B.champDeep ||",
-   "replace": "||",
+   "name": "yard run no pay past 3",
+   "find": "    g.deepYardBest=run; if(run<4) return 0;",
+   "replace": "    g.deepYardBest=run; return 0;",
    "run": "verify"
   },
   {
-   "name": "champ any foe",
-   "find": "|| !B.foe || !B.foe.boss ||",
-   "replace": "|| !B.foe ||",
+   "name": "yard run on miss",
+   "find": "if(!g || !ok || run<=(g.deepYardBest||0)) return 0;",
+   "replace": "if(!g || run<=(g.deepYardBest||0)) return 0;",
    "run": "verify"
   },
   {
-   "name": "champ unsteady",
-   "find": "|| !this.ready().includes(key)) return false;",
-   "replace": ") return false;",
+   "name": "yard run unkept",
+   "find": "    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);",
+   "replace": "    if(false) Deeper.yardRun(this.run, ok);",
    "run": "verify"
   },
   {
-   "name": "champ never redraws",
-   "find": "    if(Deeper.champ(this, key, diff, again)) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);\n",
-   "replace": "    Deeper.champ(this, key, diff, again);\n",
+   "name": "button no day",
+   "find": "${Deeper.isDay(Deeper.dayTopic()) ? ` · first, today's deep:",
+   "replace": "${false ? ` · first, today's deep:",
    "run": "verify"
   }
  ]

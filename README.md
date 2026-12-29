@@ -1262,6 +1262,9 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Missed in a fight, kept in the Tome.** A deeper riddle missed in a fight now joins the Tome's Missed lately as one missed in the yard does, and the victory card says so.
 - **🌌 Nearly steady.** The Tome's deeper page names up to three topics close to steady, a few right answers from their deeper turns.
 - **👑 The champion goes deeper.** A realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight, where it pays double.
+- **👑 Said over the fight.** When a champion goes deeper, THE CHAMPION GOES DEEPER floats over the battle.
+- **🌌 Go deeper names today's deep.** The yard's Go deeper button says it opens on today's deep, while it is unread.
+- **🌊 The yard's best deeper run.** The best run of deeper turns right in a row in Go deeper is kept; a new best past three pays 🪙 5.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
