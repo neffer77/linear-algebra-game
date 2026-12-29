@@ -3340,6 +3340,19 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
       Game.s = { gold: 0, deepFirst: {} }; bn.length = 0; D2.first({ cur: { key: D2.KEYS[1], deeper: 'x' } }, true);
       if (bn.length || Game.s.gold !== 10) fail('deeper', 'every early', 'every depth is cheered before every topic is read deeper');
       delete globalThis.Celebrate; }
+    { // a realm whose every deeper turn is read once: its purse, paid once, and its count on the heading
+      const wasR = globalThis.REALMS, K = D2.KEYS; globalThis.REALMS = [{ nm: 'The Vale', pool: [K[0], K[1], 'nope'] }, { nm: 'The Fen', pool: [K[1], K[2]] }, { nm: 'Lone', pool: [K[1]] }];
+      Game.s = { gold: 0, deepFirst: {} }; const s3 = said.length;
+      const a1 = D2.first({ cur: { key: K[0], deeper: 'x' } }, true), t1 = D2.realmTag([K[0], K[1], 'nope']), t0 = D2.realmTag([K[2]]);
+      const a2 = D2.first({ cur: { key: K[1], deeper: 'x' } }, true), t2 = D2.realmTag([K[0], K[1]]), g2 = Game.s.gold;
+      const a3 = D2.first({ cur: { key: K[2], deeper: 'x' } }, true), g3 = Game.s.gold;
+      const again = D2.realmsDone(Game.s, K[1]);
+      const rl = D2.realmsLine(Game.s), rl0 = D2.realmsLine({}), rp = D2.tome(Game.s);
+      globalThis.REALMS = wasR;
+      if (rl !== '<div class="small" id="tomeDeepRealms" style="margin-top:2px;color:#a9c8ff">🗺️ 2 of 2 realms read deeper, 🪙 20 each.</div>' || rl0 !== '' || !rp.includes(rl)) fail('deeper', 'realm line', `${rl} | ${rl0}`);
+      if (a1 !== 10 || a2 !== 30 || g2 !== 40 || a3 !== 30 || g3 !== 70 || again.length || !Game.s.deepRealms || Game.s.deepRealms[2] || !said.slice(s3).includes('🌌 The Vale read deeper: every deeper turn there read once. 🪙 +20') || !said.slice(s3).includes('🌌 The Fen read deeper: every deeper turn there read once. 🪙 +20')) fail('deeper', 'realm purse', `${a1} ${a2} ${g2} ${a3} ${g3} ${JSON.stringify(Game.s.deepRealms)}`);
+      if (t1 !== ' <span class="tag deepTag" style="color:#a9c8ff;border-color:#a9c8ff" title="Topics here read deeper">🌌 1/2</span>' || t0 !== '' || !t2.endsWith('🌌 2/2 ✨</span>') || D2.realmTag(null) !== '') fail('deeper', 'realm tag', `${t1} | ${t0} | ${t2}`);
+      if (!script.includes('${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}${Deeper.realmTag(r.pool)}<span class="schev">▸</span></div>')) fail('deeper', 'realm tag wired', 'the realm heading does not count its topics read deeper'); }
     { const wasG = globalThis.GEN; let calls = 0; globalThis.GEN = { dot: () => (calls++, calls % 2 ? { deeper: 'arrows in space', codex: { rule: 'Three products, added.' } } : {}) };
       const page = D2.tome({ deepFirst: { dot: 1 } }), none = D2.tome({}), again = D2.tome({ deepFirst: { dot: 1 } });
       globalThis.GEN = wasG;
@@ -10812,6 +10825,10 @@ const peekCostNotes = (() => {
     else if (!costs) want(s === 'Free while this topic is still new to you.', 'new', s);
     else if (!combo) want(s === 'Peeking costs your streak, and you have none to lose just now.', 'none', s);
   }
+  { help = 0; Game.s = { topicStats: { dot: { seen: 3 }, mag: { seen: 3 } }, deepFirst: { mag: 1 } };   // a deeper turn not yet read: its peek is free
+    const fresh = C.costLine({ key: 'dot', deeper: 'x' }, { combo: 4 }), read = C.costLine({ key: 'mag', deeper: 'x' }, { combo: 4 }), plain = C.costLine({ key: 'dot' }, { combo: 4 });
+    want(fresh === '🌌 A deeper turn you have not read yet: this peek is free.' && read.startsWith('Peeking costs') && plain.startsWith('Peeking costs') && C.freeDeep({ key: 'dot', deeper: 'x' }) && !C.freeDeep({ key: 'dot' }) && !C.freeDeep(null), 'deep free', `${fresh} | ${read}`);
+    want(html.includes('    const costs=Codex.costsCombo(this.cur.key) && !Codex.freeDeep(this.cur);') && html.includes("<div class=\"cxk\">${cur.topic}${cur.deeper ? ` <span style=\"color:#a9c8ff\">· 🌌 deeper: ${cur.deeper}</span>` : ''}</div>"), 'deep wired', 'the fight\'s peek charges for a deeper turn not yet read, or does not name it'); }
   const peek = html.slice(html.indexOf('\n  peek(){'), html.indexOf('\n  },', html.indexOf('\n  peek(){')));
   want(peek.includes('if(costs && this.combo>0){') && peek.includes('this.combo=0;') && peek.includes('}, {combo:this.combo});'), 'peek', 'the peek takes the streak another way than the card says');
   want(html.includes("go(){ Codex.open(Battle.cur, ()=>{}, {sight:true}); }"), 'sight place', 'Second Sight does not say it is free');

@@ -1290,6 +1290,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Drill them all.** The Tome's Missed lately counts its turns and, with two or more, offers Drill them all ▸.
 - **🌌 Struck off this sitting.** The sitting's tally counts the missed turns struck off.
 - **🌌 Go deeper, on what got past.** The victory card's Go deeper ▸ under a missed deeper turn now drills the turns missed lately.
+- **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
+- **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
+- **🌌 A realm read deeper.** Reading every deeper turn of a realm once pays 🪙 20, once a realm.
+- **🌌 Each realm counts its deeper reads.** A realm's heading on the map counts its topics read deeper, with a ✨ when all are.
+- **🗺️ The Tome counts the realms read deeper.**
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
