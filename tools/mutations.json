@@ -1,35 +1,59 @@
 {
- "change": "Batch DT: where does it fall?",
- "mutations": [
-  {
-   "name": "answer on a mark",
-   "find": "let c=Math.floor(v-(g-1)*step); if(whole) c=Math.round(v)-(g-1)*step-1;",
-   "replace": "let c=Math.floor(v-(g-1)*step);",
-   "run": "verify"
-  },
-  {
-   "name": "step of one",
-   "find": "const step=Math.max(2, Math.round(Math.abs(v)/2));",
-   "replace": "const step=Math.max(1, Math.round(Math.abs(v)/2));",
-   "run": "verify"
-  },
-  {
-   "name": "stretch unmarked",
-   "find": "${i===c.g?' data-correct=\"1\"':''} onclick=\"LineUp.pick(${i})\">${o}</button>",
-   "replace": " onclick=\"LineUp.pick(${i})\">${o}</button>",
-   "run": "verify"
-  },
-  {
-   "name": "working closed on a miss",
-   "find": "<details class=\"small\" id=\"lineUpWhy\" style=\"margin-top:6px;text-align:left\"${ok ? '' : ' open'}>",
-   "replace": "<details class=\"small\" id=\"lineUpWhy\" style=\"margin-top:6px;text-align:left\">",
-   "run": "verify"
-  },
-  {
-   "name": "no sign on marks",
-   "find": "const f=m=>String(m).replace('-', '−');",
-   "replace": "const f=m=>String(m);",
-   "run": "verify"
-  }
- ]
+  "change": "Batch DU: against the clock, and sign and size on the line",
+  "mutations": [
+    {
+      "name": "clock unpaid",
+      "find": "if(this.clock){ this.clock.n++; if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; }",
+      "replace": "if(this.clock){ this.clock.n++; if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; }",
+      "run": "verify"
+    },
+    {
+      "name": "clock no best",
+      "find": "const best=c.right>this.clockBest; if(best) this.clockBest=c.right;\n    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);\n    if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();\n    const share=c.right>0 && typeof Brag!=='undefined' ? Brag.btn('lineUpBrag'",
+      "replace": "const best=c.right>this.clockBest;\n    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);\n    if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();\n    const share=c.right>0 && typeof Brag!=='undefined' ? Brag.btn('lineUpBrag'",
+      "run": "verify"
+    },
+    {
+      "name": "clock offered at once",
+      "find": "if(!Game.s || !this.right || this.clock) return '';",
+      "replace": "if(!Game.s || this.clock) return '';",
+      "run": "verify"
+    },
+    {
+      "name": "clock not by itself",
+      "find": "if(inClock && typeof setTimeout!=='undefined') setTimeout(()=>{ if(this.clock && this.cur===c) this.ask(); }, ok ? 600 : 1500);\n  },\n  /* Keys: 1 to 4",
+      "replace": "if(false) setTimeout(()=>{ if(this.clock && this.cur===c) this.ask(); }, ok ? 600 : 1500);\n  },\n  /* Keys: 1 to 4",
+      "run": "verify"
+    },
+    {
+      "name": "clock keeps on leaving",
+      "find": "close(){ this.cur=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-run drops it",
+      "replace": "close(){ this.cur=null; Train.renderPick(); }   // leaving mid-run drops it",
+      "run": "verify"
+    },
+    {
+      "name": "clock misses unsaid",
+      "find": "if(this.clock){ this.clock.n++; if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; }",
+      "replace": "if(this.clock){ this.clock.n++; if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; }",
+      "run": "verify"
+    },
+    {
+      "name": "sign line at zero",
+      "find": "if(typeof NumLine!=='undefined' && c.a.v!==0) NumLine.after('signSay'",
+      "replace": "if(typeof NumLine!=='undefined') NumLine.after('signSay'",
+      "run": "verify"
+    },
+    {
+      "name": "band edge off",
+      "find": "if(a<10) return [1, 10]; if(a<100) return [10, 100]; let hi=1000; while(hi<=a) hi*=10;",
+      "replace": "if(a<10) return [1, 10]; if(a<100) return [10, 100]; let hi=1000; while(hi<a) hi*=10;",
+      "run": "verify"
+    },
+    {
+      "name": "size keeps its sign",
+      "find": "{v:Math.abs(c.a.v), tag:'size', lab:bare}",
+      "replace": "{v:c.a.v, tag:'size', lab:bare}",
+      "run": "verify"
+    }
+  ]
 }
