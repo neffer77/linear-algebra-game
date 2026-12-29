@@ -1,34 +1,34 @@
 {
- "change": "Batch DM: three for the sitting",
+ "change": "Batch DN: today's workshop",
  "mutations": [
   {
-   "name": "claim any time",
-   "find": "if(this.paid || !this.done() || typeof Game==='undefined' || !Game.s) return 0;",
-   "replace": "if(this.paid || typeof Game==='undefined' || !Game.s) return 0;",
+   "name": "same workshop always",
+   "find": "    return ws[h%ws.length];\n  },\n  tomorrow(){ const t=new Date();",
+   "replace": "    return ws[0];\n  },\n  tomorrow(){ const t=new Date();",
    "run": "verify"
   },
   {
-   "name": "claim twice",
-   "find": "    this.paid=true; Game.s.gold+=this.PAY; Game.save();",
-   "replace": "    Game.s.gold+=this.PAY; Game.save();",
+   "name": "unmet workshops too",
+   "find": "filter(w=>w.topics.some(k=>t[k] && t[k].seen)).sort(",
+   "replace": "filter(w=>w.topics.length).sort(",
    "run": "verify"
   },
   {
-   "name": "no counts",
-   "find": "${of>1 ? ` · ${v}/${of}` : ''}",
-   "replace": "",
+   "name": "no weak word",
+   "find": "${st==='weak' ? `<div class=\"small\" id=\"${id}Weak\"",
+   "replace": "${st==='nope' ? `<div class=\"small\" id=\"${id}Weak\"",
    "run": "verify"
   },
   {
-   "name": "wins uncapped",
-   "find": "Math.min(w, this.WINS), this.WINS]",
-   "replace": "w, this.WINS+1]",
+   "name": "never visited",
+   "find": "  seen(){ if(this.visited) return false; this.visited=true; return true; },",
+   "replace": "  seen(){ return !this.visited; },",
    "run": "verify"
   },
   {
-   "name": "not in tally",
-   "find": "if(qt) bits.push(qt);",
-   "replace": "if(qt) bits.slice(0);",
+   "name": "not in tome",
+   "find": "RuleDay.tome() + WorkDay.tome() + Grown.tome()",
+   "replace": "RuleDay.tome() + Grown.tome()",
    "run": "verify"
   }
  ]
