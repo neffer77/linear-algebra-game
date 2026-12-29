@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}${Treasure.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10394,6 +10394,33 @@ const campPeekNotes = (() => {
   rule = false; Game.s.hp = 400; C.slips = [{ key: 'a', diff: 1 }]; C.html(B); made = []; C.ask();
   want(!ask().includes('campPeek') && !C.readFirst(), 'no rule', ask());
   want(html.includes("    if(on && on.id==='s-result' && typeof Campfire!=='undefined' && Campfire.key(e.key.toLowerCase())) return;   // keys at camp, on the victory card\n    if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;"), 'keys wired', 'the keys at camp are not wired');
+  return checks;
+})();
+
+/* The treasure hunt, said: the map's mark names the hoard, the title says
+   where X is and opens the map, the scrap line shows the pieces found, and
+   a second hoard dug in a sitting is tallied with all it has paid. */
+const huntNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Treasure = {'), html.indexOf('/* A campfire.'));
+  let checks = 0, coins = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('treasure hunt', key, msg); };
+  const REALMS = [{ nm: 'Vale', foes: [{ gold: 5 }, { gold: 40 }] }, { nm: 'Fen', foes: [{ gold: 9 }, { gold: 70 }] }];
+  const Game = { s: { gold: 0, cleared: { '0:0': 'A', '0:1': 'A', '1:0': 'A' } } };
+  const T = new Function('R', 'Game', 'REALMS', 'Sfx', 'Haptic', src + ';return Treasure;')({ pick: a => a[0] }, Game, REALMS, { coin() { coins++; } }, { win() {} });
+  want(T.title() === '' && T.tag(0) === '', 'none', T.title());
+  const B = ri => ({ mode: 'campaign', ri });
+  let t = T.won(B(1), 'A');
+  want(T.line(t).includes('1/3. Win at A or better to find the rest. <span id="treasurePieces">🧩⬜⬜</span>'), 'pieces', T.line(t));
+  T.won(B(1), 'S'); t = T.won(B(1), 'A');
+  want(t && t.whole === 0 && T.tag(0) === '<span class="tag treasureTag">❌ treasure · 🪙 40</span>' && T.tag(1) === '', 'tag', T.tag(0));
+  want(T.title() === `<button class="btn sm" id="titleTreasure" style="margin-top:8px" onclick="UI.go('s-map')">🗺️ X marks Vale: win any fight there for its hoard, 🪙 40 ▸</button>`, 'title', T.title());
+  t = T.won(B(0), 'C');
+  want(t && t.dug === 0 && Game.s.gold === 40 && !T.line(t).includes('That makes') && coins === 4 && T.title() === '', 'dug', T.line(t) + ' ' + coins);
+  for (let i = 0; i < 3; i++) T.won(B(0), 'A');
+  want(T.at === 1, 'second map', String(T.at));
+  t = T.won(B(1), 'B');
+  want(t && t.dug === 1 && T.line(t).includes('+70 gold. That makes 2 hoards dug this sitting, 🪙 110 in all.</div>'), 'tally', T.line(t));
   return checks;
 })();
 
@@ -50851,6 +50878,7 @@ console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 
 console.log(`  by the fire              ${pad(campPickNotes.toLocaleString(), 10)}  (the camp offers other slips to go over, tallies them, and a roaring fire pays)`);
 console.log(`  the familiar forages     ${pad(forageNotes.toLocaleString(), 10)}  (a hatched familiar is named and brings back a find every tenth right answer, said on the victory card)`);
 console.log(`  the rule read first      ${pad(campPeekNotes.toLocaleString(), 10)}  (at camp the rule can be read first for a smaller rest, a miss offers a drill, keys pick, the title names the slips)`);
+console.log(`  the treasure hunt said   ${pad(huntNotes.toLocaleString(), 10)}  (the mark names the hoard, the title says where X is, the scrap shows its pieces, hoards are tallied)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

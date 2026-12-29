@@ -1,40 +1,40 @@
 {
- "change": "Batch CN: read the rule first at camp, a drill after a miss, keys at camp, slips on the title",
+ "change": "Batch CO: the treasure hunt said (hoard on the mark, title, pieces, tally, chink)",
  "mutations": [
   {
-   "name": "peek mends half",
-   "find": "const n=this.peeked ? this.peekMend() : this.mend(); g.hp",
-   "replace": "const n=this.mend(); g.hp",
+   "name": "tag no hoard",
+   "find": "❌ treasure · 🪙 ${this.hoard(ri)}</span>",
+   "replace": "❌ treasure</span>",
    "run": "verify"
   },
   {
-   "name": "peek in practice",
-   "find": "if(this.practice || !q || !q.codex || !q.codex.rule) return '';",
-   "replace": "if(!q || !q.codex || !q.codex.rule) return '';",
+   "name": "title no hoard",
+   "find": "win any fight there for its hoard, 🪙 ${this.hoard(this.at)} ▸</button>`;",
+   "replace": "win any fight there for its hoard ▸</button>`;",
    "run": "verify"
   },
   {
-   "name": "peek after answer",
-   "find": "if(!q || !this.cur || this.peeked || !el || !q.codex || !q.codex.rule) return false;",
-   "replace": "if(!q || this.peeked || !el || !q.codex || !q.codex.rule) return false;",
+   "name": "pieces wrong",
+   "find": "pieces(n){ return '🧩'.repeat(n)+'⬜'.repeat(Math.max(0, this.NEED-n)); },",
+   "replace": "pieces(n){ return '🧩'.repeat(n)+'⬜'.repeat(this.NEED); },",
    "run": "verify"
   },
   {
-   "name": "key off by one",
-   "find": "const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k); if(i<0) return false;",
-   "replace": "const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k)+1 : 'abcd'.indexOf(k); if(i<0) return false;",
+   "name": "tally first dig",
+   "find": "tally(){ return this.dugN>1 ?",
+   "replace": "tally(){ return this.dugN>0 ?",
    "run": "verify"
   },
   {
-   "name": "title drills oldest",
-   "find": "const s=this.slips[n-1], nm=TOPIC_LABEL[s.key]||s.key;\n    return `<button class=\"btn sm\" id=\"titleCamp\"",
-   "replace": "const s=this.slips[0], nm=TOPIC_LABEL[s.key]||s.key;\n    return `<button class=\"btn sm\" id=\"titleCamp\"",
+   "name": "tally gold not kept",
+   "find": "this.dugN++; this.dugGold+=gold;",
+   "replace": "this.dugN++;",
    "run": "verify"
   },
   {
-   "name": "no drill on miss",
-   "find": "Drill ${nm} in the yard ▸</button>`; },",
-   "replace": "Drill ${nm} in the yard</button>`; },",
+   "name": "no chink",
+   "find": "for(let i=0;i<4;i++) Sfx.coin(i+4);",
+   "replace": "Sfx.coin(4);",
    "run": "verify"
   }
  ]

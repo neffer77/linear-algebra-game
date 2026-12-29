@@ -18655,6 +18655,9 @@ const Treasure = {
       if(B.ri!==this.at) return null;
       const ri=this.at, gold=this.hoard(ri);
       this.at=null; this.n=0; g.gold+=gold;
+      this.dugN++; this.dugGold+=gold;   // the sitting's hoards, tallied
+      if(typeof Sfx!=='undefined' && Sfx.coin) for(let i=0;i<4;i++) Sfx.coin(i+4);   // a hoard chinks
+      if(typeof Haptic!=='undefined' && Haptic.win) Haptic.win();
       return {dug:ri, gold};
     }
     if(grade!=='S' && grade!=='A') return null;
@@ -18664,12 +18667,22 @@ const Treasure = {
     this.at=at;
     return {whole:at};
   },
-  tag(ri){ return this.at===ri ? '<span class="tag treasureTag">❌ treasure</span>' : ''; },
+  /* The hunt, said. The map's mark names the hoard, the title says where X
+     is and opens the map, the scrap line shows the pieces found, and a
+     second hoard dug in a sitting is tallied. Nothing is saved. */
+  dugN:0, dugGold:0,
+  tag(ri){ return this.at===ri ? `<span class="tag treasureTag">❌ treasure · 🪙 ${this.hoard(ri)}</span>` : ''; },
+  title(){
+    if(this.at===null || !REALMS[this.at]) return '';
+    return `<button class="btn sm" id="titleTreasure" style="margin-top:8px" onclick="UI.go('s-map')">🗺️ X marks ${REALMS[this.at].nm}: win any fight there for its hoard, 🪙 ${this.hoard(this.at)} ▸</button>`;
+  },
+  pieces(n){ return '🧩'.repeat(n)+'⬜'.repeat(Math.max(0, this.NEED-n)); },
+  tally(){ return this.dugN>1 ? ` That makes ${this.dugN} hoards dug this sitting, 🪙 ${this.dugGold} in all.` : ''; },
   line(t){
     if(!t) return '';
-    if(t.dug!=null) return `<div id="treasureWon" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ X marked the spot: you dig up the hoard of ${REALMS[t.dug].nm}, +${t.gold} gold.</div>`;
+    if(t.dug!=null) return `<div id="treasureWon" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ X marked the spot: you dig up the hoard of ${REALMS[t.dug].nm}, +${t.gold} gold.${this.tally()}</div>`;
     if(t.whole!=null) return `<div id="treasureWhole" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ The map is whole! X marks ${REALMS[t.whole].nm}: win any fight there to dig up its hoard of 🪙 ${this.hoard(t.whole)}.</div>`;
-    return `<div id="treasureScrap" class="small" style="margin-top:6px">🗺️ A scrap of a treasure map, ${t.scrap}/${this.NEED}. Win at A or better to find the rest.</div>`;
+    return `<div id="treasureScrap" class="small" style="margin-top:6px">🗺️ A scrap of a treasure map, ${t.scrap}/${this.NEED}. Win at A or better to find the rest. <span id="treasurePieces">${this.pieces(t.scrap)}</span></div>`;
   }
 };
 
@@ -28327,7 +28340,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}</div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}${Treasure.title()}</div>`;
     }
   },
   glint(){
