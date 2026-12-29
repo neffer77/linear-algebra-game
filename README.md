@@ -1286,6 +1286,10 @@ The game is built so that losing teaches you as much as winning.
 - **🎆 Happy new year.** The year's first riddle read right is cheered with a banner.
 - **🎆 Drill the resolution.** The map card's resolution line has a Drill ▸ link for its topic.
 - **🌊 A new best, said as you leave.** Leaving Go deeper says when the drill set a new best deeper run.
+- **🌌 The turns missed lately, drilled together.** The yard has a button that drills every deeper turn missed lately, each as its deeper turn.
+- **🌌 Drill them all.** The Tome's Missed lately counts its turns and, with two or more, offers Drill them all ▸.
+- **🌌 Struck off this sitting.** The sitting's tally counts the missed turns struck off.
+- **🌌 Go deeper, on what got past.** The victory card's Go deeper ▸ under a missed deeper turn now drills the turns missed lately.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
