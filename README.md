@@ -1293,6 +1293,10 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
 - **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **🔼 The rule on a miss.** A higher-or-lower call missed restates the topic's rule.
+- **🧭 Dead reckoning.** Three close calls read right with no miss between pay 🪙 10.
+- **🌅 The day's first call.** The first higher-or-lower call right each day pays 🪙 5.
+- **🎯 Sharp Eye.** A new title: call 25 higher-or-lower rounds right. The drill counts the calls right in all and how far off the title is.
 - **🎯 A close call.** A higher-or-lower call read right when the number sits within a quarter of the answer, or 1, pays 🪙 2.
 - **🔼 How far off.** The reveal says how far the answer stands above or below the number.
 - **🔼 Higher or lower at depth 3.** A steady topic is asked at depth 3 a third of the time, and counts toward the deep drills' purse and Deep Scholar.
