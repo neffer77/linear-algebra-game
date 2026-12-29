@@ -1,22 +1,16 @@
 {
- "change": "Batch BQ: depth 3 in the mix, deeper drill opens on today",
+ "change": "Batch BR: match up at depth 3",
  "mutations": [
   {
-   "name": "mix tag plain",
-   "find": "const deep=c && (c.d===3 || (c.st && c.st.deeper));",
-   "replace": "const deep=c && c.d===3;",
+   "name": "match plain",
+   "find": "const y=this.one(j, d); if(y",
+   "replace": "const y=this.one(j); if(y",
    "run": "verify"
   },
   {
-   "name": "mix tag none",
-   "find": "p.insertAdjacentHTML('afterbegin', this.tag(d.cur));",
-   "replace": "p.insertAdjacentHTML('afterbegin', this.tag());",
-   "run": "verify"
-  },
-  {
-   "name": "drill no first",
-   "find": "    const first=this.firstKey; this.firstKey=null;\n",
-   "replace": "    const first=null;\n",
+   "name": "match unsaid",
+   "find": "${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}Tap a riddle",
+   "replace": "Tap a riddle",
    "run": "verify"
   }
  ]

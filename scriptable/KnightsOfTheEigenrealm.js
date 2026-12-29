@@ -63758,24 +63758,24 @@ const OddOne = {
 const MatchUp = {
   n:0, right:0, run:0, cur:null, ok:{},
   // one riddle of a topic and its answer, read without a figure, or none
-  one(k){
+  one(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
     const q=st && !st.fig && String(st.q||'').trim(), a=st && st.a!=null && String(st.a).trim();
     return q && a ? {k, q, a} : null;
   },
-  make(k){
+  make(k, d){
     const opts=NameRule.options(k); if(!opts) return null;
     const xs=[], qs=new Set(), as=new Set();
     // a topic drawn only with a figure gives no riddle here, so the next other one is tried
     const take=j=>{
-      for(let i=0; i<6; i++){ const y=this.one(j); if(y && !qs.has(y.q) && !as.has(y.a)){ qs.add(y.q); as.add(y.a); xs.push(y); return true; } }
+      for(let i=0; i<6; i++){ const y=this.one(j, d); if(y && !qs.has(y.q) && !as.has(y.a)){ qs.add(y.q); as.add(y.a); xs.push(y); return true; } }
       return false;
     };
     if(!take(k)) return null;
     for(const j of R.shuffle(opts.map(o=>o.k).filter(j=>j!==k))) if(xs.length<3) take(j);
     if(xs.length<3) return null;
-    return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false};
+    return {k, xs:R.shuffle(xs), order:R.shuffle([0,1,2]), sel:null, pair:[null,null,null], done:false, d:d||2};
   },
   // a topic whose riddles all come with a figure deals no three, so it is left out
   able(k){
@@ -63792,13 +63792,16 @@ const MatchUp = {
   ask(){
     const met=this.topics(); if(!met.length) return;
     let c=null;
+    // a third of the rounds, three riddles at depth 3, a steady topic's among them
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);
     for(const k of R.shuffle(met)) for(let i=0; i<6 && !c; i++) c=this.make(k);
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="matchDrill"><h2 style="font-size:15px;color:var(--gold)">🔗 Match up</h2>
-        <div class="sub" style="margin-top:4px">Tap a riddle, then the answer it gives: one answer each. Tap a riddle again to undo its pair.</div>
+        <div class="sub" style="margin-top:4px">\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Tap a riddle, then the answer it gives: one answer each. Tap a riddle again to undo its pair.</div>
         <div id="matchQs" style="margin-top:8px">\${c.xs.map((x,i)=>\`<button class="btn choice matchQ" data-i="\${i}" style="font-size:14px;line-height:1.4;overflow-x:auto" onclick="MatchUp.pickQ(\${i})"><b>\${i+1}.</b> \${x.q}<span class="matchTo" style="color:var(--gold);font-weight:800"></span></button>\`).join('')}</div>
         <div class="small" style="margin-top:6px;color:var(--dim)">The answers</div>
         <div id="matchAs">\${c.order.map((r,j)=>\`<button class="btn choice matchA" data-j="\${j}" data-for="\${r}" style="font-size:14px;overflow-x:auto" onclick="MatchUp.pickA(\${j})"><b>\${'ABC'[j]}.</b> \${c.xs[r].a}</button>\`).join('')}</div>
