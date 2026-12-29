@@ -1,58 +1,58 @@
 {
-  "change": "Batch EA: whole or not?",
+  "change": "Batch EB: this week's ledger",
   "mutations": [
     {
-      "name": "half counted whole",
-      "find": "Math.abs(v-Math.round(v))<1e-9 ? 'whole'",
-      "replace": "Math.abs(v-Math.round(v))<1 ? 'whole'",
+      "name": "week starts Sunday",
+      "find": "x.setDate(x.getDate()-((x.getDay()+6)%7));",
+      "replace": "x.setDate(x.getDate()-x.getDay());",
       "run": "verify"
     },
     {
-      "name": "dealt as it comes",
-      "find": " if(c.kind===want) return c; any=any||c;",
-      "replace": " return c;",
+      "name": "starter not counted",
+      "find": "L=this.roll(g, d, 1);",
+      "replace": "L=this.roll(g, d);",
       "run": "verify"
     },
     {
-      "name": "between off by one",
-      "find": "`not whole: it falls between ${lo} and ${lo+1}`",
-      "replace": "`not whole: it falls between ${lo} and ${lo+2}`",
+      "name": "last week across a gap",
+      "find": "last: L && this.before(wk)===L.wk ?",
+      "replace": "last: L ?",
       "run": "verify"
     },
     {
-      "name": "no line for fractions",
-      "find": "c.kind==='not'){ const lo=",
-      "replace": "c.kind==='none'){ const lo=",
+      "name": "best paid every riddle",
+      "find": "c>L.best && !L.paid){",
+      "replace": "c>L.best){",
       "run": "verify"
     },
     {
-      "name": "never one like it",
-      "find": "const purse=RuleRun.pay('whole', this.run);\n    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);",
-      "replace": "const purse=RuleRun.pay('whole', this.run);",
+      "name": "best in a first week",
+      "find": "if(L.best>0 && c>L.best",
+      "replace": "if(c>L.best",
       "run": "verify"
     },
     {
-      "name": "judged twice",
-      "find": "if(!c || c.done || this.KINDS.indexOf(k)<0) return;",
-      "replace": "if(!c || this.KINDS.indexOf(k)<0) return;",
+      "name": "no dot",
+      "find": "L.days=(L.days|0) | (1<<((d.getDay()+6)%7));",
+      "replace": "L.days=L.days|0;",
       "run": "verify"
     },
     {
-      "name": "not on the panel",
-      "find": "Squires.btn()+LineUp.btn()+WholeUp.btn();",
-      "replace": "Squires.btn()+LineUp.btn();",
+      "name": "behind said ahead",
+      "find": " · ${-d} to pass last week's",
+      "replace": " · ${-d} ahead of last week's",
       "run": "verify"
     },
     {
-      "name": "wrong one marked",
-      "find": "${c.kind===k?' data-correct=\"1\"':''}",
-      "replace": "${c.kind!==k?' data-correct=\"1\"':''}",
+      "name": "week not kept",
+      "find": "    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}   // this week's ledger: today's dot, and a best week passed\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "never not whole",
-      "find": "const want=R.chance(0.5) ? 'whole' : 'not';",
-      "replace": "const want='whole';",
+      "name": "best kept low",
+      "find": "best:Math.max((L && L.best)|0, was ? was.c : 0)",
+      "replace": "best:(L && L.best)|0",
       "run": "verify"
     }
   ]

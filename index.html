@@ -9581,6 +9581,7 @@ const Game = {
   recordAnswer(topic, ok, weight){
     if(typeof Grown!=='undefined') Grown.see(topic);   // where the topic stood before the sitting first moved it
     if(ok) this.s.stats.correct++; else this.s.stats.wrong++;
+    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}   // this week's ledger: today's dot, and a best week passed
     const res=Mastery.update(topic, ok, weight);
     this.s.qCount++;
     return res;
@@ -18224,6 +18225,69 @@ const FoeDay = {
    the foe felled, the board claimed), and turns gold once all are done. The
    Tome opens its daily panels under the same heading. Only shown with two
    or more of them on offer; nothing is saved. */
+/* This week's ledger. A streak counts days in a row and a sitting its own
+   tally, but nothing said how the week was going, or how it stood against
+   the last. The title now keeps a ledger by the week (Monday to Sunday, by
+   the knight's own clock): riddles right and wins since the week began, a
+   dot for each day a riddle was got right, and how far ahead of or behind
+   last week the knight is. Passing the best week so far pays 🪙 25, once a
+   week. Read from the counts the save already keeps; the week's start, its
+   days and the best are kept beside them. */
+const WeekLedger = {
+  on: true, BEST_PAY: 25,
+  key(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); },
+  // the Monday that begins the week holding d
+  monday(d){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; },
+  weekOf(d){ return this.key(this.monday(d)); },
+  before(wk){ const [y,m,dd]=String(wk).split('-').map(Number); const x=new Date(y, m-1, dd); x.setDate(x.getDate()-7); return this.key(x); },
+  // where the knight stands this week
+  week(g){
+    const L=g && g.ledger, st=(g && g.stats) || {}; if(!L) return {c:0, w:0, days:0};
+    let days=0; for(let b=L.days|0; b; b>>=1) days+=b&1;
+    return {c:Math.max(0,(st.correct|0)-(L.c0|0)), w:Math.max(0,(st.wins|0)-(L.w0|0)), days};
+  },
+  // the week turned: this week's counts become last week's, and the new week starts where the knight stands
+  // k: riddles right just now that belong to the new week, not the old
+  roll(g, now, k){
+    if(!g) return null;
+    const st=g.stats||{}, wk=this.weekOf(now||new Date()), L=g.ledger, c=Math.max(0, (st.correct|0)-(k|0));
+    if(L && L.wk===wk) return L;
+    const was=L ? {c:Math.max(0, c-(L.c0|0)), w:this.week(g).w, days:this.week(g).days} : null;
+    g.ledger={wk, c0:c, w0:st.wins|0, days:0, best:Math.max((L && L.best)|0, was ? was.c : 0),
+      last: L && this.before(wk)===L.wk ? {c:was.c, w:was.w, days:was.days} : null};
+    return g.ledger;
+  },
+  // a riddle right: today's dot, and the best week passed, paid once a week
+  mark(g, now){
+    if(!this.on || !g) return '';
+    const d=now||new Date(), L=this.roll(g, d, 1);
+    L.days=(L.days|0) | (1<<((d.getDay()+6)%7));
+    const c=this.week(g).c;
+    if(L.best>0 && c>L.best && !L.paid){
+      L.paid=1; g.gold=(g.gold|0)+this.BEST_PAY;
+      if(typeof UI!=='undefined' && UI.toast) UI.toast(`📈 Your best week yet: ${c} riddles right, past ${L.best} · 🪙 ${this.BEST_PAY}`);
+      return 'best';
+    }
+    return '';
+  },
+  dots(L, now){
+    const t=((now||new Date()).getDay()+6)%7;
+    return [...'MTWTFSS'].map((ch, i)=>`<span class="ledDay${(L.days>>i)&1 ? ' on' : ''}" title="${ch}" style="color:${(L.days>>i)&1 ? 'var(--gold)' : 'var(--dim)'}${i===t ? ';text-decoration:underline' : ''}">${(L.days>>i)&1 ? '●' : '○'}</span>`).join('');
+  },
+  // against last week, in riddles right
+  versus(L, c){
+    if(!L.last || !L.last.c) return '';
+    const d=c-L.last.c;
+    return d>0 ? ` · ${d} ahead of last week's ${L.last.c}` : d===0 ? ` · level with last week's ${L.last.c}` : ` · ${-d} to pass last week's ${L.last.c}`;
+  },
+  title(g, now){
+    if(!this.on || !g || !g.ledger) return '';
+    const L=this.roll(g, now), w=this.week(g);
+    if(!w.c && !(L.last && L.last.c)) return '';
+    return `<div class="small" id="titleLedger" style="text-align:left;margin-top:8px;color:var(--dim)">📈 This week: <b>${w.c}</b> ${w.c===1?'riddle':'riddles'} right, <b>${w.w}</b> ${w.w===1?'win':'wins'} <span style="letter-spacing:1px">${this.dots(L, now)}</span>${this.versus(L, w.c)}${L.best>w.c ? ` · best week ${L.best}` : ''}</div>`;
+  }
+};
+
 const Today = {
   on: true,
   marks(){
@@ -29048,7 +29112,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;
     }
   },
   glint(){
