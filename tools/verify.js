@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-21, -16).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 16].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-22, -17).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 17].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-4, -1).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-4, -1).map(t => t.id).join());
+  want(T.slice(-5, -2).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-5, -2).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -11769,7 +11769,7 @@ const hunchNotes = (() => {
   want(html.includes("    Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent\n    if(typeof Hunch!=='undefined') Hunch.fight(this, ok);"), 'judged', 'the answer does not judge the hunch');
   want(html.includes("    const hu=typeof Hunch!=='undefined' ? Hunch.tally() : ''; if(hu) bits.push(hu);"), 'in the tally', 'the sitting tally does not count hunches');
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
-  const se = T[T.length - 1];
+  const se = T.find(t => t.id === 'seer');
   want(se.id === 'seer' && se.t({ hunchRight: 25 }) && !se.t({ hunchRight: 24 }) && !se.t({}) && html.includes("      case 'seer':     return n(g.hunchRight,25);"), 'Seer', 'Seer is not earned at 25 hunches, last in the list');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.hunch && typeof Hunch !== 'undefined') Hunch.on = false;"), 'play tests', 'the play tests meet hunches unasked');
   return checks;
@@ -11925,6 +11925,65 @@ const hunchKindsNotes = (() => {
     want(Game.s.hunchDay === '2027-1-6', 'not on a miss', 'a hunch off took the day');
     Hu.row3 = 0; b = fight('4'); Hu.offer(b); Hu.call('positive', b); want(Hu.fight(b, true) === 7 && Game.s.hunchDay === '2027-1-7', 'the next day', 'the next day did not pay');
   } finally { globalThis.dayKey = dk; }
+  return checks;
+})();
+
+/* Strand exams: eight riddles of one strand with no verdict until the last,
+   then a report with the grade, each miss explained, practice for each topic
+   missed, the best kept and Graduate for a perfect one. */
+const examNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ei = html.indexOf('const Exam = {'), src = html.slice(ei, html.indexOf('\n};\n', ei) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('strand exams', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  let met = ['a1', 'a2', 'a3', 'b1', 'b2'], n = 0, saves = 0, titled = 0, figs = 0;
+  const env = {
+    document: { getElementById: el }, STRANDS: [['Alpha', ['a1', 'a2', 'a3', 'a4']], ['Beta', ['b1', 'b2', 'b3']]],
+    NameRule: { met: () => met }, R: { shuffle: a => a },
+    buildQuestion: k => { n++; if (figs > 0) { figs--; return { q: 'fig', a: '1', choices: ['1', '2'], fig: {} }; } return { key: k, topic: k, q: 'Q' + n + ' ' + k, a: 'R' + n, ex: 'Work ' + n, why: { ['W' + n]: 'slip ' + n }, choices: ['W' + n, 'R' + n, 'X' + n] }; },
+    Game: { s: { gold: 0 }, save: () => saves++ }, TOPIC_LABEL: { a1: 'A one', a2: 'A two', a3: 'A three', b1: 'B one' },
+    Train: { renderPick() {} }, Titles: { check: () => titled++ }, Sfx: { tap() {}, coin() {} },
+  };
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  // offered for strands with three met topics, its best said
+  want(E.strands().map(x => x.nm + ':' + x.ks.join('/')).join() === 'Alpha:a1/a2/a3', 'strands', JSON.stringify(E.strands()));
+  let h = E.html();
+  want(h.includes('<div class="panel" id="examPanel"><h2 style="font-size:15px;color:var(--gold)">🎓 Strand exams</h2>') && h.includes('8 riddles of one strand, and no verdict until the last. 🪙 2 for each right, 10 more for all 8.') && h.includes('onclick="Exam.start(0)">🎓 Alpha<span class="small" style="font-weight:400"><br>3 topics met</span></button>') && !h.includes('Exam.start(1)'), 'offered', h);
+  env.Game.s.examBest = { 0: 5 }; want(E.html().includes('3 topics met · best 5 of 8, B'), 'best said', E.html()); env.Game.s.examBest = undefined;
+  met = ['a1']; want(E.html() === '', 'too few', E.html()); met = ['a1', 'a2', 'a3', 'b1', 'b2'];
+  want(E.grade(8) === 'S' && E.grade(6) === 'A' && E.grade(4) === 'B' && E.grade(2) === 'C' && E.grade(1) === 'D', 'grades', [8, 6, 4, 2, 1].map(x => E.grade(x)).join());
+  // dealt round the strand's met topics, a riddle with a figure passed over
+  figs = 2; const d = E.deal(['a1', 'a2', 'a3']);
+  want(d.length === 8 && d.map(x => x.k).join() === 'a3,a1,a2,a3,a1,a2,a3,a1' && d.every(x => !x.st.fig), 'dealt', d.map(x => x.k).join());
+  want(!E.start(5) && !E.run, 'no such strand', 'an exam begun on a strand not offered');
+  // asked one at a time, no verdict, and none twice
+  n = 0; want(E.start(0) && E.run.items.length === 8, 'begun', JSON.stringify(E.run));
+  const p = els.trainPick.innerHTML;
+  want(p.includes('🎓 Alpha exam <span id="examAt" style="font-size:13px">· 1 of 8</span>') && p.includes('No verdict until the end: pick and go on.') && p.includes('onclick="Exam.pick(1)">R1</button>') && !p.includes('data-correct'), 'asked', p);
+  want(E.html() === '', 'not offered mid-exam', E.html());
+  E.pick(0); want(E.run.at === 1 && E.run.items[0].pick === 'W1' && !E.run.items[0].ok && els.trainPick.innerHTML.includes('· 2 of 8') && !els.trainPick.innerHTML.includes('Not so'), 'no verdict', els.trainPick.innerHTML.slice(0, 200));
+  E.pick(9); want(E.run.at === 1, 'no such pick', 'a pick past the choices was taken');
+  // six more right, one more wrong: 6 of 8, an A, paid and kept
+  for (let i = 1; i < 7; i++) E.pick(1);
+  E.pick(2);
+  const end = els.trainPick.innerHTML;
+  want(!E.run && end.includes('🎓 Alpha exam: 6 of 8, grade A</h2>') && end.includes('🪙 12 · your first best') && end.includes('🟥🟩🟩🟩🟩🟩🟩🟥') && env.Game.s.gold === 12 && env.Game.s.examBest[0] === 6 && saves === 1 && titled === 1 && !env.Game.s.examClean, 'scored', end.slice(0, 600));
+  want(end.includes('A one: you picked <b>W1</b>; it is <b>R1</b></summary>') && end.includes('Why not W1: slip 1') && end.includes('Work 1') && end.includes('you picked <b>X8</b>; it is <b>R8</b>') && !end.includes('Why not X8'), 'each miss', end);
+  want((end.match(/examDrillIt/g) || []).length === 2 && end.includes(`onclick="Train.startPool('a1')">🎯 Practise A one</button>`) && end.includes('🎯 Practise A two') && end.includes('onclick="Exam.start(0)">🎓 Another Alpha exam</button>'), 'practice', end);
+  // a perfect one: the bonus, a new best past the old, Graduate's count
+  E.start(0); for (let i = 0; i < 8; i++) E.pick(1);
+  const e2 = els.trainPick.innerHTML;
+  want(e2.includes('8 of 8, grade S') && e2.includes('🪙 26, with 10 for all 8 right · a new best, past 6') && e2.includes('Not one slip.') && env.Game.s.gold === 38 && env.Game.s.examBest[0] === 8 && env.Game.s.examClean === 1, 'perfect', e2.slice(0, 400));
+  // a worse one keeps the best; leaving pays nothing
+  E.start(0); for (let i = 0; i < 8; i++) E.pick(0);
+  want(els.trainPick.innerHTML.includes('0 of 8, grade D') && els.trainPick.innerHTML.includes('🪙 0 · best 8') && env.Game.s.examBest[0] === 8 && env.Game.s.gold === 38, 'kept', els.trainPick.innerHTML.slice(0, 300));
+  E.start(0); E.pick(1); E.quit(); want(!E.run && env.Game.s.gold === 38, 'left', 'leaving an exam paid');
+  // wired: under the rule drills, a title at the end of the list, counted on the way
+  want(html.includes("+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');"), 'in the yard', 'the yard does not offer exams');
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const gr = T[T.length - 1];
+  want(gr.id === 'graduate' && gr.t({ examClean: 1 }) && !gr.t({}) && html.includes("      case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);"), 'Graduate', 'Graduate is not earned by a perfect exam');
   return checks;
 })();
 
@@ -13549,7 +13608,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn()+WholeUp.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn()+WholeUp.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -17404,7 +17463,7 @@ const ruleDrillsNotes = (() => {
     const a = mk({ deepDrill: 13 }, D), b = mk({}, D), c = mk({}, { ...D, ready: () => [] }), e = mk({ deepDrill: 31 }, D);
     want(a === '<div class="small" id="ruleDeep" style="margin-top:6px;color:#a9c8ff">📚 13 rounds right at depth 3 · 7 more for 🪙 5 · 12 more for Deep Scholar</div>' && b.includes('📚 0 rounds right at depth 3 · 10 more for 🪙 5 · 25 more') && c === '' && e.endsWith('· 9 more for 🪙 5</div>'), 'deep', `${a} | ${c} | ${e}`); }
   // the panel of drills that pick topics closes first, and holds none of them
-  const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();");
+  const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');");
   want(h > 0, 'placed', 'the rule drills do not follow the panel that picks topics');
   const body = html.slice(html.indexOf("let head = '<div class=\"panel\"><h2"), h);
   want(!/NameRule\.btn|FindQ\.btn|CheckWork\.btn/.test(body), 'apart', 'a rule drill is still in the panel that picks topics');
@@ -52489,6 +52548,7 @@ console.log(`  a hunch first: ${hunchNotes} checks on calling a fight riddle's s
 console.log(`  whole or not: ${wholeUpNotes} checks on the eighteenth rule drill`);
 console.log(`  this week: ${weekLedgerNotes} checks on this week's ledger on the title`);
 console.log(`  hunches of three kinds: ${hunchKindsNotes} checks on the sign, whole and size hunches and three in a row`);
+console.log(`  strand exams: ${examNotes} checks on exams with no verdict until the report`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

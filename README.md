@@ -1518,6 +1518,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 Three in a row.** Three hunches right in a row, each with its riddle right, pay double, and say so; a miss starts the run again.
 - **🌅 The day's first.** The day's first hunch called right pays 🪙 5 more, once a day.
 - **🔮 The best run, in the tally.** The sitting's tally says the best run of hunches once it reaches three.
+- **🎓 Strand exams.** A new mode in the Training Grounds: eight riddles of one strand, dealt round its met topics, with no verdict until the last, so a knight finds out what holds when nobody says so.
+- **📋 The report.** The score and its grade, a mark for each riddle, and each miss with the answer, why that pick is wrong where the riddle knows, and its working.
+- **🎯 Practise what slipped.** The report offers a drill for each topic missed, and another exam on the same strand.
+- **🏅 Best per strand.** Each right pays 🪙 2 and all eight 🪙 10 more; each strand's best score is kept and said on its button.
+- **🎓 Graduate.** A new title for a perfect exam, counted on the way by the best score so far.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
