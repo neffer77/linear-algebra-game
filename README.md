@@ -1343,6 +1343,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗺️ Hoards in the tally.** It counts the hoards dug.
 - **🛡️ Sir Corvin in the tally.** It counts the realms where he yielded, and says when he has saluted you.
 - **⏱️ The clock in the tally.** It gives your best run against the clock.
+- **🟩 The clock's row.** A run against the clock shows its row of 🟩🟥 marks as it goes.
+- **🎯 Missed in the run.** Time up names each topic missed in the run, with a drill for it.
+- **⏱️ Go again.** Time up offers another run at once.
+- **⏱️ Runs counted.** The offer counts the runs this sitting beside your best.
+- **🔔 A new best rings.** A new best against the clock rings and is felt.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,34 +1,34 @@
 {
- "change": "Batch CT: more of the sitting, in its tally",
+ "change": "Batch CU: the clock, learned",
  "mutations": [
   {
-   "name": "fire not counted",
-   "find": "if(typeof Campfire!=='undefined' && Campfire.burned>0) bits.push(",
-   "replace": "if(false) bits.push(",
-   "run": "verify"
-  },
-  {
-   "name": "finds not counted",
-   "find": "if(typeof Familiar!=='undefined' && Familiar.brought>0) bits.push(",
-   "replace": "if(false) bits.push(",
-   "run": "verify"
-  },
-  {
-   "name": "hoards plural wrong",
-   "find": "${Treasure.dugN===1?'hoard':'hoards'} dug",
-   "replace": "hoards dug",
-   "run": "verify"
-  },
-  {
-   "name": "salute not said",
-   "find": "${Rival.saluted ? ', 🫡 saluted' : ''}",
+   "name": "no row",
+   "find": "${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "clock not counted",
-   "find": "if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(",
-   "replace": "if(false) bits.push(",
+   "name": "misses not kept",
+   "find": "if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); ",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "no go again",
+   "find": "<button class=\"btn sm\" id=\"hiloClockAgain\" style=\"margin-top:6px\" onclick=\"HiLo.startClock()\">⏱️ Go again</button>",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "runs not counted",
+   "find": "this.runs=(this.runs||0)+1;",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "best silent",
+   "find": "if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();",
+   "replace": "",
    "run": "verify"
   }
  ]

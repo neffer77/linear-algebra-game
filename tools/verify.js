@@ -15847,6 +15847,20 @@ const hiloClockNotes = (() => {
   want(!H.clock && H.cur.done && get('hiloClockLeft').textContent === 0 && o.includes('⏱️ Time! 1 called right of 1 · 🪙 1 · your best 2') && o.includes('Next riddle'), 'time while waiting', o);
   // leaving drops a run
   H.startClock(Date.now()); H.close(); want(!H.clock, 'left', 'a run outlived leaving the drill');
+  // the clock, learned: its row of marks, the topics missed with drills, go again, runs counted, a best rung
+  { const coins = []; const env2 = Object.assign({}, env, { Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {}, win() { coins.push('win'); } } });
+    const H2 = new Function(...Object.keys(env2), src + ';return HiLo;')(...Object.values(env2));
+    H2.startClock(Date.now());
+    want(H2.runs === 1 && H2.clock.marks.length === 0 && get('trainPick').innerHTML.includes('<span id="hiloClockRow" style="letter-spacing:1px"></span>'), 'row empty', get('trainPick').innerHTML.slice(0, 400));
+    H2.pick(H2.cur.hi); H2.ask(); H2.pick(!H2.cur.hi); H2.ask();
+    want(JSON.stringify(H2.clock.marks) === '[true,false]' && JSON.stringify(H2.clock.miss) === '["dot"]' && get('trainPick').innerHTML.includes('<span id="hiloClockRow" style="letter-spacing:1px">🟩🟥</span>'), 'row', JSON.stringify(H2.clock));
+    H2.clock.end = Date.now() - 1; H2.pick(H2.cur.hi);
+    const o2 = get('hiloOut').innerHTML;
+    want(o2.includes(`Missed in the run, to drill: <button class="btn sm hiloClockMiss" style="width:auto;margin:2px" onclick="HiLo.close();Train.startPool('dot')">🎯 Dot Product</button>`) && o2.includes('id="hiloClockAgain" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Go again</button>'), 'end', o2);
+    want(coins.includes(3) && coins.includes('win'), 'best rings', JSON.stringify(coins));
+    want(H2.clockBtn(g).includes('· your best 2, 1 run this sitting'), 'runs', H2.clockBtn(g));
+    H2.startClock(Date.now()); H2.clock.end = Date.now() - 1; coins.length = 0; H2.pick(H2.cur.hi);
+    want(!get('hiloOut').innerHTML.includes('hiloClockMissed') && !coins.includes('win') && H2.clockBtn(g).includes('2 runs this sitting'), 'no miss, no best', get('hiloOut').innerHTML); }
   return checks;
 })();
 
