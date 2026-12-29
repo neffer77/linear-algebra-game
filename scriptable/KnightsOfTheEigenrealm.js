@@ -19791,6 +19791,19 @@ const Sitting = {
      inside a part, "best" at one line's end and "streak 7" on the next. Each
      part now keeps together, so a line breaks only at a dot between parts. */
   parts(t){ return t.split(' · ').map(s=>\`<span class="sitPart" style="white-space:nowrap">\${s}</span>\`).join(' · '); },
+  /* More of the sitting, in the tally: slips gone over by the fire, what the
+     familiar brought, hoards dug, realms where Sir Corvin yielded, and the
+     best run against the clock, each once there is one. */
+  extras(){
+    const bits=[];
+    if(typeof Campfire!=='undefined' && Campfire.burned>0) bits.push(\`🔥 <b>\${Campfire.burned}</b> \${Campfire.burned===1?'slip':'slips'} gone over by the fire\`);
+    if(typeof Familiar!=='undefined' && Familiar.brought>0) bits.push(\`\${Familiar.kind ? Familiar.kind.ic : '🦊'} <b>🪙 \${Familiar.brought}</b> brought by your familiar\`);
+    if(typeof Treasure!=='undefined' && Treasure.dugN>0) bits.push(\`🗺️ <b>\${Treasure.dugN}</b> \${Treasure.dugN===1?'hoard':'hoards'} dug\`);
+    const beat=typeof Rival!=='undefined' && Rival.beat ? Object.keys(Rival.beat).length : 0;
+    if(beat>0) bits.push(\`🛡️ Sir Corvin bested in <b>\${beat}</b> \${beat===1?'realm':'realms'}\${Rival.saluted ? ', 🫡 saluted' : ''}\`);
+    if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
+    return bits.map(b=>' · '+b).join('');
+  },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
   fortune(){ const n=typeof Loot!=='undefined' ? Loot.turns : 0; return n>0 ? \` · 🍀 fortune turned <b>\${n}</b> \${n===1?'time':'times'}\` : ''; },
   /* Twists, in the tally. Beside the elites felled, once a twist has fallen,
@@ -19804,7 +19817,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.deepDrill>0 ? \` · 📚 <b>\${this.deepDrill}</b> drill \${this.deepDrill===1 ? 'round' : 'rounds'} at depth 3\` : ''}\${this.struck>0 ? \` · 🌌 <b>\${this.struck}</b> missed \${this.struck===1 ? 'turn' : 'turns'} struck off\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.deepDrill>0 ? \` · 📚 <b>\${this.deepDrill}</b> drill \${this.deepDrill===1 ? 'round' : 'rounds'} at depth 3\` : ''}\${this.struck>0 ? \` · 🌌 <b>\${this.struck}</b> missed \${this.struck===1 ? 'turn' : 'turns'} struck off\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.extras()}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 

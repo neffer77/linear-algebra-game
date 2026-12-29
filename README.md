@@ -1338,6 +1338,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚠️ The slip, in its own words.** Each shows the slip that caught you most, in its own words from last time.
 - **📜 The rule that mends it.** Each shows its topic's rule beneath the slip.
 - **🎯 Drill it, or all of them.** Each has its own drill, and one button drills them all.
+- **🔥 The fire in the tally.** The sitting's tally counts the slips gone over by the fire.
+- **🦊 The familiar in the tally.** It counts the gold your familiar has brought.
+- **🗺️ Hoards in the tally.** It counts the hoards dug.
+- **🛡️ Sir Corvin in the tally.** It counts the realms where he yielded, and says when he has saluted you.
+- **⏱️ The clock in the tally.** It gives your best run against the clock.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,40 +1,34 @@
 {
- "change": "Batch CS: your slips, in the Tome",
+ "change": "Batch CT: more of the sitting, in its tally",
  "mutations": [
   {
-   "name": "slips uncapped",
-   "find": "Train.slipKeys().slice(0, this.MAX) : [];",
-   "replace": "Train.slipKeys() : [];",
+   "name": "fire not counted",
+   "find": "if(typeof Campfire!=='undefined' && Campfire.burned>0) bits.push(",
+   "replace": "if(false) bits.push(",
    "run": "verify"
   },
   {
-   "name": "worst is first",
-   "find": "Object.keys(b).forEach(g=>{ if(!top || b[g]>b[top]) top=g; });",
-   "replace": "Object.keys(b).forEach(g=>{ if(!top) top=g; });",
+   "name": "finds not counted",
+   "find": "if(typeof Familiar!=='undefined' && Familiar.brought>0) bits.push(",
+   "replace": "if(false) bits.push(",
    "run": "verify"
   },
   {
-   "name": "count hidden",
-   "find": "<span class=\"small\" style=\"color:var(--dim)\">· caught ${n} ${n===1?'time':'times'}</span>",
+   "name": "hoards plural wrong",
+   "find": "${Treasure.dugN===1?'hoard':'hoards'} dug",
+   "replace": "hoards dug",
+   "run": "verify"
+  },
+  {
+   "name": "salute not said",
+   "find": "${Rival.saluted ? ', 🫡 saluted' : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no rule",
-   "find": "${r ? `<div class=\"small tomeSlipRule\" style=\"margin-top:2px\">📜 ${r.rule}</div>` : ''}",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "drill no screen",
-   "find": "onclick=\"UI.go('s-train');Train.startPool('${k}')\">🎯 Drill ${nm} ▸</button>",
-   "replace": "onclick=\"Train.startPool('${k}')\">🎯 Drill ${nm} ▸</button>",
-   "run": "verify"
-  },
-  {
-   "name": "no drill all",
-   "find": "onclick=\"UI.go('s-train');Train.startPool('slips')\">🔁 Drill them all ▸</button>",
-   "replace": "onclick=\"UI.go('s-train')\">🔁 Drill them all ▸</button>",
+   "name": "clock not counted",
+   "find": "if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(",
+   "replace": "if(false) bits.push(",
    "run": "verify"
   }
  ]
