@@ -17000,7 +17000,7 @@ const Deeper = {
     [[7,-131],[4,-140],[11,-125],[1,-146],[13,-134]].slice(0,n).forEach(([x,y],i)=>{ cx.save(); cx.globalAlpha=0.55+0.45*Math.sin(Anim.t*5+i*2.1); circle(x,y,1.7,'#a9c8ff'); cx.restore(); });
   },
   fight(B, ok){
-    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; }   // for the card's drill, and the unbroken run ends
+    if(B && !ok && B.cur && B.cur.deeper){ const m=B.deeperMissed||(B.deeperMissed=[]); if(!m.includes(B.cur.key)) m.push(B.cur.key); if(Game.s) Game.s.deepRun=0; this.miss(B.cur, false); }   // for the card's drill, the Tome's missed lately, and the unbroken run ends
     if(!B || !ok || !B.cur || !B.cur.deeper || !Game.s || B.deeperFor===B.cur) return 0;
     B.deeperFor=B.cur;   // once a riddle, however many steps its ladder has
     // against a realm's champion a deeper riddle pays double
@@ -17122,7 +17122,7 @@ const Deeper = {
     if(!n && !m.length) return '';
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
-    const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
+    const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you, kept in the Tome to read again. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
     return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}${(B.deeperDay||0)>0 ? `, today's deep among them (🪙 +${B.deeperDay})` : ''}.${this.nearDiver()}` : ''}${miss}</div>`;
   }
 };
