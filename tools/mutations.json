@@ -1,40 +1,40 @@
 {
- "change": "Batch CR: Sir Corvin's salute",
+ "change": "Batch CS: your slips, in the Tome",
  "mutations": [
   {
-   "name": "salute at two",
-   "find": "if(this.saluted || Object.keys(this.beat).length<this.SALUTE) return false;",
-   "replace": "if(this.saluted || Object.keys(this.beat).length<this.SALUTE-1) return false;",
+   "name": "slips uncapped",
+   "find": "Train.slipKeys().slice(0, this.MAX) : [];",
+   "replace": "Train.slipKeys() : [];",
    "run": "verify"
   },
   {
-   "name": "salute twice",
-   "find": "    this.saluted=true; this.saluteNow=true;\n",
-   "replace": "    this.saluteNow=true;\n",
+   "name": "worst is first",
+   "find": "Object.keys(b).forEach(g=>{ if(!top || b[g]>b[top]) top=g; });",
+   "replace": "Object.keys(b).forEach(g=>{ if(!top) top=g; });",
    "run": "verify"
   },
   {
-   "name": "salute unpaid",
-   "find": "if(Game.s) Game.s.gold=(Game.s.gold||0)+this.SALUTE_PAY;",
-   "replace": "if(Game.s) Game.s.gold=(Game.s.gold||0);",
+   "name": "count hidden",
+   "find": "<span class=\"small\" style=\"color:var(--dim)\">· caught ${n} ${n===1?'time':'times'}</span>",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "tally after salute",
-   "find": "const n=Object.keys(this.beat).length; if(!n || this.saluted) return '';",
-   "replace": "const n=Object.keys(this.beat).length; if(!n) return '';",
+   "name": "no rule",
+   "find": "${r ? `<div class=\"small tomeSlipRule\" style=\"margin-top:2px\">📜 ${r.rule}</div>` : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "tag every realm",
-   "find": "beatTag(ri){ return this.beat[ri] ?",
-   "replace": "beatTag(ri){ return Object.keys(this.beat).length ?",
+   "name": "drill no screen",
+   "find": "onclick=\"UI.go('s-train');Train.startPool('${k}')\">🎯 Drill ${nm} ▸</button>",
+   "replace": "onclick=\"Train.startPool('${k}')\">🎯 Drill ${nm} ▸</button>",
    "run": "verify"
   },
   {
-   "name": "line stays",
-   "find": "    this.saluteNow=false;\n    if(this.saluted ||",
-   "replace": "\n    if(this.saluted ||",
+   "name": "no drill all",
+   "find": "onclick=\"UI.go('s-train');Train.startPool('slips')\">🔁 Drill them all ▸</button>",
+   "replace": "onclick=\"UI.go('s-train')\">🔁 Drill them all ▸</button>",
    "run": "verify"
   }
  ]
