@@ -20293,6 +20293,7 @@ const Sitting = {
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(`⏱️ best <b>${HiLo.clockBest}</b> against the clock`);
     if(typeof LineUp!=='undefined' && LineUp.clockBest>0) bits.push(`📍 best <b>${LineUp.clockBest}</b> placed against the clock`);
     if(typeof RuleMix!=='undefined' && RuleMix.clockBest>0) bits.push(`🎲 best <b>${RuleMix.clockBest}</b> mixed rounds against the clock`);
+    const hu=typeof Hunch!=='undefined' ? Hunch.tally() : ''; if(hu) bits.push(hu);
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(`🧳 <b>🪙 ${Peddler.saved}</b> saved at the peddler`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(`⟳ <b>${Rekindle.back}</b> fading ${Rekindle.back===1?'topic':'topics'} brought back`);
@@ -21181,7 +21182,8 @@ const Battle = {
     // its first rung only, not over every step.
     document.getElementById('lcard').innerHTML =
       ((this.lesson && this.lesson.card && !(this.rite && this.rite.i>0)) ? this.lesson.card : '')
-      + Slips.watch(this.cur.key, !this.rite);   // a slip made twice here is named before the pick
+      + Slips.watch(this.cur.key, !this.rite)   // a slip made twice here is named before the pick
+      + (typeof Hunch!=='undefined' ? Hunch.offer(this) : '');   // and now and then a hunch on its sign
     document.getElementById('qbox').innerHTML = st.q;
     // A question figure must never reveal the answer; the payoff picture is
     // held back for the explanation.
@@ -21380,6 +21382,7 @@ const Battle = {
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
+    if(typeof Hunch!=='undefined') Hunch.fight(this, ok);   // and a hunch called on its sign is judged
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);   // and the deep of the day, once a day, where the read itself counted
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);   // and a deeper turn missed is kept for the Tome, till read right
     NewYear.first(ok);   // and on 1 January, the year's first riddle read right
@@ -22327,7 +22330,9 @@ const TITLES = [
   {id:'surveyor', ic:'📍', nm:'Surveyor',        ds:'Place 12 right in one Where does it fall? run against the clock',
     t:g=>((g.clockBest&&g.clockBest.line)|0)>=12},
   {id:'tempest',  ic:'🎲', nm:'Tempest',         ds:'Get 20 rounds right in one mixed run against the clock',
-    t:g=>((g.clockBest&&g.clockBest.mix)|0)>=20}
+    t:g=>((g.clockBest&&g.clockBest.mix)|0)>=20},
+  {id:'seer',     ic:'🔮', nm:'Seer',            ds:'Call 25 hunches right in fights',
+    t:g=>(g.hunchRight||0)>=25}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22365,6 +22370,7 @@ const TitleWay = {
       case 'quickhand': return n(g.clockBest&&g.clockBest.hilo,20);
       case 'surveyor': return n(g.clockBest&&g.clockBest.line,12);
       case 'tempest':  return n(g.clockBest&&g.clockBest.mix,20);
+      case 'seer':     return n(g.hunchRight,25);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
@@ -22669,6 +22675,65 @@ const Working = {
    It is counted per knight and per topic, for this sitting only: nothing is
    saved, because a slip from last week is not a pattern, and the game's
    memory of what the player knows already lives in mastery. */
+/* A hunch first. What sign? asks a knight to call an answer's sign before
+   working it, in the yard; in a fight there was no reason to. Now about one
+   fight riddle in four whose answer is a plain number, not zero, offers a
+   hunch: positive or negative, called before the answer. A hunch right with
+   the riddle right pays a little and is said over the fight; a hunch off
+   says the sign before the explanation. Only once a knight has 20 riddles
+   right, never in the daily or a rite, and calling none costs nothing. */
+const Hunch = {
+  on: true, CHANCE: 0.25, PAY: 2, AFTER: 20, right: 0, called: 0,
+  sign(v){ return v>0 ? 'positive' : 'negative'; },
+  // the riddle's number, if it may have a hunch at all
+  value(B){
+    if(!this.on || !B || B.rite || !B.cur || B.mode==='daily' || typeof Game==='undefined' || !Game.s) return null;
+    if(((Game.s.stats||{}).correct||0)<this.AFTER) return null;
+    const v=typeof SizeUp!=='undefined' ? SizeUp.num(B.cur.a) : null;
+    return v===null || !isFinite(v) || v===0 ? null : v;
+  },
+  // rolled once a riddle, however often it is drawn
+  offer(B){
+    if(!B || !B.cur) return '';
+    if(!B.hunch || B.hunch.for!==B.cur){
+      const v=this.value(B);
+      B.hunch={for:B.cur, live: v!==null && R.chance(this.CHANCE), sign: v===null ? null : this.sign(v), s:null};
+    }
+    return B.hunch.live ? this.row(B.hunch) : '';
+  },
+  row(h){
+    const body=h.s ? `🔮 Your hunch: <b>${h.s}</b>. Now answer it.`
+      : `🔮 A hunch first? Will the answer be positive or negative?
+         <button class="btn sm hunchGo" data-s="positive" style="width:auto;margin:2px" onclick="Hunch.call('positive')">➕ Positive</button><button class="btn sm hunchGo" data-s="negative" style="width:auto;margin:2px" onclick="Hunch.call('negative')">➖ Negative</button>`;
+    return `<div class="small" id="hunchRow" style="margin:4px 0;color:#c9b6ff">${body}</div>`;
+  },
+  call(s, B){
+    B=B||(typeof Battle!=='undefined' ? Battle : null);
+    const h=B && B.hunch; if(!h || !h.live || h.s || B.answered || (s!=='positive' && s!=='negative')) return false;
+    h.s=s; this.called++;
+    const el=typeof document!=='undefined' && document.getElementById('hunchRow');
+    if(el) el.outerHTML=this.row(h);
+    return true;
+  },
+  // the answer given: a hunch called is judged, paid with the riddle right, and said
+  fight(B, ok){
+    const h=B && B.hunch; if(!h || !h.live || h.done || h.for!==B.cur) return 0;
+    h.done=true;
+    if(!h.s){ const r=typeof document!=='undefined' && document.getElementById('hunchRow'); if(r) r.remove(); return 0; }   // no hunch called: the row goes
+    const hit=h.s===h.sign, el=typeof document!=='undefined' && document.getElementById('hunchRow');
+    let pay=0;
+    if(hit && ok && Game.s){
+      pay=this.PAY; Game.s.gold+=pay; this.right++;
+      Game.s.hunchRight=(Game.s.hunchRight||0)+1;
+      if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-475, '🔮 CALLED IT', '#c9b6ff', true);
+      if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
+    }
+    if(el) el.innerHTML=hit ? (ok ? `🔮 Called it: <b>${h.sign}</b> · 🪙 ${pay}` : `🔮 The hunch was right, <b>${h.sign}</b>, but not the answer`) : `🔮 The hunch was off: it is <b>${h.sign}</b>`;
+    return pay;
+  },
+  tally(){ return this.right>0 ? `🔮 <b>${this.right}</b> ${this.right===1?'hunch':'hunches'} called right` : ''; }
+};
+
 const Slips = {
   log:{}, said:{},
   sig(reason){

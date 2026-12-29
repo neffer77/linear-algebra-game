@@ -646,6 +646,7 @@ const SUITES = [
   require('./play/arenadraw'),   // the arena never goes blank, with every real-sitting feature on
   require('./play/trapwise'),    // every third old trap walked past pays
   require('./play/deeper'),      // a topic's depth-3 turn is said once a sitting, and pays when read right
+  require('./play/hunch'),       // a hunch on a fight riddle's sign, called before the answer
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

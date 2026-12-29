@@ -1498,6 +1498,11 @@ The game is built so that losing teaches you as much as winning.
 - **👻 In Where does it fall?.** The same, for placings.
 - **👻 In Mixed drills.** The same, for mixed rounds.
 - **👻 Past your best's pace!** The moment a run overtakes its best it rings and says so for two seconds, once a run.
+- **🔮 A hunch first.** About one fight riddle in four whose answer is a plain number offers a hunch: call its sign, positive or negative, before answering, as What sign? asks in the yard. Never in the daily or a rite, and only once a knight has 20 riddles right.
+- **🔮 Called it.** A hunch right with the riddle right pays 🪙 2 and is said over the fight.
+- **🔮 Off, or not called.** A hunch off says the sign; an uncalled hunch row goes with the answer, costing nothing.
+- **🔮 Seer.** A new title: call 25 hunches right in fights, counted on the way.
+- **🔮 In the tally.** The sitting's tally counts the hunches called right.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
