@@ -1,16 +1,22 @@
 {
- "change": "Batch BS: fight misses kept",
+ "change": "Batch BT: nearly steady",
  "mutations": [
   {
-   "name": "fight miss unkept",
-   "find": " this.miss(B.cur, false); }   // for the card's drill",
-   "replace": " }   // for the card's drill",
+   "name": "nearly any",
+   "find": "filter(([,e])=>e>=0.35 && e<0.5)",
+   "replace": "filter(([,e])=>e<0.5)",
    "run": "verify"
   },
   {
-   "name": "card unsaid",
-   "find": "got past you, kept in the Tome to read again. <span",
-   "replace": "got past you. <span",
+   "name": "nearly unsorted",
+   "find": ".sort((a,b)=>b[1]-a[1]).map(x=>x[0]);",
+   "replace": ".map(x=>x[0]);",
+   "run": "verify"
+  },
+  {
+   "name": "tome no nearly",
+   "find": "const nr=(g===Game.s ? this.nearly() : []).slice(0,3)",
+   "replace": "const nr=[].slice(0,3)",
    "run": "verify"
   }
  ]
