@@ -47044,6 +47044,9 @@ const matchUpNotes = (() => {
   const MU = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return MatchUp;')(
     NR, buildQuestion, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
   const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
+  { const bd = [], X3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return MatchUp;')(NR, (k, d) => { bd.push(d); return buildQuestion(k, d); }, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
+    let n3 = 0; for (const k of keys) for (let r = 0; r < 3; r++) { const c = X3.make(k, 3); if (c) { n3++; want(c.d === 3 && c.xs.length === 3 && new Set(c.xs.map(x => x.a)).size === 3, 'depth 3 ' + k, ''); } }
+    want(n3 > keys.length && bd.every(d => d === 3) && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Tap a riddle`), 'depth 3', `Match up at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
   let made = 0, tried = 0, same = 0;
   for (const k of keys) {
     for (let r = 0; r < 8; r++) {
