@@ -1383,6 +1383,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔁 Your own slip, made by a squire.** Where a slip caught you this sitting, the wrong squire makes it, and the reveal says it was yours.
 - **🌌 Depth 3.** A third of the time a steady topic's riddle is asked at depth 3.
 - **🎯 A drill on a miss.** A wrong pick offers the topic to practise, and five right in a row pays the drills' purse.
+- **🎲 Squires in the mix.** The mixed rule drills now deal Two squires too.
+- **📊 Squires in the sitting line.** The rule drills' sitting line counts the squires told rightly.
+- **🆕 Marked new.** Two squires is marked new until you first play it.
+- **⌨️ Keys for the squires.** 1 or A picks the first squire, 2 or B the second, and Enter goes on.
+- **📜 The rule on a miss.** A wrong pick shows the topic's rule under the working.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

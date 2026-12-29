@@ -1,33 +1,33 @@
 {
-  "change": "Batch DB: two squires",
+  "change": "Batch DC: the squires at home",
   "mutations": [
     {
-      "name": "no squires drill",
-      "find": "+SlipName.btn()+HiLo.btn()+Squires.btn();\n    if(!b) return",
-      "replace": "+SlipName.btn()+HiLo.btn();\n    if(!b) return",
+      "name": "not in the mix",
+      "find": "SlipName,HiLo,Squires]; }",
+      "replace": "SlipName,HiLo]; }",
       "run": "verify"
     },
     {
-      "name": "right always first",
-      "find": "    const first=R.chance(0.5);   // whether the first squire is the right one",
-      "replace": "    const first=true;",
+      "name": "not in the sitting line",
+      "find": "[HiLo,'Called'],[Squires,'Told']]",
+      "replace": "[HiLo,'Called']]",
       "run": "verify"
     },
     {
-      "name": "own slip unmarked",
-      "find": "mine:mine.includes(slip), done:false, d:d||2};",
-      "replace": "mine:false, done:false, d:d||2};",
+      "name": "never new",
+      "find": "    const fresh=!this.n;   // never yet told: marked new",
+      "replace": "    const fresh=false;",
       "run": "verify"
     },
     {
-      "name": "squires unpaid",
-      "find": "const purse=RuleRun.pay('squires', this.run);",
-      "replace": "const purse='';",
+      "name": "no keys",
+      "find": "      if(k==='1' || k==='a'){ this.pick(0); return stop(); }",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "miss no drill",
-      "find": "${ok ? '' : `<button class=\"btn sm\" id=\"squiresDrillIt\" onclick=\"Train.startPool('${c.k}')\">🎯 Practise ${nm}</button>`}",
+      "name": "miss no rule",
+      "find": "${ok || typeof RoadRule==='undefined' ? '' : RoadRule.html(c.st, 'squires')}",
       "replace": "",
       "run": "verify"
     }
