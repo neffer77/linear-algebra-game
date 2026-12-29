@@ -1438,6 +1438,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎁 Claim it.** With all three met, the board opens on a Claim button that pays 🪙 30, once a sitting.
 - **🎁 Folded once claimed.** A claimed board folds to one line.
 - **🎁 In the tally.** The sitting's tally says the three were claimed.
+- **🛠️ Today's workshop.** Each day the title folds one workshop covering a topic you have met, and it changes daily.
+- **🛠️ Worth a visit.** Opened, it says when a topic it covers needs work, so a visit pays, or when every topic is solid.
+- **🛠️ One press.** It opens the workshop in one press.
+- **✓ Visited.** Once opened, its line is ticked visited for the sitting.
+- **🛠️ Tomorrow's workshop, and in the Tome.** It names tomorrow's workshop, and the Tome holds today's too.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

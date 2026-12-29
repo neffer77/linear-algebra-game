@@ -18123,6 +18123,42 @@ const Quest = {
   tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.PAY}</b>\` : ''; }
 };
 
+/* Today's workshop. The fifty-eight hands-on workshops waited in the Tome's
+   index, and a knight tended to keep to the few they knew. Each day the
+   title folds one workshop covering a topic the knight has met, picked from
+   the date, so it changes daily and comes round to every one: opened, it
+   says when a topic it covers needs work (a visit pays) or is solid, opens
+   the workshop in one press, and names tomorrow's. Its line is ticked
+   visited for the sitting, and the Tome holds it too. Nothing is saved. */
+const WorkDay = {
+  on: true, visited: false,
+  list(){
+    if(typeof WorkshopIndex==='undefined' || typeof Game==='undefined' || !Game.s) return [];
+    const t=Game.s.topicStats||{};
+    return WorkshopIndex.groups().flatMap(g=>g.items).filter(w=>w.topics.some(k=>t[k] && t[k].seen)).sort((a,b)=>a.mod<b.mod ? -1 : a.mod>b.mod ? 1 : 0);
+  },
+  pick(d){
+    const ws=this.list(); if(!ws.length || typeof dayKey==='undefined') return null;
+    let h=23; for(const ch of dayKey(d||new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
+    return ws[h%ws.length];
+  },
+  tomorrow(){ const t=new Date(); t.setDate(t.getDate()+1); const a=this.pick(), b=this.pick(t); return b && (!a || b.mod!==a.mod) ? b : null; },
+  body(w, id){
+    const st=WorkshopIndex.state(w), nx=this.tomorrow();
+    return \`\${st==='weak' ? \`<div class="small" id="\${id}Weak" style="color:var(--gold);margin-top:4px">A topic it covers needs work, so a visit pays.</div>\` : st==='solid' ? \`<div class="small" id="\${id}Solid" style="color:var(--green);margin-top:4px">Every topic it covers is solid: a visit keeps it so.</div>\` : ''}
+      <button class="btn sm" id="\${id}Go" style="width:auto;margin-top:6px" onclick="WorkDay.seen();\${w.mod}.open()">\${w.emoji} Open \${w.title} ▸</button>\${nx ? \`<div class="small" id="\${id}Next" style="color:var(--dim);margin-top:4px">Tomorrow's workshop: \${nx.emoji} \${nx.short}</div>\` : ''}\`;
+  },
+  title(){
+    if(!this.on) return ''; const w=this.pick(); if(!w) return '';
+    return \`<details class="small" id="titleWorkDay" style="margin-top:8px;text-align:left"><summary>🛠️ Today's workshop: \${w.emoji} \${w.short}\${this.visited ? ' ✓ visited' : ''}</summary>\${this.body(w, 'workDay')}</details>\`;
+  },
+  seen(){ if(this.visited) return false; this.visited=true; return true; },
+  tome(){
+    if(!this.on) return ''; const w=this.pick(); if(!w) return '';
+    return \`<div class="panel" id="tomeWorkDay" style="border-color:var(--gold-dk)"><h2 style="font-size:16px;color:var(--gold)">🛠️ Today's workshop: \${w.emoji} \${w.short}</h2>\${this.body(w, 'tomeWorkDay')}</div>\`;
+  }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -28843,7 +28879,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${Quest.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${WorkDay.title()}\${Quest.title()}</div>\`;
     }
   },
   glint(){
@@ -29573,7 +29609,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() + WorkshopIndex.road() + RuleDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() + RuleDay.tome() + WorkDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
