@@ -18008,9 +18008,15 @@ const Grown = {
    so it changes daily and comes round to every met topic: opened, it shows
    the rule, its worked example and a drill, and its line is ticked read for
    the sitting. The Tome opens on it too. Seeing a rule again on a day it was
-   not asked for is spaced reading, at the cost of a tap. Nothing is saved. */
+   not asked for is spaced reading, at the cost of a tap. Nothing is saved.
+   Under the rule, Try one deals a riddle of the day's topic in the fold
+   itself, to answer by that rule while it is on the screen: the first right
+   answer of the day pays 🪙 5 (the one thing saved, the day it was paid), a
+   miss shows the answer worked and why the pick was wrong, and either way
+   another can be dealt. The fold's line keeps the sitting's score, and so
+   does the sitting's tally. */
 const RuleDay = {
-  on: true, read: false,
+  on: true, read: false, PAY: 5, q: null, qid: '', tried: 0, right: 0,
   key(){ if(!this.on || typeof NameRule==='undefined' || typeof dayKey==='undefined') return null;
     const ks=NameRule.met(); if(!ks.length) return null;
     let h=11; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
@@ -18018,12 +18024,58 @@ const RuleDay = {
   body(k, id){
     const r=NameRule.rule(k); if(!r) return '';
     return \`<div class="cxrule" style="margin-top:4px">\${r.rule}</div>\${r.eg ? \`<div class="cxeg" id="\${id}Eg">\${r.eg}</div>\` : ''}
-      <button class="btn sm" id="\${id}Go" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${k}')">🎯 Drill \${TOPIC_LABEL[k]||k} ▸</button>\`;
+      <button class="btn sm" id="\${id}Go" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${k}')">🎯 Drill \${TOPIC_LABEL[k]||k} ▸</button>
+      <button class="btn sm" id="\${id}Try" style="width:auto;margin-top:6px" onclick="RuleDay.ask('\${id}')">✍️ Try one\${this.paid() ? '' : \` · 🪙 \${this.PAY} for today's first right\`} ▸</button><div id="\${id}Ask"></div>\`;
   },
+  day(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
+  paid(){ const g=typeof Game!=='undefined' && Game.s; return !!(g && g.ruleDayPaid && g.ruleDayPaid===this.day()); },
+  mark(){ return this.tried ? \` · ✍️ \${this.right} of \${this.tried} right\` : ''; },
   title(){
     const k=this.key(); if(!k || !NameRule.rule(k)) return '';
-    return \`<details class="small" id="titleRuleDay" style="margin-top:8px;text-align:left" ontoggle="if(this.open) RuleDay.seen(this)"><summary>📜 Today's rule: \${TOPIC_LABEL[k]||k}\${this.read ? ' ✓ read' : ''}</summary>\${this.body(k, 'ruleDay')}</details>\`;
+    return \`<details class="small" id="titleRuleDay" style="margin-top:8px;text-align:left" ontoggle="if(this.open) RuleDay.seen(this)"><summary>📜 Today's rule: \${TOPIC_LABEL[k]||k}\${this.read ? ' ✓ read' : ''}\${this.mark()}</summary>\${this.body(k, 'ruleDay')}</details>\`;
   },
+  // a riddle of the day's topic, dealt in the fold under its rule
+  ask(id){
+    const k=this.key(), el=typeof document!=='undefined' && document.getElementById(id+'Ask');
+    if(!k || !el || typeof buildQuestion==='undefined') return null;
+    let q=null;
+    try{ q=buildQuestion(k, typeof Lesson!=='undefined' && typeof Mastery!=='undefined' ? Lesson.diff(k, Mastery.adjustDiff(k, 2)) : 2); }catch(e){ q=null; }
+    if(!q || !q.choices || !q.choices.length) return null;
+    this.q=q; this.qid=id;
+    const go=document.getElementById(id+'Try'); if(go) go.style.display='none';
+    el.innerHTML=\`<div id="\${id}Q" style="font-size:15px;text-align:center;line-height:1.5;margin-top:8px">\${q.q}</div><div id="\${id}Fig"></div>
+      <div id="\${id}Choices" style="margin-top:6px">\${q.choices.map((c,i)=>\`<button class="btn choice rdChoice" data-i="\${i}"\${c===q.a?' data-correct="1"':''} onclick="RuleDay.answer('\${id}',\${i})">\${c}</button>\`).join('')}</div><div id="\${id}Out"></div>\`;
+    if(q.fig && typeof Figure!=='undefined') Figure.render(q.fig, document.getElementById(id+'Fig'));
+    return q;
+  },
+  answer(id, i){
+    const q=this.q; if(!q || q.done || this.qid!==id) return null;
+    const c=q.choices[i]; if(c===undefined) return null;
+    q.done=true;
+    const ok=c===q.a, g=typeof Game!=='undefined' ? Game : null;
+    this.tried++; if(ok) this.right++;
+    let pay=0;
+    if(ok && g && g.s && !this.paid()){ g.s.ruleDayPaid=this.day(); g.s.gold+=this.PAY; pay=this.PAY; }
+    if(g && typeof g.recordAnswer==='function') g.recordAnswer(q.key, ok, 1);
+    document.querySelectorAll('#'+id+'Choices .rdChoice').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(typeof Sfx!=='undefined'){ if(ok) Sfx.good(); else Sfx.bad(); }
+    if(g && typeof g.save==='function') g.save();
+    const out=document.getElementById(id+'Out'); if(out) out.innerHTML=this.say(q, c, ok, pay, id);
+    const s=document.querySelector('#titleRuleDay summary');
+    if(s) s.textContent=s.textContent.replace(/ · ✍️ \\d+ of \\d+ right/, '')+this.mark();
+    return { ok, pay };
+  },
+  say(q, c, ok, pay, id){
+    const again=\`<button class="btn sm" id="\${id}Again" style="width:auto;margin-top:6px" onclick="RuleDay.ask('\${id}')">✍️ Another ▸</button>\`;
+    return ok
+      ? \`<div class="small" id="\${id}Said" style="margin-top:6px"><span style="color:#7ff0a8;font-weight:800">✓ Right, by today's rule.</span>\${pay ? \` 🪙 +\${pay}, today's first.\` : ''}</div>\${again}\`
+      : \`<div class="small" id="\${id}Said" style="margin-top:6px">✗ The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why && q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}</div>\${again}\`;
+  },
+  tally(){ return this.tried ? \`📜 <b>\${this.right}</b> of \${this.tried} on today's rule right\` : ''; },
   seen(el){
     if(this.read) return false;
     this.read=true;
@@ -20085,6 +20137,7 @@ const Sitting = {
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
     const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);
+    const rd=typeof RuleDay!=='undefined' ? RuleDay.tally() : ''; if(rd) bits.push(rd);
     if(typeof Wayfarer!=='undefined' && Wayfarer.won>0) bits.push(\`🧭 <b>\${Wayfarer.won}</b> \${Wayfarer.won===1?'wayfarer':'wayfarers'} answered\`);
     if(typeof Forger!=='undefined' && Forger.earned>0) bits.push(\`🖋️ <b>🪙 \${Forger.earned}</b> from the forger\`);
     if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(\`🦁 <b>\${Sphinx.wares}</b> \${Sphinx.wares===1?'ware':'wares'} from the sphinx\`);

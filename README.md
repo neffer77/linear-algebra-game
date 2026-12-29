@@ -1418,6 +1418,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 Drill it.** It offers a drill on its topic.
 - **✓ Read.** Once opened, its line is ticked read for the sitting.
 - **📖 Today's rule in the Tome.** The Tome opens on the day's rule too.
+- **✍️ Try one.** Under today's rule, Try one deals a riddle of its topic right there, to answer by the rule on the screen.
+- **🪙 Today's first right.** The first right answer each day pays 🪙 5, and the button says so until it is paid.
+- **✗ Worked on a miss.** A miss shows the answer worked and why the pick was wrong, and Another ▸ deals a fresh one either way.
+- **✍️ The score on the line.** The folded line keeps the sitting's score, as in "✍️ 2 of 3 right".
+- **📜 In the tally.** The sitting's tally counts the riddles on today's rule answered right.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

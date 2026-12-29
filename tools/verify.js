@@ -11083,6 +11083,49 @@ const ruleDayNotes = (() => {
   return checks;
 })();
 
+/* Today's rule, tried. Under the rule of the day, Try one deals a riddle of
+   that topic in the fold: the first right answer of the day pays 🪙 5 once,
+   a miss shows the answer and why the pick was wrong, another can always be
+   dealt, and the fold's line and the sitting's tally keep the score. */
+const ruleDayTryNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const RuleDay = {'), html.indexOf('/* Honours. The knight wears'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule of the day tried', key, msg); };
+  let today = new Date(2027, 2, 1, 9);
+  const RealDate = Date;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(today.getTime()); };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const NameRule = { met: () => ['dot'], rule: k => ({ rule: 'Rule of ' + k, eg: 'Example for ' + k }) };
+  const els = {}, rec = [];
+  const get = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  const sum = { textContent: "📜 Today's rule: Dot Product ✓ read" };
+  const document = { getElementById: get, querySelectorAll: () => [], querySelector: q => (q === '#titleRuleDay summary' ? sum : null) };
+  const Game = { s: { gold: 100 }, recordAnswer: (k, ok) => rec.push([k, ok]), save() {} };
+  let n = 0;
+  const buildQuestion = k => ({ key: k, q: 'Riddle ' + (++n), a: 'A', choices: ['B', 'A', 'C', 'D'], ex: 'Worked ' + n, why: { B: 'B swaps the signs' } });
+  const R = new Function('NameRule', 'dayKey', 'TOPIC_LABEL', 'Date', 'Game', 'buildQuestion', 'document', src + ';return RuleDay;')(NameRule, dayKey, { dot: 'Dot Product' }, FakeDate, Game, buildQuestion, document);
+  const b0 = R.body('dot', 'ruleDay');
+  want(b0.includes('id="ruleDayTry"') && b0.includes(`onclick="RuleDay.ask('ruleDay')"`) && b0.includes('✍️ Try one · 🪙 5 for today\'s first right ▸') && b0.includes('<div id="ruleDayAsk"></div>'), 'offered', b0);
+  const q1 = R.ask('ruleDay'), a1 = get('ruleDayAsk').innerHTML;
+  want(q1 && a1.includes('Riddle 1') && a1.includes(`data-i="1" data-correct="1" onclick="RuleDay.answer('ruleDay',1)">A</button>`) && !a1.includes(`data-i="0" data-correct`) && get('ruleDayTry').style.display === 'none', 'dealt', a1);
+  const r1 = R.answer('ruleDay', 0), o1 = get('ruleDayOut').innerHTML;
+  want(r1 && r1.ok === false && r1.pay === 0 && Game.s.gold === 100 && o1.includes('✗ The answer was <b>A</b>. Worked 1') && o1.includes('B swaps the signs') && o1.includes('id="ruleDayAgain"') && JSON.stringify(rec) === '[["dot",false]]', 'missed', o1);
+  want(R.answer('ruleDay', 1) === null && R.tried === 1, 'spent', String(R.tried));
+  want(sum.textContent === "📜 Today's rule: Dot Product ✓ read · ✍️ 0 of 1 right", 'line', sum.textContent);
+  R.ask('ruleDay'); const r2 = R.answer('ruleDay', 1), o2 = get('ruleDayOut').innerHTML;
+  want(r2.ok && r2.pay === 5 && Game.s.gold === 105 && Game.s.ruleDayPaid === '2027-3-1' && o2.includes("✓ Right, by today's rule.") && o2.includes("🪙 +5, today's first.") && o2.includes('id="ruleDayAgain"'), 'paid', o2);
+  want(sum.textContent === "📜 Today's rule: Dot Product ✓ read · ✍️ 1 of 2 right", 'line again', sum.textContent);
+  R.ask('ruleDay'); const r3 = R.answer('ruleDay', 1), o3 = get('ruleDayOut').innerHTML;
+  want(r3.ok && r3.pay === 0 && Game.s.gold === 105 && !o3.includes('🪙') && !R.body('dot', 'ruleDay').includes('🪙'), 'once a day', o3);
+  want(R.answer('tomeRuleDay', 1) === null, 'other fold', 'answered a riddle dealt in another fold');
+  want(R.tally() === '📜 <b>2</b> of 3 on today\'s rule right' && R.title().includes(': Dot Product · ✍️ 2 of 3 right</summary>'), 'tally', R.tally());
+  today = new RealDate(2027, 2, 2, 9);
+  want(!R.paid() && R.body('dot', 'ruleDay').includes('🪙 5'), 'next day', 'the next day pays again');
+  want(html.includes("const rd=typeof RuleDay!=='undefined' ? RuleDay.tally() : ''; if(rd) bits.push(rd);"), 'wired', 'the sitting tally does not count it');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51624,6 +51667,7 @@ console.log(`  slips faced: ${slipsFacedNotes} checks on facing your slips with 
 console.log(`  title five: ${titleFiveNotes} checks on today's five on the title and the road in the tally`);
 console.log(`  sale: ${saleNotes} checks on the Smithy's sale of the day`);
 console.log(`  rule of the day: ${ruleDayNotes} checks on the title's rule of the day`);
+console.log(`  rule of the day tried: ${ruleDayTryNotes} checks on Try one under the title's rule`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
