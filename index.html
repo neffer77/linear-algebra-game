@@ -17007,7 +17007,7 @@ const Deeper = {
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.dayPay(g)} for its first deeper read`}${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? `, ${n} days in a row` : ''; })()}.${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : ` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${day}')}">Dive ▸</span>`}</div>` : '';
-    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); const times=((g.deepMissN||{})[k])||0; return `<li><b>${TOPIC_LABEL[k]||k}</b>${times>1 ? ` <span style="color:#ffb3a7">(missed ${times} times)</span>` : ''}${r ? `, ${r.turn}. ${r.rule}${r.eg ? ` <span style="color:var(--dim)">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}` : '.'} ${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['${k}'], true)}">Name its slip ▸</span></li>`; }).join('')}</ul></div>` : '';
+    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately (${missed.length})</b>, to read again${missed.length>1 ? ` <span class="tomeMissAll" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeperMiss')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeperMiss')}">Drill them all ▸</span>` : ''}:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); const times=((g.deepMissN||{})[k])||0; return `<li><b>${TOPIC_LABEL[k]||k}</b>${times>1 ? ` <span style="color:#ffb3a7">(missed ${times} times)</span>` : ''}${r ? `, ${r.turn}. ${r.rule}${r.eg ? ` <span style="color:var(--dim)">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}` : '.'} ${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['${k}'], true)}">Name its slip ▸</span></li>`; }).join('')}</ul></div>` : '';
     const crowns=(g.champDeep||0)>0 ? `<div class="small" id="tomeDeepCrowns" style="margin-top:2px;color:#ffd166">👑 ${g.champDeep} ${g.champDeep===1 ? "champion's deeper turn" : "champions' deeper turns"} read right.</div>` : '';
     const ways2=`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: ${tt.deeprun ? 'earned' : `best ${Math.min(10, g.deepBest||0)}/10`} · 🗓️ Daily Diver: ${tt.daydiver ? 'earned' : `best ${Math.min(7, g.deepDayBest||0)}/7 days`} · 📚 Deep Scholar: ${tt.deepschol ? 'earned' : `${Math.min(25, g.deepDrill||0)}/25 drill rounds`}</div>`;
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
@@ -17106,10 +17106,12 @@ const Deeper = {
   miss(q, ok){
     const g=typeof Game!=='undefined' && Game.s; if(!g || !q || !q.deeper || !q.key) return;
     const m=g.deepMiss || [];
-    if(ok){ if(m.includes(q.key)){ g.deepMiss=m.filter(k=>k!==q.key); if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Struck off: ${TOPIC_LABEL[q.key]||q.key}'s deeper turn, read right after a miss.`); } return; }
+    if(ok){ if(m.includes(q.key)){ g.deepMiss=m.filter(k=>k!==q.key); if(typeof Sitting!=='undefined') Sitting.struck=(Sitting.struck||0)+1; if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Struck off: ${TOPIC_LABEL[q.key]||q.key}'s deeper turn, read right after a miss.`); } return; }
     g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);
     const n=g.deepMissN||(g.deepMissN={}); n[q.key]=(n[q.key]||0)+1;   // how often each turn has got past, for the Tome
   },
+  // the deeper turns missed lately, still on the list
+  missed(){ const g=typeof Game!=='undefined' && Game.s; return ((g && g.deepMiss) || []).filter(k=>this.KEYS.includes(k)); },
   drill(k, word){ return `<span class="tomeDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${k}')}">${word||'Drill'} ▸</span>`; },
   prevDay(k){ const [y,m,d]=String(k).split('-').map(Number); const p=new Date(y, m-1, d-1); return p.getFullYear()+'-'+(p.getMonth()+1)+'-'+p.getDate(); },
   daily(B, ok){
@@ -17158,7 +17160,7 @@ const Deeper = {
     const n=(B && B.deeperRead)||0, m=(B && B.deeperMissed)||[];
     if(!n && !m.length) return '';
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
-    const go="UI.go('s-train');Train.startPool('deeper')";
+    const go="UI.go('s-train');Train.startPool('deeperMiss')";   // the turns that got past, drilled as their deeper turns
     const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you, kept in the Tome to read again. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
     return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}${(B.deeperDay||0)>0 ? `, today's deep among them (🪙 +${B.deeperDay})` : ''}${B.deeperChamp ? `, the champion's own turn among them (👑 🪙 +${this.CROWN})` : ''}.${this.nearDiver()}` : ''}${miss}</div>`;
   }
@@ -19456,6 +19458,7 @@ const Sitting = {
   deeper: 0,   // deeper riddles read right this sitting
   descents: 0,   // and topics read deeper for the first time ever
   deepDrill: 0,   // rule-drill rounds right at depth 3 this sitting
+  struck: 0,   // deeper turns missed lately, read right again and struck off this sitting
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -19575,7 +19578,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}${this.deepDrill>0 ? ` · 📚 <b>${this.deepDrill}</b> drill ${this.deepDrill===1 ? 'round' : 'rounds'} at depth 3` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
+    return `<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: ${this.parts(`<b>${this.wins}</b> ${this.wins===1?'victory':'victories'} · 🪙 <b>${this.gold}</b> gold · best streak <b>${this.best}</b>${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}${this.elites>0 ? ` · ⭐ <b>${this.elites}</b> ${this.elites===1?'elite':'elites'}${this.twistTally()}` : ''}${this.tops>0 ? ` · 🏅 <b>${this.tops}</b> at S${this.sTop>=2 ? `, <b>${this.sTop}</b> in a row at best` : ''}` : ''}${this.jBest>0 ? ` · 🤹 best pot <b>🪙 ${this.jBest}</b>` : ''}${this.reads>0 ? ` · 🎯 <b>${this.reads}</b> clean ${this.reads===1 ? 'read' : 'reads'}` : ''}${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}${this.deeper>0 ? ` · 🌌 <b>${this.deeper}</b> deeper read${this.descents>0 ? `, ${this.descents} a first descent` : ''}` : ''}${this.deepDrill>0 ? ` · 📚 <b>${this.deepDrill}</b> drill ${this.deepDrill===1 ? 'round' : 'rounds'} at depth 3` : ''}${this.struck>0 ? ` · 🌌 <b>${this.struck}</b> missed ${this.struck===1 ? 'turn' : 'turns'} struck off` : ''}${this.dodged>0 ? ` · 🪤 <b>${this.dodged}</b> ${this.dodged===1 ? 'old trap' : 'old traps'} walked past${this.wiseIn()}` : ''}${this.fortune()} · 🎖️ a sure chest at <b>${this.next()}</b>`)}</div>`;
   }
 };
 
@@ -64330,6 +64333,13 @@ const Train = {
     return `<button class="btn sm" id="trainDeeper" onclick="Train.startPool('deeper')">🌌 Go deeper: the depth-3 turns
         <span class="small" style="font-weight:400"><br>${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}${ks.length>4?' …':''}${Deeper.descended(Game.s) ? ` · ${Deeper.descended(Game.s)} of ${Deeper.KEYS.length} descended` : ''}${Deeper.isDay(Deeper.dayTopic()) ? ` · first, today's deep: ${TOPIC_LABEL[Deeper.dayTopic()]||Deeper.dayTopic()}` : ''}</span></button>`;
   },
+  // the deeper turns missed lately, drilled together
+  deeperMissBtn(){
+    const ks=Game.s && typeof Deeper!=='undefined' ? Deeper.missed() : [];
+    if(!ks.length) return '';
+    return `<button class="btn sm" id="trainDeeperMiss" onclick="Train.startPool('deeperMiss')">🌌 The deeper turns missed lately
+        <span class="small" style="font-weight:400"><br>${ks.map(k=>TOPIC_LABEL[k]||k).join(' · ')}: each asked as its deeper turn</span></button>`;
+  },
   slipsBtn(){
     const ks=Game.s ? this.slipKeys() : [];
     if(!ks.length) return '';
@@ -64352,6 +64362,7 @@ const Train = {
     }
     head += this.slipsBtn();
     head += this.deeperBtn();
+    head += this.deeperMissBtn();
     if(weak.length){
       head += `<button class="btn sm" onclick="Train.startPool('weak')">⚠️ Drill my weakest
         <span class="small" style="font-weight:400"><br>${weak.slice(0,4).map(k=>TOPIC_LABEL[k]).join(' · ')}${weak.length>4?' …':''}</span></button>`;
@@ -64551,6 +64562,8 @@ const Train = {
   startPool(what){
     let only=null;
     if(typeof what==='string' && what.indexOf('deeper:')===0){ only=what.slice(7); what='deeper'; }   // one topic's deeper turn, from the Tome
+    let missed=null;
+    if(what==='deeperMiss'){ missed=typeof Deeper!=='undefined' ? Deeper.missed() : []; what='deeper'; }   // the deeper turns missed lately, all of them
     this.mode=what;
     if(what==='weak'){ this.pool=Mastery.weakest(6); this.title='Weakest topics'; }
     else if(what==='due'){ this.pool=Mastery.dueFirst(); this.title='Due for review'; }
@@ -64563,6 +64576,7 @@ const Train = {
     else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }
     else if(/^strand:\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
+    if(missed){ this.pool=missed; this.title='Deeper: the turns missed lately'; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet

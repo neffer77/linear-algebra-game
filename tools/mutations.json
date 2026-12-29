@@ -1,34 +1,40 @@
 {
- "change": "Batch CA",
+ "change": "Batch CB",
  "mutations": [
   {
-   "name": "fight rule plain",
-   "find": "<div class=\"cxinline\"><b>${this.cur.deeper ? `The deeper rule, ${this.cur.deeper}` : 'The rule'}</b>",
-   "replace": "<div class=\"cxinline\"><b>The rule</b>",
-   "run": "verify"
-  },
-  {
-   "name": "again unsaid",
-   "find": "    if(this.redo) return `<div class=\"miss again\" id=\"trainRedo\">↺ <b>The next one is like it</b>${this.redo.deep ? ', its deeper turn again,' : ','} so",
-   "replace": "    if(this.redo) return `<div class=\"miss again\" id=\"trainRedo\">↺ <b>The next one is like it</b>, so",
-   "run": "verify"
-  },
-  {
-   "name": "no banner",
-   "find": "    if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 HAPPY NEW YEAR', `The year's first riddle, read right · 🪙 +${this.FIRST}`, '#ffd166', null, true);   // cheered\n",
+   "name": "missed pool ignored",
+   "find": "    if(missed){ this.pool=missed; this.title='Deeper: the turns missed lately'; }\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no resolve drill",
-   "find": "solid, now ${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 ${this.PAY}.${drill(r.k)}`);",
-   "replace": "solid, now ${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 ${this.PAY}.`);",
+   "name": "missed any key",
+   "find": "return ((g && g.deepMiss) || []).filter(k=>this.KEYS.includes(k)); },",
+   "replace": "return ((g && g.deepMiss) || []); },",
    "run": "verify"
   },
   {
-   "name": "best unsaid",
-   "find": "${this.newBest>0 ? ` · a new best run of ${this.newBest}` : ''}",
+   "name": "no miss button",
+   "find": "    head += this.deeperMissBtn();\n",
    "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "tome no count",
+   "find": "Missed lately (${missed.length})</b>",
+   "replace": "Missed lately</b>",
+   "run": "verify"
+  },
+  {
+   "name": "no struck tally",
+   "find": "if(typeof Sitting!=='undefined') Sitting.struck=(Sitting.struck||0)+1;",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "card plain drill",
+   "find": "Train.startPool('deeperMiss')\";   // the turns that got past",
+   "replace": "Train.startPool('deeper')\";   // the turns that got past",
    "run": "verify"
   }
  ]
