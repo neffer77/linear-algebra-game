@@ -1,66 +1,65 @@
 {
-  "change": "Batch EI: a matched kit",
+  "change": "Batch EJ: a foe's bane",
   "mutations": [
     {
-      "name": "first rank a kit",
-      "find": "return w && w===a && w!=='0' ? w : null;",
-      "replace": "return w && w===a ? w : null;",
+      "name": "bane pays every win after",
+      "find": "    if(n!==this.AT) return 0;",
+      "replace": "    if(n<this.AT) return 0;",
       "run": "verify"
     },
     {
-      "name": "any kit matched",
-      "find": "return w && w===a && w!=='0' ? w : null;",
-      "replace": "return w && w!=='0' ? w : null;",
+      "name": "bane pays at the fourth",
+      "find": "  on: true, AT: 5, PAY: 2, TITLE: 10,",
+      "replace": "  on: true, AT: 4, PAY: 2, TITLE: 10,",
       "run": "verify"
     },
     {
-      "name": "kit pays everywhere",
-      "find": "gold(B){ return B && B.mode==='campaign' && this.matched() ? this.RATE : 1; },\n  // a victory",
-      "replace": "gold(B){ return B && this.matched() ? this.RATE : 1; },\n  // a victory",
+      "name": "bane purse single",
+      "find": "const pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY));",
+      "replace": "const pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)));",
       "run": "verify"
     },
     {
-      "name": "kit gold unpaid",
-      "find": "*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));",
-      "replace": "*Fair.gold(this)*1);",
+      "name": "bane purse unpaid",
+      "find": "    g.gold+=pay; return pay;\n",
+      "replace": "    return pay;\n",
       "run": "verify"
     },
     {
-      "name": "kit wins uncounted",
-      "find": "if(this.gold(B)>1){ g.kitWins=(g.kitWins||0)+1; return true; } return false;",
-      "replace": "if(this.gold(B)>1){ return true; } return false;",
+      "name": "bane in every mode",
+      "find": "if(!this.on || !B || B.mode!=='campaign' || !g) return 0;",
+      "replace": "if(!this.on || !B || !g) return 0;",
       "run": "verify"
     },
     {
-      "name": "kit line unsaid",
-      "find": "          ${Honours.line(hon)}\n          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}\n",
-      "replace": "          ${Honours.line(hon)}\n",
-      "run": "verify"
-    },
-    {
-      "name": "shop mark on the first rank",
-      "find": "return r!=='0' && r===worn;",
-      "replace": "return r===worn;",
-      "run": "verify"
-    },
-    {
-      "name": "gear names an owned piece as for sale",
-      "find": "${g.owned[x.id] ? 'yours: wear it' : x.forge ? 'forged' : `🪙 ${x.cost}`}",
-      "replace": "${x.forge ? 'forged' : `🪙 ${x.cost}`}",
-      "run": "verify"
-    },
-    {
-      "name": "outfitter early",
-      "find": "    t:g=>(g.kitWins||0)>=25}",
-      "replace": "    t:g=>(g.kitWins||0)>=20}",
-      "run": "verify"
-    },
-    {
-      "name": "kit on in play tests",
-      "find": "    if (!opts.kit && typeof Kit !== 'undefined') Kit.on = false;\n",
+      "name": "bane victories uncounted",
+      "find": "    g.foeWins=Object.assign({}, g.foeWins, {[key]: n});\n",
       "replace": "",
-      "run": "verify",
-      "file": "tools/play/harness.js"
+      "run": "verify"
+    },
+    {
+      "name": "bane line unsaid",
+      "find": "          ${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}\n",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "bane unmarked in the Bestiary",
+      "find": "${f.nm}${typeof Bane!=='undefined' ? Bane.tag(Game.s, ri+':'+fi) : ''}</div>",
+      "replace": "${f.nm}</div>",
+      "run": "verify"
+    },
+    {
+      "name": "bane count said wrong",
+      "find": "`⚔️ Beaten ${n} ${n===1?'time':'times'} · ${left} more",
+      "replace": "`⚔️ Beaten ${n} ${n===1?'time':'times'} · ${left+1} more",
+      "run": "verify"
+    },
+    {
+      "name": "bane of many early",
+      "find": "    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10}",
+      "replace": "    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=9}",
+      "run": "verify"
     }
   ]
 }

@@ -1548,6 +1548,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎒 What would match.** The Gear screen says whether your kit is matched and, if not, which piece would match it, and whether it is yours already.
 - **🏪 Marked in the Smithy.** The blade or coat that would match what you wear is marked in the Smithy.
 - **⚖️ Outfitter.** A new title: win 25 campaign victories in a matched kit.
+- **⚔️ Victories counted.** Every campaign victory over a foe is counted, and the Bestiary says how many beside it, and how many more to be its bane.
+- **🎖️ A foe's bane.** The fifth victory over one foe makes you its bane and pays twice its gold, once.
+- **🏆 Said on the card.** The victory that makes a bane says so on the victory card, with its purse.
+- **🗺️ Marked.** A foe you are the bane of wears a 🎖️ in the Bestiary and on the map.
+- **🎖️ Bane of Many.** A new title: become the bane of 10 foes.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
