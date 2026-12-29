@@ -14,6 +14,7 @@ module.exports = {
   name: 'exam',
   title: 'Strand exams · eight riddles, no verdict until the report',
   viewport: { width: 390, height: 844 },
+  exam: true,
   async run(t) {
     await t.newKnight('Ada');
     await t.ev(() => {
@@ -48,14 +49,14 @@ module.exports = {
       score: (document.getElementById('examScore') || {}).textContent || '',
       misses: document.querySelectorAll('#examEnd .examMiss').length,
       drills: document.querySelectorAll('#examEnd .examDrillIt').length,
-      gold: Game.s.gold, best: (Game.s.examBest || {})[0], stats: JSON.stringify(Game.s.topicStats),
+      gold: Game.s.gold, best: (Game.s.examBest || {})[0], stats: JSON.stringify(Game.s.topicStats), today: Exam.dayTaken(Game.s),
       wide: document.documentElement.scrollWidth <= innerWidth + 1,
     }));
     t.ok('the report gives the score and grade', /7 of 8, grade A/.test(end.head), end.head);
     t.ok('and the purse and first best', /🪙 14/.test(end.score) && /first best/.test(end.score), end.score);
     t.eq('the miss is shown with its answer', end.misses, 1);
     t.eq('with a practice button for its topic', end.drills, 1);
-    t.eq('the purse is paid', end.gold - before.gold, 14);
+    t.eq('the purse is paid, with today\'s exam\'s 🪙 10 when it is today\'s', end.gold - before.gold, 14 + (end.today ? 10 : 0));
     t.eq('the best is kept', end.best, 7);
     t.eq('the record of topics is left as it is', end.stats, before.stats);
     t.ok('the report fits a phone', end.wide);

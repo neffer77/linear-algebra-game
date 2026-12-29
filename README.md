@@ -1538,6 +1538,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏅 A best of its own.** An honours exam keeps its own best and grade, said on its button, apart from the plain exam's.
 - **👑 Crowned.** A strand whose exam and honours exam are both perfect wears a crown on its button.
 - **🏛️ Laureate.** A new title for a perfect honours exam, counted on the way by the best honours score.
+- **🎓 Today's exam.** One strand's exam is named each day; taken that day it pays 🪙 10 more, once.
+- **📅 In today's list.** Today's exam sits in the title's Today block with a button to take it, and its mark ticks once taken.
+- **📓 Misses waiting.** The mistake book's misses ready to retry show in the Today block too, with a Retry button.
+- **✅ Ticked when mended.** The mistake book's mark in the Today block ticks once nothing waits there today.
+- **📣 Share the score.** An exam's report has a share button with the strand, score and grade.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

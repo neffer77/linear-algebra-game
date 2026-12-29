@@ -16430,6 +16430,7 @@ const Brag = {
      copied. The game sends nothing itself and nothing is saved. */
   btn(id, say, label){ return \`<button class="btn sm ghost brag" id="\${id}" style="width:auto;margin-top:6px" data-say="\${this.esc(say)}" onclick="Brag.share(this)">📣 \${label}</button>\`; },
   fiveText(n, marks, days){ return \`🗓️ Today's five in Knights of the Eigenrealm: \${n} of 5 \${(marks||[]).map(x=>x ? '🟩' : '🟥').join('')}\${days>1 ? \` · \${days} days in a row\` : ''}\`; },
+  examText(nm, n, of, grade, deep){ return \`🎓 \${n} of \${of} on the \${nm} \${deep ? 'honours exam, at depth 3,' : 'exam'} in Knights of the Eigenrealm · grade \${grade}\`; },
   mixClockText(right, best){ return \`🎲 \${right} rule-drill rounds right in ninety seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   lineClockText(right, best){ return \`📍 \${right} placed right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   clockText(right, best){ return \`⏱️ \${right} called right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
@@ -18338,6 +18339,8 @@ const Today = {
     if(typeof WorkDay!=='undefined' && WorkDay.on && WorkDay.pick()) out.push(['🛠️', !!WorkDay.visited]);
     if(typeof FoeDay!=='undefined' && FoeDay.on && FoeDay.pick()) out.push(['🎯', FoeDay.felled()]);
     if(typeof Quest!=='undefined' && Quest.on && typeof RuleDay!=='undefined' && RuleDay.key()) out.push(['🎁', !!Quest.paid]);
+    if(typeof Exam!=='undefined' && Exam.on && typeof Game!=='undefined' && Game.s && Exam.dayPick()) out.push(['🎓', Exam.dayTaken(Game.s)]);   // today's exam, taken
+    if(typeof MissBook!=='undefined' && MissBook.on && typeof Game!=='undefined' && MissBook.list(Game.s).length) out.push(['📓', !MissBook.ready(Game.s).length]);   // and the mistake book, nothing left for today
     return out;
   },
   head(id){
@@ -29184,7 +29187,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}\${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!=='undefined' ? Exam.title() : '', typeof MissBook!=='undefined' ? MissBook.title() : ''])}\${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>\`;
     }
   },
   glint(){
@@ -66182,6 +66185,12 @@ const MissBook = {
     return this.add(Game.s, B.cur, pick);
   },
   ready(g){ const t=this.today(); return this.list(g).filter(e=>e.d!==t); },
+  // on the title, among today's: the misses waiting, with a button to retry them
+  title(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const r=this.ready(g).length; if(!r) return '';
+    return \`<div class="small" id="titleMissBook" style="margin-top:8px;text-align:left">📓 Mistake book: \${r} \${r===1?'miss':'misses'} to retry today <button class="btn sm" id="titleMissGo" style="width:auto;margin-left:4px" onclick="UI.go('s-train');MissBook.ask()">Retry ▸</button></div>\`;
+  },
   html(){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
     const all=this.list(g); if(!all.length) return '';
@@ -66224,12 +66233,27 @@ const MissBook = {
 };
 
 const Exam = {
-  N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
+  on: true, N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
   /* Honours exams. A strand's exam passed perfectly opens its honours exam:
      the same eight, at depth 3, paying double, with a best of its own; both
      perfect crown the strand's button, and a perfect honours exam earns
      Laureate. */
   HON: 3,
+  /* Today's exam. One strand of those offered is named each day, as the
+     workshop is; its exam taken today pays 🪙 10 more, once a day, and it
+     joins the Today block on the title with a button to take it. */
+  DAY_PAY: 10,
+  dayPick(d){
+    const ss=this.strands(); if(!ss.length || typeof dayKey==='undefined') return null;
+    let h=41; for(const ch of dayKey(d||new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
+    return ss[h%ss.length];
+  },
+  dayTaken(g){ return !!(g && typeof dayKey!=='undefined' && g.examDay===dayKey(new Date())); },
+  title(){
+    const g=typeof Game!=='undefined' && Game.s, x=this.on && g && this.dayPick(); if(!x) return '';
+    const done=this.dayTaken(g);
+    return \`<details class="small" id="titleExamDay" style="margin-top:8px;text-align:left"><summary>🎓 Today's exam: \${x.nm}\${done ? ' ✓ taken' : ''}</summary>\${done ? '' : \`<div class="small" style="margin-top:4px;color:var(--gold)">Taken today, it pays 🪙 \${this.DAY_PAY} more.</div>\`}<button class="btn sm" id="titleExamGo" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Exam.start(\${x.i})">🎓 Take the \${x.nm} exam ▸</button></details>\`;
+  },
   hon(g, i){ return Math.max(0, (g && g.examHon && g.examHon[i])|0); },
   // the strands with three met topics or more, by their place in STRANDS
   strands(){
@@ -66239,7 +66263,7 @@ const Exam = {
   best(g, i){ return Math.max(0, (g && g.examBest && g.examBest[i])|0); },
   grade(n){ const f=n/this.N; return f>=1 ? 'S' : f>=0.75 ? 'A' : f>=0.5 ? 'B' : f>=0.25 ? 'C' : 'D'; },
   html(){
-    const g=typeof Game!=='undefined' && Game.s; if(!g || this.run) return '';
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || this.run) return '';
     const ss=this.strands(); if(!ss.length) return '';
     return \`<div class="panel" id="examPanel"><h2 style="font-size:15px;color:var(--gold)">🎓 Strand exams</h2>
       <div class="sub" style="margin-bottom:2px">\${this.N} riddles of one strand, and no verdict until the last. 🪙 \${this.PAY} for each right, \${this.CLEAN} more for all \${this.N}.</div>
@@ -66297,6 +66321,8 @@ const Exam = {
     if(g){
       g.gold+=pay;
       if(n>was){ if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
+      const dp=this.dayPick();   // today's exam, taken today: once a day, a little more
+      if(!r.deep && dp && dp.i===r.i && !this.dayTaken(g) && typeof dayKey!=='undefined'){ g.examDay=dayKey(new Date()); g.gold+=this.DAY_PAY; r.today=true; }
       if(clean){ if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else g.examClean=(g.examClean||0)+1; }
       if(typeof Game.save==='function') Game.save();
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
@@ -66310,7 +66336,7 @@ const Exam = {
         <div class="cxeg" style="margin-top:4px">\${it.st.q}</div>\${why ? \`<div style="margin-top:4px;color:#ffb36b">Why not \${it.pick}: \${why}</div>\` : ''}<div style="margin-top:4px">\${it.st.ex||''}</div></details>\`;
     }).join('');
     const html=\`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">\${r.deep ? \`🏛️ \${r.nm} honours exam\` : \`🎓 \${r.nm} exam\`}: \${n} of \${this.N}, grade \${this.grade(n)}</h2>
-        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 \${pay}\${clean ? \`, with \${this.CLEAN} for all \${this.N} right\` : ''}\${n>was ? (was ? \` · a new best, past \${was}\` : ' · your first best') : \` · best \${was}\`}</div>
+        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 \${pay}\${clean ? \`, with \${this.CLEAN} for all \${this.N} right\` : ''}\${n>was ? (was ? \` · a new best, past \${was}\` : ' · your first best') : \` · best \${was}\`}\${r.today ? \` · 🗓️ today's exam, 🪙 \${this.DAY_PAY} more\` : ''}</div>\${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
         <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">\${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>
         \${miss.length ? \`<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>\${rows}
         <div id="examDrills" style="margin-top:6px">\${topics.map(k=>\`<button class="btn sm examDrillIt" style="width:auto;margin:2px" onclick="Train.startPool('\${k}')">🎯 Practise \${TOPIC_LABEL[k]||k}</button>\`).join('')}</div>\` : '<div class="sub" style="margin-top:6px">Not one slip.</div>'}
