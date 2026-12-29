@@ -18712,13 +18712,45 @@ const Campfire = {
   html(B){
     this.cur=null; this.q=null; this.last=null; this.practice=false;
     if(!B || B.mode!=='campaign' || !this.ready()) return '';
-    const s=this.cur=this.slips[this.slips.length-1], nm=TOPIC_LABEL[s.key]||s.key;
-    return `<div class="panel" id="camp" style="text-align:left;margin:6px 0">
-        <div class="small">🔥 Make camp and go over a slip from earlier, <b>${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>${this.odds()}
+    const s=this.cur=this.slips[this.slips.length-1];
+    return `<div class="panel" id="camp" style="text-align:left;margin:6px 0">${this.box(s)}</div>`;
+  },
+  // the camp's face, for the slip chosen: the latest unless the knight picks another
+  box(s){
+    const nm=TOPIC_LABEL[s.key]||s.key;
+    return `
+        <div class="small">🔥 Make camp and go over a slip from earlier, <b>${nm}</b>. Answer it right and the rest mends half your wounds, ❤️ +${this.mend()}.</div>${this.odds()}${this.picks(s)}${this.tally()}
         <button class="btn" id="campGo" style="margin-top:6px" onclick="Campfire.ask()">🔥 Go over ${nm} by the fire</button>
         <div id="campAsk"></div>
-      </div>`;
+      `;
   },
+  /* Your pick of the slips. More than one slip waiting, the camp names how
+     many and offers up to three of the others, latest first, to go over
+     instead, so the knight can take on the topic they most want fixed. */
+  PICKS: 3,
+  picks(s){
+    const rest=this.slips.filter(x=>x!==s).reverse().slice(0, this.PICKS); if(!rest.length) return '';
+    const more=this.slips.length-1;
+    return `<div class="small" id="campPicks" style="margin-top:4px">🔥 ${more} more ${more===1 ? 'slip waits' : 'slips wait'} by the fire. Go over another instead: ${rest.map(x=>`<button class="btn sm campPick" data-key="${x.key}" onclick="Campfire.pick('${x.key}')">${TOPIC_LABEL[x.key]||x.key}</button>`).join(' ')}</div>`;
+  },
+  pick(k){
+    if(this.q) return false;          // a question already asked keeps its slip
+    const s=this.slips.find(x=>x.key===k), el=document.getElementById('camp'); if(!s || !el) return false;
+    this.cur=s; el.innerHTML=this.box(s);
+    return true;
+  },
+  /* The fire's tally. Slips gone over right by the fire this sitting are
+     counted on the camp, and every third one makes a roaring fire that pays
+     a purse. Nothing is saved. */
+  burned:0, ROAR:3, ROAR_PAY:5,
+  tally(){
+    const n=this.burned; if(!n) return '';
+    const left=this.ROAR - n%this.ROAR;
+    return `<div class="small" id="campTally" style="margin-top:2px;color:var(--dim)">🔥 ${n} gone over by the fire this sitting · ${left} more for a roaring fire, 🪙 ${this.ROAR_PAY}</div>`;
+  },
+  /* Practice pays. A fresh try right, after a miss by the fire, pays a coin,
+     once a slip a sitting. */
+  PRAC_PAY:1, pracPaid:{},
   ask(){
     const s=this.cur, el=document.getElementById('campAsk'); if(!s || !el || this.q) return;
     const go=document.getElementById('campGo'); if(go) go.remove();
@@ -18749,15 +18781,19 @@ const Campfire = {
     let said;
     if(practice){
       // a fresh try after a miss: practice by the fire, the rest already spent
-      if(ok){ Sfx.good(); Haptic.hit(); }
+      let coin='';
+      if(ok){ Sfx.good(); Haptic.hit(); if(!this.pracPaid[s.key]){ this.pracPaid[s.key]=1; g.gold=(g.gold||0)+this.PRAC_PAY; coin=` <span id="campPrac">🪙 +${this.PRAC_PAY} for the practice.</span>`; } }
       else Sfx.bad();
-      said=ok ? `<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.`
+      said=ok ? `<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.${coin}`
         : `🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}${this.rule(q)}${this.againBtn()}`;
     } else if(ok){
       const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
       Sfx.good(); Haptic.hit();
-      said=`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +${n}, and that slip is behind you.</span>`;
+      this.burned++;
+      const roar=this.burned%this.ROAR===0;
+      if(roar){ g.gold=(g.gold||0)+this.ROAR_PAY; if(Sfx.coin) Sfx.coin(3); if(Haptic.win) Haptic.win(); }   // a roaring fire chimes
+      said=`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +${n}, and that slip is behind you.</span>${roar ? `<div id="campRoar" style="color:#ffb36b;font-weight:800;margin-top:4px">🔥🔥🔥 A roaring fire! ${this.burned} slips gone over this sitting, 🪙 +${this.ROAR_PAY}.</div>` : ''}`;
     } else {
       Sfx.bad();
       said=`🔥 Not yet. The answer was <b>${q.a}</b>. ${q.ex||''}${q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}<div style="margin-top:4px">It stays for your next camp.</div>${this.rule(q)}${this.againBtn()}`;

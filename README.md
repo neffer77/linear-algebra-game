@@ -1298,6 +1298,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗓️ The best five.** The best score at today's five is kept and said.
 - **🔼 New, marked.** The Higher or lower? button is marked new until its first call.
 - **🗓️ Today's five, waiting.** The rule drills say when today's five is not yet played, and the run of days it would keep.
+- **🔥 Pick your slip by the fire.** With more than one slip waiting, the camp says how many and offers up to three others, latest first, to go over instead.
+- **🔥 The fire's tally.** The camp counts the slips gone over right this sitting, and how many more make a roaring fire.
+- **🔥 A roaring fire.** Every third slip gone over right by the fire in a sitting pays 🪙 5.
+- **🔥 Practice pays.** A fresh try right by the fire, after a miss, pays 🪙 1, once a slip a sitting.
+- **🔔 The roar, heard and felt.** A roaring fire chimes and buzzes.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

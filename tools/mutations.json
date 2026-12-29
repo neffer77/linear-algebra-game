@@ -1,64 +1,40 @@
 {
- "change": "Batch CK: today's five on the weakest topics, its misses, its best, a new mark and a reminder",
+ "change": "Batch CL: by the fire (pick a slip, tally, roaring fire, practice pays)",
  "mutations": [
   {
-   "name": "five strongest first",
-   "find": "return ts.slice().sort((x,y)=>Mastery.eff(x)-Mastery.eff(y)).slice(0, this.FIVE); },",
-   "replace": "return ts.slice().sort((x,y)=>Mastery.eff(y)-Mastery.eff(x)).slice(0, this.FIVE); },",
+   "name": "picks not latest first",
+   "find": "const rest=this.slips.filter(x=>x!==s).reverse().slice(0, this.PICKS);",
+   "replace": "const rest=this.slips.filter(x=>x!==s).slice(0, this.PICKS);",
    "run": "verify"
   },
   {
-   "name": "five not dealt weakest",
-   "find": "    if(fk) for(let i=0; i<6 && !c; i++) c=this.make(fk);\n",
-   "replace": "",
+   "name": "pick after asked",
+   "find": "if(this.q) return false;          // a question already asked keeps its slip",
+   "replace": "if(false) return false;",
    "run": "verify"
   },
   {
-   "name": "missed unkept",
-   "find": "if(!ok && this.five.miss && !this.five.miss.includes(c.k)) this.five.miss.push(c.k); ",
-   "replace": "",
+   "name": "no roar pay",
+   "find": "if(roar){ g.gold=(g.gold||0)+this.ROAR_PAY;",
+   "replace": "if(roar){ g.gold=(g.gold||0);",
    "run": "verify"
   },
   {
-   "name": "missed unsaid",
-   "find": "${f.miss && f.miss.length ? `<br><span id=\"hiloFiveMissed\"",
-   "replace": "${false ? `<br><span id=\"hiloFiveMissed\"",
+   "name": "practice every time",
+   "find": "if(!this.pracPaid[s.key]){ this.pracPaid[s.key]=1;",
+   "replace": "if(true){",
    "run": "verify"
   },
   {
-   "name": "top unkept",
-   "find": "    g.hiloFiveTop=Math.max(g.hiloFiveTop||0, n);   // the best score at it, kept\n",
-   "replace": "",
+   "name": "tally not counted",
+   "find": "      this.burned++;\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "top unsaid",
-   "find": "${(g.hiloFiveTop||0)>g.hiloFive.n ? ` · best ${g.hiloFiveTop} of ${this.FIVE}` : ''}",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "never new",
-   "find": "const fresh=!Game.s.hiloRight && !this.n;",
-   "replace": "const fresh=false;",
-   "run": "verify"
-  },
-  {
-   "name": "always new",
-   "find": "const fresh=!Game.s.hiloRight && !this.n;",
-   "replace": "const fresh=true;",
-   "run": "verify"
-  },
-  {
-   "name": "note always",
-   "find": "const d=this.today(); if(!g || !g.hiloRight || !d || this.played(g)) return '';",
-   "replace": "const d=this.today(); if(!g || !d) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "note unwired",
-   "find": "${this.deep()}${this.five()}${this.sitting()}</div>`",
-   "replace": "${this.deep()}${this.sitting()}</div>`",
+   "name": "tally wrong left",
+   "find": "const left=this.ROAR - n%this.ROAR;",
+   "replace": "const left=this.ROAR - n;",
    "run": "verify"
   }
  ]
