@@ -21592,7 +21592,11 @@ const TITLES = [
   {id:'resolute', ic:'🎆', nm:'Resolute',        ds:'Keep a new year\'s resolution: make the topic you chose solid',
     t:g=>(g.resolveKept||0)>=1},
   {id:'sharpeye', ic:'🎯', nm:'Sharp Eye',       ds:'Call 25 higher-or-lower rounds right',
-    t:g=>(g.hiloRight||0)>=25}
+    t:g=>(g.hiloRight||0)>=25},
+  {id:'daycaller', ic:'🗓️', nm:'Daily Caller',    ds:'Play today\'s five on 7 days in a row',
+    t:g=>(g.hiloFiveBest||0)>=7},
+  {id:'pinpoint', ic:'📌', nm:'Pinpoint',        ds:'Pin 10 higher-or-lower riddles',
+    t:g=>(g.hiloPinned||0)>=10}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -63541,24 +63545,30 @@ const HiLo = {
      row of marks is said at the end. Played on days in a row, the run of
      days is kept too, and its best. */
   FIVE: 5, FIVE_PAY: 2, CLEAN: 5, five: null,
+  // days in a row at today's five, paid as they are reached
+  DAYS: [[3, 10], [7, 25]],
+  dayPay(n){ const x=this.DAYS.find(d=>d[0]===n); return x ? x[1] : 0; },
   today(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
   played(g){ const d=this.today(); return !!(g && d && g.hiloFive && g.hiloFive.d===d); },
   fiveBtn(g){
     if(!g || this.five || !this.today()) return '';
-    if(this.played(g)) return `<div class="small" id="hiloFiveDone" style="margin-top:6px;color:var(--dim)">🗓️ Today's five: ${g.hiloFive.n} of ${this.FIVE}${(g.hiloFiveDays||0)>1 ? `, ${g.hiloFiveDays} days in a row` : ''}. Back tomorrow for the next.</div>`;
+    if(this.played(g)) return `<div class="small" id="hiloFiveDone" style="margin-top:6px;color:var(--dim)">🗓️ Today's five: ${g.hiloFive.n} of ${this.FIVE}${(g.hiloFiveDays||0)>1 ? `, ${g.hiloFiveDays} days in a row` : ''}${(g.hiloFiveBest||0)>(g.hiloFiveDays||0) ? ` (best ${g.hiloFiveBest})` : ''}${g.hiloClean ? ` · ${g.hiloClean} clean ${g.hiloClean===1 ? 'five' : 'fives'} in all` : ''}. Back tomorrow for the next.</div>`;
     return `<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today's five: five calls in a row, once a day</button>`;
   },
   startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[]}; this.ask(); },
   // the day's five done: kept, paid, and its run of days counted
   endFive(g){
     const f=this.five; this.five=null; if(!f || !g) return '';
-    const n=f.marks.filter(Boolean).length, d=this.today(), clean=n===this.FIVE, pay=n*this.FIVE_PAY+(clean ? this.CLEAN : 0);   // all five right: a clean five, paid more
+    const n=f.marks.filter(Boolean).length, d=this.today(), clean=n===this.FIVE; let pay=n*this.FIVE_PAY+(clean ? this.CLEAN : 0);   // all five right: a clean five, paid more
     const prev=typeof Deeper!=='undefined' && Deeper.prevDay ? Deeper.prevDay(d) : '';
     g.hiloFiveDays=g.hiloFive && g.hiloFive.d===prev ? (g.hiloFiveDays||0)+1 : 1;
     g.hiloFiveBest=Math.max(g.hiloFiveBest||0, g.hiloFiveDays);
+    const run=this.dayPay(g.hiloFiveDays); if(run) pay+=run;   // three days in a row, and seven, paid on the day
+    if(clean) g.hiloClean=(g.hiloClean||0)+1;   // the clean fives, kept
     g.hiloFive={d, n}; g.gold+=pay;
+    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Game.save==='function') Game.save();
-    return `<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: ${n} of ${this.FIVE} · 🪙 ${pay}${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>${g.hiloFiveDays>1 ? ` · ${g.hiloFiveDays} days in a row` : ''}</div>`;
+    return `<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: ${n} of ${this.FIVE} · 🪙 ${pay}${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>${g.hiloFiveDays>1 ? ` · ${g.hiloFiveDays} days in a row${run ? `, 🪙 ${run} for the run` : ''}` : ''}</div>`;
   },
   render(c){
     document.getElementById('trainRun').style.display='none';

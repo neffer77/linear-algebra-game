@@ -1,58 +1,52 @@
 {
- "change": "Batch CI: Higher or lower by keyboard and screen reader",
+ "change": "Batch CJ: Daily Caller, Pinpoint, and a run of days at today's five",
  "mutations": [
   {
-   "name": "keys unwired",
-   "find": "    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;\n",
+   "name": "daily caller early",
+   "find": "t:g=>(g.hiloFiveBest||0)>=7}",
+   "replace": "t:g=>(g.hiloFiveBest||0)>=6}",
+   "run": "verify"
+  },
+  {
+   "name": "pinpoint early",
+   "find": "t:g=>(g.hiloPinned||0)>=10}",
+   "replace": "t:g=>(g.hiloPinned||0)>=9}",
+   "run": "verify"
+  },
+  {
+   "name": "run unpaid",
+   "find": "const run=this.dayPay(g.hiloFiveDays); if(run) pay+=run;",
+   "replace": "const run=this.dayPay(g.hiloFiveDays);",
+   "run": "verify"
+  },
+  {
+   "name": "run on every day",
+   "find": "dayPay(n){ const x=this.DAYS.find(d=>d[0]===n); return x ? x[1] : 0; },",
+   "replace": "dayPay(n){ return n>1 ? 10 : 0; },",
+   "run": "verify"
+  },
+  {
+   "name": "run unsaid",
+   "find": "${run ? `, 🪙 ${run} for the run` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "up calls lower",
-   "find": "if(k==='arrowup' || k==='h'){ if(e && e.preventDefault) e.preventDefault(); this.pick(true);",
-   "replace": "if(k==='arrowup' || k==='h'){ if(e && e.preventDefault) e.preventDefault(); this.pick(false);",
-   "run": "verify"
-  },
-  {
-   "name": "keys call twice",
-   "find": "    if(!c.done){\n      if(k==='arrowup'",
-   "replace": "    if(true){\n      if(k==='arrowup'",
-   "run": "verify"
-  },
-  {
-   "name": "no enter",
-   "find": "    if(k==='enter') return go('hiloNext');\n",
+   "name": "clean not kept",
+   "find": "    if(clean) g.hiloClean=(g.hiloClean||0)+1;   // the clean fives, kept\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "no closer key",
-   "find": "    if(k==='c') return go('hiloCloser');\n",
+   "name": "best unsaid",
+   "find": "${(g.hiloFiveBest||0)>(g.hiloFiveDays||0) ? ` (best ${g.hiloFiveBest})` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "not live",
-   "find": "<div id=\"hiloOut\" aria-live=\"polite\"></div>",
-   "replace": "<div id=\"hiloOut\"></div>",
-   "run": "verify"
-  },
-  {
-   "name": "unlabelled",
-   "find": "aria-label=\"Higher than ${m}\" ",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "keys unsaid",
-   "find": "Keys: ↑ higher · ↓ lower · Enter next · C closer",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "pin unfelt",
-   "find": "    if(pinned && Haptic.win) Haptic.win();   // and is felt\n",
-   "replace": "",
+   "name": "titles unchecked at five",
+   "find": "    g.hiloFive={d, n}; g.gold+=pay;\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}",
+   "replace": "    g.hiloFive={d, n}; g.gold+=pay;",
    "run": "verify"
   }
  ]
