@@ -20,8 +20,8 @@
       "run": "verify"
     },
     {
-      "name": "figures dealt",
-      "find": "if(st && st.q && !st.fig && Array.isArray(st.choices)",
+      "name": "answered on a figure dealt",
+      "find": "if(st && st.q && !st.figAnswer && !st.input && Array.isArray(st.choices)",
       "replace": "if(st && st.q && Array.isArray(st.choices)",
       "run": "verify"
     },

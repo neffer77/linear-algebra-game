@@ -66140,13 +66140,13 @@ const Exam = {
       <div class="sub" style="margin-bottom:2px">\${this.N} riddles of one strand, and no verdict until the last. 🪙 \${this.PAY} for each right, \${this.CLEAN} more for all \${this.N}.</div>
       \${ss.map(x=>{ const b=this.best(g, x.i); return \`<button class="btn sm examGo" data-i="\${x.i}" onclick="Exam.start(\${x.i})">🎓 \${x.nm}<span class="small" style="font-weight:400"><br>\${x.ks.length} topics met\${b ? \` · best \${b} of \${this.N}, \${this.grade(b)}\` : ''}</span></button>\`; }).join('')}</div>\`;
   },
-  // eight riddles round the strand's met topics, shuffled, none with a figure it needs
+  // eight riddles round the strand's met topics, shuffled; a figure is drawn, but none answered on one
   deal(ks){
     const out=[], order=R.shuffle(ks.slice());
     for(let n=0; out.length<this.N && n<this.N*6; n++){
       const k=order[n%order.length];
       let st=null; try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
-      if(st && st.q && !st.fig && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
+      if(st && st.q && !st.figAnswer && !st.input && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
     }
     return out;
   },
@@ -66165,10 +66165,11 @@ const Exam = {
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="examDrill"><h2 style="font-size:15px;color:var(--gold)">🎓 \${r.nm} exam <span id="examAt" style="font-size:13px">· \${r.at+1} of \${this.N}</span></h2>
         <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[it.k]||it.st.topic}. No verdict until the end: pick and go on.</div>
-        <div class="cxeg examQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${it.st.q}</div>
+        <div class="cxeg examQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${it.st.q}</div><div id="examFig"></div>
         <div id="examOpts" style="margin-top:8px">\${it.st.choices.map((c,j)=>\`<button class="btn choice examOpt" data-j="\${j}" onclick="Exam.pick(\${j})">\${c}</button>\`).join('')}</div>
       </div>
       <button class="btn ghost" id="examBack" onclick="Exam.quit()">← Leave the exam</button>\`;
+    if(it.st.fig && typeof Figure!=='undefined') Figure.render(it.st.fig, document.getElementById('examFig'));
   },
   pick(j){
     const r=this.run; if(!r) return;
