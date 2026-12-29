@@ -1277,6 +1277,10 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Struck off.** A deeper turn missed lately, read right again, is struck off with a toast that says so.
 - **🌌 Missed how often.** The Tome's Missed lately says how many times a turn has got past, when it is more than once.
 - **🌌 Again, said.** A deeper turn asked again after a miss says "again, the trap you just met" on its chip.
+- **🎆 The year's first riddle.** On 1 January the year's first riddle read right, in a fight or the yard, pays 🪙 20.
+- **🎆 A resolution for the new year.** From 1 to 7 January the map offers three of the knight's weakest topics; the one chosen, made solid, pays 🪙 50. The map card follows its progress.
+- **🎆 Resolute.** A new title: a new year's resolution kept.
+- **🎆 The countdown.** On 31 December the map card counts the hours to the new year, and what its first riddle will pay.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.

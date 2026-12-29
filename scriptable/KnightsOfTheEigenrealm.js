@@ -17189,7 +17189,9 @@ const Deeper = {
    and deeper riddles read. It is only said; it pays nothing. */
 const Ledger = {
   on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
-  ahead(g){
+  // the map card's turn of the year: the old year's ledger, then the new year's resolution
+  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },
+  ledger(g){
     if(!g || !this.on()) return '';
     const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
     if(!foes && !q) return '';
@@ -17201,6 +17203,51 @@ const Ledger = {
     if((g.deepDayBest||0)>1) bits.push(\`🗓️ the deep of the day \${g.deepDayBest} days in a row\`);   // the year's best run of days at the deep
     if(g.deepDrill) bits.push(\`📚 \${g.deepDrill} drill \${g.deepDrill===1 ? 'round' : 'rounds'} at depth 3\`);
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
+  }
+};
+
+/* The new year. On 1 January the year's first riddle read right pays 🪙 20,
+   once a year. From 1 to 7 January the map offers a resolution: one of the
+   knight's weakest topics, to be made solid. Kept, it pays 🪙 50 and the title
+   Resolute. Each is kept on the save with its year, so one comes a year. */
+const NewYear = {
+  FIRST: 20, PAY: 50, SOLID: 0.85,
+  now(){ return new Date(); },
+  year(){ return this.now().getFullYear(); },
+  day1(){ const d=this.now(); return d.getMonth()===0 && d.getDate()===1; },
+  open(){ const d=this.now(); return d.getMonth()===0 && d.getDate()<=7; },
+  first(ok){
+    const g=typeof Game!=='undefined' && Game.s; if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;
+    g.yearFirst=this.year(); g.gold+=this.FIRST;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🎆 The year's first riddle, read right. 🪙 +\${this.FIRST}\`);
+    return this.FIRST;
+  },
+  options(){ return typeof Mastery==='undefined' ? [] : Mastery.weakest(8).filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)<this.SOLID).slice(0,3); },
+  choose(k){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || !this.open() || !TOPIC_LABEL[k] || (g.resolve && g.resolve.y===this.year())) return false;
+    g.resolve={k, y:this.year()};
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🎆 Resolved: make \${TOPIC_LABEL[k]} solid this year. Kept, it pays 🪙 \${this.PAY}.\`);
+    if(Game.save) Game.save(); if(typeof UI!=='undefined' && UI.renderMap) UI.renderMap();
+    return true;
+  },
+  // a resolution made solid is kept: paid once, said once
+  check(g){
+    const r=g && g.resolve; if(!r || r.done || !r.k || typeof Mastery==='undefined' || Mastery.eff(r.k)<this.SOLID) return 0;
+    r.done=1; g.gold+=this.PAY; g.resolveKept=(g.resolveKept||0)+1;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🎆 Resolution kept: \${TOPIC_LABEL[r.k]||r.k} is solid. 🪙 +\${this.PAY}\`);
+    return this.PAY;
+  },
+  ahead(g){
+    if(!g) return '';
+    const r=g.resolve, y=this.year();
+    const say=t=>\`<div class="hd" id="heroResolve" style="color:#ffd166">🎆 \${t}</div>\`;
+    // the old year's last day: the hours to midnight, and what the year's first riddle will pay
+    const d=this.now(); if(d.getMonth()===11 && d.getDate()===31){ const h=Math.max(1, Math.ceil((new Date(d.getFullYear()+1, 0, 1)-d)/36e5)); return say(\`\${h} \${h===1 ? 'hour' : 'hours'} to the new year. Its first riddle read right pays 🪙 \${this.FIRST}.\`); }
+    if(r && r.y===y) return say(r.done ? \`Resolution kept: \${TOPIC_LABEL[r.k]||r.k} is solid.\` : \`Your resolution: make \${TOPIC_LABEL[r.k]||r.k} solid, now \${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 \${this.PAY}.\`);
+    if(!this.open()) return '';
+    const ks=this.options(); if(!ks.length) return '';
+    const pick=k=>\`<span class="resolvePick" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="NewYear.choose('\${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();NewYear.choose('\${k}')}">\${TOPIC_LABEL[k]}</span>\`;
+    return say(\`A resolution for the new year: pick one to make solid, for 🪙 \${this.PAY}: \${ks.map(pick).join(' · ')}\`);
   }
 };
 
@@ -20585,6 +20632,7 @@ const Battle = {
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);   // and the deep of the day, once a day, where the read itself counted
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);   // and a deeper turn missed is kept for the Tome, till read right
+    NewYear.first(ok);   // and on 1 January, the year's first riddle read right
     if(this.lastMastery && this.learned){
       const key=this.cur.key, e=this.learned[key] || (this.learned[key]={from:this.lastMastery.was, fresh:!met0, c0});
       e.to=Game.s.topicStats[key].m;
@@ -21509,7 +21557,9 @@ const TITLES = [
   {id:'daydiver', ic:'🗓️', nm:'Daily Diver',     ds:'Read the deep of the day 7 days in a row',
     t:g=>(g.deepDayBest||0)>=7},
   {id:'deepschol', ic:'📚', nm:'Deep Scholar',    ds:'Get 25 rule-drill rounds right at depth 3',
-    t:g=>(g.deepDrill||0)>=25}
+    t:g=>(g.deepDrill||0)>=25},
+  {id:'resolute', ic:'🎆', nm:'Resolute',        ds:'Keep a new year\\'s resolution: make the topic you chose solid',
+    t:g=>(g.resolveKept||0)>=1}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21547,6 +21597,7 @@ const TitleWay = {
       case 'deeprun':  return n(g.deepBest,10);
       case 'daydiver': return n(g.deepDayBest,7);
       case 'deepschol': return n(g.deepDrill,25);
+      case 'resolute': return n(g.resolveKept,1);
       case 'abyss':    return typeof Deeper!=='undefined' ? n(Deeper.descended(g),Deeper.KEYS.length) : null;
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
@@ -64615,7 +64666,8 @@ const Train = {
     if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
-    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);   // the yard's best run of deeper turns, kept and cheered past three
+    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);
+    if(Game.s) NewYear.first(ok);   // the year's first riddle counts in the yard too   // the yard's best run of deeper turns, kept and cheered past three
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
     if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
