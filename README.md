@@ -1468,6 +1468,11 @@ The game is built so that losing teaches you as much as winning.
 - **📏 Higher or lower, on a number line.** The reveal draws the answer beside the number it was called against.
 - **0️⃣ Zero marked.** Each line marks zero when it falls between the answers, so the sign reads at a glance.
 - **📏 Labels as written.** The line labels each answer as the riddle writes it, with fractions read as a/b.
+- **📍 Where does it fall?, the seventeenth rule drill.** One riddle and a number line with three marks: tap the stretch its answer falls in before you work it. It takes the place of Line them up, which asked what Smallest first already asks.
+- **📍 Marks that fit the answer.** The marks sit a step apart, the step set by the answer's size, and the answer never sits on a mark.
+- **📍 Four stretches.** The choices are below the first mark, between two marks, or above the last, with minus signs written as the riddles write them.
+- **📏 Placed on the line.** The reveal draws the answer on the line among the marks, and a miss opens the working and offers a drill.
+- **⌨️ Keys 1 to 4.** The keys 1 to 4 tap the stretches, and the drills' sitting line counts the answers placed.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -65454,35 +65454,42 @@ const GapStep = {
 };
 
 
-/* Line them up. Three riddles of one met topic, and one task: tap them
-   from the smallest answer to the largest, without working any out. Which
-   is bigger? asks for one comparison; three in a line ask for two at once,
-   and the middle one is where a reading by sign alone runs out and size has
-   to be judged. Each tap is numbered as it lands; a tap out of order ends
-   the round and shows the order with every answer and its working. Only
-   topics whose answers are plain numbers are asked, three different ones;
-   a steady topic is asked at depth 3 a third of the time, five right in a
-   row pays the drills' purse, and nothing is saved. */
+/* Where does it fall? One riddle of a met topic and a number line with three
+   marks on it: tap the stretch of the line its answer falls in, below the
+   first mark, between two, or above the last, before working it. Placing an
+   answer on a line asks for its sign and its size at once, against numbers
+   that are not round, where How big? asks against fixed bands and Higher or
+   lower against one number. (This drill takes the place of Line them up,
+   which asked what Smallest first already asks.) The marks are spaced a step
+   apart, the step set by the answer's size, and the answer never sits on a
+   mark; the reveal draws the answer on the line among the marks. Only topics
+   whose answers are plain numbers are asked; a steady topic is asked at
+   depth 3 a third of the time, five right in a row pays the drills' purse,
+   and nothing is saved. */
 const LineUp = {
   n:0, right:0, run:0, cur:null,
+  // three marks a step apart with the answer strictly inside stretch g (0: below the first, 3: above the last)
+  marks(v, g){
+    const step=Math.max(2, Math.round(Math.abs(v)/2));
+    const whole=Math.abs(v-Math.round(v))<1e-9;
+    let c=Math.floor(v-(g-1)*step); if(whole) c=Math.round(v)-(g-1)*step-1;
+    return [c, c+step, c+2*step];
+  },
+  gap(v, ms){ return v<ms[0] ? 0 : v<ms[1] ? 1 : v<ms[2] ? 2 : 3; },
   make(k, d){
     const a=SizeUp.one(k, d); if(!a) return null;
-    const got=[a];
-    for(let i=0; i<14 && got.length<3; i++){
-      const b=SizeUp.one(k, d);
-      if(b && got.every(x=>Math.abs(x.v-b.v)>1e-9 && String(x.st.q)!==String(b.st.q))) got.push(b);
-    }
-    if(got.length<3) return null;
-    const order=[0,1,2].sort((i,j)=>got[i].v-got[j].v);   // the riddles' places, smallest answer first
-    return {k, rs:got, order, taps:[], done:false, ok:false, d:d||2};
+    const g=R.pick([0, 1, 2, 3]), ms=this.marks(a.v, g);
+    if(this.gap(a.v, ms)!==g || ms.some(m=>Math.abs(m-a.v)<1e-9)) return null;
+    return {k, a, ms, g, done:false, d:d||2};
   },
+  opts(ms){ const f=m=>String(m).replace('-', '−'); return [\`Below \${f(ms[0])}\`, \`\${f(ms[0])} to \${f(ms[1])}\`, \`\${f(ms[1])} to \${f(ms[2])}\`, \`Above \${f(ms[2])}\`]; },
   btn(){
     if(!Game.s || !NameRule.met().length || !SizeUp.topics().length) return '';
     const fresh=!this.n;   // never yet played: marked new
-    return \`<button class="btn sm" id="trainLineUp" onclick="LineUp.ask()">🪜 Line them up\${fresh ? ' <span class="tag" id="lineUpNew" style="color:var(--gold);border-color:var(--gold)">new</span>' : ''}
-        <span class="small" style="font-weight:400"><br>Three riddles of one topic: tap them from the smallest answer to the largest</span></button>\`;
+    return \`<button class="btn sm" id="trainLineUp" onclick="LineUp.ask()">📍 Where does it fall?\${fresh ? ' <span class="tag" id="lineUpNew" style="color:var(--gold);border-color:var(--gold)">new</span>' : ''}
+        <span class="small" style="font-weight:400"><br>One riddle and a number line: tap the stretch its answer falls in, before you work it</span></button>\`;
   },
-  tally(){ return this.n ? \`Lined up \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  tally(){ return this.n ? \`Placed \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
     const ts=SizeUp.topics(); if(!ts.length) return;
     let c=null;
@@ -65493,53 +65500,46 @@ const LineUp = {
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">🪜 Line them up</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.rs[0].st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Tap the riddles from the smallest answer to the largest. Judge by sign and size; you need not work them out.</div>
-        <div id="lineUpOpts" style="margin-top:8px">\${c.rs.map((x,i)=>\`<button class="btn choice lineUpOpt" data-i="\${i}" style="text-align:center;line-height:1.5;overflow-x:auto" onclick="LineUp.pick(\${i})"><b class="lineUpN" style="color:var(--gold)">\${'ABC'[i]}</b> · \${x.st.q}</button>\`).join('')}</div>
+    const line=typeof NumLine!=='undefined' ? NumLine.svg(c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), 'lineUpMarks') : '';
+    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Where on the line does its answer fall? Judge by sign and size; you need not work it out.</div>
+        <div id="lineUpQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.a.st.q}</div>\${line}
+        <div id="lineUpOpts" style="margin-top:8px">\${this.opts(c.ms).map((o,i)=>\`<button class="btn choice lineUpOpt" data-i="\${i}"\${i===c.g?' data-correct="1"':''} onclick="LineUp.pick(\${i})">\${o}</button>\`).join('')}</div>
         <div id="lineUpOut"></div>
         <div class="small" id="lineUpTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
       </div>
       <button class="btn ghost" id="lineUpBack" onclick="RuleMix.stop(); LineUp.close()">← Other drills</button>\`;
   },
-  // the order as it stands, smallest first, each with its answer
-  said(c){ return c.order.map(i=>\`\${'ABC'[i]} (<b>\${c.rs[i].st.a}</b>)\`).join(' &lt; '); },
-  verdict(c){ return c.ok ? \`🪜 Right: \${this.said(c)}.\` : \`Not so. Smallest to largest: \${this.said(c)}.\`; },
+  verdict(c, i){ const w=this.opts(c.ms)[c.g]; return \`\${i===c.g ? \`📍 Right: \${w.charAt(0).toLowerCase()+w.slice(1)}.\` : \`Not so: \${w.charAt(0).toLowerCase()+w.slice(1)}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
   pick(i){
-    const c=this.cur; if(!c || c.done || !c.rs[i] || c.taps.includes(i)) return;
-    const want=c.order[c.taps.length];
-    c.taps.push(i);
-    const b=typeof document!=='undefined' && document.querySelector(\`#lineUpOpts .lineUpOpt[data-i="\${i}"]\`);
-    if(i===want){
-      if(b){ b.classList.add('right'); b.onclick=null; const n=b.querySelector('.lineUpN'); if(n) n.textContent=c.taps.length+'.'; }
-      if(c.taps.length<2) return;   // the third falls in its place by itself
-      c.ok=true;
-    } else if(b) b.classList.add('wrong');
-    this.end(c);
-  },
-  end(c){
+    const c=this.cur; if(!c || c.done || !(i>=0 && i<4)) return;
     c.done=true;
-    const ok=c.ok;
+    const ok=i===c.g;
     if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('lineup', this.run);
-    document.querySelectorAll('#lineUpOpts .lineUpOpt').forEach(b=>{ b.onclick=null; if(!b.classList.contains('right') && !b.classList.contains('wrong')) b.classList.add(ok ? 'right' : 'faded'); });
+    document.querySelectorAll('#lineUpOpts .lineUpOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(+b.dataset.i===i && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('lineUpOut').innerHTML=\`<div id="lineUpSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c)}</div>\${purse}\${Bounty.drill(ok)}
-      <details class="small" id="lineUpWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary>\${c.rs.map((x,i)=>\`<div style="margin-top:4px"><b>\${'ABC'[i]}.</b> \${x.st.ex||''}</div>\`).join('')}</details>
-      <button class="btn gold" id="lineUpNext" style="margin-top:8px" onclick="RuleMix.next(LineUp)">Next three</button>
+    document.getElementById('lineUpOut').innerHTML=\`<div id="lineUpSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="lineUpWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
+      <button class="btn gold" id="lineUpNext" style="margin-top:8px" onclick="RuleMix.next(LineUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="lineUpDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
-    if(typeof NumLine!=='undefined') NumLine.after('lineUpSay', c.rs.map((x,i)=>({v:x.v, tag:'ABC'[i], lab:x.st.a})), 'lineUpLine');
+    if(typeof NumLine!=='undefined') NumLine.after('lineUpSay', [...c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'lineUpLine');
     document.getElementById('lineUpTally').textContent=this.tally();
   },
-  /* Keys: 1, 2 and 3 (or A, B and C) tap the riddles; once done, Enter goes on. */
+  /* Keys: 1 to 4 tap the stretches; once done, Enter goes on. */
   key(k, e){
     if(typeof document==='undefined' || !document.getElementById('lineUpDrill') || !this.cur) return false;
     const c=this.cur, stop=()=>{ if(e && e.preventDefault) e.preventDefault(); return true; };
     if(!c.done){
-      const i=['1','2','3'].indexOf(k)>=0 ? ['1','2','3'].indexOf(k) : ['a','b','c'].indexOf(k);
+      const i=['1','2','3','4'].indexOf(k);
       if(i>=0){ this.pick(i); return stop(); }
       return false;
     }
@@ -65548,8 +65548,6 @@ const LineUp = {
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
-
-
 
 /* The number line. Three drills judge answers by sign and size, and their
    reveals gave the answers as numbers in a sentence. Each reveal now draws
@@ -65642,7 +65640,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }

@@ -10888,7 +10888,7 @@ const squiresHomeNotes = (() => {
   S.ask(); page = false;
   want(S.key('1', e) === false && !S.cur.done, 'off page', 'a key picked with the drill off the page');
   want(html.includes("all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; }"), 'mix', 'the mix does not deal it');
-  want(html.includes("[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']].filter"), 'sitting', 'the sitting line does not count it');
+  want(html.includes("[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']].filter"), 'sitting', 'the sitting line does not count it');
   want(html.includes("    if(on.id==='s-train' && typeof Squires!=='undefined' && Squires.key(k, e)) return;\n    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;"), 'keys wired', 'the keyboard does not reach it');
   return checks;
 })();
@@ -11163,54 +11163,52 @@ const hearthKeptNotes = (() => {
   return checks;
 })();
 
-/* Line them up. Three riddles of one topic with plain-number answers, three
-   different ones, tapped from the smallest answer to the largest: each tap
-   numbered as it lands, a tap out of order ends the round with the order and
-   every answer shown, the third falls in place once two are right, five right
-   in a row pays the drills' purse, and the keys 1 to 3 tap. */
+/* Where does it fall? One riddle and three marks a step apart on a number
+   line: the answer always falls strictly inside the stretch dealt, never on
+   a mark, for every stretch and many sizes of answer; the four stretches are
+   offered as buttons with the right one marked; the reveal says the stretch
+   and the answer and draws them on the line; five right in a row pays the
+   drills' purse, a miss offers a drill, and the keys 1 to 4 tap. */
 const lineUpNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The rule drills, in a panel of their own.'));
+  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The number line. Three drills judge answers'));
   let checks = 0;
-  const want = (ok, key, msg) => { checks++; if (!ok) fail('line them up', key, msg); };
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('where does it fall', key, msg); };
   const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
-  const mkB = i => ({ i, cls: new Set(), classList: { add(c) { this.o.cls.add(c); }, contains(c) { return this.o.cls.has(c); } }, n: { textContent: 'ABC'[i] }, querySelector() { return this.n; } });
-  let btns = [];
-  const doc = { getElementById: id => el(id), querySelectorAll: () => btns, querySelector: q => { const m = q.match(/data-i="(\d)"/); return m ? btns[+m[1]] : null; } };
-  let vals = [5, -2, 5, 9], k = 0, coin = 0;
+  const doc = { getElementById: id => el(id), querySelectorAll: () => [] };
+  let val = 7, gp = 0;
   const env = {
-    SizeUp: { one: () => { const v = vals[k++ % vals.length]; return { st: { q: 'Q' + v + '#' + k, a: String(v), ex: 'Work ' + v }, v }; }, topics: () => ['dot'] },
-    R: { pick: a => a[0], chance: () => false }, Deeper: { ready: () => [], drillRight() {} }, NameRule: { met: () => ['dot'] }, TOPIC_LABEL: { dot: 'Dot Product' },
+    SizeUp: { one: () => ({ st: { q: 'Riddle ' + val, a: String(val), ex: 'Work ' + val, topic: 'Dot' }, v: val }), topics: () => ['dot'] },
+    R: { pick: a => a.includes(3) && a.length === 4 ? gp : a[0], chance: () => false }, Deeper: { ready: () => [], drillRight() {} }, NameRule: { met: () => ['dot'] }, TOPIC_LABEL: { dot: 'Dot Product' },
     document: doc, Bounty: { bump() {}, drill: () => '' }, RuleRun: { say: n => n >= 3 ? ` · 🔥 ${n} in a row` : '', pay: (d, n) => n === 5 ? `<div id="runPurse">${d}</div>` : '' },
     Sfx: { good() {}, bad() {} }, Haptic: { hit() {} }, Train: { renderPick() {} }, Game: { s: {} }
   };
   const L = new Function(...Object.keys(env), src + ';return LineUp;')(...Object.values(env));
-  want(L.btn().includes('id="trainLineUp" onclick="LineUp.ask()">🪜 Line them up') && L.btn().includes('id="lineUpNew"'), 'button', L.btn());
-  // three different answers: the repeat of 5 is passed over
-  const c0 = L.make('dot');
-  want(c0 && c0.rs.map(x => x.v).join() === '5,-2,9' && c0.order.join() === '1,0,2', 'make', JSON.stringify(c0 && c0.rs.map(x => x.v)));
-  const deal = v => { vals = v; k = 0; L.ask(); btns = [0, 1, 2].map(mkB); btns.forEach(b => { b.classList.o = b; }); return L.cur; };
-  let c = deal([3, -1, 7]);
-  const p = els.trainPick.innerHTML;
-  want(p.includes('<div class="panel" id="lineUpDrill">') && p.includes(`onclick="LineUp.pick(0)"><b class="lineUpN" style="color:var(--gold)">A</b> · Q3`) && p.includes('LineUp.pick(2)'), 'panel', p);
-  L.pick(1);
-  want(!c.done && btns[1].cls.has('right') && btns[1].n.textContent === '1.', 'first tap', JSON.stringify([...btns[1].cls]));
-  L.pick(1); want(c.taps.length === 1, 'tapped twice', 'a tapped riddle counted again');
-  L.pick(0);
-  const out = els.lineUpOut.innerHTML;
-  want(c.done && c.ok && L.n === 1 && L.right === 1 && btns[2].cls.has('right') && out.includes('🪜 Right: B (<b>-1</b>) &lt; A (<b>3</b>) &lt; C (<b>7</b>).') && out.includes('Work 7') && !out.includes('lineUpDrillIt') && !out.includes(' open>'), 'right', out);
-  L.pick(2); want(L.n === 1, 'once', 'a done round counted again');
-  c = deal([3, -1, 7]); L.pick(0);
-  const out2 = els.lineUpOut.innerHTML;
-  want(c.done && !c.ok && L.n === 2 && L.run === 0 && btns[0].cls.has('wrong') && out2.includes('Not so. Smallest to largest: B (<b>-1</b>) &lt; A (<b>3</b>) &lt; C (<b>7</b>).') && out2.includes(' open>') && out2.includes(`onclick="Train.startPool('dot')">🎯 Practise Dot Product</button>`), 'wrong', out2);
-  for (let i = 0; i < 5; i++) { c = deal([3, -1, 7]); L.pick(1); L.pick(0); }
-  want(L.run === 5 && els.lineUpOut.innerHTML.includes('<div id="runPurse">lineup</div>') && els.lineUpTally.textContent === 'Lined up 6 of 7 rightly this sitting · 🔥 5 in a row' && !L.btn().includes('lineUpNew'), 'purse', els.lineUpTally.textContent);
-  // keys
-  c = deal([3, -1, 7]); els.lineUpDrill = {}; let stopped = 0; const e = { preventDefault() { stopped++; } };
-  want(L.key('2', e) === true && c.taps.join() === '1' && L.key('a', e) === true && c.done && c.ok && stopped === 2 && L.key('x', e) === false, 'keys', JSON.stringify(c.taps));
-  const bare = new Function(...Object.keys(env), src + ';return LineUp;')(...Object.values({ ...env, SizeUp: { one: () => ({ st: { q: 'same', a: '4' }, v: 4 }), topics: () => ['dot'] } }));
-  want(bare.make('dot') === null, 'repeats', 'three riddles with one answer dealt');
-  want(html.includes('+HiLo.btn()+Squires.btn()+LineUp.btn();') && html.includes('HiLo,Squires,LineUp]; },') && html.includes("[Squires,'Told'],[LineUp,'Lined up']].filter") && html.includes("    if(on.id==='s-train' && typeof LineUp!=='undefined' && LineUp.key(k, e)) return;"), 'wired', 'the drill is not among the rule drills, the mix, the sitting line or the keys');
+  // the answer sits inside the stretch dealt, never on a mark
+  let bad = '';
+  for (const v of [0, 1, -1, 2, 3, -4, 7, 11, -13, 25, 0.5, -2.5, 2 / 3, 99, -120, 1000])
+    for (let g = 0; g < 4; g++) {
+      const ms = L.marks(v, g);
+      if (L.gap(v, ms) !== g || ms.some(m => Math.abs(m - v) < 1e-9) || !(ms[0] < ms[1] && ms[1] < ms[2]) || ms[1] - ms[0] < 2) bad += ` ${v}/${g}:${ms}`;
+    }
+  want(!bad, 'inside', bad);
+  want(L.btn().includes('id="trainLineUp" onclick="LineUp.ask()">📍 Where does it fall?') && L.btn().includes('id="lineUpNew"'), 'button', L.btn());
+  val = 7; gp = 2; L.ask();
+  const c = L.cur || { ms: [0, 2, 4] }, p = (els.trainPick || {}).innerHTML || '';
+  want(c.g === 2 && L.gap(7, c.ms) === 2 && p.includes('<div class="panel" id="lineUpDrill">') && p.includes('Riddle 7') && p.includes(`data-i="2" data-correct="1" onclick="LineUp.pick(2)">${L.opts(c.ms)[2]}</button>`) && (p.match(/class="btn choice lineUpOpt"/g) || []).length === 4, 'panel', p);
+  want(L.opts([-3, 1, 5]).join('|') === 'Below −3|−3 to 1|1 to 5|Above 5', 'stretches', L.opts([-3, 1, 5]).join('|'));
+  L.pick(2);
+  const out = (els.lineUpOut || {}).innerHTML || "";
+  want(L.n === 1 && L.right === 1 && out.includes(`📍 Right: ${L.opts(c.ms)[2].toLowerCase()}. The answer is <b>7</b>.`) && out.includes('Work 7') && !out.includes('lineUpDrillIt') && !out.includes(' open>'), 'right', out);
+  L.pick(1); want(L.n === 1, 'once', 'a riddle picked twice');
+  gp = 0; L.ask(); const c2 = L.cur || { ms: [0, 2, 4] }; L.pick(3);
+  const out2 = (els.lineUpOut || {}).innerHTML || "";
+  want(L.n === 2 && L.run === 0 && out2.includes(`Not so: ${L.opts(c2.ms)[0].toLowerCase()}.`) && out2.includes(' open>') && out2.includes(`onclick="Train.startPool('dot')">🎯 Practise Dot Product</button>`), 'wrong', out2);
+  for (let i = 0; i < 5; i++) { gp = i % 4; L.ask(); if (L.cur) L.pick(L.cur.g); }
+  want(L.run === 5 && ((els.lineUpOut || {}).innerHTML || '').includes('<div id="runPurse">lineup</div>') && (els.lineUpTally || {}).textContent === 'Placed 6 of 7 rightly this sitting · 🔥 5 in a row' && !L.btn().includes('lineUpNew'), 'purse', els.lineUpTally.textContent);
+  gp = 1; L.ask(); els.lineUpDrill = {}; let stopped = 0; const e = { preventDefault() { stopped++; } };
+  want(L.key('2', e) === true && !!L.cur && L.cur.done && L.n === 8 && L.right === 7 && stopped === 1 && L.key('x', e) === false, 'keys', `${L.n} ${L.right}`);
+  want(html.includes('+HiLo.btn()+Squires.btn()+LineUp.btn();') && html.includes('HiLo,Squires,LineUp]; },') && html.includes("[Squires,'Told'],[LineUp,'Placed']].filter") && html.includes("    if(on.id==='s-train' && typeof LineUp!=='undefined' && LineUp.key(k, e)) return;"), 'wired', 'the drill is not among the rule drills, the mix, the sitting line or the keys');
   return checks;
 })();
 
@@ -11458,7 +11456,7 @@ const numLineNotes = (() => {
   const same = N.svg([{ v: 4, tag: 'A', lab: '4' }, { v: 4, tag: 'B', lab: '4' }], 's');
   want(same.includes('data-v="4"') && !/NaN|Infinity/.test(same), 'equal', same);
   want(N.after('say', [{ v: 1, tag: 'A', lab: '1' }, { v: 2, tag: 'B', lab: '2' }], 'q') === true && added.startsWith('afterend|<svg class="numLine" id="q"') && N.after('bare', [{ v: 1 }, { v: 2 }], 'q') === false && N.after('none', [{ v: 1 }, { v: 2 }], 'q') === false, 'after', added);
-  want(html.includes("NumLine.after('lineUpSay', c.rs.map((x,i)=>({v:x.v, tag:'ABC'[i], lab:x.st.a})), 'lineUpLine');") && html.includes("NumLine.after('sizeSay', [{v:c.a.v, tag:'A', lab:c.a.st.a}, {v:c.b.v, tag:'B', lab:c.b.st.a}], 'sizeLine');") && html.includes("NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');"), 'wired', 'a reveal does not draw its line');
+  want(html.includes("NumLine.after('lineUpSay', [...c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'lineUpLine');") && html.includes("NumLine.after('sizeSay', [{v:c.a.v, tag:'A', lab:c.a.st.a}, {v:c.b.v, tag:'B', lab:c.b.st.a}], 'sizeLine');") && html.includes("NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');"), 'wired', 'a reveal does not draw its line');
   return checks;
 })();
 
@@ -16904,7 +16902,7 @@ const hiloNotes = (() => {
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}'), 'five wired', 'the drill does not offer today\'s five');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
   want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
-  want(html.includes('SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('GapStep,SlipName,HiLo,Squires,LineUp]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');
+  want(html.includes('SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('GapStep,SlipName,HiLo,Squires,LineUp]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');
   return { checks };
 })();
 /* The rule drills in a panel of their own, under their own heading, after
@@ -17344,7 +17342,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -48644,7 +48642,7 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -48762,7 +48760,7 @@ const sameRuleNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -48886,7 +48884,7 @@ const orderWorkNotes = (() => {
   }
   want(paid.slice(-1)[0] === 'order5', 'purse', paid.join());
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.(order|ok)\b/i.test(html.slice(o0, html.indexOf('\n};\n', o0))), 'saved', 'it saves something');
   return { checks };
 })();
@@ -48994,7 +48992,7 @@ const gapStepNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'gap5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },') && html.includes('+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },') && html.includes('+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\./.test(grab('GapStep').replace('if(!Game.s ||', '')), 'saved', 'it saves something');
   return { checks };
 })();
@@ -49107,7 +49105,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Lined up']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told'],[LineUp,'Placed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -52005,7 +52003,7 @@ console.log(`  sale: ${saleNotes} checks on the Smithy's sale of the day`);
 console.log(`  rule of the day: ${ruleDayNotes} checks on the title's rule of the day`);
 console.log(`  rule of the day tried: ${ruleDayTryNotes} checks on Try one under the title's rule`);
 console.log(`  hearth kept: ${hearthKeptNotes} checks on the embers, the week kept and the new fire`);
-console.log(`  line them up: ${lineUpNotes} checks on the seventeenth rule drill`);
+console.log(`  where does it fall: ${lineUpNotes} checks on the seventeenth rule drill`);
 console.log(`  three for the sitting: ${questNotes} checks on the title's board of three`);
 console.log(`  today's workshop: ${workDayNotes} checks on the title's workshop of the day`);
 console.log(`  three for the sitting, turned: ${questDayNotes} checks on the day's fight task`);
