@@ -1,40 +1,40 @@
 {
- "change": "Batch CL: by the fire (pick a slip, tally, roaring fire, practice pays)",
+ "change": "Batch CM: the familiar forages (named, finds every tenth right answer, said on the card)",
  "mutations": [
   {
-   "name": "picks not latest first",
-   "find": "const rest=this.slips.filter(x=>x!==s).reverse().slice(0, this.PICKS);",
-   "replace": "const rest=this.slips.filter(x=>x!==s).slice(0, this.PICKS);",
-   "run": "verify"
-  },
-  {
-   "name": "pick after asked",
-   "find": "if(this.q) return false;          // a question already asked keeps its slip",
-   "replace": "if(false) return false;",
-   "run": "verify"
-  },
-  {
-   "name": "no roar pay",
-   "find": "if(roar){ g.gold=(g.gold||0)+this.ROAR_PAY;",
-   "replace": "if(roar){ g.gold=(g.gold||0);",
-   "run": "verify"
-  },
-  {
-   "name": "practice every time",
-   "find": "if(!this.pracPaid[s.key]){ this.pracPaid[s.key]=1;",
-   "replace": "if(true){",
-   "run": "verify"
-  },
-  {
-   "name": "tally not counted",
-   "find": "      this.burned++;\n",
+   "name": "no forage",
+   "find": "    this.forage();\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "tally wrong left",
-   "find": "const left=this.ROAR - n%this.ROAR;",
-   "replace": "const left=this.ROAR - n;",
+   "name": "forage every answer",
+   "find": "if(!this.hatched() || k<=0 || k%this.FORAGE || !g) return 0;",
+   "replace": "if(!this.hatched() || k<=0 || !g) return 0;",
+   "run": "verify"
+  },
+  {
+   "name": "grown pays the same",
+   "find": "findPay(){ return this.grown() ? this.FIND*2 : this.FIND; },",
+   "replace": "findPay(){ return this.FIND; },",
+   "run": "verify"
+  },
+  {
+   "name": "brought not kept",
+   "find": "g.gold=(g.gold||0)+p; this.brought+=p;",
+   "replace": "g.gold=(g.gold||0)+p;",
+   "run": "verify"
+  },
+  {
+   "name": "found off by one",
+   "find": "left=this.FORAGE - k%this.FORAGE;",
+   "replace": "left=this.FORAGE - k%this.FORAGE - 1;",
+   "run": "verify"
+  },
+  {
+   "name": "no name",
+   "find": "this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);",
+   "replace": "this.kind=R.pick(this.KINDS);",
    "run": "verify"
   }
  ]

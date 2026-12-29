@@ -10147,6 +10147,38 @@ const dueFiveNotes = (() => {
 /* The egg's next step, on the victory card. A campaign victory says how many
    more right answers hatch the egg, or grow the familiar, worked from the
    count itself; a grown familiar, a rite or another mode says nothing. */
+/* The familiar forages. Hatched, it is named; every tenth right answer
+   after it hatched brings back 🪙 2, 🪙 4 once grown, paid to the knight and
+   the sitting's tally and floated over the fight, and the victory card says
+   what it has brought and how far its next find is. */
+const forageNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Familiar = {'), html.indexOf('/* Wayfarers. Now and then'));
+  let checks = 0, coins = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('forage', key, msg); };
+  const said = [], Game = { s: null };
+  const F = new Function('R', 'Game', 'Celebrate', 'Anim', 'Sfx', 'H', src + ';return Familiar;')(
+    { pick: a => a[1] }, Game, { banner: (t, sub) => said.push(t + ' ' + sub) }, { float: (x, y, t) => said.push(t) }, { milestone() {}, coin() { coins++; } }, 800);
+  Game.s = { hp: 100, maxHp: 1000, gold: 0 };
+  const B = { mode: 'campaign', rite: false };
+  for (let i = 0; i < 19; i++) F.add(B);
+  want(F.found(B) === '' && F.found({ mode: 'arena' }) === '', 'egg', 'a find is said before the egg hatches');
+  F.add(B);
+  want(F.name === 'Bramble' && said.some(t => t === 'THE EGG HATCHES Bramble the fox kit joins you for this sitting'), 'named', said.join('|'));
+  want(F.found(B) === '<div class="small" id="famFound" style="color:#ffd479;margin-top:2px">🦊 Bramble the fox kit forages as you fight: 10 more right answers to its first find, 🪙 2</div>', 'first', F.found(B));
+  let paid = [];
+  for (let i = 21; i <= 80; i++) { const g0 = Game.s.gold; F.add(B); if (Game.s.gold !== g0) paid.push(i + ':' + (Game.s.gold - g0)); }
+  want(paid.join() === '30:2,40:2,50:2,60:4,70:4,80:4' && F.brought === 18 && coins === 6, 'finds', paid.join() + ' ' + F.brought + ' ' + coins);
+  want(said.filter(t => t === '🦊 found 🪙 +2').length === 3 && said.filter(t => t === '🦊 found 🪙 +4').length === 3, 'floated', said.join('|'));
+  F.n = 83;
+  want(F.found(B).includes('🦊 Bramble the fox kit has brought 🪙 18 this sitting · 7 more right answers to its next find, 🪙 4'), 'brought', F.found(B));
+  F.n = 89; want(F.found(B).includes('· 1 more right answer to its next find'), 'one', F.found(B));
+  F.name = null; want(F.found(B).includes('🦊 Your fox kit has brought'), 'unnamed', F.found(B));
+  for (const m of ['arena', 'daily', 'dungeon']) { const g0 = Game.s.gold, n0 = F.n; F.n = 89; F.add({ mode: m }); want(Game.s.gold === g0 && F.found({ mode: m }) === '', 'mode ' + m, 'a find outside the campaign'); F.n = n0; }
+  want(html.includes('          ${Familiar.line(this)}${Familiar.found(this)}\n'), 'card', 'the victory card does not say what the familiar brought');
+  return checks;
+})();
+
 const eggLineNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.slice(html.indexOf('const Familiar = {'), html.indexOf('/* Wayfarers. Now and then'));
@@ -50764,6 +50796,7 @@ console.log(`  every y weighed   ${pad(doublingTurnNotes.checks.toLocaleString()
 console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 10)}  (under how near the realm's boss is, the topic it cannot stand, your mastery of it, and a drill)`);
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  by the fire              ${pad(campPickNotes.toLocaleString(), 10)}  (the camp offers other slips to go over, tallies them, and a roaring fire pays)`);
+console.log(`  the familiar forages     ${pad(forageNotes.toLocaleString(), 10)}  (a hatched familiar is named and brings back a find every tenth right answer, said on the victory card)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
