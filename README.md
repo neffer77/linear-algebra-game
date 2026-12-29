@@ -1453,6 +1453,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗓️ Keep your run.** The Try button says when a run of days waits to be kept today.
 - **🗓️ The run and the best.** The fold says the run of days and the best one.
 - **📜 Rule Keeper.** A new title: answer today's rule right 7 days in a row.
+- **🎯 Today's quarry on the title.** The title names the map's quarry of the day, with what a win over it pays today against the usual.
+- **⚔️ Fight it.** The quarry's line on the title has a button that starts that fight.
+- **✓ Felled.** Once you fell the quarry, its line is ticked for the sitting.
+- **🎯 Tomorrow's quarry.** Felling today's quarry names tomorrow's on the victory card, with its full purse.
+- **🎯 In the tally.** The sitting's tally counts the quarry felled.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
