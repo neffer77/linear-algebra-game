@@ -11577,6 +11577,48 @@ const mixClockNotes = (() => {
   return checks;
 })();
 
+/* One like it, in the number drills. A miss makes the next round the same
+   topic again at the same depth, said on its Next and on the round's heading;
+   a miss on that round is never followed by a third; a right answer, a mix,
+   a run against the clock or leaving the drill deals as before. */
+const oneLikeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ol = html.indexOf('const OneLike = {'), osrc = html.slice(ol, html.indexOf('\n};\n', ol) + 3);
+  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The number line. Drills that judge answers'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('one like it', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const doc = { getElementById: id => el(id), querySelectorAll: () => [] };
+  let gp = 0, tp = 0, asked = [];
+  const RuleMix = { on: false, clock: null, stop() {} };
+  const env = {
+    SizeUp: { one: (k, d) => { asked.push(k + d); return { st: { q: 'Riddle ' + k, a: '7', ex: 'Work', topic: k }, v: 7 }; }, topics: () => ['dot', 'det2'] },
+    R: { pick: a => a.includes(3) && a.length === 4 ? gp : a[tp % a.length], chance: () => false }, Deeper: { ready: () => [], drillRight() {} }, NameRule: { met: () => ['dot'] }, TOPIC_LABEL: { dot: 'Dot Product', det2: 'Determinant' },
+    document: doc, Bounty: { bump() {}, drill: () => '' }, RuleRun: { say: () => '', pay: () => '' },
+    Sfx: { good() {}, bad() {}, coin() {} }, Haptic: { hit() {}, win() {} }, Train: { renderPick() {} }, Game: { s: { gold: 0 } }, RuleMix,
+    Brag: { btn: () => '' }, setInterval: () => 1, clearInterval() {}, setTimeout() {}
+  };
+  const OneLike = new Function('RuleMix', osrc + ';return OneLike;')(RuleMix);
+  const L = new Function(...Object.keys(env), 'OneLike', src + ';return LineUp;')(...Object.values(env), OneLike);
+  const head = () => ((els.trainPick || {}).innerHTML || '').slice(0, 300), next = () => { const o = (els.lineUpOut || {}).innerHTML || ''; const m = o.match(/id="lineUpNext"[^>]*>([^<]*)</); return m ? m[1] : ''; };
+  tp = 1; L.ask(); want(L.cur.k === 'det2' && !L.cur.redo && !head().includes('one like it'), 'plain', head());
+  gp = 3; L.pick((L.cur.g + 1) % 4);
+  want(L.again && L.again.k === 'det2' && L.again.d === 2 && next() === '🔁 One like it', 'marked', next());
+  tp = 0; L.ask(); want(L.cur.k === 'det2' && L.cur.redo && head().includes('<span class="oneLike" style="color:var(--gold)">· one like it</span></h2>') && !L.again, 'dealt again', head());
+  L.pick((L.cur.g + 1) % 4); want(!L.again && next() === 'Next riddle', 'no third', next());
+  L.ask(); want(L.cur.k === 'dot' && !L.cur.redo, 'back to the round', L.cur.k);
+  L.pick(L.cur.g); want(!L.again && next() === 'Next riddle', 'right', next());
+  tp = 1; L.ask(); L.pick((L.cur.g + 1) % 4); L.close(); want(!L.again, 'left', 'kept after leaving');
+  RuleMix.on = true; L.ask(); L.pick((L.cur.g + 1) % 4); want(!L.again && next() === 'Next riddle', 'not in a mix', next()); RuleMix.on = false;
+  L.clock = { end: 1e15, n: 0, right: 0, miss: [] }; L.ask(); L.pick((L.cur.g + 1) % 4); want(!L.again, 'not on the clock', JSON.stringify(L.again)); L.clock = null;
+  want(OneLike.mark({ five: {} }, { k: 'dot', d: 2 }, false) === null && OneLike.mark({}, { k: 'dot', d: 3 }, false).d === 3 && OneLike.mark({}, { k: 'dot', d: 2, redo: true }, false) === null && OneLike.mark({}, null, false) === null, 'mark', 'marked wrongly');
+  for (const [o, p] of [['SignUp', 'sign'], ['MagUp', 'mag'], ['HiLo', 'hilo'], ['LineUp', 'lineup']]) {
+    const a = html.indexOf(`const ${o} = {`), b = html.slice(a, html.indexOf('\n};\n', a));
+    want(b.includes("    const ag=this.again; this.again=null;\n    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);\n    if(c) c.redo=true;") && b.includes(`    const purse=RuleRun.pay('${p}', this.run);\n    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);`) && b.includes("· one like it</span>' : ''}</h2>") && b.includes("'🔁 One like it'") && b.includes('this.again=null;') && b.includes('  close(){ this.cur=null; this.again=null;'), 'wired ' + o, o + ' does not deal one like it');
+  }
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -52131,6 +52173,7 @@ console.log(`  number line: ${numLineNotes} checks on the reveals' number lines`
 console.log(`  placed against the clock: ${lineUpClockNotes} checks on Where does it fall? against the clock`);
 console.log(`  sign and size on the line: ${signMagLineNotes} checks on What sign? and How big? drawn on the number line`);
 console.log(`  mixed against the clock: ${mixClockNotes} checks on the rule drills mixed against the clock`);
+console.log(`  one like it: ${oneLikeNotes} checks on one like it after a miss in the number drills`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
