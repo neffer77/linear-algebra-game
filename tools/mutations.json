@@ -1,58 +1,58 @@
 {
-  "change": "Batch EG: honours exams",
+  "change": "Batch EH: today's exam, the mistake book on the title, and exams shared",
   "mutations": [
     {
-      "name": "honours before a perfect",
-      "find": "if(deep && this.best(Game.s, i)<this.N) return false;",
-      "replace": "if(false) return false;",
+      "name": "today's exam the same strand always",
+      "find": "return ss[h%ss.length];",
+      "replace": "return ss[0];",
       "run": "verify"
     },
     {
-      "name": "honours not offered",
-      "find": "${b===this.N ? `<button class=\"btn sm examHon\"",
-      "replace": "${false ? `<button class=\"btn sm examHon\"",
+      "name": "today's exam pays every time",
+      "find": "!r.deep && dp && dp.i===r.i && !this.dayTaken(g) && typeof dayKey",
+      "replace": "!r.deep && dp && dp.i===r.i && typeof dayKey",
       "run": "verify"
     },
     {
-      "name": "honours at depth 2",
-      "find": "const items=this.deal(x.ks, deep ? this.HON : 2);",
-      "replace": "const items=this.deal(x.ks, 2);",
+      "name": "today's exam pays any strand",
+      "find": "!r.deep && dp && dp.i===r.i && !this.dayTaken(g)",
+      "replace": "!r.deep && dp && !this.dayTaken(g)",
       "run": "verify"
     },
     {
-      "name": "honours paid single",
-      "find": "*(r.deep ? 2 : 1);",
-      "replace": "*1;",
+      "name": "today's exam pay unsaid",
+      "find": "${r.today ? ` · 🗓️ today's exam, 🪙 ${this.DAY_PAY} more` : ''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "one best for both",
-      "find": "if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest",
-      "replace": "g.examBest",
+      "name": "exam never shared",
+      "find": "${n>0 && typeof Brag!=='undefined' && Brag.examText ?",
+      "replace": "${false && Brag.examText ?",
       "run": "verify"
     },
     {
-      "name": "no laurel",
-      "find": "if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else g.examClean",
-      "replace": "g.examClean",
+      "name": "exam shared at nothing",
+      "find": "${n>0 && typeof Brag!=='undefined' && Brag.examText ?",
+      "replace": "${n>=0 && typeof Brag!=='undefined' && Brag.examText ?",
       "run": "verify"
     },
     {
-      "name": "no crown",
-      "find": "crown=b===this.N && hb===this.N ? '👑 ' : '';",
-      "replace": "crown='';",
+      "name": "exam not in Today",
+      "find": "    if(typeof Exam!=='undefined' && Exam.on && typeof Game!=='undefined' && Game.s && Exam.dayPick()) out.push(['🎓', Exam.dayTaken(Game.s)]);   // today's exam, taken\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "another plain",
-      "find": "onclick=\"Exam.start(${r.i}${r.deep ? ', 3' : ''})\"",
-      "replace": "onclick=\"Exam.start(${r.i})\"",
+      "name": "misses on the title with none ready",
+      "find": "    const r=this.ready(g).length; if(!r) return '';\n    return `<div class=\"small\" id=\"titleMissBook\"",
+      "replace": "    const r=this.ready(g).length;\n    return `<div class=\"small\" id=\"titleMissBook\"",
       "run": "verify"
     },
     {
-      "name": "laureate early",
-      "find": "t:g=>(g.examLaurel||0)>=1}",
-      "replace": "t:g=>(g.examLaurel||0)>=0}",
+      "name": "today's exam shown when off",
+      "find": "x=this.on && g && this.dayPick()",
+      "replace": "x=g && this.dayPick()",
       "run": "verify"
     }
   ]

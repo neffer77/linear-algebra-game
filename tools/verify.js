@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!=='undefined' ? Exam.title() : '', typeof MissBook!=='undefined' ? MissBook.title() : ''])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10464,7 +10464,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!==\'undefined\' ? Exam.title() : \'\', typeof MissBook!==\'undefined\' ? MissBook.title() : \'\'])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -11080,7 +11080,7 @@ const ruleDayNotes = (() => {
   want(R.tome().includes('id="tomeRuleDay"') && R.tome().includes(`Rule of ${k}`) && R.tome().includes('id="tomeRuleDayGo"'), 'tome', R.tome());
   met = []; want(R.title() === '' && R.tome() === '', 'none met', R.title());
   met = ['dot']; R.on = false; want(R.title() === '' && R.key() === null, 'off', R.title());
-  want(html.includes('${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!==\'undefined\' ? Exam.title() : \'\', typeof MissBook!==\'undefined\' ? MissBook.title() : \'\'])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11238,7 +11238,7 @@ const questNotes = (() => {
   want(t === '<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 30</div>' && Q.tally() === '🎁 three for the sitting, <b>🪙 30</b>', 'folded', t);
   Q.on = false; want(Q.title() === '', 'off', Q.title()); Q.on = true;
   RuleDay.key = () => null; want(Q.title() === '', 'no rule', Q.title());
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!==\'undefined\' ? Exam.title() : \'\', typeof MissBook!==\'undefined\' ? MissBook.title() : \'\'])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
   return checks;
 })();
 
@@ -11281,7 +11281,7 @@ const workDayNotes = (() => {
   want(D.tome().includes('id="tomeWorkDay"') && D.tome().includes('id="tomeWorkDayGo"'), 'tome', D.tome());
   Game.s.topicStats = {}; want(D.title() === '' && D.tome() === '', 'none met', D.title());
   Game.s.topicStats = { dot: { seen: 1 } }; D.on = false; want(D.title() === '' && D.tome() === '', 'off', D.title());
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!==\'undefined\' ? Exam.title() : \'\', typeof MissBook!==\'undefined\' ? MissBook.title() : \'\'])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11426,7 +11426,7 @@ const todayNotes = (() => {
   want(T.title(['<a>']) === '<a>' && T.tome() === '', 'too few', T.title(['<a>']));
   WorkDay.on = true; FoeDay.on = true; RuleDay.k = 'dot'; T.on = false;
   want(T.title(['<a>', '<b>']) === '<a><b>' && T.tome() === '', 'off', T.title(['<a>']));
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome()'), 'wired', 'the title or the Tome does not gather them');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title(), typeof Exam!==\'undefined\' ? Exam.title() : \'\', typeof MissBook!==\'undefined\' ? MissBook.title() : \'\'])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome()'), 'wired', 'the title or the Tome does not gather them');
   return checks;
 })();
 
@@ -11875,7 +11875,7 @@ const weekLedgerNotes = (() => {
   L.on = false; const o = { stats: { correct: 3 } }; want(L.mark(o, wed) === '' && !o.ledger && L.title(g, mon2) === '', 'off', JSON.stringify(o)); L.on = true;
   // wired: kept with every riddle right, said on the title, off in the play tests
   want(html.includes("    if(ok) this.s.stats.correct++; else this.s.stats.wrong++;\n    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}"), 'kept', 'a riddle right does not keep the week');
-  want(html.includes("Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'on the title', 'the title does not say the week');
+  want(html.includes("MissBook.title() : ''])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'on the title', 'the title does not say the week');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ledger && typeof WeekLedger !== 'undefined') WeekLedger.on = false;"), 'play tests', 'the play tests meet the week unasked');
   return checks;
 })();
@@ -12138,6 +12138,54 @@ const honoursNotes = (() => {
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const la = T[T.length - 1];
   want(la.id === 'laureate' && la.t({ examLaurel: 1 }) && !la.t({ examClean: 3 }) && html.includes("      case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);"), 'Laureate', 'Laureate is not earned by a perfect honours exam');
+  return checks;
+})();
+
+/* Today's exam and the mistake book, among today's on the title: a strand's
+   exam named each day pays 🪙 10 more once taken that day; misses waiting
+   are offered there too; and an exam's score can be shared. */
+const todayExamNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ei = html.indexOf('const Exam = {'), src = html.slice(ei, html.indexOf('\n};\n', ei) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail("today's exam", key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  let n = 0, today = '2027-1-6';
+  const brags = [];
+  const env = {
+    document: { getElementById: el }, STRANDS: [['Alpha', ['a1', 'a2', 'a3']], ['Beta', ['b1', 'b2', 'b3']]], NameRule: { met: () => ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'] }, R: { shuffle: a => a },
+    buildQuestion: k => { n++; return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'W' + n, why: {}, choices: ['W' + n, 'R' + n] }; },
+    Game: { s: { gold: 0 }, save() {} }, TOPIC_LABEL: {}, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} }, dayKey: () => today,
+    Brag: { examText: (nm, k, of, gr, deep) => `${nm}|${k}|${of}|${gr}|${!!deep}`, btn: (id, say, label) => { brags.push(say); return `<b id="${id}">${label}</b>`; } },
+  };
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const g = env.Game.s;
+  // one strand a day, the same all day, changing with the day
+  const seen = new Set(); for (let d = 1; d <= 20; d++) { today = '2027-1-' + d; seen.add(E.dayPick().nm); }
+  today = '2027-1-6'; const x = E.dayPick();
+  want(seen.size === 2 && E.dayPick().i === x.i, 'by the day', [...seen].join());
+  let t = E.title();
+  want(t.includes(`<summary>🎓 Today's exam: ${x.nm}</summary>`) && t.includes('Taken today, it pays 🪙 10 more.') && t.includes(`onclick="UI.go('s-train');Exam.start(${x.i})">🎓 Take the ${x.nm} exam ▸</button>`), 'on the title', t);
+  // taken today: paid once, said, ticked; another strand pays nothing more
+  const other = x.i === 0 ? 1 : 0;
+  E.start(other); for (let i = 0; i < 8; i++) E.pick(1);
+  want(!E.dayTaken(g) && g.gold === 26 && !els.trainPick.innerHTML.includes("today's exam"), 'another strand', els.trainPick.innerHTML.slice(0, 300));
+  E.start(x.i); for (let i = 0; i < 8; i++) E.pick(i < 4 ? 1 : 0);
+  want(E.dayTaken(g) && g.gold === 26 + 8 + 10 && els.trainPick.innerHTML.includes(" · 🗓️ today's exam, 🪙 10 more</div>") && E.title().includes(`${x.nm} ✓ taken</summary>`) && !E.title().includes('Taken today'), 'taken', els.trainPick.innerHTML.slice(0, 400));
+  E.start(x.i); for (let i = 0; i < 8; i++) E.pick(0);
+  want(g.gold === 44 && !els.trainPick.innerHTML.includes("today's exam"), 'once a day', String(g.gold));
+  // shared, when anything was right; honours said as honours
+  want(brags[0] === `${E.strands()[other].nm}|8|8|S|false` && brags[1] === `${x.nm}|4|8|B|false` && brags.length === 2 && els.trainPick.innerHTML.indexOf('examBrag') < 0, 'shared', JSON.stringify(brags));
+  // in the Today block, and the mistake book on the title
+  want(html.includes("if(typeof Exam!=='undefined' && Exam.on && typeof Game!=='undefined' && Game.s && Exam.dayPick()) out.push(['🎓', Exam.dayTaken(Game.s)]);") && html.includes("if(typeof MissBook!=='undefined' && MissBook.on && typeof Game!=='undefined' && MissBook.list(Game.s).length) out.push(['📓', !MissBook.ready(Game.s).length]);") && html.includes("Quest.title(), typeof Exam!=='undefined' ? Exam.title() : '', typeof MissBook!=='undefined' ? MissBook.title() : ''])}"), 'in Today', 'the Today block does not hold the exam and the misses');
+  want(html.includes("  examText(nm, n, of, grade, deep){ return `🎓 ${n} of ${of} on the ${nm} ${deep ? 'honours exam, at depth 3,' : 'exam'} in Knights of the Eigenrealm · grade ${grade}`; },"), 'brag text', 'the exam is not shared in words');
+  const mi = html.indexOf('const MissBook = {'), msrc = html.slice(mi, html.indexOf('\n};\n', mi) + 3);
+  const M = new Function('dayKey', 'Game', msrc + ';return MissBook;')(() => '2027-1-7', { s: { missBook: [{ q: 'a', d: '2027-1-6' }, { q: 'b', d: '2027-1-7' }] } });
+  want(M.title() === `<div class="small" id="titleMissBook" style="margin-top:8px;text-align:left">📓 Mistake book: 1 miss to retry today <button class="btn sm" id="titleMissGo" style="width:auto;margin-left:4px" onclick="UI.go('s-train');MissBook.ask()">Retry ▸</button></div>`, 'misses on the title', M.title());
+  const M2 = new Function('dayKey', 'Game', msrc + ';return MissBook;')(() => '2027-1-6', { s: { missBook: [{ q: 'a', d: '2027-1-6' }] } });
+  want(M2.title() === '', 'none today', M2.title());
+  E.on = false; want(E.title() === '' && E.html() === '', 'switched off', E.title());
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.exam && typeof Exam !== 'undefined') Exam.on = false;"), 'play tests', 'the play tests meet exams unasked');
   return checks;
 })();
 
@@ -52706,6 +52754,7 @@ console.log(`  strand exams: ${examNotes} checks on exams with no verdict until 
 console.log(`  the week's chest: ${weekChestNotes} checks on the week's chest and Steady Knight`);
 console.log(`  mistake book: ${missBookNotes} checks on misses kept and asked again the next day`);
 console.log(`  honours exams: ${honoursNotes} checks on honours exams at depth 3`);
+console.log(`  today's exam: ${todayExamNotes} checks on today's exam and the mistake book on the title`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
