@@ -1463,6 +1463,11 @@ The game is built so that losing teaches you as much as winning.
 - **✅ Ticked.** A mark for each, ticked as it is done: the rule answered right, the workshop visited, the quarry felled, the board claimed.
 - **📅 All done.** With every one done, the heading turns gold and says so.
 - **📖 In the Tome.** The Tome opens its daily panels under the same heading.
+- **📏 Line them up, on a number line.** The reveal draws the three answers on one number line.
+- **📏 Which is bigger?, on a number line.** The reveal draws both answers on one line.
+- **📏 Higher or lower, on a number line.** The reveal draws the answer beside the number it was called against.
+- **0️⃣ Zero marked.** Each line marks zero when it falls between the answers, so the sign reads at a glance.
+- **📏 Labels as written.** The line labels each answer as the riddle writes it, with fractions read as a/b.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
