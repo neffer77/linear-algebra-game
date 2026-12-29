@@ -36,7 +36,7 @@ module.exports = {
       };
     });
     t.ok('the rule drills have a panel of their own', !!seen && seen.head === 'Rule drills', JSON.stringify(seen));
-    t.eq('it holds all seventeen, in order, and the mix', seen && seen.ids, 'trainRule,trainFind,trainCheck,trainSize,trainSign,trainKind,trainMag,trainRank,trainOdd,trainMatch,trainSame,trainOrder,trainGap,trainNameSlip,trainHiLo,trainSquires,trainLineUp,trainMix');
+    t.eq('it holds all seventeen, in order, the mix and its clock', seen && seen.ids, 'trainRule,trainFind,trainCheck,trainSize,trainSign,trainKind,trainMag,trainRank,trainOdd,trainMatch,trainSame,trainOrder,trainGap,trainNameSlip,trainHiLo,trainSquires,trainLineUp,trainMix,trainMixClock');
     t.ok('it follows the drills that pick topics, which hold none of them', !!seen && seen.after && seen.apart, JSON.stringify(seen));
     t.ok('it fits a phone', !!seen && seen.wide, JSON.stringify(seen));
     for (const [btn, panel, back] of [['trainLineUp', 'lineUpDrill', 'lineUpBack'], ['trainSquires', 'squiresDrill', 'squiresBack'], ['trainHiLo', 'hiloDrill', 'hiloBack'], ['trainNameSlip', 'nameSlipDrill', 'nameSlipBack'], ['trainRule', 'ruleDrill', 'ruleBack'], ['trainFind', 'findDrill', 'findBack'], ['trainCheck', 'checkDrill', 'checkBack'], ['trainSize', 'sizeDrill', 'sizeBack'], ['trainSign', 'signDrill', 'signBack'], ['trainKind', 'kindDrill', 'kindBack'], ['trainMag', 'magDrill', 'magBack'], ['trainRank', 'rankDrill', 'rankBack'], ['trainOdd', 'oddDrill', 'oddBack'], ['trainMatch', 'matchDrill', 'matchBack'], ['trainSame', 'sameDrill', 'sameBack'], ['trainOrder', 'orderDrill', 'orderBack'], ['trainGap', 'gapDrill', 'gapBack']]) {

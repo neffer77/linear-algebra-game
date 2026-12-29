@@ -16429,6 +16429,7 @@ const Brag = {
      copied. The game sends nothing itself and nothing is saved. */
   btn(id, say, label){ return \`<button class="btn sm ghost brag" id="\${id}" style="width:auto;margin-top:6px" data-say="\${this.esc(say)}" onclick="Brag.share(this)">📣 \${label}</button>\`; },
   fiveText(n, marks, days){ return \`🗓️ Today's five in Knights of the Eigenrealm: \${n} of 5 \${(marks||[]).map(x=>x ? '🟩' : '🟥').join('')}\${days>1 ? \` · \${days} days in a row\` : ''}\`; },
+  mixClockText(right, best){ return \`🎲 \${right} rule-drill rounds right in ninety seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   lineClockText(right, best){ return \`📍 \${right} placed right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   clockText(right, best){ return \`⏱️ \${right} called right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   gauntletText(t){ return \`⚔️ I ran the gauntlet of \${REALMS[t.ri].nm} in Knights of the Eigenrealm: all \${t.n} foes back to back\`; },
@@ -20310,6 +20311,7 @@ const Sitting = {
     if(beat>0) bits.push(\`🛡️ Sir Corvin bested in <b>\${beat}</b> \${beat===1?'realm':'realms'}\${Rival.saluted ? ', 🫡 saluted' : ''}\`);
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
     if(typeof LineUp!=='undefined' && LineUp.clockBest>0) bits.push(\`📍 best <b>\${LineUp.clockBest}</b> placed against the clock\`);
+    if(typeof RuleMix!=='undefined' && RuleMix.clockBest>0) bits.push(\`🎲 best <b>\${RuleMix.clockBest}</b> mixed rounds against the clock\`);
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
@@ -64526,7 +64528,8 @@ const HiLo = {
   CLOCK_S: 60, CLOCK_PAY: 1, clock: null, clockBest: 0, tick: null,
   left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
   clockBtn(g){
-    if(!g || !g.hiloRight || this.clock || this.five) return '';
+    // one clock at a time: none of its own while the mixed drills run against theirs
+    if(!g || !g.hiloRight || this.clock || this.five || (typeof RuleMix!=='undefined' && RuleMix.clock)) return '';
     return \`<button class="btn sm" id="hiloClockGo" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Against the clock: as many calls as you can in \${this.CLOCK_S} seconds\${this.clockBest ? \` · your best \${this.clockBest}\` : ''}\${this.runs ? \`, \${this.runs} \${this.runs===1?'run':'runs'} this sitting\` : ''}</button>\`;
   },
   startClock(now){
@@ -65486,7 +65489,7 @@ const LineUp = {
   CLOCK_S: 60, CLOCK_PAY: 1, clock: null, clockBest: 0, tick: null,
   left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
   clockBtn(){
-    if(!Game.s || !this.right || this.clock) return '';
+    if(!Game.s || !this.right || this.clock || (typeof RuleMix!=='undefined' && RuleMix.clock)) return '';
     return \`<button class="btn sm" id="lineUpClockGo" style="margin-top:6px" onclick="LineUp.startClock()">⏱️ Against the clock: as many placings as you can in \${this.CLOCK_S} seconds\${this.clockBest ? \` · your best \${this.clockBest}\` : ''}</button>\`;
   },
   startClock(now){
@@ -65678,10 +65681,71 @@ const RuleMix = {
     const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;
     // a round dealt at depth 3, or a deeper turn's, says so beside the round
     const deep=c && (c.d===3 || (c.st && c.st.deeper));
-    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills · round \${this.dealt}\${deep ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}\${n ? \` · \${r} of \${n} right so far\` : ''}</div>\`;
+    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills\${this.clock ? \` · ⏱️ <span id="mixClockLeft">\${this.left()}</span>s\` : ''} · round \${this.dealt}\${deep ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}\${n ? \` · \${r} of \${n} right so far\` : ''}</div>\`;
   },
   next(d){ if(this.on) this.deal(); else d.ask(); },
-  stop(){ this.on=false; }
+  stop(){ this.on=false; this.drop(); },
+  /* Mixed, against the clock. Ninety seconds of rounds dealt from every rule
+     drill on offer, never the same drill twice running: once a round is
+     answered the next is dealt by itself, the seconds left run on the mix's
+     line, and time up says the rounds right, pays 🪙 1 for each, gives the
+     sitting's best, offers each drill missed on the clock to go back to, and
+     a run worth sharing. Leaving drops the run. The best is the sitting's:
+     nothing new is saved. */
+  CLOCK_S: 90, CLOCK_PAY: 1, WAIT: 900, clock: null, clockBest: 0, tick: null, waitFor: null,
+  left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
+  clockBtn(){
+    if(this.open().length<2 || this.clock) return '';
+    return \`<button class="btn sm" id="trainMixClock" onclick="RuleMix.startClock()">⏱️ Mixed, against the clock
+        <span class="small" style="font-weight:400"><br>\${this.CLOCK_S} seconds of rounds from every drill, each next one dealt as you answer\${this.clockBest ? \` · your best \${this.clockBest}\` : ''}</span></button>\`;
+  },
+  // a drill's name, and how it is opened, read from its own button
+  name(d){ const m=String(d.btn()||'').match(/onclick="[^"]+">([^<\\n]+)/); return m ? m[1].trim() : ''; },
+  call(d){ const m=String(d.btn()||'').match(/onclick="([^"]+)"/); return m ? m[1] : ''; },
+  startClock(now){
+    if(!Game.s || this.clock || this.open().length<2) return false;
+    const s=this.sums();
+    this.clock={end:(now||Date.now())+this.CLOCK_S*1000, n0:s[0], r0:s[1], was:this.all().map(d=>[d, (d.n||0)-(d.right||0)])};
+    this.waitFor=null;
+    this.start();
+    if(typeof setInterval!=='undefined'){ clearInterval(this.tick); this.tick=setInterval(()=>this.ticked(), 250); }
+    this.ticked(now);
+    return true;
+  },
+  // the rounds and rounds right since the clock started
+  score(){ const c=this.clock, s=this.sums(); return c ? [s[0]-c.n0, s[1]-c.r0] : [0, 0]; },
+  // each quarter second: the seconds shown, a round answered dealt on after a beat, and time up ends the run
+  ticked(now){
+    if(!this.clock) return;
+    const el=typeof document!=='undefined' && document.getElementById('mixClockLeft');
+    if(el) el.textContent=this.left(now);
+    if(this.left(now)<=0){ this.timeUp(); return; }
+    const d=this.prev, c=d && d.cur;
+    if(c && c.done && this.waitFor!==c && typeof setTimeout!=='undefined'){
+      this.waitFor=c;
+      setTimeout(()=>{ if(this.clock && this.prev===d && d.cur===c && c.done) this.deal(); }, this.WAIT);
+    }
+  },
+  timeUp(){
+    const end=this.endClock(Game.s); if(!end) return '';
+    const p=typeof document!=='undefined' && document.querySelector('#trainPick > .panel');
+    if(p) p.insertAdjacentHTML('afterbegin', end);
+    return end;
+  },
+  // the run ended without a score, as when the knight leaves
+  drop(){ this.clock=null; this.waitFor=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); },
+  endClock(g){
+    const c=this.clock; if(!c) return '';
+    const [n, r]=this.score();
+    this.drop(); this.on=false;
+    const best=r>this.clockBest; if(best) this.clockBest=r;
+    if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }
+    if(typeof Sfx!=='undefined' && Sfx.coin && r) Sfx.coin(best ? 3 : 2);
+    if(best && r && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();
+    const share=r>0 && typeof Brag!=='undefined' ? Brag.btn('mixBrag', Brag.mixClockText(r, best), 'Share the run') : '';
+    const miss=c.was.filter(([d, m])=>(d.n||0)-(d.right||0)>m && this.name(d)).map(([d])=>\`<button class="btn sm mixClockMiss" style="width:auto;margin:2px" onclick="RuleMix.stop();\${this.call(d)}">🎯 \${this.name(d)}</button>\`).join('');
+    return \`<div class="small" id="mixClockEnd" style="margin-bottom:6px;font-weight:800;color:var(--gold)">⏱️ Time! \${r} of \${n} rounds right · 🪙 \${r*this.CLOCK_PAY}\${best && r ? ', a new best this sitting' : this.clockBest ? \` · your best \${this.clockBest}\` : ''}</div>\${miss ? \`<div class="small" id="mixClockMissed" style="margin-bottom:6px">Missed on the clock: \${miss}</div>\` : ''}\${share}\`;
+  }
 };
 
 const RuleDrills = {
@@ -65690,7 +65754,7 @@ const RuleDrills = {
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.deep()}\${this.five()}\${this.sitting()}</div>\`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${RuleMix.clockBtn()}\${this.deep()}\${this.five()}\${this.sitting()}</div>\`;
   },
   /* The rounds right at depth 3, once a knight has a steady topic or one such
      round: how far to the next 🪙 5 and to Deep Scholar. */

@@ -11488,6 +11488,7 @@ const lineUpClockNotes = (() => {
   L.ask(); L.pick(L.cur.g);
   want(L.clockBtn().includes('id="lineUpClockGo"') && L.clockBtn().includes('onclick="LineUp.startClock()">⏱️ Against the clock: as many placings as you can in 60 seconds</button>') && ((els.trainPick || {}).innerHTML || '').indexOf('lineUpClockGo') < 0, 'offered', L.clockBtn());
   L.ask(); want(((els.trainPick || {}).innerHTML || '').includes('id="lineUpClockGo"'), 'on the drill', 'the drill does not offer the clock');
+  env.RuleMix.clock = {}; want(L.clockBtn() === '', 'one clock', 'offered while the mix runs against the clock'); env.RuleMix.clock = null;
   want(L.startClock(now) === true && L.startClock(now) === false && ints === 1 && L.left(now) === 60, 'started', String(L.left(now)));
   const p = (els.trainPick || {}).innerHTML || '';
   want(p.includes('<span id="lineUpClockLeft">60</span>s · 0 right</span>') && !p.includes('id="lineUpClockGo"'), 'heading', p);
@@ -11528,6 +11529,51 @@ const signMagLineNotes = (() => {
   const svg = N.svg(M.line({ a: { v: 47, st: { a: '47' } } }), 'magLine'), xs = [...svg.matchAll(/data-v="([\d.]+)"><circle cx="(\d+)"/g)].map(m => +m[2]);
   want(xs.length === 3 && xs[0] < xs[2] && xs[2] < xs[1], 'between', svg);
   want(html.includes("    if(typeof NumLine!=='undefined') NumLine.after('magSay', this.line(c), 'magLine');") && html.includes("    if(typeof NumLine!=='undefined' && c.a.v!==0) NumLine.after('signSay', [{v:0, tag:'zero', lab:'0', col:'var(--dim)'}, {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'signLine');"), 'wired', 'a reveal does not draw its line');
+  return checks;
+})();
+
+/* Mixed, against the clock. Offered among the rule drills once two are on
+   offer; ninety seconds of rounds from every drill, the seconds on the mix's
+   line, the next round dealt by itself a beat after one is answered (never
+   one already moved on from); time up pays 🪙 1 a round right, says the score
+   and the sitting's best, offers each drill missed on the clock and a run to
+   share; leaving drops the run, and the best is said in the tally. */
+const mixClockNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('mixed against the clock', key, msg); };
+  const mk = (nm, call) => ({ n: 0, right: 0, cur: null, nm, btn() { return `<button class="btn sm" id="t${nm}" onclick="${call}">🎯 ${nm}\n <span>x</span></button>`; }, ask() { this.cur = { done: false }; }, answer(ok) { this.cur.done = true; this.n++; if (ok) this.right++; } });
+  const A = mk('Alpha', 'Alpha.ask()'), B = mk('Beta', 'Beta.open()');
+  let now = 5e6, ints = 0, cleared = 0, timers = [], saved = 0;
+  const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } }, left = { textContent: '' };
+  const document = { querySelector: q => (q === '#trainPick > .panel' ? panel : null), getElementById: id => (id === 'mixClockLeft' ? left : null) };
+  const Game = { s: { gold: 0 }, save() { saved++; } };
+  let pk = 0;
+  const env = {
+    R: { pick: o => o[0] }, document, Game, Date: { now: () => now }, setInterval: () => ++ints, clearInterval: () => { cleared++; }, setTimeout: (f, ms) => { timers.push([f, ms]); },
+    Sfx: { coin() {} }, Haptic: { win() {} }, Brag: { btn: (id, say, l) => `<button id="${id}" data-say="${say}">${l}</button>`, mixClockText: (r, b) => `🎲 ${r}${b ? ' best' : ''}` }
+  };
+  const M = new Function(...Object.keys(env), 'NameRule', 'FindQ', src.replace('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; }', 'all(){ return [NameRule,FindQ]; }') + ';return RuleMix;')(...Object.values(env), A, B);
+  want(M.clockBtn().includes('id="trainMixClock" onclick="RuleMix.startClock()">⏱️ Mixed, against the clock') && M.clockBtn().includes('90 seconds of rounds from every drill') && !M.clockBtn().includes('your best'), 'offered', M.clockBtn());
+  want(M.name(A) === '🎯 Alpha' && M.call(B) === 'Beta.open()', 'read', M.name(A) + M.call(B));
+  want(M.startClock(now) === true && M.startClock(now) === false && M.on && ints === 1 && M.prev === A && A.cur && M.left(now) === 90 && M.clockBtn() === '', 'started', String(M.left(now)));
+  want(panel.html.includes('🎲 Mixed drills · ⏱️ <span id="mixClockLeft">90</span>s · round 1'), 'seconds on the line', panel.html);
+  now += 1000; M.ticked(now); want(left.textContent === 89 && timers.length === 0, 'ticking', String(left.textContent));
+  A.answer(true); M.ticked(now); M.ticked(now);
+  want(timers.length === 1 && timers[0][1] === 900, 'waits a beat once', String(timers.length));
+  timers[0][0](); want(M.prev === B && B.cur && !B.cur.done && M.dealt === 2, 'dealt by itself', String(M.dealt));
+  B.answer(false); M.ticked(now); M.deal();   // moved on by hand before the beat
+  const dealt = M.dealt; timers[timers.length - 1][0](); want(M.dealt === dealt, 'not twice', `${dealt} ${M.dealt}`);
+  A.answer(true);
+  now += 95e3; M.ticked(now);
+  const end = panel.html;
+  want(!M.clock && !M.on && Game.s.gold === 2 && saved === 1 && end.includes('id="mixClockEnd"') && end.includes('⏱️ Time! 2 of 3 rounds right · 🪙 2, a new best this sitting') && end.includes('onclick="RuleMix.stop();Beta.open()">🎯 🎯 Beta</button>') && !end.includes('Alpha.ask()">🎯') && end.includes('<button id="mixBrag" data-say="🎲 2 best">Share the run</button>') && M.clockBest === 2, 'time up', end);
+  want(M.timeUp() === '' && M.clockBtn().includes(' · your best 2</span>'), 'best on the button', M.clockBtn());
+  M.startClock(now); const g = Game.s.gold; M.stop(); A.answer(true); now += 95e3; M.ticked(now);
+  want(!M.clock && !M.on && Game.s.gold === g, 'left', String(Game.s.gold));
+  want(html.includes("    if(!g || !g.hiloRight || this.clock || this.five || (typeof RuleMix!=='undefined' && RuleMix.clock)) return '';") && html.includes("    if(!Game.s || !this.right || this.clock || (typeof RuleMix!=='undefined' && RuleMix.clock)) return '';"), 'one clock', 'a drill offers its own clock while the mix runs against the clock');
+  want(html.includes('${b}${RuleMix.btn()}${RuleMix.clockBtn()}') && html.includes("    if(typeof RuleMix!=='undefined' && RuleMix.clockBest>0) bits.push(`🎲 best <b>${RuleMix.clockBest}</b> mixed rounds against the clock`);") && html.includes('  mixClockText(right, best){ return `🎲 ${right} rule-drill rounds right in ninety seconds against the clock in Knights of the Eigenrealm'), 'wired', 'the drills, tally or share line are missing');
   return checks;
 })();
 
@@ -16985,7 +17031,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', "const Squires = { btn: () => '' }; const LineUp = { btn: () => '' };" + src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', "const Squires = { btn: () => '' }; const LineUp = { btn: () => '' };" + src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', clockBtn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -16998,7 +17044,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', "const Squires = { btn: () => '' }; const LineUp = { btn: () => '' };" + src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', "const Squires = { btn: () => '' }; const LineUp = { btn: () => '' };" + src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', clockBtn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -17568,7 +17614,7 @@ const ruleMixNotes = (() => {
     want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
     want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
   }
-  want(html.includes("  html(){\n    RuleMix.stop();   // back among the drills, a mix is over\n") && html.includes('once a sitting in each.</div>${b}${RuleMix.btn()}${this.deep()}${this.five()}${this.sitting()}</div>`;'), 'panel', 'the panel does not offer it or end it');
+  want(html.includes("  html(){\n    RuleMix.stop();   // back among the drills, a mix is over\n") && html.includes('once a sitting in each.</div>${b}${RuleMix.btn()}${RuleMix.clockBtn()}${this.deep()}${this.five()}${this.sitting()}</div>`;'), 'panel', 'the panel does not offer it or end it');
   want(!/Game\.s\.(mix|ruleMix)/i.test(html), 'saved', 'the mix is saved');
   return { checks };
 })();
@@ -52084,6 +52130,7 @@ console.log(`  today, gathered: ${todayNotes} checks on the title's heading over
 console.log(`  number line: ${numLineNotes} checks on the reveals' number lines`);
 console.log(`  placed against the clock: ${lineUpClockNotes} checks on Where does it fall? against the clock`);
 console.log(`  sign and size on the line: ${signMagLineNotes} checks on What sign? and How big? drawn on the number line`);
+console.log(`  mixed against the clock: ${mixClockNotes} checks on the rule drills mixed against the clock`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
