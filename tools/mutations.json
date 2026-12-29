@@ -1,40 +1,40 @@
 {
- "change": "Batch CO: the treasure hunt said (hoard on the mark, title, pieces, tally, chink)",
+ "change": "Batch CP: the title's nudges (gauntlet, duel owed, march, familiar, three at most)",
  "mutations": [
   {
-   "name": "tag no hoard",
-   "find": "❌ treasure · 🪙 ${this.hoard(ri)}</span>",
-   "replace": "❌ treasure</span>",
+   "name": "nudges uncapped",
+   "find": "const on=(list||[]).filter(Boolean), show=on.slice(0, this.MAX), more=on.length-show.length;",
+   "replace": "const on=(list||[]).filter(Boolean), show=on, more=0;",
    "run": "verify"
   },
   {
-   "name": "title no hoard",
-   "find": "win any fight there for its hoard, 🪙 ${this.hoard(this.at)} ▸</button>`;",
-   "replace": "win any fight there for its hoard ▸</button>`;",
+   "name": "gauntlet wrong foe",
+   "find": "const r=this.run, R0=r && REALMS[r.ri], f=R0 && R0.foes[r.i]; if(!f) return '';",
+   "replace": "const r=this.run, R0=r && REALMS[r.ri], f=R0 && R0.foes[0]; if(!f) return '';",
    "run": "verify"
   },
   {
-   "name": "pieces wrong",
-   "find": "pieces(n){ return '🧩'.repeat(n)+'⬜'.repeat(Math.max(0, this.NEED-n)); },",
-   "replace": "pieces(n){ return '🧩'.repeat(n)+'⬜'.repeat(this.NEED); },",
+   "name": "duel after beaten",
+   "find": "find(r=>this.lost[r]>0 && !this.beat[r] && REALMS[r]); if(ri==null) return '';",
+   "replace": "find(r=>this.lost[r]>0 && REALMS[r]); if(ri==null) return '';",
    "run": "verify"
   },
   {
-   "name": "tally first dig",
-   "find": "tally(){ return this.dugN>1 ?",
-   "replace": "tally(){ return this.dugN>0 ?",
+   "name": "march when paid",
+   "find": "if(r && !this.paid[ri] && c>0 && c<r.foes.length && (!best || c>best.c))",
+   "replace": "if(r && c>0 && c<r.foes.length && (!best || c>best.c))",
    "run": "verify"
   },
   {
-   "name": "tally gold not kept",
-   "find": "this.dugN++; this.dugGold+=gold;",
-   "replace": "this.dugN++;",
+   "name": "egg said early",
+   "find": ": this.n>0 && left<=10 ? `🥚",
+   "replace": ": this.n>0 ? `🥚",
    "run": "verify"
   },
   {
-   "name": "no chink",
-   "find": "for(let i=0;i<4;i++) Sfx.coin(i+4);",
-   "replace": "Sfx.coin(4);",
+   "name": "familiar brought hidden",
+   "find": "is with you this sitting${this.brought ? `, 🪙 ${this.brought} brought` : ''}`",
+   "replace": "is with you this sitting`",
    "run": "verify"
   }
  ]

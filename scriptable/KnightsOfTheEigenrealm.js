@@ -17868,6 +17868,18 @@ const NextFight = {
   }
 };
 
+/* The title's nudges. The title offers what waits from the last sitting's
+   play, fading topics, slips by the fire, a treasure's X, a gauntlet under
+   way, a duel owed and a march half done, but no more than three at once,
+   first first, with a line saying how many more wait on the map. */
+const TitleNudge = {
+  MAX: 3,
+  html(list){
+    const on=(list||[]).filter(Boolean), show=on.slice(0, this.MAX), more=on.length-show.length;
+    return show.join('')+(more>0 ? \`<div class="small" id="titleMore" style="margin-top:4px;color:var(--dim)">and \${more} more \${more===1?'thing waits':'things wait'} on the road</div>\` : '');
+  }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -18619,6 +18631,11 @@ const Gauntlet = {
     const blows=left.reduce((a,f)=>a+Math.ceil(f.hp/blow), 0), max=Game.maxHp(), hp=Math.min(max, Math.round(g.hp));
     return \`<div class="small gReckon" id="gReckon-\${ri}" data-blows="\${blows}" style="margin:-3px 0 8px;color:#ffb347">🗡️ \${blows} plain blows fell \${from?\`the \${left.length} left\`:\`all \${left.length}\`} · you \${from?'carry':'start at'} ❤️ \${hp} of \${max}</div>\`;
   },
+  // on the title: a run under way, to go on with in one press
+  title(){
+    const r=this.run, R0=r && REALMS[r.ri], f=R0 && R0.foes[r.i]; if(!f) return '';
+    return \`<button class="btn sm" id="titleGauntlet" style="margin-top:8px" onclick="Battle.begin(\${r.ri},\${r.i})">⚔️ The gauntlet of \${R0.nm}: \${r.i} of \${R0.foes.length} beaten · on to \${f.nm} ▸</button>\`;
+  },
   // the map's place for it under a realm: a run to go on with, or one to start
   node(ri){
     const r=REALMS[ri];
@@ -18968,7 +18985,13 @@ const Rival = {
   say(ri){ return (this.lost[ri]||0)>0 ? \`\${R.pick(this.BACK)} He has won \${this.won_n(ri)} in this realm.\` : R.pick(this.WAIT); },
   gloat(on, ri){ return on ? \`<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ \${this.NM}: \${R.pick(this.GLOAT)} He has won \${this.won_n(ri)} in this realm.</div>\` : ''; },
   // the fall's retries: a duel again after a duel
-  again(on){ return on ? ',false,true' : ''; }
+  again(on){ return on ? ',false,true' : ''; },
+  // on the title: a duel he won, owed back
+  title(){
+    const ri=Object.keys(this.lost).map(Number).find(r=>this.lost[r]>0 && !this.beat[r] && REALMS[r]); if(ri==null) return '';
+    const n=this.lost[ri];
+    return \`<button class="btn sm" id="titleRival" style="margin-top:8px" onclick="Battle.begin(\${ri},\${this.fi(ri)}\${this.again(true)})">🛡️ \${this.NM} has won \${n===1 ? 'the one duel' : \`\${n} duels\`} in \${REALMS[ri].nm}: duel him again ▸</button>\`;
+  }
 };
 
 /* A familiar. Twenty right answers in campaign fights in one sitting hatch an
@@ -19014,6 +19037,13 @@ const Familiar = {
     return \`<div class="small" id="famFound" style="color:#ffd479;margin-top:2px">\${t}</div>\`;
   },
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
+  // on the title: the egg near hatching, or the familiar at your side
+  title(){
+    const left=this.HATCH-this.n, nm=this.hatched() ? this.called() : '';
+    const t=this.hatched() ? \`\${this.kind.ic} \${nm[0].toUpperCase()+nm.slice(1)} is with you this sitting\${this.brought ? \`, 🪙 \${this.brought} brought\` : ''}\`
+      : this.n>0 && left<=10 ? \`🥚 \${left} more right \${left===1?'answer hatches':'answers hatch'} your egg\` : '';
+    return t ? \`<div class="small" id="titleFamiliar" style="margin-top:4px;color:#9fe6b8">\${t}</div>\` : '';
+  },
   hatched(){ return this.n>=this.HATCH && !!this.kind; },
   grown(){ return this.hatched() && this.n>=this.GROWN; },
   // a right answer in a campaign fight: counted, the egg hatched at twenty,
@@ -19816,6 +19846,13 @@ const March = {
   },
   broke(){ this.done={}; },
   count(ri){ return this.done[ri] ? Object.keys(this.done[ri]).length : 0; },
+  // on the title: the march furthest along, to finish
+  title(){
+    if(typeof REALMS==='undefined') return '';
+    let best=null;
+    Object.keys(this.done).map(Number).forEach(ri=>{ const r=REALMS[ri], c=this.count(ri); if(r && !this.paid[ri] && c>0 && c<r.foes.length && (!best || c>best.c)) best={ri, c, n:r.foes.length, nm:r.nm}; });
+    return best ? \`<button class="btn sm" id="titleMarch" style="margin-top:8px" onclick="UI.go('s-map')">🥾 \${best.c} of \${best.n} foes of \${best.nm} beaten in a row: finish the march for a sure chest ▸</button>\` : '';
+  },
   tag(ri, n){
     const c=this.count(ri);
     return !this.paid[ri] && c>0 && c<n ? \`<span class="tag marchTag">🥾 \${c}/\${n} in a row</span>\` : '';
@@ -28359,7 +28396,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}\${Campfire.title()}\${Treasure.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}</div>\`;
     }
   },
   glint(){
