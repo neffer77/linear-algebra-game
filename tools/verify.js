@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-17, -12).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 12].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-20, -15).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 15].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11616,6 +11616,51 @@ const oneLikeNotes = (() => {
     const a = html.indexOf(`const ${o} = {`), b = html.slice(a, html.indexOf('\n};\n', a));
     want(b.includes("    const ag=this.again; this.again=null;\n    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);\n    if(c) c.redo=true;") && b.includes(`    const purse=RuleRun.pay('${p}', this.run);\n    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);`) && b.includes("· one like it</span>' : ''}</h2>") && b.includes("'🔁 One like it'") && b.includes('this.again=null;') && b.includes('  close(){ this.cur=null; this.again=null;'), 'wired ' + o, o + ' does not deal one like it');
   }
+  return checks;
+})();
+
+/* Best ever, against the clock. Each clock's longest run is kept in the save,
+   said on its button and at time up, and three titles ask for a long one. */
+const clockEverNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ci = html.indexOf('const ClockBest = {'), csrc = html.slice(ci, html.indexOf('\n};\n', ci) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('best ever', key, msg); };
+  const Game = { s: null };
+  const C = new Function('Game', csrc + ';return ClockBest;')(Game);
+  // kept: only a longer run, only a run with something right, and each clock on its own
+  const g = {};
+  want(C.ever(g, 'hilo') === 0 && C.ever(null, 'hilo') === 0 && C.ever({ clockBest: { hilo: -3 } }, 'hilo') === 0, 'none yet', JSON.stringify(g));
+  want(!C.keep(g, 'hilo', 0) && !('clockBest' in g), 'nothing kept for nothing', JSON.stringify(g));
+  want(C.keep(g, 'hilo', 7) && g.clockBest.hilo === 7, 'first kept', JSON.stringify(g));
+  want(!C.keep(g, 'hilo', 7) && !C.keep(g, 'hilo', 5) && g.clockBest.hilo === 7, 'not lowered', JSON.stringify(g));
+  want(C.keep(g, 'hilo', 9) && g.clockBest.hilo === 9 && C.keep(g, 'mix', 4) && g.clockBest.hilo === 9 && g.clockBest.mix === 4 && C.ever(g, 'line') === 0, 'each its own', JSON.stringify(g));
+  want(!C.keep(null, 'line', 4), 'no knight', 'kept with no knight');
+  // said on the button
+  Game.s = null; want(C.btn('hilo') === '', 'button, no knight', C.btn('hilo'));
+  Game.s = g; want(C.btn('hilo') === ' · best ever 9' && C.btn('line') === '', 'button', C.btn('hilo') + '|' + C.btn('line'));
+  // said at time up, with how far off it was
+  const say = (n, was) => (C.end('e', n, was).match(/>([^<]*)</) || [])[1];
+  want(C.end('e', 0, 0) === '', 'nothing to say', C.end('e', 0, 0));
+  want(C.end('e', 5, 0).startsWith('<div class="small" id="e"') && say(5, 0) === '🏆 Your first best ever: 5', 'first', say(5, 0));
+  want(say(12, 9) === '🏆 A new best ever: 12, past 9', 'new', say(12, 9));
+  want(say(9, 9) === '🏆 Your best ever matched: 9', 'matched', say(9, 9));
+  want(say(6, 9) === '🏆 Best ever 9: 4 more beats it', 'short of it', say(6, 9));
+  want(say(0, 9) === '🏆 Best ever 9: 10 more beats it', 'nothing right', say(0, 9));
+  // each clock keeps its best and checks the titles at time up, and says it after its own line
+  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'hilo') : 0; if(cb) cb.keep(g,'hilo',c.right);\n    if(g && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Higher or lower kept', 'Higher or lower does not keep its best ever');
+  want(html.includes("    const g=typeof Game!=='undefined' && Game.s, cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'line') : 0;\n    if(cb && cb.keep(g,'line',c.right) && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Where does it fall kept', 'Where does it fall? does not keep its best ever');
+  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'mix') : 0; if(cb) cb.keep(g,'mix',r);\n    if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }\n    if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'mix kept', 'the mixed clock does not keep its best ever');
+  want(/id="hiloClockEnd"[^\n]*<\/div>\$\{cb \? cb\.end\('hiloClockEver', c\.right, was\) : ''\}/.test(html) && /id="lineUpClockEnd" style[^\n]*<\/div>\$\{cb \? cb\.end\('lineUpClockEver', c\.right, was\) : ''\}/.test(html) && /id="mixClockEnd" style[^\n]*<\/div>\$\{cb \? cb\.end\('mixClockEver', r, was\) : ''\}/.test(html), 'said at time up', 'a clock does not say its best ever at time up');
+  want(html.includes("seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('hilo') : ''}") && html.includes("seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('line') : ''}") && html.includes("as you answer${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('mix') : ''}"), 'on the buttons', 'a clock button does not say its best ever');
+  // three titles, at the end of the list, and their way counted
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
+  want(T.slice(-3).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-3).map(t => t.id).join());
+  want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
+  want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
+  want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
+  want(html.includes("      case 'quickhand': return n(g.clockBest&&g.clockBest.hilo,20);\n      case 'surveyor': return n(g.clockBest&&g.clockBest.line,12);\n      case 'tempest':  return n(g.clockBest&&g.clockBest.mix,20);"), 'title way', 'the clock titles do not count their way');
   return checks;
 })();
 
@@ -52174,6 +52219,7 @@ console.log(`  placed against the clock: ${lineUpClockNotes} checks on Where doe
 console.log(`  sign and size on the line: ${signMagLineNotes} checks on What sign? and How big? drawn on the number line`);
 console.log(`  mixed against the clock: ${mixClockNotes} checks on the rule drills mixed against the clock`);
 console.log(`  one like it: ${oneLikeNotes} checks on one like it after a miss in the number drills`);
+console.log(`  best ever: ${clockEverNotes} checks on the best ever against the clock and its three titles`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
