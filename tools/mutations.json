@@ -1,35 +1,35 @@
 {
- "change": "Batch CU: the clock, learned",
- "mutations": [
-  {
-   "name": "no row",
-   "find": "${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "misses not kept",
-   "find": "if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); ",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "no go again",
-   "find": "<button class=\"btn sm\" id=\"hiloClockAgain\" style=\"margin-top:6px\" onclick=\"HiLo.startClock()\">⏱️ Go again</button>",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "runs not counted",
-   "find": "this.runs=(this.runs||0)+1;",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "best silent",
-   "find": "if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();",
-   "replace": "",
-   "run": "verify"
-  }
- ]
+  "change": "Batch CV: the peddler's pack",
+  "mutations": [
+    {
+      "name": "no alt ware",
+      "find": "wares(p){ return this.ware(p.id, p.cost, p.at, true) + (p.alt && ITEMS[p.alt] ? this.ware(p.alt, p.altCost, p.at, false) : ''); },",
+      "replace": "wares(p){ return this.ware(p.id, p.cost, p.at, true); },",
+      "run": "verify"
+    },
+    {
+      "name": "haggle takes nothing",
+      "find": "price(id, cost){ return this.haggleOk && this.cur && this.haggled===this.cur.at ? Math.max(1, cost-Math.round(ITEMS[id].cost*this.HAGGLE)) : cost; },",
+      "replace": "price(id, cost){ return cost; },",
+      "run": "verify"
+    },
+    {
+      "name": "miss no rule",
+      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'ped')}",
+      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}",
+      "run": "verify"
+    },
+    {
+      "name": "saving unsaid",
+      "find": "in your pack${off>0 ? ` · saved 🪙 ${off} on the shop` : ''}`; }",
+      "replace": "in your pack`; }",
+      "run": "verify"
+    },
+    {
+      "name": "tally drops saving",
+      "find": "if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(`🧳 <b>🪙 ${Peddler.saved}</b> saved at the peddler`);",
+      "replace": "",
+      "run": "verify"
+    }
+  ]
 }

@@ -1348,6 +1348,11 @@ The game is built so that losing teaches you as much as winning.
 - **⏱️ Go again.** Time up offers another run at once.
 - **⏱️ Runs counted.** The offer counts the runs this sitting beside your best.
 - **🔔 A new best rings.** A new best against the clock rings and is felt.
+- **🧳 The peddler's pack.** He also offers the next ware your pack is short of, at the same half price. You take one of the two.
+- **🗣️ Haggle.** Answer his riddle on your weakest topic and he takes a fifth more of the shop's price off both wares.
+- **📜 A haggle missed.** A wrong answer costs nothing, and the topic's rule shows under the answer.
+- **🧳 What you saved.** A sale says how much it saved on the shop's price.
+- **🧳 The peddler in the tally.** The sitting's tally keeps the sum saved at the peddler.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
