@@ -18774,8 +18774,9 @@ const Campfire = {
     const s=this.cur, el=document.getElementById('campAsk'); if(!s || !el || this.q) return;
     const go=document.getElementById('campGo'); if(go) go.remove();
     const q=this.q=buildQuestion(s.key, s.diff);
+    this.peeked=false;
     el.innerHTML=\`<div id="campQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:6px">\${q.q}</div>
-      <div id="campFig"></div><div id="campChoices" style="margin-top:8px"></div><div id="campOut"></div>\`;
+      <div id="campFig"></div>\${this.peekBtn(q)}<div id="campChoices" style="margin-top:8px"></div><div id="campOut"></div>\`;
     Figure.render(q.fig, document.getElementById('campFig'));
     const cb=document.getElementById('campChoices');
     q.choices.forEach(c=>{
@@ -18785,6 +18786,38 @@ const Campfire = {
       b.onclick=()=>this.answer(b,c);
       cb.appendChild(b);
     });
+  },
+  /* Read the rule first. Before answering at camp, the knight may read the
+     topic's rule and its worked example, for a smaller rest: a right answer
+     then mends a third of the wounds, not half. A fresh try for practice
+     mends nothing either way, so it is not offered there. */
+  peeked:false,
+  peekMend(){ const g=Game.s; return Math.max(1, Math.round((g.maxHp-g.hp)/3)); },
+  peekBtn(q){
+    if(this.practice || !q || !q.codex || !q.codex.rule) return '';
+    return \`<div id="campPeekBox" style="text-align:center;margin-top:6px"><button class="btn sm" id="campPeek" onclick="Campfire.readFirst()">📜 Read the rule first · the rest then mends a third, ❤️ +\${this.peekMend()}</button></div>\`;
+  },
+  readFirst(){
+    const q=this.q, el=document.getElementById('campPeekBox'); if(!q || !this.cur || this.peeked || !el || !q.codex || !q.codex.rule) return false;
+    this.peeked=true;
+    el.innerHTML=\`<div class="cxinline" id="campPeekRule" style="text-align:left"><b>The rule</b><br>\${q.codex.rule}\${q.codex.eg ? \`<div class="cxeg"><b>A worked example</b><br>\${q.codex.eg}</div>\` : ''}</div>\`;
+    return true;
+  },
+  /* After a miss by the fire, the slip's topic can be drilled in the yard. */
+  drillBtn(s){ const nm=TOPIC_LABEL[s.key]||s.key; return \` <button class="btn sm" id="campDrill" style="margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${s.key}')">🎯 Drill \${nm} in the yard ▸</button>\`; },
+  /* Keys at camp: 1 to 4, or A to D, picks an answer still standing. */
+  key(k){
+    if(!this.q || !this.cur) return false;
+    const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k); if(i<0) return false;
+    const b=[...document.querySelectorAll('#campChoices .choice')].filter(x=>!x.classList.contains('faded'))[i];
+    if(!b || !b.onclick) return false;
+    b.onclick(); return true;
+  },
+  /* The title says when slips wait by the fire, and drills the latest. */
+  title(){
+    const n=this.slips.length; if(!n) return '';
+    const s=this.slips[n-1], nm=TOPIC_LABEL[s.key]||s.key;
+    return \`<button class="btn sm" id="titleCamp" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('\${s.key}')">🔥 \${n} \${n===1 ? 'slip waits' : 'slips wait'} by the fire · drill \${nm} ▸</button>\`;
   },
   answer(btn, c){
     const q=this.q, s=this.cur; if(!q || !s) return;
@@ -18804,9 +18837,9 @@ const Campfire = {
       if(ok){ Sfx.good(); Haptic.hit(); if(!this.pracPaid[s.key]){ this.pracPaid[s.key]=1; g.gold=(g.gold||0)+this.PRAC_PAY; coin=\` <span id="campPrac">🪙 +\${this.PRAC_PAY} for the practice.</span>\`; } }
       else Sfx.bad();
       said=ok ? \`<span style="color:#ffb36b;font-weight:800">🔥 Right this time.</span> The slip still waits for your next camp, where a right answer mends.\${coin}\`
-        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.rule(q)}\${this.againBtn()}\`;
+        : \`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${this.rule(q)}\${this.againBtn()}\${this.drillBtn(s)}\`;
     } else if(ok){
-      const n=this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
+      const n=this.peeked ? this.peekMend() : this.mend(); g.hp=Math.min(g.maxHp, g.hp+n);
       this.slips=this.slips.filter(x=>x.key!==s.key);
       Sfx.good(); Haptic.hit();
       this.burned++;
@@ -18815,7 +18848,7 @@ const Campfire = {
       said=\`<span style="color:#ffb36b;font-weight:800">🔥 Well gone over! The rest mends ❤️ +\${n}, and that slip is behind you.</span>\${roar ? \`<div id="campRoar" style="color:#ffb36b;font-weight:800;margin-top:4px">🔥🔥🔥 A roaring fire! \${this.burned} slips gone over this sitting, 🪙 +\${this.ROAR_PAY}.</div>\` : ''}\`;
     } else {
       Sfx.bad();
-      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.rule(q)}\${this.againBtn()}\`;
+      said=\`🔥 Not yet. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}<div style="margin-top:4px">It stays for your next camp.</div>\${this.rule(q)}\${this.againBtn()}\${this.drillBtn(s)}\`;
     }
     Game.save();
     document.getElementById('campOut').innerHTML=\`<div id="campDone" class="small" style="margin-top:6px">\${said}</div>\`;
@@ -22192,6 +22225,7 @@ const Tiles = {
     const t=e.target;
     if(t && (t.tagName==='INPUT' || t.tagName==='TEXTAREA' || t.isContentEditable)) return;
     const on=document.querySelector('.screen.on');
+    if(on && on.id==='s-result' && typeof Campfire!=='undefined' && Campfire.key(e.key.toLowerCase())) return;   // keys at camp, on the victory card
     if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;
     if(document.getElementById('calcPanel') && document.getElementById('calcPanel').classList.contains('on')) return;
     const k=e.key.toLowerCase();
@@ -28312,7 +28346,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${Rekindle.title(Mastery.fading())}\${Campfire.title()}</div>\`;
     }
   },
   glint(){

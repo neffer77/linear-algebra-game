@@ -69,6 +69,7 @@ module.exports = {
     const own = await read(t);
     t.ok('a drill opened on its own asks its own again, without the line', own.drill === 'sizeDrill' && !own.tag && !own.on, JSON.stringify(own));
     await t.ev(() => UI.go('s-map'));
-    t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).sort().join()), keys);
+    // Higher or lower keeps its calls right by design (toward Sharp Eye), and the mix may deal it
+    t.eq('nothing new is saved', await t.ev(() => Object.keys(Game.s).filter(k => !/^hilo/.test(k)).sort().join()), keys);
   },
 };
