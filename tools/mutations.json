@@ -1,34 +1,34 @@
 {
- "change": "Batch DP: today's rule, a run of days",
+ "change": "Batch DQ: today's quarry, on the title",
  "mutations": [
   {
-   "name": "run never kept",
-   "find": "g.s.ruleDays = g.s.ruleDayPaid && g.s.ruleDayPaid===this.prev() ? (g.s.ruleDays||1)+1 : 1;",
-   "replace": "g.s.ruleDays = 1;",
+   "name": "no usual",
+   "find": "for a win today, not the usual ${Quarry.usual(p.f)} <button",
+   "replace": "for a win today <button",
    "run": "verify"
   },
   {
-   "name": "run not paid",
-   "find": "const run=this.runPay(g.s.ruleDays); if(run){ g.s.gold+=run; pay+=run; this.ran=run; }",
-   "replace": "const run=0;",
+   "name": "no fight button",
+   "find": "<button class=\"lrnGo\" id=\"foeDayGo\" onclick=\"Battle.begin(${p.ri},${p.fi})\">Fight it ▸</button>",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "seven pays ten",
-   "find": "  DAYS: [[3, 10], [7, 25]],\n  runPay(n)",
-   "replace": "  DAYS: [[3, 10], [7, 10]],\n  runPay(n)",
+   "name": "any foe counts",
+   "find": "if(!p || p.ri!==B.ri || p.fi!==B.fi) return '';",
+   "replace": "if(!p) return '';",
    "run": "verify"
   },
   {
-   "name": "stale run kept",
-   "find": "return g.ruleDayPaid===this.day() || g.ruleDayPaid===this.prev() ? (g.ruleDays||1) : 0; },",
-   "replace": "return g.ruleDays||1; },",
+   "name": "counted per draw",
+   "find": "if(this.at0!==at){ this.at0=at; this.got++; }",
+   "replace": "this.got++;",
    "run": "verify"
   },
   {
-   "name": "keeper at six",
-   "find": "    t:g=>(g.ruleDayBest||0)>=7}",
-   "replace": "    t:g=>(g.ruleDayBest||0)>=6}",
+   "name": "tomorrow same as today",
+   "find": "return b && b!==a ? this.at(b) : null;",
+   "replace": "return b ? this.at(b) : null;",
    "run": "verify"
   }
  ]

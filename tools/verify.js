@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${FoeDay.title()}${Quest.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10464,7 +10464,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${FoeDay.title()}${Quest.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -11080,7 +11080,7 @@ const ruleDayNotes = (() => {
   want(R.tome().includes('id="tomeRuleDay"') && R.tome().includes(`Rule of ${k}`) && R.tome().includes('id="tomeRuleDayGo"'), 'tome', R.tome());
   met = []; want(R.title() === '' && R.tome() === '', 'none met', R.title());
   met = ['dot']; R.on = false; want(R.title() === '' && R.key() === null, 'off', R.title());
-  want(html.includes('${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;') && html.includes('WorkshopIndex.road() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${Familiar.title()}${Grown.title()}${RuleDay.title()}${WorkDay.title()}${FoeDay.title()}${Quest.title()}</div>`;') && html.includes('WorkshopIndex.road() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11240,7 +11240,7 @@ const questNotes = (() => {
   want(t === '<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 30</div>' && Q.tally() === '🎁 three for the sitting, <b>🪙 30</b>', 'folded', t);
   Q.on = false; want(Q.title() === '', 'off', Q.title()); Q.on = true;
   RuleDay.key = () => null; want(Q.title() === '', 'no rule', Q.title());
-  want(html.includes('${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
+  want(html.includes('${RuleDay.title()}${WorkDay.title()}${FoeDay.title()}${Quest.title()}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
   return checks;
 })();
 
@@ -11283,7 +11283,7 @@ const workDayNotes = (() => {
   want(D.tome().includes('id="tomeWorkDay"') && D.tome().includes('id="tomeWorkDayGo"'), 'tome', D.tome());
   Game.s.topicStats = {}; want(D.title() === '' && D.tome() === '', 'none met', D.title());
   Game.s.topicStats = { dot: { seen: 1 } }; D.on = false; want(D.title() === '' && D.tome() === '', 'off', D.title());
-  want(html.includes('${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${RuleDay.title()}${WorkDay.title()}${FoeDay.title()}${Quest.title()}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11367,6 +11367,38 @@ const ruleDaysNotes = (() => {
   const rk = T.find(t => t.id === 'rulekeeper');
   want(rk && rk.t({ ruleDayBest: 7 }) && !rk.t({ ruleDayBest: 6 }) && !rk.t({}), 'title', 'Rule Keeper is not earned at seven days');
   want(html.includes("      case 'rulekeeper': return n(g.ruleDayBest,7);"), 'title way', 'Rule Keeper does not count its way');
+  return checks;
+})();
+
+/* Today's quarry, on the title. The title names the map's quarry with its
+   full purse against the usual and a button to fight it; a campaign win
+   over it ticks the line for the sitting, once a win however often the card
+   is drawn, the card names tomorrow's quarry, and the tally counts it. */
+const foeDayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const FoeDay = {'), html.indexOf('/* Honours. The knight wears'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail("today's quarry, on the title", key, msg); };
+  const REALMS = [{ nm: 'Vale', foes: [{ nm: 'Slime', gold: 22 }, { nm: 'Goblin', gold: 34 }, { nm: 'Wyrm', gold: 110, boss: true }] }];
+  let today = '0:1', next = '0:0';
+  const Quarry = { today: () => today, of: () => next, usual: f => Math.round(f.gold * 0.45) };
+  const Sitting = { wins: 3 }, Game = { s: { cleared: { '0:0': 'A', '0:1': 'B' } } };
+  const F = new Function('REALMS', 'Quarry', 'Sitting', 'Game', 'dayKey', src + ';return FoeDay;')(REALMS, Quarry, Sitting, Game, d => d.toISOString().slice(0, 10));
+  let t = F.title();
+  want(t.includes("🎯 Today's quarry: Goblin in Vale · 🪙 34 for a win today, not the usual 15") && t.includes('onclick="Battle.begin(0,1)">Fight it ▸</button>'), 'title', t);
+  want(F.cardLine({ mode: 'campaign', ri: 0, fi: 0 }, true) === '' && F.cardLine({ mode: 'arena', ri: 0, fi: 1 }, true) === '' && F.cardLine({ mode: 'campaign', ri: 0, fi: 1 }, false) === '' && F.got === 0, 'only the quarry', String(F.got));
+  const line = F.cardLine({ mode: 'campaign', ri: 0, fi: 1 }, true);
+  want(line === "<div class=\"small\" id=\"foeDayLine\" style=\"color:var(--gold);margin-top:4px\">🎯 Tomorrow's quarry: Slime in Vale, for its full 🪙 22.</div>" && F.got === 1, 'card', line);
+  F.cardLine({ mode: 'campaign', ri: 0, fi: 1 }, true);
+  want(F.got === 1, 'drawn twice', String(F.got));
+  Sitting.wins = 4; F.cardLine({ mode: 'campaign', ri: 0, fi: 1 }, true);
+  want(F.got === 2 && F.tally() === "🎯 today's quarry felled 2 times", 'tally', F.tally());
+  t = F.title(); want(t.includes('✓ felled this sitting') && !t.includes('foeDayGo'), 'felled', t);
+  next = '0:1'; want(F.cardLine({ mode: 'campaign', ri: 0, fi: 1 }, true) === '', 'same tomorrow', 'named the same quarry for tomorrow');
+  today = null; want(F.title() === '', 'none', F.title());
+  today = '0:1'; F.on = false; want(F.title() === '', 'off', F.title());
+  want(html.includes('${WorkDay.title()}${FoeDay.title()}${Quest.title()}') || html.includes('WorkDay.title(), FoeDay.title(), Quest.title()'), 'title wired', 'the title does not hold it');
+  want(html.includes('          ${Quest.cardLine(counted)}\n          ${FoeDay.cardLine(this, counted)}\n') && html.includes("const fd=typeof FoeDay!=='undefined' ? FoeDay.tally() : ''; if(fd) bits.push(fd);"), 'wired', 'the card or the tally does not hold it');
   return checks;
 })();
 
@@ -51918,6 +51950,7 @@ console.log(`  three for the sitting: ${questNotes} checks on the title's board 
 console.log(`  today's workshop: ${workDayNotes} checks on the title's workshop of the day`);
 console.log(`  three for the sitting, turned: ${questDayNotes} checks on the day's fight task`);
 console.log(`  rule of the day run: ${ruleDaysNotes} checks on the rule's run of days`);
+console.log(`  today's quarry, on the title: ${foeDayNotes} checks on the quarry named on the title`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

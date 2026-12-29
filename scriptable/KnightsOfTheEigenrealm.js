@@ -18200,6 +18200,40 @@ const WorkDay = {
   }
 };
 
+/* Today's quarry, on the title. The map marks one beaten foe a day as the
+   quarry, paying its full gold for a win today, and a knight saw it only on
+   the map. The title now names it with what a win pays today against the
+   usual, and a button to fight it; once felled this sitting its line is
+   ticked, the victory card names tomorrow's quarry, and the sitting's tally
+   counts it. It reads the quarry the map already marks, so nothing is saved
+   and nothing more is paid. */
+const FoeDay = {
+  on: true, got: 0, at0: -1,
+  at(key){ if(!key || typeof REALMS==='undefined') return null; const [ri, fi]=key.split(':').map(Number), r=REALMS[ri], f=r && r.foes[fi]; return f ? {ri, fi, r, f} : null; },
+  pick(){ return typeof Quarry!=='undefined' ? this.at(Quarry.today()) : null; },
+  tomorrow(){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || typeof Quarry==='undefined' || typeof dayKey==='undefined') return null;
+    const t=new Date(); t.setDate(t.getDate()+1);
+    const a=Quarry.today(), b=Quarry.of(g.cleared||{}, dayKey(t));
+    return b && b!==a ? this.at(b) : null;
+  },
+  felled(){ return this.got>0; },
+  title(){
+    if(!this.on) return ''; const p=this.pick(); if(!p) return '';
+    return \`<div class="small" id="titleFoeDay" style="margin-top:8px;text-align:left">🎯 Today's quarry: \${p.f.nm} in \${p.r.nm} · \${this.felled() ? '✓ felled this sitting' : \`🪙 \${p.f.gold} for a win today, not the usual \${Quarry.usual(p.f)} <button class="lrnGo" id="foeDayGo" onclick="Battle.begin(\${p.ri},\${p.fi})">Fight it ▸</button>\`}</div>\`;
+  },
+  // on the victory card: today's quarry felled, and tomorrow's named
+  cardLine(B, counted){
+    if(!this.on || !counted || !B || B.mode!=='campaign') return '';
+    const p=this.pick(); if(!p || p.ri!==B.ri || p.fi!==B.fi) return '';
+    const at=typeof Sitting!=='undefined' ? Sitting.wins : 0;
+    if(this.at0!==at){ this.at0=at; this.got++; }   // once a win, however often its card is drawn
+    const nx=this.tomorrow();
+    return nx ? \`<div class="small" id="foeDayLine" style="color:var(--gold);margin-top:4px">🎯 Tomorrow's quarry: \${nx.f.nm} in \${nx.r.nm}, for its full 🪙 \${nx.f.gold}.</div>\` : '';
+  },
+  tally(){ return this.got ? \`🎯 today's quarry felled\${this.got>1 ? \` \${this.got} times\` : ''}\` : ''; }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -20251,6 +20285,7 @@ const Sitting = {
     const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);
     const rd=typeof RuleDay!=='undefined' ? RuleDay.tally() : ''; if(rd) bits.push(rd);
     const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);
+    const fd=typeof FoeDay!=='undefined' ? FoeDay.tally() : ''; if(fd) bits.push(fd);
     if(typeof Wayfarer!=='undefined' && Wayfarer.won>0) bits.push(\`🧭 <b>\${Wayfarer.won}</b> \${Wayfarer.won===1?'wayfarer':'wayfarers'} answered\`);
     if(typeof Forger!=='undefined' && Forger.earned>0) bits.push(\`🖋️ <b>🪙 \${Forger.earned}</b> from the forger\`);
     if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(\`🦁 <b>\${Sphinx.wares}</b> \${Sphinx.wares===1?'ware':'wares'} from the sphinx\`);
@@ -22078,6 +22113,7 @@ const Battle = {
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}\${Familiar.found(this)}
           \${Quest.cardLine(counted)}
+          \${FoeDay.cardLine(this, counted)}
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
           \${Sitting.road(counted)}
@@ -28924,7 +28960,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${WorkDay.title()}\${Quest.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${WorkDay.title()}\${FoeDay.title()}\${Quest.title()}</div>\`;
     }
   },
   glint(){

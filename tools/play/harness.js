@@ -221,7 +221,8 @@ async function runSuite(browser, suite) {
     if (!opts.ruleday && typeof RuleDay !== 'undefined') RuleDay.on = false;
     if (!opts.quest && typeof Quest !== 'undefined') Quest.on = false;
     if (!opts.workday && typeof WorkDay !== 'undefined') WorkDay.on = false;
-  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
+    if (!opts.foeday && typeof FoeDay !== 'undefined') FoeDay.on = false;
+  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, foeday: !!suite.foeday, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
   let crash = null;
   try {
     await page.goto(URL);
