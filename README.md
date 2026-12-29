@@ -1308,6 +1308,11 @@ The game is built so that losing teaches you as much as winning.
 - **🦊 What it brought.** The victory card says what the familiar has brought this sitting and how many right answers to its next find.
 - **🔔 A find, heard and seen.** A find chimes, buzzes and floats over the fight.
 - **🦊 Counted in the sitting.** The familiar's finds count in the sitting's gold.
+- **📜 Read the rule first, by the fire.** At camp the topic's rule and worked example can be read before answering, for a smaller rest: a third of the wounds, not half.
+- **🎯 Drill it in the yard.** A miss by the fire offers the slip's topic to drill in the yard.
+- **⌨️ Keys at camp.** 1 to 4, or A to D, picks an answer at camp.
+- **🔥 Slips on the title.** The title says how many slips wait by the fire and drills the latest with one press.
+- **📜 The rest, said either way.** The read-first button says what the smaller rest would mend.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

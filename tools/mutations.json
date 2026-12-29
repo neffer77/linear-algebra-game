@@ -1,40 +1,40 @@
 {
- "change": "Batch CM: the familiar forages (named, finds every tenth right answer, said on the card)",
+ "change": "Batch CN: read the rule first at camp, a drill after a miss, keys at camp, slips on the title",
  "mutations": [
   {
-   "name": "no forage",
-   "find": "    this.forage();\n",
-   "replace": "\n",
+   "name": "peek mends half",
+   "find": "const n=this.peeked ? this.peekMend() : this.mend(); g.hp",
+   "replace": "const n=this.mend(); g.hp",
    "run": "verify"
   },
   {
-   "name": "forage every answer",
-   "find": "if(!this.hatched() || k<=0 || k%this.FORAGE || !g) return 0;",
-   "replace": "if(!this.hatched() || k<=0 || !g) return 0;",
+   "name": "peek in practice",
+   "find": "if(this.practice || !q || !q.codex || !q.codex.rule) return '';",
+   "replace": "if(!q || !q.codex || !q.codex.rule) return '';",
    "run": "verify"
   },
   {
-   "name": "grown pays the same",
-   "find": "findPay(){ return this.grown() ? this.FIND*2 : this.FIND; },",
-   "replace": "findPay(){ return this.FIND; },",
+   "name": "peek after answer",
+   "find": "if(!q || !this.cur || this.peeked || !el || !q.codex || !q.codex.rule) return false;",
+   "replace": "if(!q || this.peeked || !el || !q.codex || !q.codex.rule) return false;",
    "run": "verify"
   },
   {
-   "name": "brought not kept",
-   "find": "g.gold=(g.gold||0)+p; this.brought+=p;",
-   "replace": "g.gold=(g.gold||0)+p;",
+   "name": "key off by one",
+   "find": "const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k); if(i<0) return false;",
+   "replace": "const i='1234'.indexOf(k)>=0 ? '1234'.indexOf(k)+1 : 'abcd'.indexOf(k); if(i<0) return false;",
    "run": "verify"
   },
   {
-   "name": "found off by one",
-   "find": "left=this.FORAGE - k%this.FORAGE;",
-   "replace": "left=this.FORAGE - k%this.FORAGE - 1;",
+   "name": "title drills oldest",
+   "find": "const s=this.slips[n-1], nm=TOPIC_LABEL[s.key]||s.key;\n    return `<button class=\"btn sm\" id=\"titleCamp\"",
+   "replace": "const s=this.slips[0], nm=TOPIC_LABEL[s.key]||s.key;\n    return `<button class=\"btn sm\" id=\"titleCamp\"",
    "run": "verify"
   },
   {
-   "name": "no name",
-   "find": "this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);",
-   "replace": "this.kind=R.pick(this.KINDS);",
+   "name": "no drill on miss",
+   "find": "Drill ${nm} in the yard ▸</button>`; },",
+   "replace": "Drill ${nm} in the yard</button>`; },",
    "run": "verify"
   }
  ]

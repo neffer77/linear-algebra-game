@@ -6080,7 +6080,7 @@ const campNotes = (() => {
   want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
-    && /if\(ok\)\{\s*const n=this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
+    && /if\(ok\)\{\s*const n=this\.peeked \? this\.peekMend\(\) : this\.mend\(\); g\.hp=Math\.min\(g\.maxHp, g\.hp\+n\);\s*this\.slips=this\.slips\.filter\(x=>x\.key!==s\.key\);/.test(ans)
     && ans.split('this.slips=').length === 2, 'answer', 'a camp pays twice, pays a miss, keeps a slip gone over, or is not counted');
   want(src.slice(src.indexOf('  ask('), src.indexOf('  answer(')).includes('buildQuestion(s.key, s.diff)'), 'asked', 'a camp asks another topic or difficulty than the slip');
   return checks;
@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10341,6 +10341,59 @@ const campPickNotes = (() => {
   C.html(B); C.ask(); C.answer(node(), 'W' + asked); C.again(); C.answer(node(), 'R' + asked);
   want(Game.s.gold === 1 && !out().includes('for the practice'), 'practice once', JSON.stringify([Game.s.gold, out()]));
   want(C.burned === 0, 'practice not burned', 'a practice try counted toward the fire');
+  return checks;
+})();
+
+/* Read the rule first. At camp the knight may read the topic's rule and its
+   worked example before answering, for a smaller rest: a third of the
+   wounds, not half. A miss offers the slip's topic to drill in the yard,
+   1 to 4 or A to D picks an answer by key, and the title says how many
+   slips wait by the fire and drills the latest. Driven through a stand-in page. */
+const campPeekNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Campfire = {'), html.indexOf('/* A rival. Sir Corvin'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('camp peek', key, msg); };
+  const els = {}; let made = [];
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const node = () => { const cl = new Set(); return { dataset: {}, classList: { add: c => cl.add(c), remove: c => cl.delete(c), contains: c => cl.has(c) }, onclick: null, innerHTML: '' }; };
+  const document = { getElementById: id => (id === 'campGo' ? null : el(id)), createElement: () => { const n = node(); made.push(n); return n; },
+    querySelectorAll: () => made };
+  let asked = 0, rule = true;
+  const buildQuestion = (key, diff) => { asked++; return { key, diff, q: 'Q' + asked, a: 'R' + asked, choices: ['W' + asked, 'R' + asked], ex: 'because', why: {}, fig: null,
+    codex: rule ? { rule: 'THE RULE', eg: 'AN EXAMPLE' } : null }; };
+  const Game = { s: null, recordAnswer() {}, save() {} };
+  const quiet = { good() {}, bad() {}, hit() {}, coin() {}, win() {} };
+  const mk = () => new Function('Game', 'GEN', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Figure', 'Sfx', 'Haptic', 'UI', src + ';return Campfire;')(
+    Game, { a: 1, b: 1 }, { a: 'Topic A', b: 'Topic B' }, document, buildQuestion, { render() {} }, quiet, quiet, { nextFoe: () => null });
+  const B = { mode: 'campaign' }, out = () => el('campOut').innerHTML, ask = () => els.campAsk.innerHTML;
+  let C = mk(); Game.s = { hp: 400, maxHp: 1000, gold: 0 };
+  want(C.title() === '', 'title none', C.title());
+  C.slips = [{ key: 'a', diff: 1 }, { key: 'b', diff: 2 }];
+  want(C.title() === `<button class="btn sm" id="titleCamp" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('b')">🔥 2 slips wait by the fire · drill Topic B ▸</button>`, 'title', C.title());
+  C.slips = [{ key: 'a', diff: 1 }];
+  want(C.title().includes('🔥 1 slip waits by the fire · drill Topic A ▸'), 'title one', C.title());
+  // the peek offered, read, and a third mended
+  C.html(B); made = []; C.ask();
+  want(ask().includes('id="campPeek"') && ask().includes('mends a third, ❤️ +200'), 'offered', ask());
+  want(C.key('9') === false && C.key('x') === false, 'no key', 'a key with no answer picked one');
+  want(C.readFirst() && C.peeked && els.campPeekBox.innerHTML.includes('THE RULE') && els.campPeekBox.innerHTML.includes('AN EXAMPLE') && !C.readFirst(), 'read', els.campPeekBox.innerHTML);
+  want(C.key('2') === true && Game.s.hp === 600 && out().includes('❤️ +200') && C.slips.length === 0, 'third', JSON.stringify([Game.s.hp, out()]));
+  want(C.key('1') === false, 'spent', 'a key picked an answer at a camp already answered');
+  // not read: half, and no peek after the question is answered
+  Game.s.hp = 400; C.slips = [{ key: 'a', diff: 1 }]; C.html(B); made = []; C.ask();
+  want(!C.peeked && C.key('b') === true && Game.s.hp === 700, 'half', String(Game.s.hp));
+  want(!C.readFirst(), 'late', 'the rule was read after the answer');
+  // a miss offers the drill; a fresh try offers no peek
+  Game.s.hp = 400; C.slips = [{ key: 'a', diff: 1 }]; C.html(B); made = []; C.ask(); C.key('a');
+  want(out().includes(`id="campDrill"`) && out().includes(`Train.startPool('a')">🎯 Drill Topic A in the yard ▸</button>`) && Game.s.hp === 400, 'drill', out());
+  made = []; C.again();
+  want(C.practice && !ask().includes('campPeek'), 'practice', ask());
+  C.key('a'); want(out().includes('id="campDrill"'), 'practice drill', out());
+  // no rule, no peek
+  rule = false; Game.s.hp = 400; C.slips = [{ key: 'a', diff: 1 }]; C.html(B); made = []; C.ask();
+  want(!ask().includes('campPeek') && !C.readFirst(), 'no rule', ask());
+  want(html.includes("    if(on && on.id==='s-result' && typeof Campfire!=='undefined' && Campfire.key(e.key.toLowerCase())) return;   // keys at camp, on the victory card\n    if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;"), 'keys wired', 'the keys at camp are not wired');
   return checks;
 })();
 
@@ -50797,6 +50850,7 @@ console.log(`  the champion's weak point ${pad(bossWeakNotes.toLocaleString(), 1
 console.log(`  the weak point reckoned   ${pad(scoutOddsNotes.toLocaleString(), 10)}  (the scouting offer says what the next foe's weak point is worth in plain blows: anywhere, on it, scouted)`);
 console.log(`  by the fire              ${pad(campPickNotes.toLocaleString(), 10)}  (the camp offers other slips to go over, tallies them, and a roaring fire pays)`);
 console.log(`  the familiar forages     ${pad(forageNotes.toLocaleString(), 10)}  (a hatched familiar is named and brings back a find every tenth right answer, said on the victory card)`);
+console.log(`  the rule read first      ${pad(campPeekNotes.toLocaleString(), 10)}  (at camp the rule can be read first for a smaller rest, a miss offers a drill, keys pick, the title names the slips)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
