@@ -63692,6 +63692,82 @@ const CheckWork = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Two squires. One met topic's riddle, and two squires' answers under it:
+   one is right, the other a slip the topic is known for, the knight's own
+   slip from this sitting where one caught them there. Which squire is
+   right? Two answers side by side ask for a finer reading than one checked
+   alone: both look plausible, and only working tells them apart. The reveal
+   names the slip, says when it was the knight's own, and shows the working;
+   a miss offers a drill. A steady topic is asked at depth 3 a third of the
+   time, five right in a row pays the drills' purse, and nothing is saved. */
+const Squires = {
+  n:0, right:0, run:0, cur:null, NM:['Squire Alda', 'Squire Bram'],
+  make(k, d){
+    let st=null;
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
+    if(!st || !st.q || st.a==null) return null;
+    const why=st.why||{}, named=(st.choices||[]).filter(c=>c!==st.a && why[c]);
+    if(!named.length) return null;
+    const mine=named.filter(c=>Slips.made(k, why[c])>0), slip=R.pick(mine.length ? mine : named);
+    const first=R.chance(0.5);   // whether the first squire is the right one
+    return {k, st, ans:first ? [st.a, slip] : [slip, st.a], good:first ? 0 : 1, slip:why[slip], mine:mine.includes(slip), done:false, d:d||2};
+  },
+  btn(){
+    if(!Game.s || !NameRule.met().length) return '';
+    return `<button class="btn sm" id="trainSquires" onclick="Squires.ask()">⚔️ Two squires
+        <span class="small" style="font-weight:400"><br>Two answers to one riddle, one a slip: say which squire is right</span></button>`;
+  },
+  tally(){ return this.n ? `Told ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  ask(){
+    const met=NameRule.met(); if(!met.length) return;
+    let c=null;
+    const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
+    for(let i=0; i<12 && !c; i++) c=this.make(CheckWork.topic(met));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="squiresDrill"><h2 style="font-size:15px;color:var(--gold)">⚔️ Two squires</h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}${c.st.deeper ? ` <span style="color:#a9c8ff">· 🌌 deeper: ${c.st.deeper}</span>` : c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}</div>
+        <div id="squiresQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">${c.st.q}</div><div id="squiresFig"></div>
+        <div id="squiresOpts" style="margin-top:8px">${c.ans.map((a, i)=>`<button class="btn choice squireOpt" data-i="${i}"${i===c.good?' data-correct="1"':''} onclick="Squires.pick(${i})">${this.NM[i]} says <b>${a}</b></button>`).join('')}</div>
+        <div id="squiresOut"></div>
+        <div class="small" id="squiresTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="squiresBack" onclick="RuleMix.stop(); Squires.close()">← Other drills</button>`;
+    if(c.st.fig) Figure.render(c.st.fig, document.getElementById('squiresFig'));
+  },
+  verdict(c, i){
+    const ok=i===c.good, right=this.NM[c.good], wrong=this.NM[1-c.good];
+    const how=c.mine ? ` ${wrong} made a slip you made earlier this sitting: ${c.slip}.` : ` ${wrong} slipped: ${c.slip}.`;
+    return (ok ? `⚔️ Right: ${right} has it.` : `Not so: ${right} has it.`)+how;
+  },
+  pick(i){
+    const c=this.cur; if(!c || c.done || (i!==0 && i!==1)) return;
+    c.done=true;
+    const ok=i===c.good;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('squires', this.run);
+    document.querySelectorAll('#squiresOpts .squireOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      else if(+b.dataset.i===i){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('squiresOut').innerHTML=`<div id="squiresSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, i)}</div>${purse}${Bounty.drill(ok)}
+      <div class="small" id="squiresWhy" style="margin-top:6px;text-align:left">${c.st.ex||''}</div>
+      <button class="btn gold" id="squiresNext" style="margin-top:8px" onclick="RuleMix.next(Squires)">Next riddle</button>
+      ${ok ? '' : `<button class="btn sm" id="squiresDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
+    document.getElementById('squiresTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* Name the slip. Every wrong answer in the game now names the slip that
    makes it, so the slip itself can be the riddle: a met topic's riddle, one
    of its wrong answers, and the reasons of its wrong answers to choose from.
@@ -65002,7 +65078,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.deep()}${this.five()}${this.sitting()}</div>`;

@@ -1378,6 +1378,11 @@ The game is built so that losing teaches you as much as winning.
 - **💥 The next blow.** Once the boss is staggered, the fight line says the next right answer lands ×1.5.
 - **🔔 A stagger, heard.** A stagger rings and buzzes.
 - **🌀 Staggers counted.** The victory card says how many times you staggered the boss.
+- **⚔️ Two squires.** A sixteenth rule drill: one riddle, two squires' answers, one a slip. Say which squire is right.
+- **⚠️ The slip, named.** The reveal names the slip the wrong squire made, and shows the working.
+- **🔁 Your own slip, made by a squire.** Where a slip caught you this sitting, the wrong squire makes it, and the reveal says it was yours.
+- **🌌 Depth 3.** A third of the time a steady topic's riddle is asked at depth 3.
+- **🎯 A drill on a miss.** A wrong pick offers the topic to practise, and five right in a row pays the drills' purse.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
