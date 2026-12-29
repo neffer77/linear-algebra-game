@@ -16317,7 +16317,7 @@ const Bestiary = {
         html+=\`<div class="bestRow" id="\${id}" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)">
           <canvas width="96" height="96" style="width:72px;height:72px;flex:0 0 72px" aria-hidden="true" data-ri="\${ri}" data-fi="\${fi}"></canvas>
           <div style="flex:1;min-width:0">
-             <div style="font-weight:800">\${f.boss?'👑 ':''}\${f.nm}</div>
+             <div style="font-weight:800">\${f.boss?'👑 ':''}\${f.nm}\${typeof Bane!=='undefined' ? Bane.tag(Game.s, ri+':'+fi) : ''}</div>
              <div style="font-size:13px;opacity:.85">❤️ \${f.hp} · ⚔️ \${f.atk} · 💰 \${f.gold}</div>
              \${Game.s?Reckon.line(f, Game.s):''}
              <div style="font-size:13px;font-style:italic;margin-top:3px">\${this.LORE[f.nm]||''}</div>
@@ -16326,6 +16326,7 @@ const Bestiary = {
              \${Weak.cry(f)}
              \${Weak.readMark(f)}
              \${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
+             \${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(\${ri},\${fi})" aria-label="Fight \${f.nm} again">⚔️ Fight again</button>
              \${this.scoutHtml(f, ri, fi)}
           </div></div>\`;
@@ -18535,6 +18536,36 @@ const Fair = {
     return \`<div class="hd" id="heroFair" style="color:#ffb3d9\${n===0 ? ';font-weight:800' : ''}">🎪 The weekend fair \${say}.</div>\`;
   },
   line(B){ return this.gold(B)>1 ? \`<div id="fairLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">🎪 The weekend fair: a fifth more gold.</div>\` : ''; }
+};
+
+/* A foe's bane. Every campaign victory over a foe is counted, and the
+   Bestiary says how many beside it. The fifth makes the knight that foe's
+   bane: a 🎖️ on its row in the Bestiary and on the map, and a purse of
+   twice its gold, paid once, said on the victory card. It pays gold for
+   fights already won, never a short cut past a lesson. Saved in g.foeWins. */
+const Bane = {
+  on: true, AT: 5, PAY: 2, TITLE: 10,
+  wins(g, key){ return Math.max(0, ((g && g.foeWins && g.foeWins[key])|0)); },
+  is(g, key){ return this.on && this.wins(g, key)>=this.AT; },
+  count(g){ return this.on && g && g.foeWins ? Object.values(g.foeWins).filter(n=>n>=this.AT).length : 0; },
+  // a campaign victory counted; the one that makes the bane pays, once
+  win(B, g, key){
+    if(!this.on || !B || B.mode!=='campaign' || !g) return 0;
+    const n=this.wins(g, key)+1;
+    g.foeWins=Object.assign({}, g.foeWins, {[key]: n});
+    if(n!==this.AT) return 0;
+    const pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY));
+    g.gold+=pay; return pay;
+  },
+  line(nm, pay){ return pay>0 ? \`<div id="baneLine" style="color:#e8c3ff;font-weight:800;margin-top:6px">🎖️ \${this.AT} victories over \${nm}: you are its bane, 🪙 \${pay}.</div>\` : ''; },
+  tag(g, key){ return this.is(g, key) ? \`<span class="tag baneTag" title="Its bane: \${this.AT} victories">🎖️</span>\` : ''; },
+  // the Bestiary's word under a beaten foe
+  best(g, key, f){
+    if(!this.on || !g) return '';
+    const n=this.wins(g, key); if(!n) return '';
+    const left=this.AT-n;
+    return \`<div class="small baneBest" style="margin-top:3px;color:#e8c3ff">\${left>0 ? \`⚔️ Beaten \${n} \${n===1?'time':'times'} · \${left} more to be its bane, 🪙 \${Math.round(f.gold*this.PAY)}\` : \`🎖️ Its bane · beaten \${n} times\`}</div>\`;
+  }
 };
 
 /* A matched kit. A blade and a coat of the same rank, past the first (the
@@ -22090,6 +22121,7 @@ const Battle = {
     const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
     if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
     if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
+    const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;   // a foe's victories counted; the fifth makes its bane
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -22205,6 +22237,7 @@ const Battle = {
           \${Grade.sLine(sGold)}
           \${Overkill.line(over, oGold)}
           \${Revenge.line(this.foe.nm, rGold)}
+          \${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}
           \${Quarry.line(quarry && !this.foe.elite)}
           \${Sweep.line(sweep)}
           \${SkillBook.findLine(seaFind)}
@@ -22491,7 +22524,9 @@ const TITLES = [
   {id:'laureate', ic:'🏛️', nm:'Laureate',        ds:'Get every riddle of an honours exam right, at depth 3',
     t:g=>(g.examLaurel||0)>=1},
   {id:'outfitter', ic:'⚖️', nm:'Outfitter',       ds:'Win 25 campaign victories in a matched kit',
-    t:g=>(g.kitWins||0)>=25}
+    t:g=>(g.kitWins||0)>=25},
+  {id:'bane',     ic:'🎖️', nm:'Bane of Many',    ds:'Become the bane of 10 foes: 5 victories over each',
+    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22534,6 +22569,7 @@ const TitleWay = {
       case 'steady':   return n(g.weekRowBest,4);
       case 'mender':   return n(g.mended,20);
       case 'outfitter': return n(g.kitWins,25);
+      case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
@@ -29653,7 +29689,7 @@ const UI = {
         if(done){
           realm+=\`<div class="node done slim \${open?'':'locked'}" onclick="Battle.begin(\${ri},\${fi})">
           <div class="ico">\${f.boss?'👑':'👾'}</div>
-          <div class="nm">\${f.nm} \${Grade.tag(g.cleared[ri+':'+fi])||'<span class="tag g">✓</span>'}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}</div>
+          <div class="nm">\${f.nm} \${Grade.tag(g.cleared[ri+':'+fi])||'<span class="tag g">✓</span>'}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}\${typeof Bane!=='undefined' ? Bane.tag(g, ri+':'+fi) : ''}</div>
           <div class="sgold">🪙 \${f.gold}\${Grade.sPay(g.cleared[ri+':'+fi], f)}</div>
           <div style="font-size:16px;color:var(--dim)">\${open?'▶':'🔒'}</div>
         </div>\`;
@@ -29662,7 +29698,7 @@ const UI = {
         realm+=\`<div class="node \${open?'':'locked'}" onclick="Battle.begin(\${ri},\${fi})">
           <div class="ico" style="font-size:24px">\${f.boss?'👑':'👾'}</div>
           <div style="flex:1">
-            <div class="nm">\${f.nm} \${f.boss?'<span class="tag r">boss</span>':''}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}</div>
+            <div class="nm">\${f.nm} \${f.boss?'<span class="tag r">boss</span>':''}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}\${typeof Bane!=='undefined' ? Bane.tag(g, ri+':'+fi) : ''}</div>
             <div class="dt">❤️ \${f.hp} · ⚔️ \${f.atk} · 🪙 \${f.gold}\${Quarry.dt(quarry===ri+':'+fi)}\${open && f.boss ? Deeper.champLine(ri) : ''}</div>
             \${open?Reckon.line(f, g):''}
           </div>
