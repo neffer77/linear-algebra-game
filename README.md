@@ -1503,6 +1503,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔮 Off, or not called.** A hunch off says the sign; an uncalled hunch row goes with the answer, costing nothing.
 - **🔮 Seer.** A new title: call 25 hunches right in fights, counted on the way.
 - **🔮 In the tally.** The sitting's tally counts the hunches called right.
+- **🧮 Whole or not?, the eighteenth rule drill.** One riddle of a met topic: call its answer a whole number or not before you work it, by asking whether the rule divides (a projection by a length squared, an average by its width).
+- **🧮 Dealt evenly.** Rounds come whole or not about half the time each, so calling whole every time does not pay.
+- **📏 Between its whole numbers.** A fraction's reveal draws it on a number line between the two whole numbers it falls between, and says which.
+- **🔁 One like it, and depth 3.** A miss deals one like it; a steady topic is asked at depth 3 a third of the time.
+- **🎲 In the mix.** Whole or not? joins Mixed drills and its run against the clock, and the drills' sitting line counts it.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
