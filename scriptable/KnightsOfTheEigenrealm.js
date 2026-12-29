@@ -16993,6 +16993,11 @@ const Deeper = {
     g.gold+=5; if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌊 A new best deeper run in the yard: \${run} in a row. 🪙 +5\`);
     return 5;
   },
+  // on the fall screen: the deeper turn that got past the knight, its rule and a drill, folded until tapped
+  fellHtml(B){
+    const k=((B && B.deeperMissed) || [])[0], r=k && this.ruleOf(k); if(!r) return '';
+    return \`<details class="fellRule" id="fellDeep"><summary>🌌 The deeper turn that got past you: \${TOPIC_LABEL[k]||k}, \${r.turn}</summary><div class="cxrule">\${r.rule}</div>\${r.eg ? \`<div class="cxeg">\${r.eg}</div>\` : ''}<div style="margin-top:6px">\${this.drill(k)} <span class="fellSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['\${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['\${k}'], true)}">Name its slip ▸</span></div></details>\`;
+  },
   // the topics close to steady, nearest first: a little more practice opens their deeper turns
   nearly(){
     const st=Game.s && Game.s.topicStats; if(!st || typeof Mastery==='undefined') return [];
@@ -17094,6 +17099,7 @@ const Deeper = {
   drillRight(c){
     const g=typeof Game!=='undefined' && Game.s; if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;
     g.deepDrill=(g.deepDrill||0)+1;
+    if(typeof Sitting!=='undefined') Sitting.deepDrill=(Sitting.deepDrill||0)+1;   // the sitting's tally counts it
     if(g.deepDrill % this.DRILL_EVERY) return 0;
     g.gold+=this.DRILL_PAY;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`📚 \${g.deepDrill} rule-drill rounds right at depth 3. 🪙 +\${this.DRILL_PAY}\`);
@@ -19403,6 +19409,7 @@ const Sitting = {
   reads: 0,   // clean reads of a foe's weak point this sitting
   deeper: 0,   // deeper riddles read right this sitting
   descents: 0,   // and topics read deeper for the first time ever
+  deepDrill: 0,   // rule-drill rounds right at depth 3 this sitting
   dodged: 0,   // old traps walked past this sitting: a slip that caught the knight before, on offer and not taken
   // how many more old traps walked past bring the next trap-wise purse
   wiseIn(){
@@ -19522,7 +19529,7 @@ const Sitting = {
   },
   html(){
     if(!this.wins) return '';
-    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
+    return \`<div class="small center" id="sittingTally" style="margin:0 0 8px;color:var(--dim)">This sitting: \${this.parts(\`<b>\${this.wins}</b> \${this.wins===1?'victory':'victories'} · 🪙 <b>\${this.gold}</b> gold · best streak <b>\${this.best}</b>\${typeof Heaviest!=='undefined' ? Heaviest.tally() : ''}\${this.elites>0 ? \` · ⭐ <b>\${this.elites}</b> \${this.elites===1?'elite':'elites'}\${this.twistTally()}\` : ''}\${this.tops>0 ? \` · 🏅 <b>\${this.tops}</b> at S\${this.sTop>=2 ? \`, <b>\${this.sTop}</b> in a row at best\` : ''}\` : ''}\${this.jBest>0 ? \` · 🤹 best pot <b>🪙 \${this.jBest}</b>\` : ''}\${this.reads>0 ? \` · 🎯 <b>\${this.reads}</b> clean \${this.reads===1 ? 'read' : 'reads'}\` : ''}\${this.reads>0 && typeof Weak!=='undefined' ? Weak.bestLine() : ''}\${this.deeper>0 ? \` · 🌌 <b>\${this.deeper}</b> deeper read\${this.descents>0 ? \`, \${this.descents} a first descent\` : ''}\` : ''}\${this.deepDrill>0 ? \` · 📚 <b>\${this.deepDrill}</b> drill \${this.deepDrill===1 ? 'round' : 'rounds'} at depth 3\` : ''}\${this.dodged>0 ? \` · 🪤 <b>\${this.dodged}</b> \${this.dodged===1 ? 'old trap' : 'old traps'} walked past\${this.wiseIn()}\` : ''}\${this.fortune()} · 🎖️ a sure chest at <b>\${this.next()}</b>\`)}</div>\`;
   }
 };
 
@@ -21383,6 +21390,7 @@ const Battle = {
           \${this.learnedHtml()}
           \${SkillBook.wonHtml(this.learned)}
           \${FellRule.html(fell[0])}
+          \${Deeper.fellHtml(this)}
           \${this.slipsNamedHtml()}
         </div>
         \${g.gold>=Game.restCost()
