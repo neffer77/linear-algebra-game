@@ -1328,6 +1328,11 @@ The game is built so that losing teaches you as much as winning.
 - **⏱️ The next one comes by itself.** Against the clock, the next riddle is dealt on its own, a moment later after a miss.
 - **⏱️ The seconds, shown.** The seconds left and the calls right are shown as the run goes.
 - **⏱️ Your best.** The score is said at time up, with the sitting's best, and the offer names the best to beat.
+- **🫡 Sir Corvin's salute.** Bested in three realms in one sitting, Sir Corvin salutes the knight once, for 🪙 25.
+- **🫡 Said with a banner.** The salute comes with its own banner and fanfare.
+- **🫡 On the victory card.** The win that earns it says so on the card.
+- **⚔️ Counted toward it.** His challenge says how many realms you have bested him in this sitting, and how many more for his salute.
+- **🛡️ Marked on the map.** Each realm where he yielded this sitting is marked on its heading.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

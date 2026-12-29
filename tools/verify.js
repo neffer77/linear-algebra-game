@@ -3363,7 +3363,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
       if (rl !== '<div class="small" id="tomeDeepRealms" style="margin-top:2px;color:#a9c8ff">🗺️ 2 of 2 realms read deeper, 🪙 20 each.</div>' || rl0 !== '' || !rp.includes(rl)) fail('deeper', 'realm line', `${rl} | ${rl0}`);
       if (a1 !== 10 || a2 !== 30 || g2 !== 40 || a3 !== 30 || g3 !== 70 || again.length || !Game.s.deepRealms || Game.s.deepRealms[2] || !said.slice(s3).includes('🌌 The Vale read deeper: every deeper turn there read once. 🪙 +20') || !said.slice(s3).includes('🌌 The Fen read deeper: every deeper turn there read once. 🪙 +20')) fail('deeper', 'realm purse', `${a1} ${a2} ${g2} ${a3} ${g3} ${JSON.stringify(Game.s.deepRealms)}`);
       if (t1 !== ' <span class="tag deepTag" style="color:#a9c8ff;border-color:#a9c8ff" title="Topics here read deeper">🌌 1/2</span>' || t0 !== '' || !t2.endsWith('🌌 2/2 ✨</span>') || D2.realmTag(null) !== '') fail('deeper', 'realm tag', `${t1} | ${t0} | ${t2}`);
-      if (!script.includes('${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}${Deeper.realmTag(r.pool)}<span class="schev">▸</span></div>')) fail('deeper', 'realm tag wired', 'the realm heading does not count its topics read deeper'); }
+      if (!script.includes('${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}${Deeper.realmTag(r.pool)}${Rival.beatTag(ri)}<span class="schev">▸</span></div>')) fail('deeper', 'realm tag wired', 'the realm heading does not count its topics read deeper'); }
     { const wasG = globalThis.GEN; let calls = 0; globalThis.GEN = { dot: () => (calls++, calls % 2 ? { deeper: 'arrows in space', codex: { rule: 'Three products, added.' } } : {}) };
       const page = D2.tome({ deepFirst: { dot: 1 } }), none = D2.tome({}), again = D2.tome({ deepFirst: { dot: 1 } });
       globalThis.GEN = wasG;
@@ -6157,7 +6157,7 @@ const treasureNotes = (() => {
   // the wiring
   want(html.includes("    const tr=Treasure.won(this, Grade.of(marks));\n    if(tr && tr.gold && counted) Sitting.gold+=tr.gold;") && html.split('Treasure.won(').length === 2,
     'won', 'a victory does not look for a scrap or a hoard on its own grade, once, or the tally leaves the hoard out');
-  want(html.includes('${Rival.line(rival)}\n          ${Treasure.line(tr)}'), 'card', 'the victory card does not say what was found');
+  want(html.includes('${Rival.line(rival)}${Rival.saluteLine(rival)}\n          ${Treasure.line(tr)}'), 'card', 'the victory card does not say what was found');
   want(html.includes('${March.tag(ri, r.foes.length)}${Treasure.tag(ri)}'), 'map', 'the map does not mark the realm X is on');
   return checks;
 })();
@@ -10464,6 +10464,37 @@ const titleNudgeNotes = (() => {
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
   want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
+  return checks;
+})();
+
+/* His salute: Sir Corvin bested in three realms in one sitting salutes the
+   knight once, with 🪙 25 and a banner; his challenge counts the realms
+   toward it, and the map marks each realm where he yielded. */
+const rivalSaluteNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  let checks = 0; const banners = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rival salute', key, msg); };
+  const REALMS = [0, 1, 2, 3].map(i => ({ nm: 'R' + i, foes: [{ nm: 'a', hp: 10, gold: 5, xp: 4, atk: 3 }, { nm: 'b', hp: 30, gold: 9, xp: 6, atk: 5 }, { nm: 'Boss', hp: 50, gold: 40, xp: 9, atk: 7, boss: true }] }));
+  const Game = { s: { gold: 0, cleared: { '0:1': 'A', '1:1': 'A', '2:1': 'A', '3:1': 'A' } } };
+  const V = new Function('R', 'Game', 'REALMS', 'Reckon', 'Celebrate', src + ';return Rival;')({ pick: a => a[0] }, Game, REALMS, { line: () => 'RECKON' }, { banner: (t, sub) => banners.push(t + ' ' + sub) });
+  const duel = ri => ({ mode: 'campaign', ri, foe: V.make(ri) });
+  const plain = ri => ({ mode: 'campaign', ri, foe: REALMS[ri].foes[1] });
+  want(!V.offer(plain(0)).includes('rivalTally') && V.beatTag(0) === '', 'none yet', V.offer(plain(0)));
+  V.won(duel(0));
+  want(V.beatTag(0) === '<span class="tag rivalTag">🛡️ Corvin bested</span>' && V.beatTag(1) === '' && Game.s.gold === 0 && !V.saluteNow && V.saluteLine(true) === '', 'one', V.beatTag(0));
+  const o = V.offer(plain(1));
+  want(o.includes('⚔️ You have bested him in 1 realm this sitting · 2 more for his salute, 🪙 25') && o.indexOf('rivalTally') > o.indexOf('rivalReckon') && o.indexOf('rivalTally') < o.indexOf('rivalGo'), 'tally', o);
+  V.won(duel(1));
+  want(V.offer(plain(2)).includes('bested him in 2 realms this sitting · 1 more'), 'two', V.offer(plain(2)));
+  V.won(duel(2));
+  want(V.saluted && V.saluteNow && Game.s.gold === 25 && banners.length === 1 && banners[0] === 'SIR CORVIN SALUTES YOU bested in 3 realms in one sitting', 'salute', JSON.stringify([Game.s.gold, banners]));
+  want(V.saluteLine(true) === '<div id="rivalSalute" style="color:#b48cff;font-weight:800;margin-top:4px">🫡 Sir Corvin salutes you: bested in 3 realms this sitting, 🪙 +25.</div>' && V.saluteLine(false) === '', 'line', V.saluteLine(true));
+  want(!V.offer(plain(3)).includes('rivalTally'), 'tally done', V.offer(plain(3)));
+  V.won(duel(3));
+  want(Game.s.gold === 25 && banners.length === 1 && !V.saluteNow && V.saluteLine(true) === '', 'once', String(Game.s.gold));
+  want(V.won({ mode: 'campaign', ri: 0, foe: REALMS[0].foes[0] }) === false && !V.saluteNow, 'plain win', 'a plain win counted');
+  want(html.includes('${Deeper.realmTag(r.pool)}${Rival.beatTag(ri)}<span class="schev">'), 'map', 'the map does not mark the realms he yielded in');
   return checks;
 })();
 
@@ -50977,6 +51008,7 @@ console.log(`  the rule read first      ${pad(campPeekNotes.toLocaleString(), 10
 console.log(`  the treasure hunt said   ${pad(huntNotes.toLocaleString(), 10)}  (the mark names the hoard, the title says where X is, the scrap shows its pieces, hoards are tallied)`);
 console.log(`  the title's nudges       ${pad(titleNudgeNotes.toLocaleString(), 10)}  (a gauntlet, a duel owed, a march and the familiar on the title, three offers at most)`);
 console.log(`  against the clock        ${pad(hiloClockNotes.toLocaleString(), 10)}  (sixty seconds of higher-or-lower calls, each paid, dealt by itself, the score and best said)`);
+console.log(`  his salute               ${pad(rivalSaluteNotes.toLocaleString(), 10)}  (Sir Corvin bested in three realms in a sitting salutes the knight once, his challenge counts toward it, the map marks each)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
