@@ -10892,6 +10892,33 @@ const squiresHomeNotes = (() => {
   return checks;
 })();
 
+/* More worth telling. Today's five with its row, a run against the clock, a
+   gauntlet run, Sir Corvin's salute and a full road each offer a line to
+   share, worded for someone who has not played, and only when there is one
+   to tell; the share goes through the share sheet or the clipboard. */
+const bragMoreNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Brag = {'), html.indexOf('const LevelBar = {'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('brag more', key, msg); };
+  const Rival = { saluteNow: false };
+  const B = new Function('REALMS', 'Rival', 'UI', src + ';return Brag;')([{ nm: 'Vale of Vectors' }], Rival, { toast() {} });
+  want(B.fiveText(4, [1, 1, 0, 1, 1], 3) === "🗓️ Today's five in Knights of the Eigenrealm: 4 of 5 🟩🟩🟥🟩🟩 · 3 days in a row" && B.fiveText(5, [1, 1, 1, 1, 1], 1).endsWith('5 of 5 🟩🟩🟩🟩🟩'), 'five', B.fiveText(4, [1, 1, 0, 1, 1], 3));
+  want(B.clockText(9, true) === '⏱️ 9 called right in sixty seconds against the clock in Knights of the Eigenrealm, a new best' && !B.clockText(4, false).includes('best'), 'clock', B.clockText(9, true));
+  want(B.feats(null, null) === '' && B.feats({ ri: 0, step: 2, n: 4 }, null) === '', 'none', 'a share for a gauntlet not run');
+  const g = B.feats({ ri: 0, done: true, n: 4, gold: 212 }, null);
+  want(g.includes('id="gauntletBrag"') && g.includes('data-say="⚔️ I ran the gauntlet of Vale of Vectors in Knights of the Eigenrealm: all 4 foes back to back"') && g.includes('onclick="Brag.share(this)"'), 'gauntlet', g);
+  want(B.feats(null, { nm: 'Sir Corvin' }) === '', 'no salute', 'a salute share with none');
+  Rival.saluteNow = true;
+  want(B.feats(null, { nm: 'Sir Corvin' }).includes('id="saluteBrag"'), 'salute', B.feats(null, {}));
+  want(B.btn('x', 'a "quoted" <b>', 'L').includes('data-say="a &quot;quoted&quot; &lt;b>"'), 'escaped', B.btn('x', 'a "quoted" <b>', 'L'));
+  want(html.includes("Brag.button(this.foe, Grade.of(marks), g.lvl):''}${Brag.feats(gnt, rival)}"), 'card wired', 'the victory card does not offer them');
+  want(html.includes(`'<br>'+Brag.btn('fiveBrag', Brag.fiveText(n, f.marks, g.hiloFiveDays), "Share today's five")`), 'five wired', 'today\'s five does not offer it');
+  want(html.includes("const share=c.right>0 && typeof Brag!=='undefined' ? Brag.btn('clockBrag', Brag.clockText(c.right, best), 'Share the run') : '';") && html.includes("${share}<button class=\"btn sm\" id=\"hiloClockAgain\""), 'clock wired', 'time up does not offer it');
+  want(html.includes("${pay && typeof Brag!=='undefined' ? Brag.btn('roadBrag', Brag.roadText(), 'Share the road') : ''}"), 'road wired', 'a full road does not offer it');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51427,6 +51454,7 @@ console.log(`  grown: ${grownNotes} checks on what the sitting has grown`);
 console.log(`  phase read: ${phaseReadNotes} checks on a boss's second phase, read`);
 console.log(`  two squires: ${squiresNotes} checks on the sixteenth rule drill`);
 console.log(`  squires at home: ${squiresHomeNotes} checks on the squires in the mix, keys and rule`);
+console.log(`  brag more: ${bragMoreNotes} checks on more lines worth sharing`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

@@ -1,33 +1,33 @@
 {
-  "change": "Batch DC: the squires at home",
+  "change": "Batch DD: more worth telling",
   "mutations": [
     {
-      "name": "not in the mix",
-      "find": "SlipName,HiLo,Squires]; }",
-      "replace": "SlipName,HiLo]; }",
-      "run": "verify"
-    },
-    {
-      "name": "not in the sitting line",
-      "find": "[HiLo,'Called'],[Squires,'Told']]",
-      "replace": "[HiLo,'Called']]",
-      "run": "verify"
-    },
-    {
-      "name": "never new",
-      "find": "    const fresh=!this.n;   // never yet told: marked new",
-      "replace": "    const fresh=false;",
-      "run": "verify"
-    },
-    {
-      "name": "no keys",
-      "find": "      if(k==='1' || k==='a'){ this.pick(0); return stop(); }",
+      "name": "five unshared",
+      "find": "${typeof Brag!=='undefined' ? '<br>'+Brag.btn('fiveBrag', Brag.fiveText(n, f.marks, g.hiloFiveDays), \"Share today's five\") : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "miss no rule",
-      "find": "${ok || typeof RoadRule==='undefined' ? '' : RoadRule.html(c.st, 'squires')}",
+      "name": "clock unshared",
+      "find": "${share}<button class=\"btn sm\" id=\"hiloClockAgain\"",
+      "replace": "<button class=\"btn sm\" id=\"hiloClockAgain\"",
+      "run": "verify"
+    },
+    {
+      "name": "gauntlet unshared",
+      "find": "(gnt && gnt.done && REALMS[gnt.ri] ? this.btn('gauntletBrag', this.gauntletText(gnt), 'Share the gauntlet') : '')",
+      "replace": "''",
+      "run": "verify"
+    },
+    {
+      "name": "salute unshared",
+      "find": "+ (rival && typeof Rival!=='undefined' && Rival.saluteNow ? this.btn('saluteBrag', this.saluteText(), 'Share the salute') : '');",
+      "replace": ";",
+      "run": "verify"
+    },
+    {
+      "name": "road unshared",
+      "find": "${pay && typeof Brag!=='undefined' ? Brag.btn('roadBrag', Brag.roadText(), 'Share the road') : ''}",
       "replace": "",
       "run": "verify"
     }
