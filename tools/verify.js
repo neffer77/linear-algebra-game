@@ -11432,6 +11432,36 @@ const todayNotes = (() => {
   return checks;
 })();
 
+/* The number line. Reveals of Line them up, Which is bigger? and Higher or
+   lower draw their answers on one line, placed by value in order, zero
+   marked only when it falls between, labels as written with fractions as
+   a/b, and nothing drawn for fewer than two points or where the page has
+   no verdict to sit under. */
+const numLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const NumLine = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('number line', key, msg); };
+  let added = '';
+  const document = { getElementById: id => id === 'say' ? { insertAdjacentHTML: (w, h) => { added = w + '|' + h; } } : id === 'bare' ? {} : null };
+  const N = new Function('document', src + ';return NumLine;')(document);
+  const svg = N.svg([{ v: 3, tag: 'A', lab: '3' }, { v: -1, tag: 'B', lab: '−1' }, { v: 7, tag: 'C', lab: '<span class="frac"><span>7</span><span>1</span></span>' }], 'ln');
+  const xs = [...svg.matchAll(/<g class="nlPt" data-v="(-?[\d.]+)"><circle cx="(\d+)"/g)].map(m => [+m[1], +m[2]]);
+  want(svg.startsWith('<svg class="numLine" id="ln"') && xs.length === 3 && xs.slice().sort((p, q) => p[0] - q[0]).every((p, i, arr) => i === 0 || p[1] > arr[i - 1][1]), 'placed', JSON.stringify(xs));
+  want(xs.every(p => p[1] >= 10 && p[1] <= N.W - 10), 'inside', JSON.stringify(xs));
+  const z = svg.match(/<line class="nlZero" x1="(\d+)"/);
+  want(z && +z[1] > xs.find(p => p[0] === -1)[1] && +z[1] < xs.find(p => p[0] === 3)[1], 'zero between', svg);
+  want(svg.includes('>7/1</text>') && svg.includes('aria-label="On a number line: A at 3, B at −1, C at 7/1"'), 'labels', svg);
+  const pos = N.svg([{ v: 2, tag: 'A', lab: '2' }, { v: 5, tag: 'B', lab: '5' }], 'p');
+  want(!pos.includes('nlZero') && pos.includes('data-v="2"'), 'no zero', pos);
+  want(N.svg([{ v: 2, tag: 'A', lab: '2' }], 'x') === '' && N.svg([{ v: 2, tag: 'A' }, { v: NaN, tag: 'B' }], 'x') === '', 'too few', 'drawn with one point');
+  const same = N.svg([{ v: 4, tag: 'A', lab: '4' }, { v: 4, tag: 'B', lab: '4' }], 's');
+  want(same.includes('data-v="4"') && !/NaN|Infinity/.test(same), 'equal', same);
+  want(N.after('say', [{ v: 1, tag: 'A', lab: '1' }, { v: 2, tag: 'B', lab: '2' }], 'q') === true && added.startsWith('afterend|<svg class="numLine" id="q"') && N.after('bare', [{ v: 1 }, { v: 2 }], 'q') === false && N.after('none', [{ v: 1 }, { v: 2 }], 'q') === false, 'after', added);
+  want(html.includes("NumLine.after('lineUpSay', c.rs.map((x,i)=>({v:x.v, tag:'ABC'[i], lab:x.st.a})), 'lineUpLine');") && html.includes("NumLine.after('sizeSay', [{v:c.a.v, tag:'A', lab:c.a.st.a}, {v:c.b.v, tag:'B', lab:c.b.st.a}], 'sizeLine');") && html.includes("NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');"), 'wired', 'a reveal does not draw its line');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51982,6 +52012,7 @@ console.log(`  three for the sitting, turned: ${questDayNotes} checks on the day
 console.log(`  rule of the day run: ${ruleDaysNotes} checks on the rule's run of days`);
 console.log(`  today's quarry, on the title: ${foeDayNotes} checks on the quarry named on the title`);
 console.log(`  today, gathered: ${todayNotes} checks on the title's heading over the day's four`);
+console.log(`  number line: ${numLineNotes} checks on the reveals' number lines`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

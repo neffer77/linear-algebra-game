@@ -64366,6 +64366,7 @@ const SizeUp = {
       <details class="small" id="sizeWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px"><b>A.</b> \${c.a.st.ex||''}</div><div style="margin-top:4px"><b>B.</b> \${c.b.st.ex||''}</div></details>
       <button class="btn gold" id="sizeNext" style="margin-top:8px" onclick="RuleMix.next(SizeUp)">Next pair</button>
       \${ok ? '' : \`<button class="btn sm" id="sizeDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    if(typeof NumLine!=='undefined') NumLine.after('sizeSay', [{v:c.a.v, tag:'A', lab:c.a.st.a}, {v:c.b.v, tag:'B', lab:c.b.st.a}], 'sizeLine');
     document.getElementById('sizeTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
@@ -64657,6 +64658,7 @@ const HiLo = {
       \${nextM!==null ? \`<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than \${this.show(nextM)}?</button>\` : ''}
       \${fiveEnd}\${clockEnd}\${this.nextBtn(inFive || inClock ? 'HiLo.ask()' : 'RuleMix.next(HiLo)', inFive ? \`Call \${this.five.i+1} of \${this.FIVE}\` : inClock ? 'Next call' : 'Next riddle')}
       \${ok ? '' : \`<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    if(typeof NumLine!=='undefined') NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');
     document.getElementById('hiloTally').textContent=this.tally();
     // against the clock, the next riddle comes by itself: soon after a call right, a little later after a miss, to read it
     if(inClock && typeof setTimeout!=='undefined') setTimeout(()=>{ if(this.clock && this.cur===c) this.ask(); }, ok ? 600 : 1500);
@@ -65529,6 +65531,7 @@ const LineUp = {
       <details class="small" id="lineUpWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary>\${c.rs.map((x,i)=>\`<div style="margin-top:4px"><b>\${'ABC'[i]}.</b> \${x.st.ex||''}</div>\`).join('')}</details>
       <button class="btn gold" id="lineUpNext" style="margin-top:8px" onclick="RuleMix.next(LineUp)">Next three</button>
       \${ok ? '' : \`<button class="btn sm" id="lineUpDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    if(typeof NumLine!=='undefined') NumLine.after('lineUpSay', c.rs.map((x,i)=>({v:x.v, tag:'ABC'[i], lab:x.st.a})), 'lineUpLine');
     document.getElementById('lineUpTally').textContent=this.tally();
   },
   /* Keys: 1, 2 and 3 (or A, B and C) tap the riddles; once done, Enter goes on. */
@@ -65547,6 +65550,34 @@ const LineUp = {
 };
 
 
+
+/* The number line. Three drills judge answers by sign and size, and their
+   reveals gave the answers as numbers in a sentence. Each reveal now draws
+   them on one number line, zero marked when it falls between, so where the
+   answers stand against each other, and against zero, is seen at a glance:
+   Line them up's three, Which is bigger?'s two, and Higher or lower's answer
+   beside the number it was called against. Labels are the answers as
+   written, fractions read as a/b. Nothing is saved. */
+const NumLine = {
+  W: 300, H: 52,
+  plain(a){ return String(a==null ? '' : a).replace(/<span class="frac"><span>(.*?)<\\/span><span>(.*?)<\\/span><\\/span>/g, '$1/$2').replace(/<[^>]*>/g, '').trim(); },
+  svg(pts, id){
+    const ps=(pts||[]).filter(p=>p && typeof p.v==='number' && isFinite(p.v)); if(ps.length<2) return '';
+    let lo=Math.min(...ps.map(p=>p.v)), hi=Math.max(...ps.map(p=>p.v));
+    const zero=lo<=0 && hi>=0;
+    if(hi===lo){ lo-=1; hi+=1; }
+    const pad=(hi-lo)*0.12, a=lo-pad, b=hi+pad, x=v=>Math.round(16+(v-a)/(b-a)*(this.W-32));
+    const marks=ps.map(p=>\`<g class="nlPt" data-v="\${p.v}"><circle cx="\${x(p.v)}" cy="24" r="5" fill="\${p.col||'var(--gold)'}"/><text x="\${x(p.v)}" y="13" text-anchor="middle" font-size="11" font-weight="700" fill="\${p.col||'var(--gold)'}">\${p.tag}</text><text x="\${x(p.v)}" y="42" text-anchor="middle" font-size="10" fill="var(--dim)">\${this.plain(p.lab)}</text></g>\`).join('');
+    return \`<svg class="numLine" id="\${id}" viewBox="0 0 \${this.W} \${this.H}" width="100%" style="max-width:\${this.W}px;display:block;margin:6px auto 0" role="img" aria-label="On a number line: \${ps.map(p=>\`\${p.tag} at \${this.plain(p.lab)}\`).join(', ')}"><line x1="10" y1="24" x2="\${this.W-10}" y2="24" stroke="var(--dim)" stroke-width="1.5"/>\${zero ? \`<line class="nlZero" x1="\${x(0)}" y1="17" x2="\${x(0)}" y2="31" stroke="var(--dim)" stroke-width="2"/><text class="nlZeroLab" x="\${x(0)}" y="\${this.H-1}" text-anchor="middle" font-size="9" fill="var(--dim)">0</text>\` : ''}\${marks}</svg>\`;
+  },
+  // under a reveal's verdict, where the page has one
+  after(id, pts, lid){
+    const el=typeof document!=='undefined' && document.getElementById(id);
+    if(!el || !el.insertAdjacentHTML) return false;
+    const h=this.svg(pts, lid); if(!h) return false;
+    el.insertAdjacentHTML('afterend', h); return true;
+  }
+};
 
 /* The rule drills, in a panel of their own. Name the rule, Find the question
    and Check the work sat under "Sharpen where it counts" with the drills that
