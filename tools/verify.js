@@ -11729,7 +11729,7 @@ const hunchNotes = (() => {
   const els = {}, el = id => els[id] || null;
   const document = { getElementById: el };
   let roll = true, rolls = 0, floats = [], titled = 0;
-  const R = { chance: p => { rolls++; return p === 0.25 && roll; } };
+  const R = { chance: p => { rolls++; return p === 0.25 && roll; }, pick: xs => xs[0] };
   const Game = { s: { stats: { correct: 20 }, gold: 0 } };
   const SizeUp = { num: a => (/^-?\d+$/.test(a) ? +a : null) };
   const Anim = { float: (x, y, t) => floats.push(t) }, H = 600, Titles = { check: () => titled++ };
@@ -11877,6 +11877,54 @@ const weekLedgerNotes = (() => {
   want(html.includes("    if(ok) this.s.stats.correct++; else this.s.stats.wrong++;\n    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}"), 'kept', 'a riddle right does not keep the week');
   want(html.includes("Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'on the title', 'the title does not say the week');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ledger && typeof WeekLedger !== 'undefined') WeekLedger.on = false;"), 'play tests', 'the play tests meet the week unasked');
+  return checks;
+})();
+
+/* A hunch of three kinds: the sign, whether it is whole, or its size against
+   ten, and three hunches right in a row pay double. */
+const hunchKindsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const hi = html.indexOf('const Hunch = {'), hsrc = html.slice(hi, html.indexOf('\n};\n', hi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hunches of three kinds', key, msg); };
+  const els = {}, document = { getElementById: id => els[id] || null };
+  let kind = 'whole';
+  const R = { chance: () => true, pick: xs => (xs.includes(kind) ? kind : xs[0]) };
+  const Game = { s: { stats: { correct: 30 }, gold: 0 } };
+  const SizeUp = { num: a => { const m = String(a).match(/^(-?\d+)\/(\d+)$/); return m ? +m[1] / +m[2] : +a; } };
+  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, { float() {} }, 600, { check() {} });
+  const fight = a => ({ mode: 'campaign', rite: null, cur: { a }, answered: false });
+  want(Hu.truth('whole', 4) === 'whole' && Hu.truth('whole', -2.5) === 'not whole' && Hu.truth('size', -12) === 'ten or more' && Hu.truth('size', 10) === 'ten or more' && Hu.truth('size', 9.5) === 'under ten' && Hu.truth('sign', -1) === 'negative', 'truths', 'a hunch judged against the wrong truth');
+  want(Hu.KINDS.filter(k => k === 'sign').length === 2 && Hu.KINDS.length === 4 && Hu.KINDS.includes('whole') && Hu.KINDS.includes('size'), 'sign half the time', Hu.KINDS.join());
+  // whole or not, asked and judged
+  let B = fight('7/2'); let row = Hu.offer(B);
+  want(B.hunch.kind === 'whole' && B.hunch.sign === 'not whole' && row.includes('A hunch first? Will the answer be a whole number?') && row.includes(`data-s="whole" style="width:auto;margin:2px" onclick="Hunch.call('whole')">🧮 Whole</button>`) && row.includes(`onclick="Hunch.call('not whole')">Not whole</button>`), 'whole asked', row);
+  els.hunchRow = { outerHTML: '', innerHTML: '', remove() {} };
+  want(!Hu.call('positive', B) && Hu.call('not whole', B), 'its own calls', 'a whole hunch took a sign');
+  want(Hu.fight(B, true) === 2 && els.hunchRow.innerHTML === '🔮 Called it: <b>not whole</b> · 🪙 2', 'whole judged', els.hunchRow.innerHTML);
+  // size against ten, called off
+  kind = 'size'; B = fight('-15'); row = Hu.offer(B);
+  want(B.hunch.kind === 'size' && row.includes('Will the answer be ten or more in size, or under?') && row.includes('⬆️ Ten or more') && row.includes('⬇️ Under ten'), 'size asked', row);
+  Hu.call('under ten', B);
+  want(Hu.fight(B, true) === 0 && els.hunchRow.innerHTML === '🔮 The hunch was off: it is <b>ten or more</b>' && Hu.row3 === 0, 'size off', els.hunchRow.innerHTML);
+  // three right in a row pay double, said, and a miss ends the run
+  kind = 'sign'; const gold0 = Game.s.gold;
+  for (let i = 0; i < 3; i++) { const b = fight(String(i + 2)); Hu.offer(b); Hu.call('positive', b); Hu.fight(b, true); }
+  want(Hu.row3 === 3 && Game.s.gold - gold0 === 8 && els.hunchRow.innerHTML === '🔮 Called it: <b>positive</b> · 🪙 4 · 3 in a row, paid double', 'double', els.hunchRow.innerHTML + ' ' + (Game.s.gold - gold0));
+  let b = fight('3'); Hu.offer(b); Hu.call('positive', b); Hu.fight(b, false);
+  want(Hu.row3 === 0, 'a riddle missed ends it', String(Hu.row3));
+  b = fight('3'); Hu.offer(b); Hu.call('positive', b); want(Hu.fight(b, true) === 2 && Hu.row3 === 1, 'begun again', String(Hu.row3));
+  want(Hu.tally() === '🔮 <b>5</b> hunches called right, 3 in a row at best', 'tally', Hu.tally());
+  // the day's first hunch called right pays 🪙 5 more, once a day
+  const dk = globalThis.dayKey; let today = '2027-1-6'; globalThis.dayKey = () => today;
+  try {
+    b = fight('4'); Hu.offer(b); Hu.call('positive', b);
+    want(Hu.fight(b, true) === 7 && Game.s.hunchDay === '2027-1-6' && els.hunchRow.innerHTML === "🔮 Called it: <b>positive</b> · 🪙 7, the day's first with 🪙 5 more", 'first of the day', els.hunchRow.innerHTML);
+    Hu.row3 = 0; b = fight('4'); Hu.offer(b); Hu.call('positive', b); want(Hu.fight(b, true) === 2, 'once a day', 'the day paid twice');
+    today = '2027-1-7'; b = fight('4'); Hu.offer(b); Hu.call('negative', b); Hu.fight(b, true);
+    want(Game.s.hunchDay === '2027-1-6', 'not on a miss', 'a hunch off took the day');
+    Hu.row3 = 0; b = fight('4'); Hu.offer(b); Hu.call('positive', b); want(Hu.fight(b, true) === 7 && Game.s.hunchDay === '2027-1-7', 'the next day', 'the next day did not pay');
+  } finally { globalThis.dayKey = dk; }
   return checks;
 })();
 
@@ -52440,6 +52488,7 @@ console.log(`  the best's pace: ${ghostNotes} checks on racing the best ever run
 console.log(`  a hunch first: ${hunchNotes} checks on calling a fight riddle's sign before answering`);
 console.log(`  whole or not: ${wholeUpNotes} checks on the eighteenth rule drill`);
 console.log(`  this week: ${weekLedgerNotes} checks on this week's ledger on the title`);
+console.log(`  hunches of three kinds: ${hunchKindsNotes} checks on the sign, whole and size hunches and three in a row`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

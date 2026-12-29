@@ -1,58 +1,58 @@
 {
-  "change": "Batch EB: this week's ledger",
+  "change": "Batch EC: hunches of three kinds",
   "mutations": [
     {
-      "name": "week starts Sunday",
-      "find": "x.setDate(x.getDate()-((x.getDay()+6)%7));",
-      "replace": "x.setDate(x.getDate()-x.getDay());",
+      "name": "whole judged by size",
+      "find": "if(kind==='whole') return Math.abs(v-Math.round(v))<1e-9 ? 'whole' : 'not whole';",
+      "replace": "if(kind==='whole') return Math.abs(v)>=10 ? 'whole' : 'not whole';",
       "run": "verify"
     },
     {
-      "name": "starter not counted",
-      "find": "L=this.roll(g, d, 1);",
-      "replace": "L=this.roll(g, d);",
+      "name": "size under at ten",
+      "find": "return Math.abs(v)>=10 ? 'ten or more' : 'under ten';",
+      "replace": "return Math.abs(v)>10 ? 'ten or more' : 'under ten';",
       "run": "verify"
     },
     {
-      "name": "last week across a gap",
-      "find": "last: L && this.before(wk)===L.wk ?",
-      "replace": "last: L ?",
+      "name": "only signs",
+      "find": "KINDS: ['sign', 'sign', 'whole', 'size'],",
+      "replace": "KINDS: ['sign', 'sign', 'sign', 'sign'],",
       "run": "verify"
     },
     {
-      "name": "best paid every riddle",
-      "find": "c>L.best && !L.paid){",
-      "replace": "c>L.best){",
+      "name": "any call taken",
+      "find": "!(this.OPTS[h.kind||'sign']).some(o=>o[0]===s)) return false;",
+      "replace": "false) return false;",
       "run": "verify"
     },
     {
-      "name": "best in a first week",
-      "find": "if(L.best>0 && c>L.best",
-      "replace": "if(c>L.best",
+      "name": "no double",
+      "find": "pay=this.row3>=3 ? 2*this.PAY : this.PAY;",
+      "replace": "pay=this.PAY;",
       "run": "verify"
     },
     {
-      "name": "no dot",
-      "find": "L.days=(L.days|0) | (1<<((d.getDay()+6)%7));",
-      "replace": "L.days=L.days|0;",
+      "name": "run kept on a miss",
+      "find": "this.row3=hit && ok ? this.row3+1 : 0;",
+      "replace": "this.row3=hit ? this.row3+1 : this.row3;",
       "run": "verify"
     },
     {
-      "name": "behind said ahead",
-      "find": " · ${-d} to pass last week's",
-      "replace": " · ${-d} ahead of last week's",
+      "name": "the day paid always",
+      "find": "if(day && Game.s.hunchDay!==day){",
+      "replace": "if(day){",
       "run": "verify"
     },
     {
-      "name": "week not kept",
-      "find": "    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}   // this week's ledger: today's dot, and a best week passed\n",
+      "name": "day unsaid",
+      "find": "${h.dawn ? `, the day's first with 🪙 ${this.DAY_PAY} more` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "best kept low",
-      "find": "best:Math.max((L && L.best)|0, was ? was.c : 0)",
-      "replace": "best:(L && L.best)|0",
+      "name": "best run untold",
+      "find": "${this.best3>=3 ? `, ${this.best3} in a row at best` : ''}",
+      "replace": "",
       "run": "verify"
     }
   ]

@@ -1513,6 +1513,11 @@ The game is built so that losing teaches you as much as winning.
 - **📈 Against last week.** The line says how far ahead of last week the knight is, level, or how many more right pass it.
 - **🪙 Your best week yet.** Passing the best week so far pays 🪙 25, once a week, and says so.
 - **📈 The best to beat.** While the best week is still ahead, the line names it.
+- **🔮 A hunch on whole or not.** A fight hunch may ask whether the answer is a whole number, as Whole or not? asks in the yard.
+- **🔮 A hunch on its size.** Or whether it is ten or more in size, or under, as How big? asks; the sign stays the hunch asked half the time.
+- **🔥 Three in a row.** Three hunches right in a row, each with its riddle right, pay double, and say so; a miss starts the run again.
+- **🌅 The day's first.** The day's first hunch called right pays 🪙 5 more, once a day.
+- **🔮 The best run, in the tally.** The sitting's tally says the best run of hunches once it reaches three.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
