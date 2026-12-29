@@ -18095,32 +18095,55 @@ const RuleDay = {
    sitting has a shape: fight, read, drill. With all three met the board
    opens on a Claim button that pays 🪙 30, once a sitting, and folds to one
    line once claimed; the sitting's tally says so. It reads counts the game
-   already keeps for the sitting, so nothing is saved. */
+   already keeps for the sitting, so nothing is saved. The fight task turns
+   daily, picked from the date: three wins, an elite felled, two wins at S
+   in a row, or a foe's weak point read, the harder two paying 🪙 40 in
+   place of 30. The board names tomorrow's, and the victory card says when
+   a win meets the day's. */
 const Quest = {
-  on: true, PAY: 30, WINS: 3, DRILLS: 5, paid: false,
+  on: true, PAY: 30, WINS: 3, DRILLS: 5, paid: false, said: false,
+  FIGHTS: [['⚔️', 'Win 3 fights', s=>s.wins|0, 3, 30], ['⭐', 'Fell an elite', s=>s.elites|0, 1, 40],
+           ['🏅', 'Win 2 fights at S in a row', s=>s.sTop|0, 2, 40], ['🔍', "Read a foe's weak point", s=>s.reads|0, 1, 30]],
+  fight(d){
+    if(typeof dayKey==='undefined') return this.FIGHTS[0];
+    let h=5; for(const ch of dayKey(d||new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
+    return this.FIGHTS[h%this.FIGHTS.length];
+  },
+  pay(){ return this.fight()[4]; },
+  next(){ const t=new Date(); t.setDate(t.getDate()+1); const f=this.fight(t); return f===this.fight() ? '' : \`<div class="small" id="questNext" style="color:var(--dim);margin-top:4px">Tomorrow's fight task: \${f[0]} \${f[1]}, 🪙 \${f[4]}</div>\`; },
   parts(){
-    const w=typeof Sitting!=='undefined' ? Sitting.wins|0 : 0;
+    const f=this.fight(), st=typeof Sitting!=='undefined' ? Sitting : {};
     const r=typeof RuleDay!=='undefined' ? RuleDay.right|0 : 0;
     const d=typeof RuleMix!=='undefined' ? RuleMix.sums()[1]|0 : 0;
-    return [['⚔️', \`Win \${this.WINS} fights\`, Math.min(w, this.WINS), this.WINS],
+    return [[f[0], f[1], Math.min(f[2](st), f[3]), f[3]],
             ['📜', "Answer today's rule right", Math.min(r, 1), 1],
             ['🎯', \`\${this.DRILLS} rule-drill rounds right\`, Math.min(d, this.DRILLS), this.DRILLS]];
   },
   done(){ return this.parts().every(p=>p[2]>=p[3]); },
   title(){
     if(!this.on || typeof Game==='undefined' || !Game.s || typeof RuleDay==='undefined' || !RuleDay.key()) return '';
-    if(this.paid) return \`<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 \${this.PAY}</div>\`;
+    const pay=this.pay();
+    if(this.paid) return \`<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 \${this.paid}</div>\`;
     const ps=this.parts(), n=ps.filter(p=>p[2]>=p[3]).length;
-    return \`<details class="small" id="titleQuest" style="margin-top:6px;text-align:left"\${n===3 ? ' open' : ''}><summary>🎁 Three for the sitting: \${n} of 3 done\${n===3 ? \`, 🪙 \${this.PAY} to claim\` : ''}</summary>\${ps.map(([ic, nm, v, of])=>\`<div class="questRow">\${v>=of ? '✓' : '○'} \${ic} \${nm}\${of>1 ? \` · \${v}/\${of}\` : ''}</div>\`).join('')}\${n===3 ? \`<button class="btn sm gold" id="questClaim" style="width:auto;margin-top:6px" onclick="Quest.claim()">🎁 Claim 🪙 \${this.PAY}</button>\` : ''}</details>\`;
+    return \`<details class="small" id="titleQuest" style="margin-top:6px;text-align:left"\${n===3 ? ' open' : ''}><summary>🎁 Three for the sitting: \${n} of 3 done\${n===3 ? \`, 🪙 \${pay} to claim\` : \` · 🪙 \${pay}\`}</summary>\${ps.map(([ic, nm, v, of])=>\`<div class="questRow">\${v>=of ? '✓' : '○'} \${ic} \${nm}\${of>1 ? \` · \${v}/\${of}\` : ''}</div>\`).join('')}\${n===3 ? \`<button class="btn sm gold" id="questClaim" style="width:auto;margin-top:6px" onclick="Quest.claim()">🎁 Claim 🪙 \${pay}</button>\` : this.next()}</details>\`;
   },
   claim(){
     if(this.paid || !this.done() || typeof Game==='undefined' || !Game.s) return 0;
-    this.paid=true; Game.s.gold+=this.PAY; Game.save();
+    const pay=this.pay();
+    this.paid=pay; Game.s.gold+=pay; Game.save();
     if(typeof Sfx!=='undefined' && Sfx.coin) Sfx.coin(3);
     if(typeof UI!=='undefined' && UI.refreshTitle) UI.refreshTitle();
-    return this.PAY;
+    return pay;
   },
-  tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.PAY}</b>\` : ''; }
+  // the victory card's word, once, on the win that meets the day's fight task
+  cardLine(counted){
+    if(!this.on || !counted || this.said || this.paid || typeof Sitting==='undefined' || typeof RuleDay==='undefined' || !RuleDay.key()) return '';
+    const f=this.fight(); if(f[2](Sitting)<f[3]) return '';
+    this.said=true;
+    const n=this.parts().filter(p=>p[2]>=p[3]).length;
+    return \`<div class="small" id="questLine" style="color:var(--gold);margin-top:4px">🎁 Three for the sitting: \${f[0]} \${f[1].charAt(0).toLowerCase()+f[1].slice(1)}, done. \${n} of 3\${n===3 ? \`: claim 🪙 \${this.pay()} on the title\` : ''}.</div>\`;
+  },
+  tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.paid}</b>\` : ''; }
 };
 
 /* Today's workshop. The fifty-eight hands-on workshops waited in the Tome's
@@ -22036,6 +22059,7 @@ const Battle = {
           \${Sitting.twistLine(counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
           \${Familiar.line(this)}\${Familiar.found(this)}
+          \${Quest.cardLine(counted)}
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
           \${Sitting.road(counted)}
