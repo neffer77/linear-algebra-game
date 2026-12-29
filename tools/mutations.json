@@ -1,34 +1,34 @@
 {
-  "change": "Batch DE: the Arena, this sitting",
+  "change": "Batch DF: your slips, faced",
   "mutations": [
     {
-      "name": "runs uncounted",
-      "find": "    this.runs=(this.runs||0)+1;        // the runs of this sitting, counted\n",
+      "name": "tome no squires",
+      "find": "${typeof Squires!=='undefined' ? Squires.faceBtn(ks.length) : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "sitting best lost",
-      "find": "const was=this.sitBest||0; this.sitBest=Math.max(was, got||0);",
-      "replace": "const was=this.sitBest||0;",
-      "run": "verify"
-    },
-    {
-      "name": "record silent",
-      "find": "if(v.record){ if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone(); if(typeof Haptic!=='undefined' && Haptic.win) Haptic.win(); }",
+      "name": "slips not asked",
+      "find": "    if(this.own){ const left=this.faceLeft(met), pool=left.length ? left : own; for(let i=0; i<12 && !c; i++) c=this.make(R.pick(pool)); }\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "run unshared",
-      "find": "${this.wave>1 && typeof Brag!=='undefined' ? Brag.btn('arenaBrag', Brag.arenaText(this.wave-1, v.record), 'Share the run') : ''}",
+      "name": "count unsaid",
+      "find": "${this.own ? this.faceHead(met) : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "arena untallied",
-      "find": "if(typeof Arena!=='undefined' && Arena.sitBest>0) bits.push(`🏟️ best <b>${Arena.sitBest}</b> ${Arena.sitBest===1?'wave':'waves'} in the Arena`);",
-      "replace": "",
+      "name": "never faced",
+      "find": "    this.faced[c.k]=true;\n    const all=",
+      "replace": "    const all=",
+      "run": "verify"
+    },
+    {
+      "name": "faced unpaid",
+      "find": "if(all){ this.facePaid=true; Game.s.gold+=this.FACE_PAY; Game.save(); if(Sfx.coin) Sfx.coin(3); }",
+      "replace": "if(all){ this.facePaid=true; }",
       "run": "verify"
     }
   ]

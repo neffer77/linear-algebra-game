@@ -29766,6 +29766,7 @@ const TomeSlips = {
         <h2 style="font-size:16px;color:#ffb36b">🔁 Your slips this sitting</h2>
         <div class="sub" style="margin-top:6px;font-size:14px">The topics a slip caught you on, most first, with the slip in its own words and the rule that mends it.</div>\${rows}
         <button class="btn sm" id="tomeSlipsAll" style="width:auto;margin-top:10px" onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill them all ▸</button>
+        \${typeof Squires!=='undefined' ? Squires.faceBtn(ks.length) : ''}
       </div>\`;
   }
 };
@@ -63773,18 +63774,31 @@ const Squires = {
         <span class="small" style="font-weight:400"><br>Two answers to one riddle, one a slip: say which squire is right</span></button>\`;
   },
   tally(){ return this.n ? \`Told \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  /* Your slips, faced. From the Tome's list of slips, the squires can be
+     asked on those topics alone: the wrong squire makes the very slip that
+     caught the knight, the panel says how many of the sitting's slipped
+     topics are still to face, a topic is faced when its squire is told right,
+     and facing every one pays 🪙 10, once a sitting. Nothing is saved. */
+  own: false, faced: {}, FACE_PAY: 10, facePaid: false,
+  ownKeys(met){ return Slips.topics().filter(k=>met.includes(k)); },
+  faceBtn(n){ return n ? \`<button class="btn sm" id="tomeSlipsSquires" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Squires.face()">⚔️ Face them with the squires ▸</button>\` : ''; },
+  face(){ this.own=true; this.ask(); },
+  faceLeft(met){ return this.ownKeys(met).filter(k=>!this.faced[k]); },
   ask(){
     const met=NameRule.met(); if(!met.length) return;
     let c=null;
+    const own=this.own ? this.ownKeys(met) : [];
+    if(this.own && !own.length) this.own=false;
+    if(this.own){ const left=this.faceLeft(met), pool=left.length ? left : own; for(let i=0; i<12 && !c; i++) c=this.make(R.pick(pool)); }
     const steady=typeof Deeper!=='undefined' ? met.filter(k=>Deeper.ready().includes(k)) : [];
-    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
+    if(!c && steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(CheckWork.topic(met));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=\`<div class="panel" id="squiresDrill"><h2 style="font-size:15px;color:var(--gold)">⚔️ Two squires</h2>
-        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}\${c.st.deeper ? \` <span style="color:#a9c8ff">· 🌌 deeper: \${c.st.deeper}</span>\` : c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}</div>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.st.topic}\${c.st.deeper ? \` <span style="color:#a9c8ff">· 🌌 deeper: \${c.st.deeper}</span>\` : c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}</div>\${this.own ? this.faceHead(met) : ''}
         <div id="squiresQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.st.q}</div><div id="squiresFig"></div>
         <div id="squiresOpts" style="margin-top:8px">\${c.ans.map((a, i)=>\`<button class="btn choice squireOpt" data-i="\${i}"\${i===c.good?' data-correct="1"':''} onclick="Squires.pick(\${i})">\${this.NM[i]} says <b>\${a}</b></button>\`).join('')}</div>
         <div id="squiresOut"></div>
@@ -63792,6 +63806,18 @@ const Squires = {
       </div>
       <button class="btn ghost" id="squiresBack" onclick="RuleMix.stop(); Squires.close()">← Other drills</button>\`;
     if(c.st.fig) Figure.render(c.st.fig, document.getElementById('squiresFig'));
+  },
+  faceHead(met){
+    const all=this.ownKeys(met).length, left=this.faceLeft(met).length;
+    return \`<div class="small" id="squiresFace" style="margin-top:4px;color:#ffb36b">🔁 Your slips, faced: \${left ? \`\${left} of \${all} still to face\` : \`all \${all} faced\`}</div>\`;
+  },
+  // a right pick on a slipped topic faces it; facing them all pays, once a sitting
+  faceUp(c, ok){
+    if(!this.own || !ok || !c || this.faced[c.k] || !Slips.topics().includes(c.k)) return '';
+    this.faced[c.k]=true;
+    const all=!this.faceLeft(NameRule.met()).length && !this.facePaid && !!Game.s;
+    if(all){ this.facePaid=true; Game.s.gold+=this.FACE_PAY; Game.save(); if(Sfx.coin) Sfx.coin(3); }
+    return \`<div class="small" id="squiresFaced" style="margin-top:4px;color:\${all ? 'var(--gold);font-weight:800' : '#ffb36b'}">🔁 \${all ? \`Every slip of the sitting faced · 🪙 \${this.FACE_PAY}\` : \`\${TOPIC_LABEL[c.k]||c.k} faced.\`}</div>\`;
   },
   verdict(c, i){
     const ok=i===c.good, right=this.NM[c.good], wrong=this.NM[1-c.good];
@@ -63806,7 +63832,7 @@ const Squires = {
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
-    const purse=RuleRun.pay('squires', this.run);
+    const purse=RuleRun.pay('squires', this.run)+this.faceUp(c, ok);
     document.querySelectorAll('#squiresOpts .squireOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -63835,7 +63861,7 @@ const Squires = {
     if(k==='enter'){ const b=document.getElementById('squiresNext'); if(!b) return false; b.click(); return stop(); }
     return false;
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.own=false; Train.renderPick(); }
 };
 
 /* Name the slip. Every wrong answer in the game now names the slip that
