@@ -1508,6 +1508,11 @@ The game is built so that losing teaches you as much as winning.
 - **📏 Between its whole numbers.** A fraction's reveal draws it on a number line between the two whole numbers it falls between, and says which.
 - **🔁 One like it, and depth 3.** A miss deals one like it; a steady topic is asked at depth 3 a third of the time.
 - **🎲 In the mix.** Whole or not? joins Mixed drills and its run against the clock, and the drills' sitting line counts it.
+- **📈 This week's ledger.** The title keeps a ledger by the week, Monday to Sunday: riddles right and wins since the week began.
+- **●○ A dot a day.** Seven dots, one lit for each day this week a riddle was got right, today's underlined.
+- **📈 Against last week.** The line says how far ahead of last week the knight is, level, or how many more right pass it.
+- **🪙 Your best week yet.** Passing the best week so far pays 🪙 25, once a week, and says so.
+- **📈 The best to beat.** While the best week is still ahead, the line names it.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

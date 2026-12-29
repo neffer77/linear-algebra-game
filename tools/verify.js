@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10464,7 +10464,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -11080,7 +11080,7 @@ const ruleDayNotes = (() => {
   want(R.tome().includes('id="tomeRuleDay"') && R.tome().includes(`Rule of ${k}`) && R.tome().includes('id="tomeRuleDayGo"'), 'tome', R.tome());
   met = []; want(R.title() === '' && R.tome() === '', 'none met', R.title());
   met = ['dot']; R.on = false; want(R.title() === '' && R.key() === null, 'off', R.title());
-  want(html.includes('${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${Familiar.title()}${Grown.title()}${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11238,7 +11238,7 @@ const questNotes = (() => {
   want(t === '<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 30</div>' && Q.tally() === '🎁 three for the sitting, <b>🪙 30</b>', 'folded', t);
   Q.on = false; want(Q.title() === '', 'off', Q.title()); Q.on = true;
   RuleDay.key = () => null; want(Q.title() === '', 'no rule', Q.title());
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes("const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);"), 'wired', 'the title or the tally does not hold it');
   return checks;
 })();
 
@@ -11281,7 +11281,7 @@ const workDayNotes = (() => {
   want(D.tome().includes('id="tomeWorkDay"') && D.tome().includes('id="tomeWorkDayGo"'), 'tome', D.tome());
   Game.s.topicStats = {}; want(D.title() === '' && D.tome() === '', 'none met', D.title());
   Game.s.topicStats = { dot: { seen: 1 } }; D.on = false; want(D.title() === '' && D.tome() === '', 'off', D.title());
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -11426,7 +11426,7 @@ const todayNotes = (() => {
   want(T.title(['<a>']) === '<a>' && T.tome() === '', 'too few', T.title(['<a>']));
   WorkDay.on = true; FoeDay.on = true; RuleDay.k = 'dot'; T.on = false;
   want(T.title(['<a>', '<b>']) === '<a><b>' && T.tome() === '', 'off', T.title(['<a>']));
-  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome()'), 'wired', 'the title or the Tome does not gather them');
+  want(html.includes('${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}${typeof WeekLedger!==\'undefined\' ? WeekLedger.title(Game.s) : \'\'}</div>`;') && html.includes('WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome()'), 'wired', 'the title or the Tome does not gather them');
   return checks;
 })();
 
@@ -11832,6 +11832,51 @@ const wholeUpNotes = (() => {
   want(html.includes('+Squires.btn()+LineUp.btn()+WholeUp.btn();\n    if(!b) return') && html.includes('HiLo,Squires,LineUp,WholeUp]; }') && html.includes("[LineUp,'Placed'],[WholeUp,'Judged']].filter"), 'wired', 'Whole or not? is not among the rule drills');
   const rm = fs.readFileSync(path.join(__dirname, 'play', 'rulemix.js'), 'utf8'), rd = fs.readFileSync(path.join(__dirname, 'play', 'ruledrills.js'), 'utf8');
   want(rm.includes('Squires, LineUp, WholeUp })') && rd.includes("['trainWhole', 'wholeDrill', 'wholeBack']") && rd.includes('trainLineUp,trainWhole,trainMix,trainMixClock'), 'play tests', 'the play tests leave Whole or not? out');
+  return checks;
+})();
+
+/* This week's ledger on the title: riddles right and wins since Monday, a dot
+   for each day played, against last week, and the best week passed paid once. */
+const weekLedgerNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const li = html.indexOf('const WeekLedger = {'), src = html.slice(li, html.indexOf('\n};\n', li) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('this week', key, msg); };
+  const toasts = [];
+  const L = new Function('UI', src + ';return WeekLedger;')({ toast: t => toasts.push(t) });
+  // weeks run Monday to Sunday by the knight's clock
+  const wed = new Date(2027, 0, 6, 15), sun = new Date(2027, 0, 10, 23), mon = new Date(2027, 0, 11, 8), mon2 = new Date(2027, 0, 25, 8);
+  want(L.weekOf(wed) === '2027-1-4' && L.weekOf(sun) === '2027-1-4' && L.weekOf(mon) === '2027-1-11' && L.weekOf(new Date(2027, 0, 4, 0, 5)) === '2027-1-4' && L.weekOf(new Date(2026, 11, 31)) === '2026-12-28', 'weeks', [L.weekOf(wed), L.weekOf(sun), L.weekOf(mon)].join());
+  want(L.before('2027-1-11') === '2027-1-4' && L.before('2027-1-4') === '2026-12-28', 'the week before', L.before('2027-1-4'));
+  // started from where the knight stands; the riddle that starts it counts
+  const g = { stats: { correct: 40, wins: 6 }, gold: 0 };
+  want(L.title(g, wed) === '', 'nothing yet', L.title(g, wed));
+  g.stats.correct++; L.mark(g, wed);
+  want(g.ledger.wk === '2027-1-4' && g.ledger.c0 === 40 && g.ledger.w0 === 6 && g.ledger.days === 4 && JSON.stringify(L.week(g)) === '{"c":1,"w":0,"days":1}', 'begun', JSON.stringify(g.ledger));
+  g.stats.correct += 9; g.stats.wins += 2; L.mark(g, sun);
+  const t = L.title(g, sun);
+  want(t.startsWith('<div class="small" id="titleLedger"') && t.includes('📈 This week: <b>10</b> riddles right, <b>2</b> wins') && (t.match(/class="ledDay on"/g) || []).length === 2 && (t.match(/class="ledDay"/g) || []).length === 5 && t.includes('text-decoration:underline">●') && !t.includes('last week'), 'the week', t);
+  want(L.title({ stats: { correct: 1, wins: 0 }, ledger: { wk: '2027-1-4', c0: 0, w0: 0, days: 1 } }, wed).includes('<b>1</b> riddle right, <b>0</b> wins'), 'one riddle', 'one riddle said as many');
+  // the week turns: last week kept, the best kept, a new week from here
+  g.stats.correct++; L.mark(g, mon);
+  want(g.ledger.wk === '2027-1-11' && g.ledger.c0 === 50 && g.ledger.days === 1 && JSON.stringify(g.ledger.last) === '{"c":10,"w":2,"days":2}' && g.ledger.best === 10, 'turned', JSON.stringify(g.ledger));
+  want(L.title(g, mon).includes('<b>1</b> riddle right, <b>0</b> wins') && L.title(g, mon).includes(' · 9 to pass last week\'s 10 · best week 10'), 'behind', L.title(g, mon));
+  g.stats.correct += 9; want(L.title(g, mon).includes(' · level with last week\'s 10') && !L.title(g, mon).includes('best week'), 'level', L.title(g, mon));
+  // past the best: paid once a week, and said
+  g.stats.correct++; want(L.mark(g, mon) === 'best' && g.gold === 25 && toasts[0] === '📈 Your best week yet: 11 riddles right, past 10 · 🪙 25' && L.title(g, mon).includes(' · 1 ahead of last week\'s 10'), 'best paid', JSON.stringify(toasts));
+  g.stats.correct++; want(L.mark(g, mon) === '' && g.gold === 25 && toasts.length === 1, 'once', 'the best week paid twice');
+  // a week skipped: no last week, the best still kept
+  g.stats.correct++; L.mark(g, mon2);
+  want(g.ledger.last === null && g.ledger.best === 12 && g.ledger.c0 === 62 && !g.ledger.paid, 'skipped', JSON.stringify(g.ledger));
+  // a first week passes no best, and switched off it does nothing
+  const f = { stats: { correct: 0, wins: 0 }, gold: 0 };
+  for (let i = 0; i < 5; i++) { f.stats.correct++; L.mark(f, wed); }
+  want(f.gold === 0 && f.ledger.best === 0, 'no best yet', JSON.stringify(f));
+  L.on = false; const o = { stats: { correct: 3 } }; want(L.mark(o, wed) === '' && !o.ledger && L.title(g, mon2) === '', 'off', JSON.stringify(o)); L.on = true;
+  // wired: kept with every riddle right, said on the title, off in the play tests
+  want(html.includes("    if(ok) this.s.stats.correct++; else this.s.stats.wrong++;\n    if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}"), 'kept', 'a riddle right does not keep the week');
+  want(html.includes("Quest.title()])}${typeof WeekLedger!=='undefined' ? WeekLedger.title(Game.s) : ''}</div>`;"), 'on the title', 'the title does not say the week');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ledger && typeof WeekLedger !== 'undefined') WeekLedger.on = false;"), 'play tests', 'the play tests meet the week unasked');
   return checks;
 })();
 
@@ -52394,6 +52439,7 @@ console.log(`  best ever: ${clockEverNotes} checks on the best ever against the 
 console.log(`  the best's pace: ${ghostNotes} checks on racing the best ever run against the clock`);
 console.log(`  a hunch first: ${hunchNotes} checks on calling a fight riddle's sign before answering`);
 console.log(`  whole or not: ${wholeUpNotes} checks on the eighteenth rule drill`);
+console.log(`  this week: ${weekLedgerNotes} checks on this week's ledger on the title`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
