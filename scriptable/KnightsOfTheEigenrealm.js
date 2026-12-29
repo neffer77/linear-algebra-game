@@ -16981,6 +16981,11 @@ const Deeper = {
     const f=(Game.s && Game.s.deepFirst) || {};
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5).sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));
   },
+  // whether a champion's riddle is to be its topic's deeper turn: the fight's first depth-3 riddle on a steady topic, against a realm's champion
+  champ(B, key, diff, again){
+    if(again || diff!==3 || !B || B.mode!=='campaign' || !B.foe || !B.foe.boss || B.champDeep || !this.KEYS.includes(key) || !this.ready().includes(key)) return false;
+    return B.champDeep=true;
+  },
   // the topics close to steady, nearest first: a little more practice opens their deeper turns
   nearly(){
     const st=Game.s && Game.s.topicStats; if(!st || typeof Mastery==='undefined') return [];
@@ -19788,7 +19793,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0; this.deeperDay=0;   // no deeper riddle read or missed yet
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0; this.deeperDay=0; this.champDeep=false;   // no deeper riddle read or missed yet, and the champion has not gone deeper
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -20165,6 +20170,8 @@ const Battle = {
     this.redo = null;
     this.curDiff = diff;
     this.cur = buildQuestion(key, diff);
+    // a realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight
+    if(Deeper.champ(this, key, diff, again)) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
     if(again) this.cur.redo = true;
     else if(moved) this.cur.shifted = true;   // a topic a shifting elite moved to, read back on the card
     if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);   // a topic's new twist at depth 3, said once a sitting

@@ -1,22 +1,28 @@
 {
- "change": "Batch BT: nearly steady",
+ "change": "Batch BU: champion goes deeper",
  "mutations": [
   {
-   "name": "nearly any",
-   "find": "filter(([,e])=>e>=0.35 && e<0.5)",
-   "replace": "filter(([,e])=>e<0.5)",
+   "name": "champ every time",
+   "find": "|| B.champDeep ||",
+   "replace": "||",
    "run": "verify"
   },
   {
-   "name": "nearly unsorted",
-   "find": ".sort((a,b)=>b[1]-a[1]).map(x=>x[0]);",
-   "replace": ".map(x=>x[0]);",
+   "name": "champ any foe",
+   "find": "|| !B.foe || !B.foe.boss ||",
+   "replace": "|| !B.foe ||",
    "run": "verify"
   },
   {
-   "name": "tome no nearly",
-   "find": "const nr=(g===Game.s ? this.nearly() : []).slice(0,3)",
-   "replace": "const nr=[].slice(0,3)",
+   "name": "champ unsteady",
+   "find": "|| !this.ready().includes(key)) return false;",
+   "replace": ") return false;",
+   "run": "verify"
+  },
+  {
+   "name": "champ never redraws",
+   "find": "    if(Deeper.champ(this, key, diff, again)) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);\n",
+   "replace": "    Deeper.champ(this, key, diff, again);\n",
    "run": "verify"
   }
  ]

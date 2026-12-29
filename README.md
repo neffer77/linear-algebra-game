@@ -1261,6 +1261,7 @@ The game is built so that losing teaches you as much as winning.
 - **🔗 Match up, at depth 3.** A third of the rounds match three riddles at depth 3, a steady topic's among them. With this, all 14 rule drills deal depth 3.
 - **🌌 Missed in a fight, kept in the Tome.** A deeper riddle missed in a fight now joins the Tome's Missed lately as one missed in the yard does, and the victory card says so.
 - **🌌 Nearly steady.** The Tome's deeper page names up to three topics close to steady, a few right answers from their deeper turns.
+- **👑 The champion goes deeper.** A realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight, where it pays double.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
