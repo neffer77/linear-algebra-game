@@ -1423,6 +1423,11 @@ The game is built so that losing teaches you as much as winning.
 - **✗ Worked on a miss.** A miss shows the answer worked and why the pick was wrong, and Another ▸ deals a fresh one either way.
 - **✍️ The score on the line.** The folded line keeps the sitting's score, as in "✍️ 2 of 3 right".
 - **📜 In the tally.** The sitting's tally counts the riddles on today's rule answered right.
+- **🔥 Embers.** The streak card lights an ember for each day in a row, seven to the week.
+- **🏠 A week kept.** Every seventh day in a row pays 🪙 50 as you arrive, said on the banner.
+- **🏠 Days to the week.** The streak card says how many more days to the next week kept.
+- **🕯️ A new fire.** When a streak goes out, the new one says how long the last one ran.
+- **🏠 Hearthkeeper.** A new title: keep the fire lit 30 days in a row, counted on the way.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

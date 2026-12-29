@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-15, -10).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 10].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-16, -11).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 11].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -10101,7 +10101,8 @@ const streakBoxNotes = (() => {
   const box = pick('box(st){'), sub = pick('sub(days){'), tip = pick('tip(days){');
   want(!!box && !!sub && !!tip, 'found', 'the streak card cannot be drawn on its own');
   // the card, drawn for any streak, is the card the game opened with
-  const H = new Function('return {STEP:0.1, CAP:7, pct(d){ return Math.round(this.STEP*Math.max(0, Math.min(this.CAP, d|0))*100); },\n' + box + ',\n' + sub + ',\n' + tip + '};')();
+  const embers = pick('embers(days){'), toWeek = pick('toWeek(days){');
+  const H = new Function('return {STEP:0.1, CAP:7, WEEK:7, WEEK_PAY:50, pct(d){ return Math.round(this.STEP*Math.max(0, Math.min(this.CAP, d|0))*100); },\n' + box + ',\n' + sub + ',\n' + tip + ',\n' + embers + ',\n' + toWeek + '};')();
   want(H.box(null) === '' && H.box({ days: 0 }) === '' && H.box({}) === '', 'none', 'a knight with no streak gets a card');
   for (const d of [1, 2, 4, 9]) {
     const b = H.box({ days: d });
@@ -11123,6 +11124,42 @@ const ruleDayTryNotes = (() => {
   today = new RealDate(2027, 2, 2, 9);
   want(!R.paid() && R.body('dot', 'ruleDay').includes('🪙 5'), 'next day', 'the next day pays again');
   want(html.includes("const rd=typeof RuleDay!=='undefined' ? RuleDay.tally() : ''; if(rd) bits.push(rd);"), 'wired', 'the sitting tally does not count it');
+  return checks;
+})();
+
+/* The hearth, kept. The streak card lights an ember a day up to seven and
+   says how far off the next week kept is; every seventh day in a row pays
+   🪙 50 as the knight arrives, said on the banner; a fire that went out says
+   how long it ran as the new one is lit; and Hearthkeeper is earned at
+   thirty days in a row, counted on the way. */
+const hearthKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Hearth = {'), html.indexOf('/* A level-up boon.'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hearth kept', key, msg); };
+  const H = new Function('Sitting', src + ';return Hearth;')({ wins: 0 });
+  want(H.embers(3).includes('aria-label="3 of 7 embers lit"') && H.embers(3).includes('🔥🔥🔥○○○○<') && H.embers(12).includes('🔥🔥🔥🔥🔥🔥🔥<') && H.embers(0) === '', 'embers', H.embers(3));
+  want([1, 6, 7, 8, 13, 14, 21].map(d => H.week(d)).join() === '0,0,50,0,0,50,50' && H.week(0) === 0, 'week', [6, 7, 14].map(d => H.week(d)).join());
+  want(H.toWeek(4).includes('🏠 3 more days to a week kept: 🪙 50') && H.toWeek(6).includes('🏠 1 more day to a week kept') && H.toWeek(14).includes('🏠 Day 14: a week kept, 🪙 50') && H.toWeek(0) === '', 'to week', H.toWeek(4));
+  const b = H.box({ days: 4 });
+  want(b.includes('id="hearthEmbers"') && b.includes('id="hearthWeek"') && b.indexOf('id="hearthTip"') < b.indexOf('id="hearthEmbers"') && !/come back tomorrow/i.test(b.slice(b.indexOf('id="hearthEmbers"'))), 'card', b);
+  want(H.newFire(5) === '🕯️ A new fire is lit. Your last one ran 5 days.' && H.newFire(1) === '' && H.newFire(0) === '', 'new fire', H.newFire(5));
+  // the streak itself, as the game keeps it
+  const gi = html.indexOf('  touchStreak(){'), gsrc = html.slice(gi, html.indexOf('\n  },', gi) + 5);
+  let now = new Date(2027, 2, 10, 9).getTime();
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const RealDate = Date;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(now); }; FakeDate.now = () => now;
+  const G = new Function('dayKey', 'Date', 'return {' + gsrc + ' save(){} };')(dayKey, FakeDate);
+  G.s = { streak: { days: 5, last: '2027-3-7' } };
+  want(G.touchStreak() === 1 && G.lastRun === 5, 'went out', `${G.s.streak.days} ${G.lastRun}`);
+  now += 864e5; want(G.touchStreak() === 2 && G.lastRun === 0, 'kept', String(G.lastRun));
+  G.s = { streak: { days: 0, last: null } }; want(G.touchStreak() === 1 && G.lastRun === 0, 'first', String(G.lastRun));
+  want(html.includes("    const wk=Hearth.week(days); if(wk){ Game.s.gold+=wk; Game.save(); }") && html.includes("wk ? `a week kept · 🪙 +${wk}` : 'welcome back'") && html.includes("else if(days===1 && Game.lastRun>1) setTimeout(()=>UI.toast(Hearth.newFire(Game.lastRun)), 400);"), 'boot', 'the arrival does not pay or say it');
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const hk = T.find(t => t.id === 'hearthkeep');
+  want(hk && hk.t({ streak: { days: 30 } }) && !hk.t({ streak: { days: 29 } }) && !hk.t({}), 'title', 'Hearthkeeper is not earned at 30 days in a row');
+  want(html.includes("      case 'hearthkeep': return n(g.streak&&g.streak.days,30);"), 'title way', 'Hearthkeeper does not count its way');
   return checks;
 })();
 
@@ -51668,6 +51705,7 @@ console.log(`  title five: ${titleFiveNotes} checks on today's five on the title
 console.log(`  sale: ${saleNotes} checks on the Smithy's sale of the day`);
 console.log(`  rule of the day: ${ruleDayNotes} checks on the title's rule of the day`);
 console.log(`  rule of the day tried: ${ruleDayTryNotes} checks on Try one under the title's rule`);
+console.log(`  hearth kept: ${hearthKeptNotes} checks on the embers, the week kept and the new fire`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

@@ -1,34 +1,34 @@
 {
- "change": "Batch DJ: today's rule, tried",
+ "change": "Batch DK: the hearth, kept",
  "mutations": [
   {
-   "name": "paid every time",
-   "find": "if(ok && g && g.s && !this.paid()){",
-   "replace": "if(ok && g && g.s){",
+   "name": "embers unlit",
+   "find": "${'🔥'.repeat(n)}${'○'.repeat(this.CAP-n)}",
+   "replace": "${'○'.repeat(this.CAP)}",
    "run": "verify"
   },
   {
-   "name": "miss hides answer",
-   "find": "✗ The answer was <b>${q.a}</b>. ${q.ex||''}",
-   "replace": "✗ Not quite. ${q.ex||''}",
+   "name": "week never pays",
+   "find": "return d>0 && d%this.WEEK===0 ? this.WEEK_PAY : 0; },",
+   "replace": "return 0; },",
    "run": "verify"
   },
   {
-   "name": "line doubles",
-   "find": "s.textContent=s.textContent.replace(/ · ✍️ \\d+ of \\d+ right/, '')+this.mark();",
-   "replace": "s.textContent=s.textContent+this.mark();",
+   "name": "days to week off by one",
+   "find": "const left=this.WEEK-(d%this.WEEK);",
+   "replace": "const left=this.WEEK-(d%this.WEEK)+1;",
    "run": "verify"
   },
   {
-   "name": "no try button",
-   "find": "<div id=\"${id}Ask\"></div>`;",
-   "replace": "`;",
+   "name": "lost run forgotten",
+   "find": "this.lastRun = (st.last && st.last!==yest && st.days>1) ? st.days : 0;",
+   "replace": "this.lastRun = 0;",
    "run": "verify"
   },
   {
-   "name": "not in tally",
-   "find": "if(rd) bits.push(rd);",
-   "replace": "if(rd) bits.slice(0);",
+   "name": "keeper at seven",
+   "find": "t:g=>((g.streak&&g.streak.days)|0)>=30}",
+   "replace": "t:g=>((g.streak&&g.streak.days)|0)>=7}",
    "run": "verify"
   }
  ]
