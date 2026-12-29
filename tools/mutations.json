@@ -1,34 +1,40 @@
 {
- "change": "Batch BW",
+ "change": "Batch BX: champion's crown",
  "mutations": [
   {
-   "name": "fall no fold",
-   "find": "          ${Deeper.fellHtml(this)}\n",
+   "name": "crown unpaid",
+   "find": "const crown=B.cur.champ ? this.CROWN : 0;",
+   "replace": "const crown=0;",
+   "run": "verify"
+  },
+  {
+   "name": "champ unmarked",
+   "find": "      if(this.cur.deeper) this.cur.champ=true;   // marked, for its chip and its crown\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "fall no slip",
-   "find": " <span class=\"fellSlip\" role=\"button\"",
-   "replace": " <span class=\"fellSlipX\" role=\"button\"",
+   "name": "chip no crown",
+   "find": "${q.champ ? \" · 👑 the champion's turn\" : ''}</span>`;",
+   "replace": "</span>`;",
    "run": "verify"
   },
   {
-   "name": "sitting uncounted",
-   "find": "    if(typeof Sitting!=='undefined') Sitting.deepDrill=(Sitting.deepDrill||0)+1;   // the sitting's tally counts it\n",
+   "name": "card no crown",
+   "find": "${B.deeperChamp ? `, the champion's own turn among them (👑 🪙 +${this.CROWN})` : ''}",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "ledger days at 1",
-   "find": "    if((g.deepDayBest||0)>1) bits.push(",
-   "replace": "    if((g.deepDayBest||0)>0) bits.push(",
+   "name": "tome no crowns",
+   "find": "${bar}${ways}${ways2}${crowns}${dayLine}",
+   "replace": "${bar}${ways}${ways2}${dayLine}",
    "run": "verify"
   },
   {
-   "name": "miss no eg",
-   "find": "${r.eg ? ` <span style=\"color:var(--dim)\">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}` : '.'} ${this.drill(k)}",
-   "replace": "` : '.'} ${this.drill(k)}",
+   "name": "no fanfare",
+   "find": "      if(typeof Sfx!=='undefined' && Sfx.crown) Sfx.crown();   // heard\n",
+   "replace": "",
    "run": "verify"
   }
  ]
