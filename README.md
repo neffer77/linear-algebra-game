@@ -1303,6 +1303,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 A roaring fire.** Every third slip gone over right by the fire in a sitting pays 🪙 5.
 - **🔥 Practice pays.** A fresh try right by the fire, after a miss, pays 🪙 1, once a slip a sitting.
 - **🔔 The roar, heard and felt.** A roaring fire chimes and buzzes.
+- **🦊 The familiar forages.** Hatched, the familiar brings back 🪙 2 every tenth right answer, 🪙 4 once grown.
+- **🦊 A name for it.** The familiar hatches with a name, Pip, Bramble, Quill and others, said on its banner.
+- **🦊 What it brought.** The victory card says what the familiar has brought this sitting and how many right answers to its next find.
+- **🔔 A find, heard and seen.** A find chimes, buzzes and floats over the fight.
+- **🦊 Counted in the sitting.** The familiar's finds count in the sitting's gold.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

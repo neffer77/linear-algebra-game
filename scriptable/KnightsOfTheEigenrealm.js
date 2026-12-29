@@ -18938,6 +18938,35 @@ const Familiar = {
   HATCH: 20, GROWN: 60, MEND: 0.03,
   KINDS: [{ic:'🦉', nm:'owl'}, {ic:'🦊', nm:'fox kit'}, {ic:'🐉', nm:'drakeling'}, {ic:'✨', nm:'wisp'}],
   n:0, kind:null,
+  /* It forages, and it has a name. Hatched, the familiar is named, and
+     every tenth right answer after it hatched it brings back a find, 🪙 2,
+     🪙 4 once grown, chimed, floated over the fight and counted in the
+     sitting's gold. The victory card says what it has brought and how many
+     right answers to its next find. Nothing is saved. */
+  NAMES:['Pip', 'Bramble', 'Quill', 'Ember', 'Moss', 'Nib', 'Sorrel', 'Tansy'],
+  name:null, FORAGE:10, FIND:2, brought:0,
+  called(){ return this.name ? \`\${this.name} the \${this.kind.nm}\` : \`your \${this.kind.nm}\`; },
+  findPay(){ return this.grown() ? this.FIND*2 : this.FIND; },
+  forage(){
+    const k=this.n-this.HATCH, g=Game.s;
+    if(!this.hatched() || k<=0 || k%this.FORAGE || !g) return 0;
+    const p=this.findPay();
+    g.gold=(g.gold||0)+p; this.brought+=p;
+    if(typeof Sitting!=='undefined') Sitting.gold=(Sitting.gold||0)+p;   // counted in the sitting's tally
+    if(Sfx.coin) Sfx.coin(1);
+    if(typeof Haptic!=='undefined' && Haptic.hit) Haptic.hit();
+    Anim.float(220, H-360, \`\${this.kind.ic} found 🪙 +\${p}\`, '#ffd479', true);
+    return p;
+  },
+  found(B){
+    if(!this.can(B) || !this.hatched()) return '';
+    const k=Math.max(0, this.n-this.HATCH), left=this.FORAGE - k%this.FORAGE;
+    const ans=\`\${left} more right \${left===1?'answer':'answers'}\`, nm=this.called();
+    const t=this.brought
+      ? \`\${this.kind.ic} \${nm[0].toUpperCase()+nm.slice(1)} has brought 🪙 \${this.brought} this sitting · \${ans} to its next find, 🪙 \${this.findPay()}\`
+      : \`\${this.kind.ic} \${nm[0].toUpperCase()+nm.slice(1)} forages as you fight: \${ans} to its first find, 🪙 \${this.findPay()}\`;
+    return \`<div class="small" id="famFound" style="color:#ffd479;margin-top:2px">\${t}</div>\`;
+  },
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
   hatched(){ return this.n>=this.HATCH && !!this.kind; },
   grown(){ return this.hatched() && this.n>=this.GROWN; },
@@ -18947,12 +18976,13 @@ const Familiar = {
     if(!this.can(B)) return 0;
     this.n++;
     if(this.n===this.HATCH){
-      this.kind=R.pick(this.KINDS);
-      Celebrate.banner('THE EGG HATCHES', \`a \${this.kind.nm} joins you for this sitting\`, '#9fe6b8', ()=>Sfx.milestone());
+      this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);
+      Celebrate.banner('THE EGG HATCHES', \`\${this.name} the \${this.kind.nm} joins you for this sitting\`, '#9fe6b8', ()=>Sfx.milestone());
       return 0;
     }
     if(!this.hatched()) return 0;
     if(this.n===this.GROWN) Anim.float(220, H-410, this.kind.ic+' GROWN', '#9fe6b8', true);
+    this.forage();
     return this.mend();
   },
   amount(maxHp){ return Math.max(1, Math.round(maxHp*this.MEND*(this.grown()?2:1))); },
@@ -21461,7 +21491,7 @@ const Battle = {
           \${Sitting.sRunLine(this, counted)}
           \${Sitting.twistLine(counted)}
           \${Heaviest.line(this.heavy, hb0, counted)}
-          \${Familiar.line(this)}
+          \${Familiar.line(this)}\${Familiar.found(this)}
           \${Letters.soon(g)}
           \${Sitting.soon(counted)}
           \${Sitting.road(counted)}
