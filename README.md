@@ -1413,6 +1413,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏷️ Tomorrow's sale.** The Smithy names tomorrow's sale beside today's.
 - **🏷️ What the sale saved.** Buying on sale says what it saved.
 - **🏷️ The sale in the tally.** The sitting's tally keeps the sum saved at the sale.
+- **📜 Today's rule.** Each day the title holds one rule from a topic you have met, folded to a line, and it changes daily.
+- **📜 With its worked example.** Opened, it shows the rule's worked example beneath it.
+- **🎯 Drill it.** It offers a drill on its topic.
+- **✓ Read.** Once opened, its line is ticked read for the sitting.
+- **📖 Today's rule in the Tome.** The Tome opens on the day's rule too.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

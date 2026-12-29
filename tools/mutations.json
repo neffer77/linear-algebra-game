@@ -1,34 +1,34 @@
 {
-  "change": "Batch DH: the Smithy's sale of the day",
+  "change": "Batch DI: the rule of the day",
   "mutations": [
     {
-      "name": "no sale price",
-      "find": "${Shop.price(`Shop.buyItem('${k}',${Sale.cost(k)})`, Sale.cost(k))}",
-      "replace": "${Shop.price(`Shop.buyItem('${k}',${it.cost})`, it.cost)}",
+      "name": "not on title",
+      "find": "${Grown.title()}${RuleDay.title()}</div>`;",
+      "replace": "${Grown.title()}</div>`;",
       "run": "verify"
     },
     {
-      "name": "sale unmarked",
-      "find": "held ×${g.items[k]}</span>${Sale.tag(k)}</div>",
-      "replace": "held ×${g.items[k]}</span></div>",
+      "name": "same rule always",
+      "find": "    return ks.slice().sort()[h%ks.length]; },",
+      "replace": "    return ks.slice().sort()[0]; },",
       "run": "verify"
     },
     {
-      "name": "tomorrow unsaid",
-      "find": "${w ? `<div class=\"ds\" id=\"saleNext\" style=\"color:var(--dim)\">Tomorrow's sale: ${w.ic} ${w.nm}</div>` : ''}",
+      "name": "no example",
+      "find": "${r.eg ? `<div class=\"cxeg\" id=\"${id}Eg\">${r.eg}</div>` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "saving unsaid",
-      "find": "    const off=typeof Sale!=='undefined' ? Sale.note(k, cost) : 0;\n",
-      "replace": "    const off=0;\n",
+      "name": "never ticked",
+      "find": "    this.read=true;\n    const s=el && el.querySelector",
+      "replace": "    const s=el && el.querySelector",
       "run": "verify"
     },
     {
-      "name": "sale untallied",
-      "find": "if(typeof Sale!=='undefined' && Sale.saved>0) bits.push(`🏷️ <b>🪙 ${Sale.saved}</b> saved at the Smithy's sale`);",
-      "replace": "",
+      "name": "not in tome",
+      "find": "WorkshopIndex.road() + RuleDay.tome() + Grown.tome()",
+      "replace": "WorkshopIndex.road() + Grown.tome()",
       "run": "verify"
     }
   ]
