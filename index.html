@@ -17996,9 +17996,21 @@ const Grown = {
    answer of the day pays 🪙 5 (the one thing saved, the day it was paid), a
    miss shows the answer worked and why the pick was wrong, and either way
    another can be dealt. The fold's line keeps the sitting's score, and so
-   does the sitting's tally. */
+   does the sitting's tally. Answered right on days in a row, the rule keeps
+   a run of days: three pay 🪙 10 more and seven 🪙 25, the Try button says
+   when a run waits to be kept, the fold says the run and the best, and
+   Rule Keeper is earned at seven. */
 const RuleDay = {
-  on: true, read: false, PAY: 5, q: null, qid: '', tried: 0, right: 0,
+  on: true, read: false, PAY: 5, q: null, qid: '', tried: 0, right: 0, ran: 0,
+  DAYS: [[3, 10], [7, 25]],
+  runPay(n){ const x=this.DAYS.find(d=>d[0]===n); return x ? x[1] : 0; },
+  prev(){ const y=new Date(); y.setDate(y.getDate()-1); return typeof dayKey!=='undefined' ? dayKey(y) : ''; },
+  // the run of days as it stands: alive while today's or yesterday's was answered right
+  run(){ const g=typeof Game!=='undefined' && Game.s; if(!g || !g.ruleDayPaid) return 0; return g.ruleDayPaid===this.day() || g.ruleDayPaid===this.prev() ? (g.ruleDays||1) : 0; },
+  days(id){
+    const g=typeof Game!=='undefined' && Game.s, n=this.run(), b=(g && g.ruleDayBest)|0;
+    return n>1 || b>1 ? `<div class="small" id="${id}Days" style="color:var(--dim);margin-top:4px">🗓️ ${n>1 ? `Today's rule right ${n} days in a row` : 'No run of days going'}${b>n ? ` · best ${b}` : ''}</div>` : '';
+  },
   key(){ if(!this.on || typeof NameRule==='undefined' || typeof dayKey==='undefined') return null;
     const ks=NameRule.met(); if(!ks.length) return null;
     let h=11; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
@@ -18007,7 +18019,7 @@ const RuleDay = {
     const r=NameRule.rule(k); if(!r) return '';
     return `<div class="cxrule" style="margin-top:4px">${r.rule}</div>${r.eg ? `<div class="cxeg" id="${id}Eg">${r.eg}</div>` : ''}
       <button class="btn sm" id="${id}Go" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${k}')">🎯 Drill ${TOPIC_LABEL[k]||k} ▸</button>
-      <button class="btn sm" id="${id}Try" style="width:auto;margin-top:6px" onclick="RuleDay.ask('${id}')">✍️ Try one${this.paid() ? '' : ` · 🪙 ${this.PAY} for today's first right`} ▸</button><div id="${id}Ask"></div>`;
+      <button class="btn sm" id="${id}Try" style="width:auto;margin-top:6px" onclick="RuleDay.ask('${id}')">✍️ Try one${this.paid() ? '' : ` · 🪙 ${this.PAY} for today's first right${this.run()>1 ? `, and keep your run of ${this.run()} days` : ''}`} ▸</button>${this.days(id)}<div id="${id}Ask"></div>`;
   },
   day(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
   paid(){ const g=typeof Game!=='undefined' && Game.s; return !!(g && g.ruleDayPaid && g.ruleDayPaid===this.day()); },
@@ -18037,7 +18049,13 @@ const RuleDay = {
     const ok=c===q.a, g=typeof Game!=='undefined' ? Game : null;
     this.tried++; if(ok) this.right++;
     let pay=0;
-    if(ok && g && g.s && !this.paid()){ g.s.ruleDayPaid=this.day(); g.s.gold+=this.PAY; pay=this.PAY; }
+    this.ran=0;
+    if(ok && g && g.s && !this.paid()){
+      g.s.ruleDays = g.s.ruleDayPaid && g.s.ruleDayPaid===this.prev() ? (g.s.ruleDays||1)+1 : 1;   // the run of days, kept or begun
+      g.s.ruleDayBest=Math.max(g.s.ruleDayBest||0, g.s.ruleDays);
+      g.s.ruleDayPaid=this.day(); g.s.gold+=this.PAY; pay=this.PAY;
+      const run=this.runPay(g.s.ruleDays); if(run){ g.s.gold+=run; pay+=run; this.ran=run; }
+    }
     if(g && typeof g.recordAnswer==='function') g.recordAnswer(q.key, ok, 1);
     document.querySelectorAll('#'+id+'Choices .rdChoice').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
@@ -18054,7 +18072,7 @@ const RuleDay = {
   say(q, c, ok, pay, id){
     const again=`<button class="btn sm" id="${id}Again" style="width:auto;margin-top:6px" onclick="RuleDay.ask('${id}')">✍️ Another ▸</button>`;
     return ok
-      ? `<div class="small" id="${id}Said" style="margin-top:6px"><span style="color:#7ff0a8;font-weight:800">✓ Right, by today's rule.</span>${pay ? ` 🪙 +${pay}, today's first.` : ''}</div>${again}`
+      ? `<div class="small" id="${id}Said" style="margin-top:6px"><span style="color:#7ff0a8;font-weight:800">✓ Right, by today's rule.</span>${pay ? ` 🪙 +${pay}, today's first${this.run()>1 ? `, ${this.run()} days in a row${this.ran ? `, 🪙 ${this.ran} of it for the run` : ''}` : ''}.` : ''}</div>${again}`
       : `<div class="small" id="${id}Said" style="margin-top:6px">✗ The answer was <b>${q.a}</b>. ${q.ex||''}${q.why && q.why[c] ? `<div style="margin-top:4px">${q.why[c]}</div>` : ''}</div>${again}`;
   },
   tally(){ return this.tried ? `📜 <b>${this.right}</b> of ${this.tried} on today's rule right` : ''; },
@@ -22232,7 +22250,9 @@ const TITLES = [
   {id:'pinpoint', ic:'📌', nm:'Pinpoint',        ds:'Pin 10 higher-or-lower riddles',
     t:g=>(g.hiloPinned||0)>=10},
   {id:'hearthkeep', ic:'🏠', nm:'Hearthkeeper',   ds:'Keep the fire lit 30 days in a row',
-    t:g=>((g.streak&&g.streak.days)|0)>=30}
+    t:g=>((g.streak&&g.streak.days)|0)>=30},
+  {id:'rulekeeper', ic:'📜', nm:'Rule Keeper',    ds:"Answer today's rule right 7 days in a row",
+    t:g=>(g.ruleDayBest||0)>=7}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22266,6 +22286,7 @@ const TitleWay = {
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
       case 'hearthkeep': return n(g.streak&&g.streak.days,30);
+      case 'rulekeeper': return n(g.ruleDayBest,7);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);

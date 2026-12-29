@@ -1448,6 +1448,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎁 Tomorrow's task.** The board names tomorrow's fight task and what it pays.
 - **🎁 Said on the victory card.** The win that meets the day's fight task says so on its card, with how many of the three are done.
 - **🎁 Claim what the day pays.** The claim, the folded line and the tally all give the day's purse.
+- **🗓️ Today's rule, a run of days.** Answering today's rule right on days in a row keeps a run of days.
+- **🪙 The run paid.** Three days in a row pay 🪙 10 more, and seven 🪙 25.
+- **🗓️ Keep your run.** The Try button says when a run of days waits to be kept today.
+- **🗓️ The run and the best.** The fold says the run of days and the best one.
+- **📜 Rule Keeper.** A new title: answer today's rule right 7 days in a row.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

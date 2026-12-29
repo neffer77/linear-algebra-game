@@ -1,34 +1,34 @@
 {
- "change": "Batch DO: three for the sitting, turned daily",
+ "change": "Batch DP: today's rule, a run of days",
  "mutations": [
   {
-   "name": "task never turns",
-   "find": "    return this.FIGHTS[h%this.FIGHTS.length];",
-   "replace": "    return this.FIGHTS[0];",
+   "name": "run never kept",
+   "find": "g.s.ruleDays = g.s.ruleDayPaid && g.s.ruleDayPaid===this.prev() ? (g.s.ruleDays||1)+1 : 1;",
+   "replace": "g.s.ruleDays = 1;",
    "run": "verify"
   },
   {
-   "name": "elite pays 30",
-   "find": "['⭐', 'Fell an elite', s=>s.elites|0, 1, 40]",
-   "replace": "['⭐', 'Fell an elite', s=>s.elites|0, 1, 30]",
+   "name": "run not paid",
+   "find": "const run=this.runPay(g.s.ruleDays); if(run){ g.s.gold+=run; pay+=run; this.ran=run; }",
+   "replace": "const run=0;",
    "run": "verify"
   },
   {
-   "name": "card says twice",
-   "find": "    this.said=true;\n    const n=this.parts()",
-   "replace": "    const n=this.parts()",
+   "name": "seven pays ten",
+   "find": "  DAYS: [[3, 10], [7, 25]],\n  runPay(n)",
+   "replace": "  DAYS: [[3, 10], [7, 10]],\n  runPay(n)",
    "run": "verify"
   },
   {
-   "name": "card on uncounted win",
-   "find": "if(!this.on || !counted || this.said || this.paid",
-   "replace": "if(!this.on || this.said || this.paid",
+   "name": "stale run kept",
+   "find": "return g.ruleDayPaid===this.day() || g.ruleDayPaid===this.prev() ? (g.ruleDays||1) : 0; },",
+   "replace": "return g.ruleDays||1; },",
    "run": "verify"
   },
   {
-   "name": "elites ignored",
-   "find": "s=>s.elites|0, 1, 40]",
-   "replace": "s=>s.wins|0, 1, 40]",
+   "name": "keeper at six",
+   "find": "    t:g=>(g.ruleDayBest||0)>=7}",
+   "replace": "    t:g=>(g.ruleDayBest||0)>=6}",
    "run": "verify"
   }
  ]
