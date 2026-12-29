@@ -1,64 +1,58 @@
 {
-  "change": "Batch DZ: a hunch first",
+  "change": "Batch EA: whole or not?",
   "mutations": [
     {
-      "name": "hunch on zero",
-      "find": "!isFinite(v) || v===0 ? null : v;",
-      "replace": "!isFinite(v) ? null : v;",
+      "name": "half counted whole",
+      "find": "Math.abs(v-Math.round(v))<1e-9 ? 'whole'",
+      "replace": "Math.abs(v-Math.round(v))<1 ? 'whole'",
       "run": "verify"
     },
     {
-      "name": "hunch in the daily",
-      "find": "!B.cur || B.mode==='daily' || typeof Game",
-      "replace": "!B.cur || typeof Game",
+      "name": "dealt as it comes",
+      "find": " if(c.kind===want) return c; any=any||c;",
+      "replace": " return c;",
       "run": "verify"
     },
     {
-      "name": "hunch before 20",
-      "find": "||0)<this.AFTER) return null;",
-      "replace": "||0)<0) return null;",
+      "name": "between off by one",
+      "find": "`not whole: it falls between ${lo} and ${lo+1}`",
+      "replace": "`not whole: it falls between ${lo} and ${lo+2}`",
       "run": "verify"
     },
     {
-      "name": "rolled every draw",
-      "find": "if(!B.hunch || B.hunch.for!==B.cur){",
-      "replace": "if(true){",
+      "name": "no line for fractions",
+      "find": "c.kind==='not'){ const lo=",
+      "replace": "c.kind==='none'){ const lo=",
       "run": "verify"
     },
     {
-      "name": "called twice",
-      "find": "if(!h || !h.live || h.s || B.answered ||",
-      "replace": "if(!h || !h.live || B.answered ||",
+      "name": "never one like it",
+      "find": "const purse=RuleRun.pay('whole', this.run);\n    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);",
+      "replace": "const purse=RuleRun.pay('whole', this.run);",
       "run": "verify"
     },
     {
-      "name": "paid on a miss",
-      "find": "if(hit && ok && Game.s){",
-      "replace": "if(hit && Game.s){",
+      "name": "judged twice",
+      "find": "if(!c || c.done || this.KINDS.indexOf(k)<0) return;",
+      "replace": "if(!c || this.KINDS.indexOf(k)<0) return;",
       "run": "verify"
     },
     {
-      "name": "off unsaid",
-      "find": ": `🔮 The hunch was off: it is <b>${h.sign}</b>`;",
-      "replace": ": '';",
+      "name": "not on the panel",
+      "find": "Squires.btn()+LineUp.btn()+WholeUp.btn();",
+      "replace": "Squires.btn()+LineUp.btn();",
       "run": "verify"
     },
     {
-      "name": "uncalled row stays",
-      "find": "if(r) r.remove(); return 0; }",
-      "replace": "return 0; }",
+      "name": "wrong one marked",
+      "find": "${c.kind===k?' data-correct=\"1\"':''}",
+      "replace": "${c.kind!==k?' data-correct=\"1\"':''}",
       "run": "verify"
     },
     {
-      "name": "seer early",
-      "find": "t:g=>(g.hunchRight||0)>=25}",
-      "replace": "t:g=>(g.hunchRight||0)>=24}",
-      "run": "verify"
-    },
-    {
-      "name": "not judged",
-      "find": "    if(typeof Hunch!=='undefined') Hunch.fight(this, ok);   // and a hunch called on its sign is judged\n",
-      "replace": "",
+      "name": "never not whole",
+      "find": "const want=R.chance(0.5) ? 'whole' : 'not';",
+      "replace": "const want='whole';",
       "run": "verify"
     }
   ]
