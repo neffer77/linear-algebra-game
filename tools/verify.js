@@ -11229,7 +11229,7 @@ const questNotes = (() => {
   const UI = { refreshTitle() { drawn++; } };
   const Q = new Function('Sitting', 'RuleDay', 'RuleMix', 'Game', 'UI', src + ';return Quest;')(Sitting, RuleDay, RuleMix, Game, UI);
   let t = Q.title();
-  want(t.includes('<details class="small" id="titleQuest"') && t.includes('🎁 Three for the sitting: 0 of 3 done</summary>') && t.includes('○ ⚔️ Win 3 fights · 0/3') && t.includes("○ 📜 Answer today's rule right</div>") && t.includes('○ 🎯 5 rule-drill rounds right · 0/5') && !t.includes('questClaim') && !t.includes(' open>'), 'board', t);
+  want(t.includes('<details class="small" id="titleQuest"') && t.includes('🎁 Three for the sitting: 0 of 3 done · 🪙 30</summary>') && t.includes('○ ⚔️ Win 3 fights · 0/3') && t.includes("○ 📜 Answer today's rule right</div>") && t.includes('○ 🎯 5 rule-drill rounds right · 0/5') && !t.includes('questClaim') && !t.includes(' open>'), 'board', t);
   want(Q.claim() === 0 && Game.s.gold === 10, 'not yet', 'paid before the three were met');
   Sitting.wins = 4; RuleMix.r = 2; t = Q.title();
   want(t.includes('1 of 3 done') && t.includes('✓ ⚔️ Win 3 fights · 3/3') && t.includes('○ 🎯 5 rule-drill rounds right · 2/5'), 'counted', t);
@@ -11284,6 +11284,50 @@ const workDayNotes = (() => {
   Game.s.topicStats = {}; want(D.title() === '' && D.tome() === '', 'none met', D.title());
   Game.s.topicStats = { dot: { seen: 1 } }; D.on = false; want(D.title() === '' && D.tome() === '', 'off', D.title());
   want(html.includes('${RuleDay.title()}${WorkDay.title()}${Quest.title()}</div>`;') && html.includes('RuleDay.tome() + WorkDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
+  return checks;
+})();
+
+/* Three for the sitting, turned daily. The board's fight task is picked
+   from the date among four, the same all day and coming round to each: three
+   wins, an elite felled, two wins at S in a row, a weak point read; the
+   harder two pay 🪙 40. The board names tomorrow's, and the victory card says
+   once, on the win that meets the day's task, how the board stands. */
+const questDayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Quest = {'), html.indexOf("/* Today's workshop."));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('three for the sitting, turned', key, msg); };
+  let today = new Date(2027, 2, 1, 9);
+  const RealDate = Date;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(today.getTime()); };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const Sitting = { wins: 0, elites: 0, sTop: 0, reads: 0 }, RuleDay = { right: 1, key: () => 'dot' }, RuleMix = { sums: () => [9, 5] };
+  const Game = { s: { gold: 0 }, save() {} };
+  const Q = new Function('Sitting', 'RuleDay', 'RuleMix', 'Game', 'UI', 'dayKey', 'Date', src + ';return Quest;')(Sitting, RuleDay, RuleMix, Game, { refreshTitle() {} }, dayKey, FakeDate);
+  const seen = new Set(); let changes = 0, last = null;
+  for (let i = 0; i < 40; i++) {
+    today = new RealDate(2027, 2, 1 + i, 8); const f = Q.fight();
+    today = new RealDate(2027, 2, 1 + i, 22);
+    want(Q.fight() === f, 'day ' + i, f[1]);
+    if (last && f !== last) changes++; last = f; seen.add(f[1]);
+  }
+  want(seen.size === 4 && changes > 10, 'round', `${seen.size} ${changes}`);
+  want(Q.FIGHTS.map(f => f[4]).join() === '30,40,40,30', 'pay', Q.FIGHTS.map(f => f[4]).join());
+  // a day whose task is an elite
+  let d = 0; while (d < 60 && Q.fight(new RealDate(2027, 3, 1 + d, 9))[1] !== 'Fell an elite') d++;
+  want(d < 60, 'an elite day', 'no day in sixty asks for an elite');
+  today = new RealDate(2027, 3, 1 + d, 9);
+  let t = Q.title();
+  want(t.includes('○ ⭐ Fell an elite</div>') && t.includes('2 of 3 done · 🪙 40</summary>') && (Q.fight(new RealDate(2027, 3, 2 + d, 9)) === Q.fight() ? !t.includes('questNext') : t.includes("id=\"questNext\"") && t.includes("Tomorrow's fight task: ")), 'elite day', t);
+  Sitting.wins = 5;
+  want(Q.cardLine(true) === '' && Q.title().includes('○ ⭐ Fell an elite'), 'wins do not count', 'three wins met an elite day');
+  Sitting.elites = 1;
+  want(Q.cardLine(false) === '', 'uncounted', 'an uncounted win spoke');
+  const line = Q.cardLine(true);
+  want(line === '<div class="small" id="questLine" style="color:var(--gold);margin-top:4px">🎁 Three for the sitting: ⭐ fell an elite, done. 3 of 3: claim 🪙 40 on the title.</div>' && Q.cardLine(true) === '', 'card', line);
+  t = Q.title(); want(t.includes('3 of 3 done, 🪙 40 to claim</summary>') && t.includes('🎁 Claim 🪙 40') && !t.includes('questNext'), 'claimable', t);
+  want(Q.claim() === 40 && Game.s.gold === 40 && Q.tally() === '🎁 three for the sitting, <b>🪙 40</b>' && Q.title().includes('claimed, 🪙 40</div>'), 'claimed', String(Game.s.gold));
+  want(html.includes('          ${Familiar.line(this)}${Familiar.found(this)}\n          ${Quest.cardLine(counted)}\n'), 'wired', 'the victory card does not say it');
   return checks;
 })();
 
@@ -51833,6 +51877,7 @@ console.log(`  hearth kept: ${hearthKeptNotes} checks on the embers, the week ke
 console.log(`  line them up: ${lineUpNotes} checks on the seventeenth rule drill`);
 console.log(`  three for the sitting: ${questNotes} checks on the title's board of three`);
 console.log(`  today's workshop: ${workDayNotes} checks on the title's workshop of the day`);
+console.log(`  three for the sitting, turned: ${questDayNotes} checks on the day's fight task`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

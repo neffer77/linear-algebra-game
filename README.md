@@ -1443,6 +1443,11 @@ The game is built so that losing teaches you as much as winning.
 - **🛠️ One press.** It opens the workshop in one press.
 - **✓ Visited.** Once opened, its line is ticked visited for the sitting.
 - **🛠️ Tomorrow's workshop, and in the Tome.** It names tomorrow's workshop, and the Tome holds today's too.
+- **🎁 The fight task turns daily.** The board's fight task changes by the day: three wins, an elite felled, two wins at S in a row, or a foe's weak point read.
+- **🪙 Harder days pay more.** A day whose fight task is an elite or two S wins pays 🪙 40 for the board, in place of 30, and the board's line says what it pays.
+- **🎁 Tomorrow's task.** The board names tomorrow's fight task and what it pays.
+- **🎁 Said on the victory card.** The win that meets the day's fight task says so on its card, with how many of the three are done.
+- **🎁 Claim what the day pays.** The claim, the folded line and the tally all give the day's purse.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
