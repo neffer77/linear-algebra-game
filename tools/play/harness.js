@@ -215,6 +215,7 @@ async function runSuite(browser, suite) {
     if (!opts.roadlog && typeof RoadLog !== 'undefined') RoadLog.on = false;
     // what the sitting has grown is said on the title, the Tome and the tally; suites that read those keep theirs
     if (!opts.grown && typeof Grown !== 'undefined') Grown.on = false;
+    if (!opts.hunch && typeof Hunch !== 'undefined') Hunch.on = false;
     // the Smithy's sale of the day takes a fifth off one ware; suites that count prices keep theirs
     if (!opts.sale && typeof Sale !== 'undefined') Sale.on = false;
     // the title and the Tome hold the rule of the day; suites that read either keep theirs
@@ -223,7 +224,7 @@ async function runSuite(browser, suite) {
     if (!opts.workday && typeof WorkDay !== 'undefined') WorkDay.on = false;
     if (!opts.foeday && typeof FoeDay !== 'undefined') FoeDay.on = false;
     if (!opts.today && typeof Today !== 'undefined') Today.on = false;
-  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, foeday: !!suite.foeday, today: !!suite.today, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
+  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, foeday: !!suite.foeday, today: !!suite.today, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper, hunch: !!suite.hunch });
   let crash = null;
   try {
     await page.goto(URL);

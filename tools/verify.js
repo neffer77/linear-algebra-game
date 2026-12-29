@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-20, -15).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 15].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-21, -16).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 16].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-3).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-3).map(t => t.id).join());
+  want(T.slice(-4, -1).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-4, -1).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -11716,6 +11716,62 @@ const ghostNotes = (() => {
   const hi = html.indexOf('const HiLo = {'), li = html.indexOf('const LineUp = {'), mi = html.indexOf('const RuleMix = {');
   const after = (i, t) => { const j = html.indexOf(t, i); return j > i && j - i < 60000; };
   want(after(hi, "ClockBest.tick(this.clock,'hilo',this.clock.right,this.CLOCK_S,'hiloGhost',now);") && after(li, "ClockBest.tick(this.clock,'line',this.clock.right,this.CLOCK_S,'lineUpGhost',now);") && after(mi, "ClockBest.tick(this.clock,'mix',this.score()[1],this.CLOCK_S,'mixGhost',now);"), 'ticks', 'a clock does not race the best each tick');
+  return checks;
+})();
+
+/* A hunch first: about one fight riddle in four with a plain-number answer
+   offers to call its sign before answering, paid with the riddle right. */
+const hunchNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const hi = html.indexOf('const Hunch = {'), hsrc = html.slice(hi, html.indexOf('\n};\n', hi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('a hunch first', key, msg); };
+  const els = {}, el = id => els[id] || null;
+  const document = { getElementById: el };
+  let roll = true, rolls = 0, floats = [], titled = 0;
+  const R = { chance: p => { rolls++; return p === 0.25 && roll; } };
+  const Game = { s: { stats: { correct: 20 }, gold: 0 } };
+  const SizeUp = { num: a => (/^-?\d+$/.test(a) ? +a : null) };
+  const Anim = { float: (x, y, t) => floats.push(t) }, H = 600, Titles = { check: () => titled++ };
+  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, Anim, H, Titles);
+  const fight = (a, more) => Object.assign({ mode: 'campaign', rite: null, cur: { a, key: 'det2' }, answered: false }, more || {});
+  // offered on a plain number, not zero, rolled once a riddle
+  let B = fight('-6');
+  const row = Hu.offer(B);
+  want(row.startsWith('<div class="small" id="hunchRow"') && row.includes(`onclick="Hunch.call('positive')">➕ Positive</button>`) && row.includes(`onclick="Hunch.call('negative')">➖ Negative</button>`) && B.hunch.sign === 'negative' && rolls === 1, 'offered', row);
+  want(Hu.offer(B) === row && rolls === 1, 'once a riddle', 'a hunch rolled again on a redraw');
+  roll = false; const B2 = fight('5'); want(Hu.offer(B2) === '' && B2.hunch && !B2.hunch.live, 'one in four', 'a hunch offered on a roll that failed'); roll = true;
+  for (const [nm, b] of [['zero', fight('0')], ['not a number', fight('[1, 2]')], ['daily', fight('4', { mode: 'daily' })], ['rite', fight('4', { rite: {} })]]) {
+    rolls = 0; want(Hu.offer(b) === '' && rolls === 0, nm, 'a hunch offered on ' + nm);
+  }
+  Game.s.stats.correct = 19; want(Hu.offer(fight('4')) === '', 'not yet', 'a hunch offered before 20 riddles right'); Game.s.stats.correct = 20;
+  Hu.on = false; want(Hu.offer(fight('4')) === '', 'switched off', 'a hunch offered while off'); Hu.on = true;
+  // called once, before the answer
+  els.hunchRow = { outerHTML: '', innerHTML: '', remove() { this.gone = true; } };
+  want(!Hu.call('maybe', B) && Hu.call('positive', B) && B.hunch.s === 'positive' && Hu.called === 1 && els.hunchRow.outerHTML.includes('🔮 Your hunch: <b>positive</b>. Now answer it.') && !els.hunchRow.outerHTML.includes('hunchGo'), 'called', els.hunchRow.outerHTML);
+  want(!Hu.call('negative', B) && B.hunch.s === 'positive', 'once', 'a hunch called twice');
+  const B3 = fight('3'); Hu.offer(B3); B3.answered = true; want(!Hu.call('positive', B3), 'not after', 'a hunch called after the answer');
+  // off: the sign said, nothing paid
+  want(Hu.fight(B, true) === 0 && Game.s.gold === 0 && els.hunchRow.innerHTML === '🔮 The hunch was off: it is <b>negative</b>' && !floats.length, 'off', els.hunchRow.innerHTML);
+  want(Hu.fight(B, true) === 0, 'judged once', 'a hunch judged twice');
+  // right, with the riddle right: paid, kept, said and titled
+  const B4 = fight('-2'); Hu.offer(B4); Hu.call('negative', B4);
+  want(Hu.fight(B4, true) === 2 && Game.s.gold === 2 && Game.s.hunchRight === 1 && Hu.right === 1 && floats[0] === '🔮 CALLED IT' && titled === 1 && els.hunchRow.innerHTML === '🔮 Called it: <b>negative</b> · 🪙 2', 'called it', els.hunchRow.innerHTML);
+  // right, but the riddle missed: said, not paid
+  const B5 = fight('7'); Hu.offer(B5); Hu.call('positive', B5);
+  want(Hu.fight(B5, false) === 0 && Game.s.gold === 2 && Hu.right === 1 && els.hunchRow.innerHTML === '🔮 The hunch was right, <b>positive</b>, but not the answer', 'riddle missed', els.hunchRow.innerHTML);
+  // none called: the row goes
+  const B6 = fight('7'); Hu.offer(B6); els.hunchRow.gone = false;
+  want(Hu.fight(B6, true) === 0 && els.hunchRow.gone && Game.s.gold === 2, 'none called', 'an uncalled hunch row stays');
+  want(Hu.tally() === '🔮 <b>1</b> hunch called right' && (Hu.right = 3, Hu.tally()) === '🔮 <b>3</b> hunches called right' && (Hu.right = 0, Hu.tally()) === '', 'tally', Hu.tally());
+  // wired: drawn under the card, judged with the answer, in the tally, a title, and off in the play tests
+  want(html.includes("      + Slips.watch(this.cur.key, !this.rite)   // a slip made twice here is named before the pick\n      + (typeof Hunch!=='undefined' ? Hunch.offer(this) : '');"), 'drawn', 'the fight does not offer a hunch');
+  want(html.includes("    Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent\n    if(typeof Hunch!=='undefined') Hunch.fight(this, ok);"), 'judged', 'the answer does not judge the hunch');
+  want(html.includes("    const hu=typeof Hunch!=='undefined' ? Hunch.tally() : ''; if(hu) bits.push(hu);"), 'in the tally', 'the sitting tally does not count hunches');
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const se = T[T.length - 1];
+  want(se.id === 'seer' && se.t({ hunchRight: 25 }) && !se.t({ hunchRight: 24 }) && !se.t({}) && html.includes("      case 'seer':     return n(g.hunchRight,25);"), 'Seer', 'Seer is not earned at 25 hunches, last in the list');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.hunch && typeof Hunch !== 'undefined') Hunch.on = false;"), 'play tests', 'the play tests meet hunches unasked');
   return checks;
 })();
 
@@ -12543,7 +12599,7 @@ const slipWatchNotes = (() => {
     for (let i = 0; i < n - 1; i++) S.slip('det', `You dropped the minus sign: ${i}`);
     want(strip(S.watch('det', true)).startsWith(`🔁 Your slip here, ${n} times: You swapped the diagonals: ${n - 1}.`), 'count ' + n, S.watch('det', true));
   }
-  want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite);"), 'fight', 'the fight does not name the slip to watch');
+  want(html.includes("? this.lesson.card : '')\n      + Slips.watch(this.cur.key, !this.rite)   // a slip made twice"), 'fight', 'the fight does not name the slip to watch');
   want(html.includes("document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);"), 'yard', 'the yard does not name the slip to watch');
   return checks;
 })();
@@ -52276,6 +52332,7 @@ console.log(`  mixed against the clock: ${mixClockNotes} checks on the rule dril
 console.log(`  one like it: ${oneLikeNotes} checks on one like it after a miss in the number drills`);
 console.log(`  best ever: ${clockEverNotes} checks on the best ever against the clock and its three titles`);
 console.log(`  the best's pace: ${ghostNotes} checks on racing the best ever run against the clock`);
+console.log(`  a hunch first: ${hunchNotes} checks on calling a fight riddle's sign before answering`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

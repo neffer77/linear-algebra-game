@@ -1,58 +1,64 @@
 {
-  "change": "Batch DY: race your best",
+  "change": "Batch DZ: a hunch first",
   "mutations": [
     {
-      "name": "pace not kept",
-      "find": "    if(Array.isArray(trail) && trail.length>=n) g.clockPace=Object.assign({}, g.clockPace, {[k]:trail.slice(0,n)});   // its pace kept with it\n",
-      "replace": "\n",
+      "name": "hunch on zero",
+      "find": "!isFinite(v) || v===0 ? null : v;",
+      "replace": "!isFinite(v) ? null : v;",
       "run": "verify"
     },
     {
-      "name": "pace from a short trail",
-      "find": "trail.length>=n) g.clockPace",
-      "replace": "trail.length>=0) g.clockPace",
+      "name": "hunch in the daily",
+      "find": "!B.cur || B.mode==='daily' || typeof Game",
+      "replace": "!B.cur || typeof Game",
       "run": "verify"
     },
     {
-      "name": "tracked once",
-      "find": "while(c.trail.length<right) c.trail.push(t);",
-      "replace": "if(c.trail.length<right) c.trail.push(t);",
+      "name": "hunch before 20",
+      "find": "||0)<this.AFTER) return null;",
+      "replace": "||0)<0) return null;",
       "run": "verify"
     },
     {
-      "name": "ghost a beat behind",
-      "find": "p.filter(x=>x<=t).length",
-      "replace": "p.filter(x=>x<t).length",
+      "name": "rolled every draw",
+      "find": "if(!B.hunch || B.hunch.for!==B.cur){",
+      "replace": "if(true){",
       "run": "verify"
     },
     {
-      "name": "rung every tick",
-      "find": "if(d>0 && c.passed==null){",
-      "replace": "if(d>0){",
+      "name": "called twice",
+      "find": "if(!h || !h.live || h.s || B.answered ||",
+      "replace": "if(!h || !h.live || B.answered ||",
       "run": "verify"
     },
     {
-      "name": "passing never said",
-      "find": "t-c.passed<20) return",
-      "replace": "t-c.passed<0) return",
+      "name": "paid on a miss",
+      "find": "if(hit && ok && Game.s){",
+      "replace": "if(hit && Game.s){",
       "run": "verify"
     },
     {
-      "name": "mix no ghost",
-      "find": "    if(typeof ClockBest!=='undefined') ClockBest.tick(this.clock,'mix',this.score()[1],this.CLOCK_S,'mixGhost',now);\n",
-      "replace": "\n",
+      "name": "off unsaid",
+      "find": ": `🔮 The hunch was off: it is <b>${h.sign}</b>`;",
+      "replace": ": '';",
       "run": "verify"
     },
     {
-      "name": "line heading no ghost",
-      "find": "${typeof ClockBest!=='undefined' ? ClockBest.span('lineUpGhost', this.clock, 'line', this.CLOCK_S, this.clock.right) : ''}",
+      "name": "uncalled row stays",
+      "find": "if(r) r.remove(); return 0; }",
+      "replace": "return 0; }",
+      "run": "verify"
+    },
+    {
+      "name": "seer early",
+      "find": "t:g=>(g.hunchRight||0)>=25}",
+      "replace": "t:g=>(g.hunchRight||0)>=24}",
+      "run": "verify"
+    },
+    {
+      "name": "not judged",
+      "find": "    if(typeof Hunch!=='undefined') Hunch.fight(this, ok);   // and a hunch called on its sign is judged\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "behind in green",
-      "find": "style=\"font-size:12px;color:${d>0?'var(--green)':'var(--dim)'}\"",
-      "replace": "style=\"font-size:12px;color:var(--green)\"",
       "run": "verify"
     }
   ]
