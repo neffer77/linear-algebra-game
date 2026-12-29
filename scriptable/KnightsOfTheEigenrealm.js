@@ -17184,6 +17184,8 @@ const Ledger = {
     const bits=[\`\${foes} \${foes===1 ? 'foe' : 'foes'} beaten\`, \`\${q} \${q===1 ? 'riddle' : 'riddles'} answered\`, \`\${solid} \${solid===1 ? 'topic' : 'topics'} solid\`];
     if(boss) bits.push(\`\${boss} \${boss===1 ? 'boss' : 'bosses'} felled\`);
     if(deep){ const dn=typeof Deeper!=='undefined' ? Deeper.descended(g) : 0; bits.push(\`🌌 \${deep} read deeper\${dn ? \`, \${dn} \${dn===1 ? 'topic' : 'topics'} descended\` : ''}\`); }
+    if((g.deepDayBest||0)>1) bits.push(\`🗓️ the deep of the day \${g.deepDayBest} days in a row\`);   // the year's best run of days at the deep
+    if(g.deepDrill) bits.push(\`📚 \${g.deepDrill} drill \${g.deepDrill===1 ? 'round' : 'rounds'} at depth 3\`);
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
   }
 };

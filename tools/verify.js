@@ -2278,6 +2278,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     { const L2 = new Function('Midwinter', 'Honours', 'Mastery', 'TOPIC_LABEL', 'Deeper', 'return ' + script.slice(k + 'const Ledger = '.length, l + 3).replace(/;$/, '') + ';')(
         { on: () => true, left: () => 1 }, { of: () => ({ stars: 0 }) }, { eff: () => 0 }, {}, { descended: x => x.deepFirst ? Object.keys(x.deepFirst).length : 0 });
       const one = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1 } }), two = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1, mag: 1 } }), no = L2.ahead({ qCount: 5, deepRead: 4 });
+      const days = L2.ahead({ qCount: 5, deepDayBest: 4, deepDrill: 12 }), d1 = L2.ahead({ qCount: 5, deepDayBest: 1, deepDrill: 1 });
+      if (!days.endsWith(' · 🗓️ the deep of the day 4 days in a row · 📚 12 drill rounds at depth 3.</div>') || d1.includes('days in a row') || !d1.endsWith(' · 📚 1 drill round at depth 3.</div>')) fail('ledger', 'days', `the ledger does not count the deep's days and the depth-3 drill rounds: ${days}`);
       if (!one.includes('🌌 4 read deeper, 1 topic descended.') || !two.includes('🌌 4 read deeper, 2 topics descended.') || !no.includes('🌌 4 read deeper.</div>')) fail('ledger', 'descents', `the ledger does not count the topics descended: ${one}`); }
     left = 2; if (L.ahead(g) !== '') fail('ledger', 'early', 'the ledger is said before the old year\'s last night');
     left = 0; if (L.ahead(g) === '') fail('ledger', 'new year', 'the ledger is not said on the new year\'s first day');
