@@ -1,16 +1,16 @@
 {
- "change": "Batch BR: match up at depth 3",
+ "change": "Batch BS: fight misses kept",
  "mutations": [
   {
-   "name": "match plain",
-   "find": "const y=this.one(j, d); if(y",
-   "replace": "const y=this.one(j); if(y",
+   "name": "fight miss unkept",
+   "find": " this.miss(B.cur, false); }   // for the card's drill",
+   "replace": " }   // for the card's drill",
    "run": "verify"
   },
   {
-   "name": "match unsaid",
-   "find": "${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}Tap a riddle",
-   "replace": "Tap a riddle",
+   "name": "card unsaid",
+   "find": "got past you, kept in the Tome to read again. <span",
+   "replace": "got past you. <span",
    "run": "verify"
   }
  ]
