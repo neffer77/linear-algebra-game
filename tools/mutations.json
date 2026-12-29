@@ -1,40 +1,34 @@
 {
- "change": "Batch BL: size, sign and gauge at depth 3",
+ "change": "Batch BM: order and kind at depth 3",
  "mutations": [
   {
-   "name": "size fakes plain",
-   "find": "      const b=this.one(k, d);\n",
-   "replace": "      const b=this.one(k);\n",
+   "name": "rank plain",
+   "find": "      const x=SizeUp.one(k, d);",
+   "replace": "      const x=SizeUp.one(k);",
    "run": "verify"
   },
   {
-   "name": "size d dropped",
-   "find": "big: a.v>b.v ? 0 : 1, done:false, d:d||2};",
-   "replace": "big: a.v>b.v ? 0 : 1, done:false, d:2};",
+   "name": "rank d dropped",
+   "find": "picks:[], done:false, d:d||2};",
+   "replace": "picks:[], done:false, d:2};",
    "run": "verify"
   },
   {
-   "name": "size one plain",
-   "find": "    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }\n    if(!st || !st.q || st.fig) return null;",
-   "replace": "    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }\n    if(!st || !st.q || st.fig) return null;",
+   "name": "rank unsaid",
+   "find": "${TOPIC_LABEL[c.k]||c.xs[0].st.topic}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. Put",
+   "replace": "${TOPIC_LABEL[c.k]||c.xs[0].st.topic}. Put",
    "run": "verify"
   },
   {
-   "name": "sign d dropped",
-   "find": "sign:this.sign(a.v), done:false, d:d||2}",
-   "replace": "sign:this.sign(a.v), done:false, d:2}",
+   "name": "kind plain",
+   "find": "    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }\n    const kd=st && st.q ? this.kind(st.a) : null;",
+   "replace": "    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }\n    const kd=st && st.q ? this.kind(st.a) : null;",
    "run": "verify"
   },
   {
-   "name": "mag plain",
-   "find": "const a=SizeUp.one(k, d); return a ? {k, a, band:",
-   "replace": "const a=SizeUp.one(k); return a ? {k, a, band:",
-   "run": "verify"
-  },
-  {
-   "name": "mag unsaid",
-   "find": "${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. About",
-   "replace": "${TOPIC_LABEL[c.k]||c.a.st.topic}. About",
+   "name": "kind unsaid",
+   "find": "${TOPIC_LABEL[c.k]||c.st.topic}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. What kind",
+   "replace": "${TOPIC_LABEL[c.k]||c.st.topic}. What kind",
    "run": "verify"
   }
  ]

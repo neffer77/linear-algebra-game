@@ -15981,6 +15981,10 @@ const rankUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('RankUp');
   const RK = new Function('SizeUp', 'R', src + ';return RankUp;')(SU, pick);
+  { const ds = [], W = new Function('SizeUp', 'R', src + ';return RankUp;')({ one: (k, d) => { ds.push(d); return SU.one(k, d); } }, pick); let c = null;   // three of a steady topic, ordered at depth 3
+    for (let i = 0; i < 10 && !c; i++) c = W.make('det2', 3);
+    want(!!c && c.d === 3 && ds.every(d => d === 3) && c.xs[c.order[0]].v < c.xs[c.order[2]].v && RK.make('det2').d === 2, 'depth 3', `three are not ordered at depth 3: ${ds}`);
+    want(src.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && src.includes(`\${TOPIC_LABEL[c.k]||c.xs[0].st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Put`), 'depth 3 dealt', 'Smallest first never deals depth 3, or does not say so'); }
   const L = 'ABC', perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   let asked = 0, slips = 0;
   for (const k of Object.keys(GEN)) for (let i = 0; i < 12; i++) {
@@ -16104,6 +16108,10 @@ const kindUpNotes = (() => {
   const SU = new Function('buildQuestion', 'R', cut('SizeUp') + ';return SizeUp;')(buildQuestion, pick);
   const src = cut('KindUp');
   const KU = new Function('SizeUp', 'R', 'buildQuestion', src + ';return KindUp;')(SU, pick, buildQuestion);
+  { const bd = [], W = new Function('SizeUp', 'R', 'buildQuestion', src + ';return KindUp;')(SU, pick, (k, d) => { bd.push(d); return buildQuestion(k, d); }); let c = null, n = 0;   // a steady topic's kind called at depth 3
+    for (const k of Object.keys(GEN)) { const x = W.make(k, 3); if (x) { n++; c = c || x; want(x.d === 3 && x.kind === KU.kind(x.st.a), 'depth 3 ' + k, x.kind); } }
+    want(n > 60 && bd.every(d => d === 3) && KU.make('det2').d === 2, 'depth 3', `${n} kinds called at depth 3, drawn at ${[...new Set(bd)]}`);
+    want(src.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && src.includes(`\${TOPIC_LABEL[c.k]||c.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. What kind`), 'depth 3 dealt', 'What kind never deals depth 3, or does not say so'); }
   for (const [a, k] of [['−39', 'number'], ['<span class="frac"><span>3</span><span>4</span></span>', 'number'], ['⟨3, −2⟩', 'vector'],
     ['<span class="frac"><span>1</span><span>5</span></span>⟨−3, −4⟩', 'vector'], ['<span class="mtx"><span class="col"><span>1</span></span></span>', 'matrix'],
     ['12x² + 18x', 'formula'], ['λ² − 4λ + 18', 'formula'], ['6t⁵', 'formula'], ['Yes — they are perpendicular', null], ['x = −4, y = −2', null],

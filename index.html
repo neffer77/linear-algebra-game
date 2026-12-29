@@ -63327,14 +63327,14 @@ const SignUp = {
 const RankUp = {
   n:0, right:0, run:0, cur:null,
   NTH:['1st','2nd','3rd'],
-  make(k){
+  make(k, d){
     const xs=[];
     for(let i=0; i<16 && xs.length<3; i++){
-      const x=SizeUp.one(k);
+      const x=SizeUp.one(k, d);
       if(x && xs.every(y=>Math.abs(y.v-x.v)>1e-9 && String(y.st.q)!==String(x.st.q))) xs.push(x);
     }
     if(xs.length<3) return null;
-    return {k, xs, order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v), picks:[], done:false};
+    return {k, xs, order:[0,1,2].sort((i,j)=>xs[i].v-xs[j].v), picks:[], done:false, d:d||2};
   },
   topics(){ return SizeUp.topics(); },
   btn(){
@@ -63347,6 +63347,9 @@ const RankUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
@@ -63354,7 +63357,7 @@ const RankUp = {
     const el=document.getElementById('trainPick'); el.style.display='';
     const card=(x,i)=>`<div class="cxeg rankQ" data-i="${i}" style="text-align:center;line-height:1.5;overflow-x:auto"><b style="color:var(--gold)">${'ABC'[i]}</b> · ${x.st.q}</div>`;
     el.innerHTML=`<div class="panel" id="rankDrill"><h2 style="font-size:15px;color:var(--gold)">🪜 Smallest first</h2>
-        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.xs[0].st.topic}. Put the three in order of their answers, smallest first. Judge them by sign and size; you need not work them out.</div>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.xs[0].st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Put the three in order of their answers, smallest first. Judge them by sign and size; you need not work them out.</div>
         ${c.xs.map(card).join('')}
         <div id="rankOpts" style="margin-top:8px;display:flex;gap:8px">
           ${[0,1,2].map(i=>`<button class="btn choice rankOpt" data-i="${i}" data-at="${c.order.indexOf(i)}" onclick="RankUp.pick(${i})">${'ABC'[i]}</button>`).join('')}
@@ -63541,11 +63544,11 @@ const KindUp = {
   },
   slipLine(){ const n=this.slips;
     return n>0 ? `<br><b class="kindSlips" style="color:var(--gold)">🧩 ${n===1?'Once':n===2?'Twice':n+' times'} this sitting you picked the wrong kind of answer</b>` : ''; },
-  make(k){
+  make(k, d){
     let st=null;
-    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
     const kd=st && st.q ? this.kind(st.a) : null;
-    return kd ? {k, st, kind:kd, done:false} : null;
+    return kd ? {k, st, kind:kd, done:false, d:d||2} : null;
   },
   // a topic whose riddles come out as one plain kind, tried once a sitting
   can(k){
@@ -63562,13 +63565,16 @@ const KindUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="kindDrill"><h2 style="font-size:15px;color:var(--gold)">🧩 What kind of answer?</h2>
-        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}. What kind of thing will the answer be? Call it from the question; you need not work it out.</div>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. What kind of thing will the answer be? Call it from the question; you need not work it out.</div>
         <div class="cxeg kindQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.st.q}</div>
         <div id="kindOpts" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
           ${this.KINDS.map(s=>`<button class="btn choice kindOpt" data-s="${s}"${c.kind===s?' data-correct="1"':''} onclick="KindUp.pick('${s}')">${this.WORD[s]}</button>`).join('')}
