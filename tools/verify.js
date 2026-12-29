@@ -11648,9 +11648,9 @@ const clockEverNotes = (() => {
   want(say(6, 9) === '🏆 Best ever 9: 4 more beats it', 'short of it', say(6, 9));
   want(say(0, 9) === '🏆 Best ever 9: 10 more beats it', 'nothing right', say(0, 9));
   // each clock keeps its best and checks the titles at time up, and says it after its own line
-  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'hilo') : 0; if(cb) cb.keep(g,'hilo',c.right);\n    if(g && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Higher or lower kept', 'Higher or lower does not keep its best ever');
-  want(html.includes("    const g=typeof Game!=='undefined' && Game.s, cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'line') : 0;\n    if(cb && cb.keep(g,'line',c.right) && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Where does it fall kept', 'Where does it fall? does not keep its best ever');
-  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'mix') : 0; if(cb) cb.keep(g,'mix',r);\n    if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }\n    if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'mix kept', 'the mixed clock does not keep its best ever');
+  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'hilo') : 0; if(cb){ cb.track(c, c.right, cb.at(c, this.CLOCK_S)); cb.keep(g,'hilo',c.right,c.trail); }\n    if(g && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Higher or lower kept', 'Higher or lower does not keep its best ever');
+  want(html.includes("    const g=typeof Game!=='undefined' && Game.s, cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'line') : 0;\n    if(cb) cb.track(c, c.right, cb.at(c, this.CLOCK_S));\n    if(cb && cb.keep(g,'line',c.right,c.trail) && typeof Game.save==='function') Game.save();\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'Where does it fall kept', 'Where does it fall? does not keep its best ever');
+  want(html.includes("    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'mix') : 0; if(cb){ cb.track(c, r, cb.at(c, this.CLOCK_S)); cb.keep(g,'mix',r,c.trail); }\n    if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }\n    if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'mix kept', 'the mixed clock does not keep its best ever');
   want(/id="hiloClockEnd"[^\n]*<\/div>\$\{cb \? cb\.end\('hiloClockEver', c\.right, was\) : ''\}/.test(html) && /id="lineUpClockEnd" style[^\n]*<\/div>\$\{cb \? cb\.end\('lineUpClockEver', c\.right, was\) : ''\}/.test(html) && /id="mixClockEnd" style[^\n]*<\/div>\$\{cb \? cb\.end\('mixClockEver', r, was\) : ''\}/.test(html), 'said at time up', 'a clock does not say its best ever at time up');
   want(html.includes("seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('hilo') : ''}") && html.includes("seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('line') : ''}") && html.includes("as you answer${this.clockBest ? ` · your best ${this.clockBest}` : ''}${typeof ClockBest!=='undefined' ? ClockBest.btn('mix') : ''}"), 'on the buttons', 'a clock button does not say its best ever');
   // three titles, at the end of the list, and their way counted
@@ -11661,6 +11661,61 @@ const clockEverNotes = (() => {
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
   want(html.includes("      case 'quickhand': return n(g.clockBest&&g.clockBest.hilo,20);\n      case 'surveyor': return n(g.clockBest&&g.clockBest.line,12);\n      case 'tempest':  return n(g.clockBest&&g.clockBest.mix,20);"), 'title way', 'the clock titles do not count their way');
+  return checks;
+})();
+
+/* The best's pace. A best ever run keeps each right's time, and a later run
+   races it: ahead, behind or level, said in the heading, and passing it rung. */
+const ghostNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ci = html.indexOf('const ClockBest = {'), csrc = html.slice(ci, html.indexOf('\n};\n', ci) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('the best\'s pace', key, msg); };
+  const els = {}, document = { getElementById: id => els[id] || null };
+  let coins = 0, hits = 0;
+  const Game = { s: null }, Sfx = { coin: () => coins++ }, Haptic = { hit: () => hits++ };
+  const C = new Function('Game', 'document', 'Sfx', 'Haptic', csrc + ';return ClockBest;')(Game, document, Sfx, Haptic);
+  // timed in tenths from the start, from the seconds left
+  const c0 = { end: 100000 };
+  want(C.at(c0, 60, 100000 - 60000) === 0 && C.at(c0, 60, 100000 - 45500) === 145 && C.at(c0, 60, 100000) === 600 && C.at(c0, 60, 100000 - 70000) === 0, 'timed', [C.at(c0, 60, 40000), C.at(c0, 60, 54500)].join());
+  // rights timed as they come, never twice
+  const c = { end: 100000 };
+  C.track(c, 0, 10); C.track(c, 1, 12); C.track(c, 1, 30); C.track(c, 3, 41);
+  want(JSON.stringify(c.trail) === '[12,41,41]', 'tracked', JSON.stringify(c.trail));
+  // the pace kept only with a new best ever, and only as long as the run
+  const g = {};
+  want(C.keep(g, 'hilo', 3, [12, 41, 41, 50]) && JSON.stringify(g.clockPace) === '{"hilo":[12,41,41]}', 'pace kept', JSON.stringify(g));
+  want(!C.keep(g, 'hilo', 2, [1, 2]) && JSON.stringify((g.clockPace || {}).hilo) === '[12,41,41]', 'not on a shorter run', JSON.stringify(g));
+  want(C.keep(g, 'mix', 2) && !(g.clockPace || {}).mix && C.keep(g, 'line', 2, [5]) && !(g.clockPace || {}).line, 'no pace without a whole trail', JSON.stringify(g));
+  want(String(C.pace(g, 'hilo')) === '12,41,41' && C.pace(g, 'mix') === null && C.pace(null, 'hilo') === null && C.pace({ clockPace: { hilo: [] } }, 'hilo') === null, 'pace read', JSON.stringify(g));
+  // ahead, behind and level, against the best at the same moment
+  const p = [12, 41, 41];
+  want(C.ahead(p, { trail: [] }, 5) === 0 && C.ahead(p, { trail: [] }, 12) === -1 && C.ahead(p, { trail: [10, 11] }, 20) === 1 && C.ahead(p, { trail: [10] }, 45) === -2, 'ahead', 'the ghost is counted wrongly');
+  want(C.word({}, 2, 0) === '👻 2 ahead of your best' && C.word({}, -1, 0) === '👻 1 behind your best' && C.word({}, 0, 0) === '👻 level with your best', 'words', C.word({}, 2, 0));
+  want(C.word({ passed: 30 }, 1, 45) === "👻 Past your best's pace!" && C.word({ passed: 30 }, 1, 50) === '👻 1 ahead of your best', 'passing said two seconds', C.word({ passed: 30 }, 1, 50));
+  // no ghost on a first run
+  Game.s = {};
+  want(C.span('x', { end: 100000 }, 'hilo', 60, 0, 40000) === '' && C.tick({ end: 100000 }, 'hilo', 1, 60, 'x', 41000) === 0, 'no ghost yet', 'a ghost with no best ever');
+  // the heading's line, ahead in green, behind dim
+  Game.s = g;
+  const r = { end: 100000 };
+  const sp = C.span('hiloGhost', r, 'hilo', 60, 0, 40000 + 1300);
+  want(sp === ' <span id="hiloGhost" class="clockGhost" style="font-size:12px;color:var(--dim)">👻 1 behind your best</span>', 'heading', sp);
+  // each tick keeps the line, and the passing rings once
+  els.hiloGhost = { textContent: '', style: {} };
+  C.tick(r, 'hilo', 1, 60, 'hiloGhost', 40000 + 3000);
+  want(els.hiloGhost.textContent === '👻 level with your best' && coins === 0 && r.passed == null, 'level', els.hiloGhost.textContent);
+  C.tick(r, 'hilo', 2, 60, 'hiloGhost', 40000 + 3500);
+  want(els.hiloGhost.textContent === "👻 Past your best's pace!" && els.hiloGhost.style.color === 'var(--green)' && coins === 1 && hits === 1 && r.passed === 35, 'passed', els.hiloGhost.textContent + coins);
+  C.tick(r, 'hilo', 3, 60, 'hiloGhost', 40000 + 4000);
+  want(coins === 1 && els.hiloGhost.textContent === "👻 Past your best's pace!" && JSON.stringify(r.trail) === '[30,35,40]', 'rung once', els.hiloGhost.textContent + coins);
+  C.tick(r, 'hilo', 3, 60, 'hiloGhost', 40000 + 6000);
+  want(els.hiloGhost.textContent === '👻 level with your best' && els.hiloGhost.style.color === 'var(--dim)' && coins === 1, 'caught again', els.hiloGhost.textContent);
+  // wired into each clock: its heading, its tick, and its end keeping the trail
+  want(html.includes("${typeof ClockBest!=='undefined' ? ClockBest.span('hiloGhost', this.clock, 'hilo', this.CLOCK_S, this.clock.right) : ''}` : ''}${c.redo") && html.includes("${typeof ClockBest!=='undefined' ? ClockBest.span('lineUpGhost', this.clock, 'line', this.CLOCK_S, this.clock.right) : ''}` : ''}${c.redo") && html.includes("${this.clock && typeof ClockBest!=='undefined' ? ClockBest.span('mixGhost', this.clock, 'mix', this.CLOCK_S, this.score()[1]) : ''}</div>`;"), 'headings', 'a clock heading does not race the best');
+  const hi = html.indexOf('const HiLo = {'), li = html.indexOf('const LineUp = {'), mi = html.indexOf('const RuleMix = {');
+  const after = (i, t) => { const j = html.indexOf(t, i); return j > i && j - i < 60000; };
+  want(after(hi, "ClockBest.tick(this.clock,'hilo',this.clock.right,this.CLOCK_S,'hiloGhost',now);") && after(li, "ClockBest.tick(this.clock,'line',this.clock.right,this.CLOCK_S,'lineUpGhost',now);") && after(mi, "ClockBest.tick(this.clock,'mix',this.score()[1],this.CLOCK_S,'mixGhost',now);"), 'ticks', 'a clock does not race the best each tick');
   return checks;
 })();
 
@@ -52220,6 +52275,7 @@ console.log(`  sign and size on the line: ${signMagLineNotes} checks on What sig
 console.log(`  mixed against the clock: ${mixClockNotes} checks on the rule drills mixed against the clock`);
 console.log(`  one like it: ${oneLikeNotes} checks on one like it after a miss in the number drills`);
 console.log(`  best ever: ${clockEverNotes} checks on the best ever against the clock and its three titles`);
+console.log(`  the best's pace: ${ghostNotes} checks on racing the best ever run against the clock`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

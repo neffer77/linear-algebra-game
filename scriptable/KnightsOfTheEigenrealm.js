@@ -64405,7 +64405,44 @@ const SizeUp = {
    up with how far off it was, and three titles ask for a long one. */
 const ClockBest = {
   ever(g,k){ return Math.max(0, (g && g.clockBest && g.clockBest[k])|0); },
-  keep(g,k,n){ if(!g || !(n>0) || n<=this.ever(g,k)) return false; g.clockBest=Object.assign({}, g.clockBest, {[k]:n}); return true; },
+  keep(g,k,n,trail){
+    if(!g || !(n>0) || n<=this.ever(g,k)) return false;
+    g.clockBest=Object.assign({}, g.clockBest, {[k]:n});
+    if(Array.isArray(trail) && trail.length>=n) g.clockPace=Object.assign({}, g.clockPace, {[k]:trail.slice(0,n)});   // its pace kept with it
+    return true;
+  },
+  /* The best's pace. Each right of the best ever run is timed, in tenths of a
+     second from the start, so a later run races it like a ghost: the heading
+     says how far ahead or behind it the knight is, and passing it rings. */
+  pace(g,k){ const p=g && g.clockPace && g.clockPace[k]; return Array.isArray(p) && p.length ? p : null; },
+  at(c,S,now){ return Math.max(0, Math.round((S*1000-(c.end-(now||Date.now())))/100)); },
+  track(c,right,t){ c.trail=c.trail||[]; while(c.trail.length<right) c.trail.push(t); return c.trail; },
+  ahead(p,c,t){ return (c.trail||[]).length - p.filter(x=>x<=t).length; },
+  // the line: passing the ghost is said for two seconds, then how far ahead
+  word(c,d,t){
+    if(c.passed!=null && t-c.passed<20) return "👻 Past your best's pace!";
+    return d>0 ? \`👻 \${d} ahead of your best\` : d<0 ? \`👻 \${-d} behind your best\` : '👻 level with your best';
+  },
+  span(id,c,k,S,right,now){
+    const p=this.pace(typeof Game!=='undefined' && Game.s, k); if(!c || !p) return '';
+    const t=this.at(c,S,now); this.track(c,right,t); const d=this.ahead(p,c,t);
+    return \` <span id="\${id}" class="clockGhost" style="font-size:12px;color:\${d>0?'var(--green)':'var(--dim)'}">\${this.word(c,d,t)}</span>\`;
+  },
+  // each tick: the rights so far timed, the line kept up, and the ghost's passing rung once
+  tick(c,k,right,S,id,now){
+    if(!c) return 0;
+    const t=this.at(c,S,now); this.track(c,right,t);
+    const p=this.pace(typeof Game!=='undefined' && Game.s, k); if(!p) return 0;
+    const d=this.ahead(p,c,t);
+    if(d>0 && c.passed==null){
+      c.passed=t;
+      if(typeof Sfx!=='undefined' && Sfx.coin) Sfx.coin(1);
+      if(typeof Haptic!=='undefined' && Haptic.hit) Haptic.hit();
+    }
+    const el=typeof document!=='undefined' && document.getElementById(id);
+    if(el){ el.textContent=this.word(c,d,t); el.style.color=d>0 ? 'var(--green)' : 'var(--dim)'; }
+    return d;
+  },
   btn(k){ const e=this.ever(typeof Game!=='undefined' && Game.s, k); return e ? \` · best ever \${e}\` : ''; },
   // said at time up; was is the best ever before this run
   end(id,n,was){
@@ -64592,6 +64629,7 @@ const HiLo = {
   ticked(now){
     const el=typeof document!=='undefined' && document.getElementById('hiloClockLeft');
     if(el) el.textContent=this.left(now);
+    if(this.clock && typeof ClockBest!=='undefined') ClockBest.tick(this.clock,'hilo',this.clock.right,this.CLOCK_S,'hiloGhost',now);
     if(this.clock && this.left(now)<=0) this.timeUp();
   },
   timeUp(){
@@ -64609,7 +64647,7 @@ const HiLo = {
   endClock(g){
     const c=this.clock; this.clock=null; if(!c) return '';
     const best=c.right>this.clockBest; if(best) this.clockBest=c.right;
-    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'hilo') : 0; if(cb) cb.keep(g,'hilo',c.right);
+    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'hilo') : 0; if(cb){ cb.track(c, c.right, cb.at(c, this.CLOCK_S)); cb.keep(g,'hilo',c.right,c.trail); }
     if(g && typeof Game.save==='function') Game.save();
     if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);
@@ -64638,7 +64676,7 @@ const HiLo = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
-    el.innerHTML=\`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?\${this.five ? \` <span id="hiloFiveAt" style="font-size:13px">· today's five, \${this.five.i+1} of \${this.FIVE}</span>\` : ''}\${this.clock ? \` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">\${this.left()}</span>s · \${this.clock.right} right</span> <span id="hiloClockRow" style="letter-spacing:1px">\${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}</span>\` : ''}\${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
+    el.innerHTML=\`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?\${this.five ? \` <span id="hiloFiveAt" style="font-size:13px">· today's five, \${this.five.i+1} of \${this.FIVE}</span>\` : ''}\${this.clock ? \` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">\${this.left()}</span>s · \${this.clock.right} right</span> <span id="hiloClockRow" style="letter-spacing:1px">\${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}</span>\${typeof ClockBest!=='undefined' ? ClockBest.span('hiloGhost', this.clock, 'hilo', this.CLOCK_S, this.clock.right) : ''}\` : ''}\${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}\${(c.rung||1)>1 ? \` <span id="hiloRung" style="color:var(--gold)">· call \${c.rung} of \${this.RUNGS}, closer</span>\` : ''}. Is the answer higher or lower than <b id="hiloMark">\${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -65558,6 +65596,7 @@ const LineUp = {
   ticked(now){
     const el=typeof document!=='undefined' && document.getElementById('lineUpClockLeft');
     if(el) el.textContent=this.left(now);
+    if(this.clock && typeof ClockBest!=='undefined') ClockBest.tick(this.clock,'line',this.clock.right,this.CLOCK_S,'lineUpGhost',now);
     if(this.clock && this.left(now)<=0) this.timeUp();
   },
   // time up with a riddle still open: it is closed where it stands and the run said
@@ -65578,7 +65617,8 @@ const LineUp = {
     if(typeof clearInterval!=='undefined') clearInterval(this.tick);
     const best=c.right>this.clockBest; if(best) this.clockBest=c.right;
     const g=typeof Game!=='undefined' && Game.s, cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'line') : 0;
-    if(cb && cb.keep(g,'line',c.right) && typeof Game.save==='function') Game.save();
+    if(cb) cb.track(c, c.right, cb.at(c, this.CLOCK_S));
+    if(cb && cb.keep(g,'line',c.right,c.trail) && typeof Game.save==='function') Game.save();
     if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);
     if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();
@@ -65623,7 +65663,7 @@ const LineUp = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const line=typeof NumLine!=='undefined' ? NumLine.svg(c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), 'lineUpMarks') : '';
-    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?\${this.clock ? \` <span id="lineUpClockAt" style="font-size:13px">· ⏱️ <span id="lineUpClockLeft">\${this.left()}</span>s · \${this.clock.right} right</span>\` : ''}\${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
+    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?\${this.clock ? \` <span id="lineUpClockAt" style="font-size:13px">· ⏱️ <span id="lineUpClockLeft">\${this.left()}</span>s · \${this.clock.right} right</span>\${typeof ClockBest!=='undefined' ? ClockBest.span('lineUpGhost', this.clock, 'line', this.CLOCK_S, this.clock.right) : ''}\` : ''}\${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Where on the line does its answer fall? Judge by sign and size; you need not work it out.</div>
         <div id="lineUpQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.a.st.q}</div>\${line}
         <div id="lineUpOpts" style="margin-top:8px">\${this.opts(c.ms).map((o,i)=>\`<button class="btn choice lineUpOpt" data-i="\${i}"\${i===c.g?' data-correct="1"':''} onclick="LineUp.pick(\${i})">\${o}</button>\`).join('')}</div>
@@ -65744,7 +65784,7 @@ const RuleMix = {
     const s=this.sums(), n=s[0]-this.n0, r=s[1]-this.r0;
     // a round dealt at depth 3, or a deeper turn's, says so beside the round
     const deep=c && (c.d===3 || (c.st && c.st.deeper));
-    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills\${this.clock ? \` · ⏱️ <span id="mixClockLeft">\${this.left()}</span>s\` : ''} · round \${this.dealt}\${deep ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}\${n ? \` · \${r} of \${n} right so far\` : ''}</div>\`;
+    return \`<div class="small" id="mixTag" style="color:var(--gold);font-weight:800;margin-bottom:4px">🎲 Mixed drills\${this.clock ? \` · ⏱️ <span id="mixClockLeft">\${this.left()}</span>s\` : ''} · round \${this.dealt}\${deep ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}\${n ? \` · \${r} of \${n} right so far\` : ''}\${this.clock && typeof ClockBest!=='undefined' ? ClockBest.span('mixGhost', this.clock, 'mix', this.CLOCK_S, this.score()[1]) : ''}</div>\`;
   },
   next(d){ if(this.on) this.deal(); else d.ask(); },
   stop(){ this.on=false; this.drop(); },
@@ -65782,6 +65822,7 @@ const RuleMix = {
     if(!this.clock) return;
     const el=typeof document!=='undefined' && document.getElementById('mixClockLeft');
     if(el) el.textContent=this.left(now);
+    if(typeof ClockBest!=='undefined') ClockBest.tick(this.clock,'mix',this.score()[1],this.CLOCK_S,'mixGhost',now);
     if(this.left(now)<=0){ this.timeUp(); return; }
     const d=this.prev, c=d && d.cur;
     if(c && c.done && this.waitFor!==c && typeof setTimeout!=='undefined'){
@@ -65802,7 +65843,7 @@ const RuleMix = {
     const [n, r]=this.score();
     this.drop(); this.on=false;
     const best=r>this.clockBest; if(best) this.clockBest=r;
-    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'mix') : 0; if(cb) cb.keep(g,'mix',r);
+    const cb=typeof ClockBest!=='undefined' ? ClockBest : null, was=cb ? cb.ever(g,'mix') : 0; if(cb){ cb.track(c, r, cb.at(c, this.CLOCK_S)); cb.keep(g,'mix',r,c.trail); }
     if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }
     if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Sfx!=='undefined' && Sfx.coin && r) Sfx.coin(best ? 3 : 2);

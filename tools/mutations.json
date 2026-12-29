@@ -1,58 +1,58 @@
 {
-  "change": "Batch DX: best ever against the clock",
+  "change": "Batch DY: race your best",
   "mutations": [
     {
-      "name": "ever lowered",
-      "find": "n<=this.ever(g,k)) return false;",
-      "replace": "n<this.ever(g,k)) return false;",
-      "run": "verify"
-    },
-    {
-      "name": "first said as new",
-      "find": "(was ? `🏆 A new best ever: ${n}, past ${was}` : `🏆 Your first best ever: ${n}`)",
-      "replace": "`🏆 A new best ever: ${n}, past ${was}`",
-      "run": "verify"
-    },
-    {
-      "name": "beats off by one",
-      "find": "${was-n+1} more beats it",
-      "replace": "${was-n} more beats it",
-      "run": "verify"
-    },
-    {
-      "name": "hilo not kept",
-      "find": " if(cb) cb.keep(g,'hilo',c.right);",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "mix titles unchecked",
-      "find": "    if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}\n",
+      "name": "pace not kept",
+      "find": "    if(Array.isArray(trail) && trail.length>=n) g.clockPace=Object.assign({}, g.clockPace, {[k]:trail.slice(0,n)});   // its pace kept with it\n",
       "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "quick hand early",
-      "find": "g.clockBest.hilo)|0)>=20}",
-      "replace": "g.clockBest.hilo)|0)>=19}",
+      "name": "pace from a short trail",
+      "find": "trail.length>=n) g.clockPace",
+      "replace": "trail.length>=0) g.clockPace",
       "run": "verify"
     },
     {
-      "name": "surveyor way",
-      "find": "g.clockBest.line,12)",
-      "replace": "g.clockBest.line,10)",
+      "name": "tracked once",
+      "find": "while(c.trail.length<right) c.trail.push(t);",
+      "replace": "if(c.trail.length<right) c.trail.push(t);",
       "run": "verify"
     },
     {
-      "name": "line button silent",
-      "find": "${typeof ClockBest!=='undefined' ? ClockBest.btn('line') : ''}",
+      "name": "ghost a beat behind",
+      "find": "p.filter(x=>x<=t).length",
+      "replace": "p.filter(x=>x<t).length",
+      "run": "verify"
+    },
+    {
+      "name": "rung every tick",
+      "find": "if(d>0 && c.passed==null){",
+      "replace": "if(d>0){",
+      "run": "verify"
+    },
+    {
+      "name": "passing never said",
+      "find": "t-c.passed<20) return",
+      "replace": "t-c.passed<0) return",
+      "run": "verify"
+    },
+    {
+      "name": "mix no ghost",
+      "find": "    if(typeof ClockBest!=='undefined') ClockBest.tick(this.clock,'mix',this.score()[1],this.CLOCK_S,'mixGhost',now);\n",
+      "replace": "\n",
+      "run": "verify"
+    },
+    {
+      "name": "line heading no ghost",
+      "find": "${typeof ClockBest!=='undefined' ? ClockBest.span('lineUpGhost', this.clock, 'line', this.CLOCK_S, this.clock.right) : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "mix not said at time up",
-      "find": "${cb ? cb.end('mixClockEver', r, was) : ''}",
-      "replace": "",
+      "name": "behind in green",
+      "find": "style=\"font-size:12px;color:${d>0?'var(--green)':'var(--dim)'}\"",
+      "replace": "style=\"font-size:12px;color:var(--green)\"",
       "run": "verify"
     }
   ]
