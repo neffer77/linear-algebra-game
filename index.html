@@ -22507,7 +22507,9 @@ const TITLES = [
   {id:'outfitter', ic:'⚖️', nm:'Outfitter',       ds:'Win 25 campaign victories in a matched kit',
     t:g=>(g.kitWins||0)>=25},
   {id:'bane',     ic:'🎖️', nm:'Bane of Many',    ds:'Become the bane of 10 foes: 5 victories over each',
-    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10}
+    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10},
+  {id:'valedict', ic:'🎓', nm:'Valedictorian',   ds:'Get every riddle of a grand exam right',
+    t:g=>(g.examGrand||0)>=1}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22551,6 +22553,7 @@ const TitleWay = {
       case 'mender':   return n(g.mended,20);
       case 'outfitter': return n(g.kitWins,25);
       case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);
+      case 'valedict': return n(g.examGrand,1);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
@@ -66315,6 +66318,26 @@ const Exam = {
     return `<details class="small" id="titleExamDay" style="margin-top:8px;text-align:left"><summary>🎓 Today's exam: ${x.nm}${done ? ' ✓ taken' : ''}</summary>${done ? '' : `<div class="small" style="margin-top:4px;color:var(--gold)">Taken today, it pays 🪙 ${this.DAY_PAY} more.</div>`}<button class="btn sm" id="titleExamGo" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Exam.start(${x.i})">🎓 Take the ${x.nm} exam ▸</button></details>`;
   },
   hon(g, i){ return Math.max(0, (g && g.examHon && g.examHon[i])|0); },
+  /* The grand exam. With two strands or more on offer, one exam deals its
+     eight riddles across all of them in turn, pays double, keeps its best
+     under -1, and its report scores each strand and offers the weakest
+     strand's own exam. A perfect one earns Valedictorian. */
+  GRAND: -1, GRAND_AT: 2,
+  grandDeal(ss){
+    const out=[], order=R.shuffle(ss.slice());
+    for(let n=0; out.length<this.N && n<this.N*6; n++){
+      const x=order[n%order.length], k=R.pick(x.ks);
+      let st=null; try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+      if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st, s:x.i, sn:x.nm});
+    }
+    return out;
+  },
+  // each strand's right of asked in a grand exam, in the order first met, and the weakest with a miss
+  byStrand(items){
+    const m=new Map(); for(const it of items){ const e=m.get(it.s)||{i:it.s, nm:it.sn, n:0, ok:0}; e.n++; if(it.ok) e.ok++; m.set(it.s, e); }
+    const es=[...m.values()], weak=es.filter(e=>e.ok<e.n).sort((a,b)=>a.ok/a.n-b.ok/b.n || b.n-a.n)[0]||null;
+    return {es, weak};
+  },
   // the strands with three met topics or more, by their place in STRANDS
   strands(){
     const met=typeof NameRule!=='undefined' ? NameRule.met() : [];
@@ -66327,6 +66350,7 @@ const Exam = {
     const ss=this.strands(); if(!ss.length) return '';
     return `<div class="panel" id="examPanel"><h2 style="font-size:15px;color:var(--gold)">🎓 Strand exams</h2>
       <div class="sub" style="margin-bottom:2px">${this.N} riddles of one strand, and no verdict until the last. 🪙 ${this.PAY} for each right, ${this.CLEAN} more for all ${this.N}.</div>
+      ${ss.length>=this.GRAND_AT ? (()=>{ const b=this.best(g, this.GRAND); return `<button class="btn sm examGrand" data-i="${this.GRAND}" onclick="Exam.start(${this.GRAND})">🎓 Grand exam<span class="small" style="font-weight:400"><br>${this.N} riddles across your ${ss.length} strands, paying double${b ? ` · best ${b} of ${this.N}, ${this.grade(b)}` : ''}</span></button>`; })() : ''}
       ${ss.map(x=>{ const b=this.best(g, x.i), hb=this.hon(g, x.i), crown=b===this.N && hb===this.N ? '👑 ' : ''; return `<button class="btn sm examGo" data-i="${x.i}" onclick="Exam.start(${x.i})">🎓 ${crown}${x.nm}<span class="small" style="font-weight:400"><br>${x.ks.length} topics met${b ? ` · best ${b} of ${this.N}, ${this.grade(b)}` : ''}</span></button>${b===this.N ? `<button class="btn sm examHon" data-i="${x.i}" onclick="Exam.start(${x.i}, 3)">🏛️ ${x.nm}, honours<span class="small" style="font-weight:400"><br>at depth 3, paying double${hb ? ` · best ${hb} of ${this.N}, ${this.grade(hb)}` : ''}</span></button>` : ''}`; }).join('')}</div>`;
   },
   // eight riddles round the strand's met topics, shuffled; a riddle's figure is drawn with it
@@ -66340,6 +66364,14 @@ const Exam = {
     return out;
   },
   start(i, d){
+    if(i===this.GRAND){
+      const ss=this.strands(); if(ss.length<this.GRAND_AT || !Game.s) return false;
+      const items=this.grandDeal(ss); if(items.length<this.N) return false;
+      if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
+      this.run={i, nm:'Grand', items, at:0, deep:false, grand:true};
+      this.ask();
+      return true;
+    }
     const x=this.strands().find(s=>s.i===i); if(!x || !Game.s) return false;
     const deep=d===this.HON; if(deep && this.best(Game.s, i)<this.N) return false;   // honours only once the exam is passed perfectly
     const items=this.deal(x.ks, deep ? this.HON : 2); if(items.length<this.N) return false;
@@ -66377,13 +66409,13 @@ const Exam = {
     const r=this.run; if(!r) return '';
     this.run=null;
     const g=Game.s, n=r.items.filter(it=>it.ok).length, clean=n===this.N;
-    const was=r.deep ? this.hon(g, r.i) : this.best(g, r.i), pay=(n*this.PAY+(clean ? this.CLEAN : 0))*(r.deep ? 2 : 1);
+    const was=r.deep ? this.hon(g, r.i) : this.best(g, r.i), pay=(n*this.PAY+(clean ? this.CLEAN : 0))*(r.deep || r.grand ? 2 : 1);
     if(g){
       g.gold+=pay;
       if(n>was){ if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
       const dp=this.dayPick();   // today's exam, taken today: once a day, a little more
       if(!r.deep && dp && dp.i===r.i && !this.dayTaken(g) && typeof dayKey!=='undefined'){ g.examDay=dayKey(new Date()); g.gold+=this.DAY_PAY; r.today=true; }
-      if(clean){ if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else g.examClean=(g.examClean||0)+1; }
+      if(clean){ if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else if(r.grand) g.examGrand=(g.examGrand||0)+1; else g.examClean=(g.examClean||0)+1; }
       if(typeof Game.save==='function') Game.save();
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     }
@@ -66397,7 +66429,7 @@ const Exam = {
     }).join('');
     const html=`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">${r.deep ? `🏛️ ${r.nm} honours exam` : `🎓 ${r.nm} exam`}: ${n} of ${this.N}, grade ${this.grade(n)}</h2>
         <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 ${pay}${clean ? `, with ${this.CLEAN} for all ${this.N} right` : ''}${n>was ? (was ? ` · a new best, past ${was}` : ' · your first best') : ` · best ${was}`}${r.today ? ` · 🗓️ today's exam, 🪙 ${this.DAY_PAY} more` : ''}</div>${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
-        <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>
+        <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>${r.grand ? (()=>{ const b=this.byStrand(r.items); return `<div class="small" id="examStrands" style="margin-top:4px">📊 ${b.es.map(e=>`${e.nm} ${e.ok}/${e.n}`).join(' · ')}</div>${b.weak ? `<button class="btn sm" id="examWeak" style="width:auto;margin-top:4px" onclick="Exam.start(${b.weak.i})">🎯 Take the ${b.weak.nm} exam, your weakest here</button>` : ''}`; })() : ''}
         ${miss.length ? `<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>${rows}
         <div id="examDrills" style="margin-top:6px">${topics.map(k=>`<button class="btn sm examDrillIt" style="width:auto;margin:2px" onclick="Train.startPool('${k}')">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}</div>` : '<div class="sub" style="margin-top:6px">Not one slip.</div>'}
         <button class="btn gold" id="examAgain" style="margin-top:8px" onclick="Exam.start(${r.i}${r.deep ? ', 3' : ''})">${r.deep ? `🏛️ Another ${r.nm} honours exam` : `🎓 Another ${r.nm} exam`}</button>

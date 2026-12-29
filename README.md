@@ -1553,6 +1553,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏆 Said on the card.** The victory that makes a bane says so on the victory card, with its purse.
 - **🗺️ Marked.** A foe you are the bane of wears a 🎖️ in the Bestiary and on the map.
 - **🎖️ Bane of Many.** A new title: become the bane of 10 foes.
+- **🎓 The grand exam.** With two strands or more on offer, one exam deals its eight riddles across all of them in turn, with no verdict until the end, paying double.
+- **📊 Strand by strand.** The grand exam's report scores each strand it asked.
+- **🎯 Your weakest here.** The report offers the exam of the strand that fared worst.
+- **🏅 Its own best.** The grand exam keeps its own best and grade, said on its button.
+- **🎓 Valedictorian.** A new title for a perfect grand exam.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

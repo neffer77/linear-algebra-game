@@ -1,64 +1,64 @@
 {
-  "change": "Batch EJ: a foe's bane",
+  "change": "Batch EK: the grand exam",
   "mutations": [
     {
-      "name": "bane pays every win after",
-      "find": "    if(n!==this.AT) return 0;",
-      "replace": "    if(n<this.AT) return 0;",
+      "name": "grand with one strand",
+      "find": "  GRAND: -1, GRAND_AT: 2,",
+      "replace": "  GRAND: -1, GRAND_AT: 1,",
       "run": "verify"
     },
     {
-      "name": "bane pays at the fourth",
-      "find": "  on: true, AT: 5, PAY: 2, TITLE: 10,",
-      "replace": "  on: true, AT: 4, PAY: 2, TITLE: 10,",
+      "name": "grand pays single",
+      "find": "*(r.deep || r.grand ? 2 : 1);",
+      "replace": "*(r.deep ? 2 : 1);",
       "run": "verify"
     },
     {
-      "name": "bane purse single",
-      "find": "const pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY));",
-      "replace": "const pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)));",
+      "name": "grand dealt from one strand",
+      "find": "const x=order[n%order.length], k=R.pick(x.ks);",
+      "replace": "const x=order[0], k=R.pick(x.ks);",
       "run": "verify"
     },
     {
-      "name": "bane purse unpaid",
-      "find": "    g.gold+=pay; return pay;\n",
-      "replace": "    return pay;\n",
+      "name": "grand unoffered",
+      "find": "${ss.length>=this.GRAND_AT ? (()=>{",
+      "replace": "${false ? (()=>{",
       "run": "verify"
     },
     {
-      "name": "bane in every mode",
-      "find": "if(!this.on || !B || B.mode!=='campaign' || !g) return 0;",
-      "replace": "if(!this.on || !B || !g) return 0;",
+      "name": "grand unscored",
+      "find": "<div class=\"small\" id=\"examStrands\" style=\"margin-top:4px\">📊 ${b.es.map(e=>`${e.nm} ${e.ok}/${e.n}`).join(' · ')}</div>",
+      "replace": "<div class=\"small\" id=\"examStrands\" style=\"margin-top:4px\">📊</div>",
       "run": "verify"
     },
     {
-      "name": "bane victories uncounted",
-      "find": "    g.foeWins=Object.assign({}, g.foeWins, {[key]: n});\n",
-      "replace": "",
+      "name": "weakest offered at full marks",
+      "find": "const es=[...m.values()], weak=es.filter(e=>e.ok<e.n)",
+      "replace": "const es=[...m.values()], weak=es",
       "run": "verify"
     },
     {
-      "name": "bane line unsaid",
-      "find": "          ${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}\n",
-      "replace": "",
+      "name": "weakest is the strongest",
+      "find": "sort((a,b)=>a.ok/a.n-b.ok/b.n || b.n-a.n)[0]",
+      "replace": "sort((a,b)=>b.ok/b.n-a.ok/a.n || b.n-a.n)[0]",
       "run": "verify"
     },
     {
-      "name": "bane unmarked in the Bestiary",
-      "find": "${f.nm}${typeof Bane!=='undefined' ? Bane.tag(Game.s, ri+':'+fi) : ''}</div>",
-      "replace": "${f.nm}</div>",
+      "name": "perfect grand counted as strand",
+      "find": "else if(r.grand) g.examGrand=(g.examGrand||0)+1; else",
+      "replace": "else",
       "run": "verify"
     },
     {
-      "name": "bane count said wrong",
-      "find": "`⚔️ Beaten ${n} ${n===1?'time':'times'} · ${left} more",
-      "replace": "`⚔️ Beaten ${n} ${n===1?'time':'times'} · ${left+1} more",
+      "name": "grand best not kept",
+      "find": "      this.run={i, nm:'Grand', items, at:0, deep:false, grand:true};",
+      "replace": "      this.run={i:-2, nm:'Grand', items, at:0, deep:false, grand:true};",
       "run": "verify"
     },
     {
-      "name": "bane of many early",
-      "find": "    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10}",
-      "replace": "    t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=9}",
+      "name": "valedictorian free",
+      "find": "    t:g=>(g.examGrand||0)>=1}",
+      "replace": "    t:g=>(g.examGrand||0)>=0}",
       "run": "verify"
     }
   ]
