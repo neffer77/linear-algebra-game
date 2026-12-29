@@ -1,46 +1,34 @@
 {
- "change": "Batch BZ: the new year",
+ "change": "Batch CA",
  "mutations": [
   {
-   "name": "first twice a year",
-   "find": "if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;",
-   "replace": "if(!ok || !g || !this.day1()) return 0;",
+   "name": "fight rule plain",
+   "find": "<div class=\"cxinline\"><b>${this.cur.deeper ? `The deeper rule, ${this.cur.deeper}` : 'The rule'}</b>",
+   "replace": "<div class=\"cxinline\"><b>The rule</b>",
    "run": "verify"
   },
   {
-   "name": "first any day",
-   "find": "if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;",
-   "replace": "if(!ok || !g || g.yearFirst===this.year()) return 0;",
+   "name": "again unsaid",
+   "find": "    if(this.redo) return `<div class=\"miss again\" id=\"trainRedo\">↺ <b>The next one is like it</b>${this.redo.deep ? ', its deeper turn again,' : ','} so",
+   "replace": "    if(this.redo) return `<div class=\"miss again\" id=\"trainRedo\">↺ <b>The next one is like it</b>, so",
    "run": "verify"
   },
   {
-   "name": "resolve any time",
-   "find": "  open(){ const d=this.now(); return d.getMonth()===0 && d.getDate()<=7; },",
-   "replace": "  open(){ return true; },",
+   "name": "no banner",
+   "find": "    if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 HAPPY NEW YEAR', `The year's first riddle, read right · 🪙 +${this.FIRST}`, '#ffd166', null, true);   // cheered\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "resolve kept twice",
-   "find": "    r.done=1; g.gold+=this.PAY;",
-   "replace": "    g.gold+=this.PAY;",
+   "name": "no resolve drill",
+   "find": "solid, now ${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 ${this.PAY}.${drill(r.k)}`);",
+   "replace": "solid, now ${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 ${this.PAY}.`);",
    "run": "verify"
   },
   {
-   "name": "resolve strong offered",
-   "find": "filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)<this.SOLID).slice(0,3)",
-   "replace": "filter(k=>TOPIC_LABEL[k]).slice(0,3)",
-   "run": "verify"
-  },
-  {
-   "name": "no countdown",
-   "find": "if(d.getMonth()===11 && d.getDate()===31){",
-   "replace": "if(false){",
-   "run": "verify"
-  },
-  {
-   "name": "ledger no new year",
-   "find": "  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },",
-   "replace": "  ahead(g){ return this.ledger(g); },",
+   "name": "best unsaid",
+   "find": "${this.newBest>0 ? ` · a new best run of ${this.newBest}` : ''}",
+   "replace": "",
    "run": "verify"
   }
  ]
