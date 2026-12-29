@@ -1292,6 +1292,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Go deeper, on what got past.** The victory card's Go deeper ▸ under a missed deeper turn now drills the turns missed lately.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
+- **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **🎯 A close call.** A higher-or-lower call read right when the number sits within a quarter of the answer, or 1, pays 🪙 2.
+- **🔼 How far off.** The reveal says how far the answer stands above or below the number.
+- **🔼 Higher or lower at depth 3.** A steady topic is asked at depth 3 a third of the time, and counts toward the deep drills' purse and Deep Scholar.
+- **🔼 Higher or lower in the mix and the tally.** Mixed drills deal it, and the sitting's line counts its calls.
 - **🌌 A realm read deeper.** Reading every deeper turn of a realm once pays 🪙 20, once a realm.
 - **🌌 Each realm counts its deeper reads.** A realm's heading on the map counts its topics read deeper, with a ✨ when all are.
 - **🗺️ The Tome counts the realms read deeper.**

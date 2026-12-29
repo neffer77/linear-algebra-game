@@ -1,52 +1,64 @@
 {
- "change": "Batch CC: a free first peek at the deeper rule, and realms read deeper",
+ "change": "Batch CD: Higher or lower?, the fifteenth rule drill",
  "mutations": [
   {
-   "name": "deep peek charged",
-   "find": "  freeDeep(cur){ return !!(cur && cur.deeper && cur.key && Game.s && !(Game.s.deepFirst||{})[cur.key]); },",
-   "replace": "  freeDeep(cur){ return false; },",
+   "name": "hilo side flipped",
+   "find": "let m=Math.round(v+(up ? off : -off));",
+   "replace": "let m=Math.round(v+(up ? -off : off));",
    "run": "verify"
   },
   {
-   "name": "peek unnamed",
-   "find": "${cur.topic}${cur.deeper ? ` <span style=\"color:#a9c8ff\">· 🌌 deeper: ${cur.deeper}</span>` : ''}</div>",
-   "replace": "${cur.topic}</div>",
+   "name": "hilo hi wrong",
+   "find": "hi:a.v>m, done:false",
+   "replace": "hi:a.v<m, done:false",
    "run": "verify"
   },
   {
-   "name": "fight peek charges deep",
-   "find": "    const costs=Codex.costsCombo(this.cur.key) && !Codex.freeDeep(this.cur);",
-   "replace": "    const costs=Codex.costsCombo(this.cur.key);",
+   "name": "hilo no run purse",
+   "find": "RuleRun.pay('hilo', this.run)",
+   "replace": "''",
    "run": "verify"
   },
   {
-   "name": "realm unpaid",
-   "find": "    if(rp){ g.gold+=rp;",
-   "replace": "    if(rp){ g.gold+=0;",
+   "name": "hilo not in panel",
+   "find": "SlipName.btn()+HiLo.btn();",
+   "replace": "SlipName.btn();",
    "run": "verify"
   },
   {
-   "name": "realm repaid",
-   "find": "ks.includes(key) && !done[ri] && ks.every(k=>f[k])",
-   "replace": "ks.includes(key) && ks.every(k=>f[k])",
+   "name": "hilo not in mix",
+   "find": "GapStep,SlipName,HiLo]",
+   "replace": "GapStep,SlipName]",
    "run": "verify"
   },
   {
-   "name": "single-key realm",
-   "find": "if(ks.length>1 && ks.includes(key)",
-   "replace": "if(ks.includes(key)",
+   "name": "hilo deep never",
+   "find": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    const m=this.show(c.m);",
+   "replace": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady));\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    const m=this.show(c.m);",
    "run": "verify"
   },
   {
-   "name": "realm tag hidden",
-   "find": "${Deeper.realmTag(r.pool)}<span class=\"schev\">",
-   "replace": "<span class=\"schev\">",
+   "name": "close unpaid",
+   "find": "if(nigh && Game.s){ Game.s.gold+=this.CLOSE;",
+   "replace": "if(nigh && Game.s){ Game.s.gold+=0;",
    "run": "verify"
   },
   {
-   "name": "realm line gone",
-   "find": "${crowns}${this.realmsLine(g)}",
-   "replace": "${crowns}",
+   "name": "close wide",
+   "find": "Math.max(1, Math.round(Math.abs(c.a.v)*0.25))",
+   "replace": "Math.max(1, Math.round(Math.abs(c.a.v)*2))",
+   "run": "verify"
+  },
+  {
+   "name": "gap gone",
+   "find": "${this.gap(c)} ${c.hi ? 'above' : 'below'} ${this.show(c.m)}.",
+   "replace": "against ${this.show(c.m)}.",
+   "run": "verify"
+  },
+  {
+   "name": "hilo tally gone",
+   "find": "`Called ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}`",
+   "replace": "''",
    "run": "verify"
   }
  ]

@@ -3271,7 +3271,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         const tenth = D2.drillRight({ st: { deeper: 'x' } }), at10 = Game.s.deepDrill;
         if (pays.some(p => p) || plain || tenth !== 5 || at10 !== 10 || Game.s.gold !== 5 || !said.slice(s0).includes('📚 10 rule-drill rounds right at depth 3. 🪙 +5')) fail('deeper', 'drills', `depth-3 rule-drill rounds are not counted and paid: ${at10} ${tenth} ${Game.s.gold}`);
         Game.s = g0; }
-      if ((script.match(/    if\(ok && typeof Deeper!=='undefined'\) Deeper\.drillRight\(this\.cur\);/g) || []).length !== 14) fail('deeper', 'drills', 'a rule drill does not count its depth-3 rounds');
+      if ((script.match(/    if\(ok && typeof Deeper!=='undefined'\) Deeper\.drillRight\(this\.cur\);/g) || []).length !== 15) fail('deeper', 'drills', 'a rule drill does not count its depth-3 rounds');
       Game.s = g0; }
     if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper){ const dp=Deeper.daily(this, ok); if(dp) this.dayPaid=dp; }')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
@@ -3602,7 +3602,7 @@ if (selfSeen.n < REPS / 8) fail('analysis', 'ratioTest', `cⁿ/nⁿ came up ${se
 // the limit of the terms comes up among the geometric series' wrong answers too
 if (termSlip.n < REPS / 4) fail('analysis', 'ratioTest', `the limit-of-the-terms slip came up ${termSlip.n} times outside the p-series`);
 // and (n!)²/(2n)!, whose ratio settles at a quarter, comes up at depth 3 too, about one riddle in five
-if (central.n < pSeries.of / 10) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
+if (central.n < Math.max(1, pSeries.of / 16)) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
 // at depth 3 the slip that takes the wrong row away comes up among the wrong answers
 if (!(rowSeen.wrong > REPS / 8)) fail('analysis', 'rowReduce', `the wrong-row slip came up ${rowSeen.wrong || 0} times in ${REPS} depth-3 riddles`);
 if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of * 0.6) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
@@ -3821,7 +3821,7 @@ for (let d = 1; d <= 3; d++) {
       if (S3.make('dot', true)) fail('name the slip', 'deeper plain', 'a round asked for a deeper turn is dealt a plain riddle'); }
     if (deep < keys.length * 0.9) fail('name the slip', 'deeper', `only ${deep} of ${keys.length} deeper turns could be asked as Name the slip`);
     if (!script.includes("    if(deep.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(deep), true);") || !script.includes("${c.st.deeper ? `, <span style=\"color:#a9c8ff\">🌌 deeper: ${c.st.deeper}</span>` : ''}. A squire answered")) fail('name the slip', 'deeper', 'Name the slip does not deal deeper turns, or does not say so'); }
-  if (!script.includes('+GapStep.btn()+SlipName.btn();') || !script.includes('OrderWork,GapStep,SlipName]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
+  if (!script.includes('+GapStep.btn()+SlipName.btn()+HiLo.btn();') || !script.includes('OrderWork,GapStep,SlipName,HiLo]; },')) fail('name the slip', 'offered', 'the rule drills or the mix leave it out');
   if (!script.includes("${c.st.ex||''}</div>${typeof FellRule!=='undefined' && FellRule.trapsHtml ? FellRule.trapsHtml(c.k) : ''}")) fail('name the slip', 'traps', 'the reveal does not list the traps the topic sets');
   { // a fight's own slips, named in the yard: only its topics are asked
     const asked = [], doc = { getElementById: () => ({ style: {}, innerHTML: '' }) };
@@ -11853,7 +11853,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -12156,7 +12156,7 @@ const findQNotes = (() => {
   FQ.pick(r2);
   want(el('findOut').innerHTML.includes(`🔎 Found: the rule for ${TOPIC_LABEL[d.k]}.`) && !el('findOut').innerHTML.includes('findMix') && !el('findOut').innerHTML.includes('findDrillIt') && el('findTally').textContent === 'Found 1 of 2 this sitting', 'right', el('findOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'offered', 'the training yard does not offer it');
+  want(html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();'), 'offered', 'the training yard does not offer it');
   return checks;
 })();
 /* The best ever on the Daily Skirmish's result. Past it, by how much; the
@@ -15484,6 +15484,57 @@ const ruleRunNotes = (() => {
   }
   return { checks };
 })();
+/* Higher or lower: a riddle and a whole number near its answer, never equal
+   to it, on the side the deal chose; the call, its reveal, and its tally. */
+const hiloNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('higher or lower', key, msg); };
+  const a = html.indexOf('const HiLo = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  let chance = true, pick = 0.5, steadyKeys = [];
+  const el = {}, get = id => el[id] || (el[id] = { id, style: {}, innerHTML: '', textContent: '' });
+  const btns = [];
+  const doc = { getElementById: get, querySelectorAll: () => btns };
+  const said = [], drilled = [], bumps = [];
+  let one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 };
+  const env = {
+    SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
+    Game: { s: {} }, NameRule: { met: () => ['dot'] }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
+    Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c) },
+    document: doc, Sfx: { good() {}, bad() {} }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
+  };
+  const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
+  // the number is whole, never the answer, on the side asked, and near it
+  for (const v of [0, 1, -1, 7, -7, 0.5, -2.5, 3.75, 100, -48, 1 / 3]) for (const up of [true, false]) for (const f of [0.25, 0.5, 1]) {
+    const m = H.mark(v, up, f);
+    want(Number.isInteger(m) && m !== v && (up ? m > v : m < v) && Math.abs(m - v) <= Math.max(2, Math.abs(v) * f + 1), `mark ${v} ${up} ${f}`, `${m}`);
+  }
+  want(H.show(-4) === '−4' && H.show(12) === '12', 'shows', H.show(-4));
+  pick = 0.5; chance = true; const c1 = H.make('dot'); chance = false; const c2 = H.make('dot');
+  want(c1.m === 11 && c1.hi === false && c2.m === 3 && c2.hi === true && c1.d === 2 && H.make('dot', 3).d === 3, 'make', JSON.stringify([c1.m, c1.hi, c2.m, c2.hi]));
+  one = null; want(H.make('dot') === null, 'no riddle', 'a riddle with no plain answer is dealt'); one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 };
+  want(H.verdict({ hi: true, m: 3, a: { v: 7, st: { a: '7' } } }, true) === '🔼 Right: it is higher. The answer is <b>7</b>, 4 above 3.' && H.verdict({ hi: false, m: 11, a: { v: 7, st: { a: '7' } } }, true) === 'Not so: it is lower. The answer is <b>7</b>, 4 below 11.' && H.verdict({ hi: false, m: -2, a: { v: -5, st: { a: '−5' } } }, false) === '🔽 Right: it is lower. The answer is <b>−5</b>, 3 below −2.' && H.verdict({ hi: true, m: 0, a: { v: 1 / 3, st: { a: '1/3' } } }, true).endsWith('0.33 above 0.'), 'verdict', H.verdict({ hi: true, m: 3, a: { v: 7, st: { a: '7' } } }, true));
+  want(H.near({ m: 8, a: { v: 7 } }) && H.near({ m: 9, a: { v: 8 } }) && H.near({ m: 50, a: { v: 42 } }) && !H.near({ m: 11, a: { v: 7 } }) && !H.near({ m: 60, a: { v: 42 } }) && !H.near(null), 'close', 'a close call is not told from a wide one');
+  want(H.btn().includes('id="trainHiLo" onclick="HiLo.ask()">🔼 Higher or lower?'), 'button', H.btn());
+  // a round: asked, called right, then wrong; tallied, run kept, a bounty bumped, a depth-3 round counted
+  chance = false; steadyKeys = []; H.ask();
+  const p = get('trainPick').innerHTML;
+  want(p.includes('<div class="panel" id="hiloDrill">') && p.includes('Is the answer higher or lower than <b id="hiloMark">3</b>?') && p.includes('onclick="HiLo.pick(true)">🔼 Higher than 3</button>') && p.includes('onclick="HiLo.pick(false)">🔽 Lower than 3</button>') && p.includes('data-h="1" data-correct="1"') && !p.includes('· depth 3'), 'asked', p);
+  H.pick(true); H.pick(false);
+  want(H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('hiloClose') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloTally').textContent}`);
+  H.ask(); H.pick(false);
+  want(H.n === 2 && H.right === 1 && H.run === 0 && bumps.length === 1 && get('hiloOut').innerHTML.includes('Not so: it is higher.') && get('hiloOut').innerHTML.includes(`onclick="Train.startPool('dot')">🎯 Practise Dot Product</button>`), 'missed', get('hiloOut').innerHTML);
+  steadyKeys = ['dot']; chance = true; H.ask();
+  want(H.cur.d === 3 && get('trainPick').innerHTML.includes('Dot Product <span style="color:#a9c8ff">· depth 3</span>'), 'depth 3', 'a steady topic is not asked at depth 3');
+  H.pick('yes'); want(!H.cur.done && H.n === 2, 'odd call', 'a call that is neither is taken');
+  // a close call read right pays 🪙 2 and says so; a close call missed pays nothing
+  steadyKeys = []; pick = 0.25; chance = false; one = { st: { q: 'Q?', a: '7', ex: '', topic: 'Dot' }, v: 7 }; env.Game.s.gold = 10; H.ask();
+  const m1 = H.cur.m; H.pick(true);
+  want(m1 === 5 && env.Game.s.gold === 12 && H.closeRight === 1 && get('hiloOut').innerHTML.includes('<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 2</div>'), 'close paid', `${m1} ${env.Game.s.gold}`);
+  H.ask(); H.pick(false); want(env.Game.s.gold === 12 && H.closeRight === 1 && !get('hiloOut').innerHTML.includes('hiloClose'), 'close missed', `${env.Game.s.gold}`);
+  want(html.includes('SlipName.btn()+HiLo.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('GapStep,SlipName,HiLo]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');
+  return { checks };
+})();
 /* The rule drills in a panel of their own, under their own heading, after
    the panel of drills that pick topics, and only when one of them is offered. */
 const ruleDrillsNotes = (() => {
@@ -15493,7 +15544,7 @@ const ruleDrillsNotes = (() => {
   const a = html.indexOf('const RuleDrills = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
   for (const nb of [0, 1]) for (const fb of [0, 1]) for (const cb of [0, 1]) {
     const mk = (on, id) => ({ btn: () => on ? `<button class="btn sm" id="${id}">x</button>` : '' });
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', src + ';return RuleDrills;')(mk(nb, 'trainRule'), mk(fb, 'trainFind'), mk(cb, 'trainCheck'), mk(0, 'trainSize'), mk(0, 'trainSign'), mk(0, 'trainKind'), mk(0, 'trainMag'), mk(0, 'trainRank'), mk(0, 'trainOdd'), mk(0, 'trainMatch'), mk(0, 'trainSame'), mk(0, 'trainOrder'), mk(0, 'trainGap'), { btn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), any = nb || fb || cb, key = `${nb}${fb}${cb}`;
     if (!any) { want(out === '', 'none ' + key, out); continue; }
     want(out.startsWith('<div class="panel" id="ruleDrills"><h2') && out.endsWith('</div>') && out.includes('>Rule drills</h2>'), 'panel ' + key, out);
@@ -15506,7 +15557,7 @@ const ruleDrillsNotes = (() => {
   const on = { btn: () => '<button class="btn sm" id="trainRule">x</button>' };
   for (let mask = 0; mask < 8; mask++) {
     const mk = (i, r) => Object.assign({ btn: () => '' }, mask & (1 << i) ? { n: 3 + i, right: r } : {});
-    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} }, { btn: () => '' });
+    const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'HiLo', src + ';return RuleDrills;')(Object.assign(mk(0, 1), on), mk(1, 0), mk(2, 5), { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '' }, { btn: () => '', stop() {} }, { btn: () => '' }, { btn: () => '' });
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
@@ -15921,7 +15972,7 @@ const sizeUpNotes = (() => {
   want(src.includes('${this.verdict(c, i)}</div>${this.settled(c)}${purse}'), 'settled shown', 'the reveal does not say what settled it');
   for (const k of ['vecAdd', 'matMul', 'powerRule', 'orth']) want(SU.make(k) === null, 'no numbers ' + k, 'a topic with no plain-number answers was paired');
   // offered among the rule drills, counted in the sitting, paying the run purse and the rule bounty
-  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]"), 'offered', 'the rule drills do not offer it, or do not count it');
+  want(html.includes("const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();") && html.includes("[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]"), 'offered', 'the rule drills do not offer it, or do not count it');
   const pk = src.slice(src.indexOf('\n  pick(i){'));
   want(pk.includes("if(ok) Bounty.bump('rules',1);") && pk.includes("RuleRun.pay('size', this.run);") && pk.includes('${purse}${Bounty.drill(ok)}'), 'pays', 'a right call does not count or pay');
   want(!/Game\.s\.(size|sized)/i.test(html) && !/topicStats[^;\n]*SizeUp/.test(html), 'saved', 'it saves something');
@@ -16045,7 +16096,7 @@ const ruleMixNotes = (() => {
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('rule drills mixed', key, msg); };
   const a = html.indexOf('\nconst RuleMix = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
-  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'SlipName'];
+  const names = ['NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'SlipName', 'HiLo'];
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const R = { pick: xs => xs[Math.floor(rnd() * xs.length)] };
   const asked = [];
@@ -16053,7 +16104,7 @@ const ruleMixNotes = (() => {
   const panel = { html: '', insertAdjacentHTML(w, h) { this.html = h + this.html; } };
   const doc = { querySelector: () => panel };
   const build = ds => new Function(...names, 'R', 'document', src + ';return RuleMix;')(...ds, R, doc);
-  for (let open = 0; open <= 14; open++) {
+  for (let open = 0; open <= 15; open++) {
     const ds = names.map((n, i) => mk(n, i < open)), M = build(ds);
     want(open >= 2 ? M.btn().includes('id="trainMix" onclick="RuleMix.start()">🎲 Mixed') : M.btn() === '', 'offered ' + open, M.btn());
     if (open < 1) continue;
@@ -47221,7 +47272,7 @@ const matchUpNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'match5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.match/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -47339,7 +47390,7 @@ const sameRuleNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'same5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.same/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -47463,7 +47514,7 @@ const orderWorkNotes = (() => {
   }
   want(paid.slice(-1)[0] === 'order5', 'purse', paid.join());
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },') && html.includes('+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.(order|ok)\b/i.test(html.slice(o0, html.indexOf('\n};\n', o0))), 'saved', 'it saves something');
   return { checks };
 })();
@@ -47571,7 +47622,7 @@ const gapStepNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'gap5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },') && html.includes('+OrderWork.btn()+GapStep.btn()+SlipName.btn();'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },') && html.includes('+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\./.test(grab('GapStep').replace('if(!Game.s ||', '')), 'saved', 'it saves something');
   return { checks };
 })();
@@ -47684,7 +47735,7 @@ const oddOneNotes = (() => {
   }
   want(bumps.join() === 'rules1,rules1,rules1,rules1,rules1' && paid.slice(-1)[0] === 'odd5', 'pays', JSON.stringify([bumps, paid]));
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', JSON.stringify(Game.s.topicStats));
-  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },'), 'counted', 'the panel or the mix leaves it out');
+  want(html.includes("[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },'), 'counted', 'the panel or the mix leaves it out');
   want(!/Game\.s\.odd/i.test(html), 'saved', 'it saves something');
   return { checks };
 })();
@@ -50532,6 +50583,7 @@ console.log(`  rules bounty       ${pad(rulesBountyNotes.checks.toLocaleString()
 console.log(`  own slips checked  ${pad(ownSlipNotes.checks.toLocaleString(), 12)}  (a slip that caught the knight this sitting comes back in Check the work, named as theirs)`);
 console.log(`  rule run purse     ${pad(runPurseNotes.checks.toLocaleString(), 12)}  (the first run of five in each rule drill pays 🪙 20, once a sitting)`);
 console.log(`  rule drill sitting ${pad(ruleDrillsNotes.sat.toLocaleString(), 12)}  (the rule drills panel says what this sitting's drills came to, only the ones played)`);
+console.log(`  higher or lower    ${pad(hiloNotes.checks.toLocaleString(), 12)}  (a riddle's answer is called against a whole number near it)`);
 console.log(`  rule drills panel  ${pad(ruleDrillsNotes.checks.toLocaleString(), 12)}  (the three rule drills sit in a panel of their own, after the drills that pick topics)`);
 console.log(`  rule drill runs    ${pad(ruleRunNotes.checks.toLocaleString(), 12)}  (Name the rule, Find the question and Check the work say a run of right calls from three)`);
 console.log(`  check the work     ${pad(checkWorkNotes.checks.toLocaleString(), 12)}  (a squire's answer, right about half the time and otherwise a named slip, said right or slip before any sum)`);

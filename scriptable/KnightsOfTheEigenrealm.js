@@ -63491,6 +63491,82 @@ const SignUp = {
   close(){ this.cur=null; Train.renderPick(); }
 };
 
+/* Higher or lower. One riddle and a whole number near its answer: call
+   whether the answer is higher or lower before working it. It asks for a
+   reading of the riddle sharp enough to place its answer, a finer estimate
+   than its sign or its size. A steady topic is asked at depth 3 a third of
+   the time, as in the other drills. */
+const HiLo = {
+  n:0, right:0, run:0, cur:null,
+  // the number a riddle's answer is called against: whole, near it, above or below as up says, never equal to it
+  mark(v, up, f){ const off=Math.max(1, Math.round(Math.abs(v)*f)); let m=Math.round(v+(up ? off : -off)); if(m===v) m+=up ? 1 : -1; return m; },
+  show(m){ return String(m).replace('-', '−'); },
+  make(k, d){ const a=SizeUp.one(k, d); if(!a) return null; const m=this.mark(a.v, R.chance(1/2), R.pick([0.25, 0.5, 1])); return {k, a, m, hi:a.v>m, done:false, d:d||2}; },
+  topics(){ return SizeUp.topics(); },
+  btn(){
+    if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
+    return \`<button class="btn sm" id="trainHiLo" onclick="HiLo.ask()">🔼 Higher or lower?
+        <span class="small" style="font-weight:400"><br>One riddle and a number: call its answer higher or lower before you work it</span></button>\`;
+  },
+  tally(){ return this.n ? \`Called \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
+  ask(){
+    const ts=this.topics(); if(!ts.length) return;
+    let c=null;
+    // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
+    const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
+    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
+    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
+    if(!c) return;
+    this.cur=c;
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    const m=this.show(c.m);
+    el.innerHTML=\`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Is the answer higher or lower than <b id="hiloMark">\${m}</b>? Call it from the question; you need not work it.</div>
+        <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${c.a.st.q}</div>
+        <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn choice hiloOpt" data-h="1"\${c.hi?' data-correct="1"':''} onclick="HiLo.pick(true)">🔼 Higher than \${m}</button>
+          <button class="btn choice hiloOpt" data-h="0"\${c.hi?'':' data-correct="1"'} onclick="HiLo.pick(false)">🔽 Lower than \${m}</button>
+        </div>
+        <div id="hiloOut"></div>
+        <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+      </div>
+      <button class="btn ghost" id="hiloBack" onclick="RuleMix.stop(); HiLo.close()">← Other drills</button>\`;
+  },
+  // how far the answer stands from the number, as a short decimal at most
+  gap(c){ return this.show(Math.round(Math.abs(c.a.v-c.m)*100)/100); },
+  // what the reveal says: higher or lower, and how far the answer stands from the number
+  verdict(c, h){ const w=c.hi ? 'higher' : 'lower'; return \`\${h===c.hi ? \`\${c.hi ? '🔼' : '🔽'} Right: it is \${w}.\` : \`Not so: it is \${w}.\`} The answer is <b>\${c.a.st.a}</b>, \${this.gap(c)} \${c.hi ? 'above' : 'below'} \${this.show(c.m)}.\`; },
+  // a call right where the number sits close to the answer, within a quarter of it (rounded) or 1: a close call, paid a little
+  CLOSE: 2,
+  near(c){ return !!c && Math.abs(c.a.v-c.m)<=Math.max(1, Math.round(Math.abs(c.a.v)*0.25)); },
+  pick(h){
+    const c=this.cur; if(!c || c.done || typeof h!=='boolean') return;
+    c.done=true;
+    const ok=h===c.hi;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
+    this.n++; if(ok) this.right++;
+    this.run=ok ? (this.run||0)+1 : 0;
+    if(ok) Bounty.bump('rules',1);
+    const purse=RuleRun.pay('hilo', this.run);
+    const nigh=ok && this.near(c);
+    if(nigh && Game.s){ Game.s.gold+=this.CLOSE; this.closeRight=(this.closeRight||0)+1; }
+    document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
+      if(b.dataset.h===(h ? '1' : '0') && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
+    });
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    const nm=TOPIC_LABEL[c.k]||c.k;
+    document.getElementById('hiloOut').innerHTML=\`<div id="hiloSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, h)}</div>\${nigh ? \`<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 \${this.CLOSE}</div>\` : ''}\${purse}\${Bounty.drill(ok)}
+      <details class="small" id="hiloWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
+      <button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="RuleMix.next(HiLo)">Next riddle</button>
+      \${ok ? '' : \`<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    document.getElementById('hiloTally').textContent=this.tally();
+  },
+  close(){ this.cur=null; Train.renderPick(); }
+};
+
 /* Smallest first. Three riddles of one met topic, and one task: put them in
    order, smallest answer first, before working any of them. Which is bigger?
    weighs two answers; three need the sign and the size read together, and a
@@ -64281,7 +64357,7 @@ const GapStep = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -64312,7 +64388,7 @@ const RuleMix = {
 const RuleDrills = {
   html(){
     RuleMix.stop();   // back among the drills, a mix is over
-    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();
+    const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
       <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.deep()}\${this.sitting()}</div>\`;
@@ -64327,7 +64403,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>\`\${w} \${o.right||0} of \${o.n}\`);
     return done.length ? \`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: \${done.join(' · ')}</div>\` : '';
   }
