@@ -10524,6 +10524,25 @@ const tomeSlipsNotes = (() => {
   return checks;
 })();
 
+/* More of the sitting, in the tally: slips gone over by the fire, what the
+   familiar brought, hoards dug, realms where Sir Corvin yielded (and his
+   salute), and the best run against the clock, each once there is one. */
+const sittingExtrasNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('  extras(){'), src = html.slice(a, html.indexOf('\n  },', a) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sitting extras', key, msg); };
+  const mk = (Campfire, Familiar, Treasure, Rival, HiLo) => new Function('Campfire', 'Familiar', 'Treasure', 'Rival', 'HiLo', 'return {' + src + '};')(Campfire, Familiar, Treasure, Rival, HiLo);
+  const none = mk({ burned: 0 }, { brought: 0, kind: null }, { dugN: 0 }, { beat: {}, saluted: false }, { clockBest: 0 });
+  want(none.extras() === '', 'none', none.extras());
+  const one = mk({ burned: 1 }, { brought: 4, kind: { ic: '🦉' } }, { dugN: 1 }, { beat: { 0: true }, saluted: false }, { clockBest: 9 });
+  want(one.extras() === ' · 🔥 <b>1</b> slip gone over by the fire · 🦉 <b>🪙 4</b> brought by your familiar · 🗺️ <b>1</b> hoard dug · 🛡️ Sir Corvin bested in <b>1</b> realm · ⏱️ best <b>9</b> against the clock', 'one', one.extras());
+  const many = mk({ burned: 3 }, { brought: 0, kind: null }, { dugN: 2 }, { beat: { 0: true, 1: true, 2: true }, saluted: true }, { clockBest: 0 });
+  want(many.extras() === ' · 🔥 <b>3</b> slips gone over by the fire · 🗺️ <b>2</b> hoards dug · 🛡️ Sir Corvin bested in <b>3</b> realms, 🫡 saluted', 'many', many.extras());
+  want(html.includes("walked past${this.wiseIn()}` : ''}${this.extras()}${this.fortune()} · 🎖️"), 'wired', 'the sitting tally does not carry them');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51036,6 +51055,7 @@ console.log(`  the title's nudges       ${pad(titleNudgeNotes.toLocaleString(), 
 console.log(`  against the clock        ${pad(hiloClockNotes.toLocaleString(), 10)}  (sixty seconds of higher-or-lower calls, each paid, dealt by itself, the score and best said)`);
 console.log(`  his salute               ${pad(rivalSaluteNotes.toLocaleString(), 10)}  (Sir Corvin bested in three realms in a sitting salutes the knight once, his challenge counts toward it, the map marks each)`);
 console.log(`  your slips in the Tome   ${pad(tomeSlipsNotes.toLocaleString(), 10)}  (the sitting's slips, most first, with their own words, the rule, and drills)`);
+console.log(`  more of the sitting      ${pad(sittingExtrasNotes.toLocaleString(), 10)}  (the sitting's tally counts the fire, the familiar's finds, hoards, Sir Corvin and the clock)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
