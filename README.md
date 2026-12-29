@@ -1281,6 +1281,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎆 A resolution for the new year.** From 1 to 7 January the map offers three of the knight's weakest topics; the one chosen, made solid, pays 🪙 50. The map card follows its progress.
 - **🎆 Resolute.** A new title: a new year's resolution kept.
 - **🎆 The countdown.** On 31 December the map card counts the hours to the new year, and what its first riddle will pay.
+- **🌌 The deeper rule, by name.** A deeper riddle missed, in a fight or the yard, restates its rule as "The deeper rule", with its turn.
+- **🌌 Its deeper turn again.** The promise of one like it says when the next is the deeper turn again.
+- **🎆 Happy new year.** The year's first riddle read right is cheered with a banner.
+- **🎆 Drill the resolution.** The map card's resolution line has a Drill ▸ link for its topic.
+- **🌊 A new best, said as you leave.** Leaving Go deeper says when the drill set a new best deeper run.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.

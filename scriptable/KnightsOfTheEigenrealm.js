@@ -17220,6 +17220,7 @@ const NewYear = {
     const g=typeof Game!=='undefined' && Game.s; if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;
     g.yearFirst=this.year(); g.gold+=this.FIRST;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🎆 The year's first riddle, read right. 🪙 +\${this.FIRST}\`);
+    if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 HAPPY NEW YEAR', \`The year's first riddle, read right · 🪙 +\${this.FIRST}\`, '#ffd166', null, true);   // cheered
     return this.FIRST;
   },
   options(){ return typeof Mastery==='undefined' ? [] : Mastery.weakest(8).filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)<this.SOLID).slice(0,3); },
@@ -17243,7 +17244,8 @@ const NewYear = {
     const say=t=>\`<div class="hd" id="heroResolve" style="color:#ffd166">🎆 \${t}</div>\`;
     // the old year's last day: the hours to midnight, and what the year's first riddle will pay
     const d=this.now(); if(d.getMonth()===11 && d.getDate()===31){ const h=Math.max(1, Math.ceil((new Date(d.getFullYear()+1, 0, 1)-d)/36e5)); return say(\`\${h} \${h===1 ? 'hour' : 'hours'} to the new year. Its first riddle read right pays 🪙 \${this.FIRST}.\`); }
-    if(r && r.y===y) return say(r.done ? \`Resolution kept: \${TOPIC_LABEL[r.k]||r.k} is solid.\` : \`Your resolution: make \${TOPIC_LABEL[r.k]||r.k} solid, now \${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 \${this.PAY}.\`);
+    const drill=k=>\` <span class="resolveDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="UI.go('s-train');Train.startPool('\${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('\${k}')}">Drill ▸</span>\`;
+    if(r && r.y===y) return say(r.done ? \`Resolution kept: \${TOPIC_LABEL[r.k]||r.k} is solid.\` : \`Your resolution: make \${TOPIC_LABEL[r.k]||r.k} solid, now \${Math.round(100*Mastery.eff(r.k))}%. Kept, it pays 🪙 \${this.PAY}.\${drill(r.k)}\`);
     if(!this.open()) return '';
     const ks=this.options(); if(!ks.length) return '';
     const pick=k=>\`<span class="resolvePick" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="NewYear.choose('\${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();NewYear.choose('\${k}')}">\${TOPIC_LABEL[k]}</span>\`;
@@ -20949,7 +20951,7 @@ const Battle = {
            but no blow either. Nothing was recorded against
            \${TOPIC_LABEL[this.cur.key]||this.cur.topic}: being shown is not knowing, so the
            question will come back.</div>\`+
-        (this.redo ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\` : '')+
+        (this.redo ? \`<div class="miss again">↺ <b>The next one is like it</b>\${this.redo.deep ? ', its deeper turn again,' : ','} so you can use this straight away.</div>\` : '')+
         (this.lastSlam?\`<div class="miss">⚡ \${this.foe.nm} unleashed its wind-up for <b>\${this.lastSlam}</b> damage.</div>\`:'')+
         \`<div id="afig"></div>\`+
         \`<button class="btn gold" style="margin-top:10px" id="contBtn">Continue ▶</button>\`;
@@ -20967,7 +20969,7 @@ const Battle = {
                   : '🩸 The blow lands on you.');
     // A wrong answer is exactly when the rule is worth restating.
     const rule = (!ok && this.cur.codex)
-      ? \`<div class="cxinline"><b>The rule</b><br>\${this.cur.codex.rule}\${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>\` : '';
+      ? \`<div class="cxinline"><b>\${this.cur.deeper ? \`The deeper rule, \${this.cur.deeper}\` : 'The rule'}</b><br>\${this.cur.codex.rule}\${RuleAgain.eg(this, this.cur.key, this.cur.codex)}</div>\` : '';
     e.style.display='block';
     e.innerHTML =
       \`<div class="head" style="color:\${ok?'var(--green)':'var(--red)'}">\${head}</div>\`+
@@ -20982,7 +20984,7 @@ const Battle = {
       (!inRite && ok ? CritRun.line(this) : '')+
       (!inRite && !ok ? Lesson.drop(this.lesson, this.cur.key) : '')+
       (ok && this.nudged && !inRite ? \`<div class="miss nudged">💡 Nudged: half the strike, and half the credit toward \${label}.</div>\` : '')+
-      (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
+      (!inRite && this.redo && Game.s.hp>0 ? \`<div class="miss again">↺ <b>The next one is like it</b>\${this.redo.deep ? ', its deeper turn again,' : ','} so you can use this straight away.</div>\`+Recover.line(this.recover) : '')+
       (!inRite && ok && this.cur.redo ? \`<div class="miss again">↺ <b>Got it this time.</b> The second go landed\${Recover.back(this.recovered)}.</div>\` : '')+
       (this.lastSlam?\`<div class="miss">⚡ \${this.foe.nm} unleashed its wind-up for <b>\${this.lastSlam}</b> damage\${this.lastBraced?' — braced, so you took a fraction of it':''}.</div>\`:'')+
       Riposte.line(!inRite && this.lastRiposte)+
@@ -64583,7 +64585,7 @@ const Train = {
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }
     this.c=0; this.w=0; this.run=0; this.best=0; this.missBy={}; this.redo=null; this.ruleShown={}; this.redos={n:0, l:0}; this.recalled={};
     this.guess=false; this.guesses={n:0, r:0};   // and no guess marked yet
-    this.deep=0; this.deepPaid=0; this.descents=0; this.dayPaid=0;   // no deeper turn read yet in this drill, and no first descent
+    this.deep=0; this.deepPaid=0; this.descents=0; this.dayPaid=0; this.newBest=0;   // no deeper turn read yet in this drill, and no first descent
     // the deeper drill opens on today's deep, while it is still unread
     this.firstKey=what==='deeper' && !only && typeof Deeper!=='undefined' && Deeper.isDay(Deeper.dayTopic()) && this.pool.includes(Deeper.dayTopic()) ? Deeper.dayTopic() : null;
     this.dodged0=typeof Sitting!=='undefined' ? Sitting.dodged||0 : 0;   // old traps walked past before the drill, so leaving counts its own
@@ -64666,7 +64668,7 @@ const Train = {
     if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
-    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);
+    if(this.mode==='deeper' && Game.s && Deeper.yardRun(this.run, ok)) this.newBest=this.run;
     if(Game.s) NewYear.first(ok);   // the year's first riddle counts in the yard too   // the yard's best run of deeper turns, kept and cheered past three
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
@@ -64721,10 +64723,10 @@ const Train = {
      counted for the drill alone. */
   ruleHtml(ok){
     const c=!ok && this.cur && this.cur.codex;
-    return c && c.rule ? \`<div class="cxinline" id="yardRule"><b>The rule</b><br>\${c.rule}\${RuleAgain.eg(this, this.cur.key, c)}</div>\` : '';
+    return c && c.rule ? \`<div class="cxinline" id="yardRule"><b>\${this.cur.deeper ? \`The deeper rule, \${this.cur.deeper}\` : 'The rule'}</b><br>\${c.rule}\${RuleAgain.eg(this, this.cur.key, c)}</div>\` : '';
   },
   redoHtml(ok){
-    if(this.redo) return \`<div class="miss again" id="trainRedo">↺ <b>The next one is like it</b>, so you can use this straight away.</div>\`;
+    if(this.redo) return \`<div class="miss again" id="trainRedo">↺ <b>The next one is like it</b>\${this.redo.deep ? ', its deeper turn again,' : ','} so you can use this straight away.</div>\`;
     if(ok && this.cur && this.cur.redo) return \`<div class="miss again" id="trainRedone">↺ <b>Got it this time.</b> The second go landed.</div>\`;
     return '';
   },
@@ -64759,7 +64761,7 @@ const Train = {
   // the deeper turns read right in the drill, said as you leave it
   deeperSumHtml(s){
     const n=this.deep || 0, paid=this.deepPaid || 0; if(!s || n<=0) return '';
-    return \`<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 \${n===1 ? 'A deeper turn' : \`\${n} deeper turns\`} read right in this drill\${s.mode==='deeper' ? ', every one asked at depth 3' : ''}\${paid ? \`: 🪙 +\${paid*Deeper.YARD}\` : ''}\${this.descents>0 ? \` · \${this.descents===1 ? 'a first descent' : \`\${this.descents} first descents\`}\` : ''}\${this.dayPaid>0 ? \` · today's deep, 🪙 +\${this.dayPaid}\` : ''}.</div>\`;
+    return \`<div class="small" id="trainDeep" style="margin-top:4px;color:#a9c8ff">🌌 \${n===1 ? 'A deeper turn' : \`\${n} deeper turns\`} read right in this drill\${s.mode==='deeper' ? ', every one asked at depth 3' : ''}\${paid ? \`: 🪙 +\${paid*Deeper.YARD}\` : ''}\${this.descents>0 ? \` · \${this.descents===1 ? 'a first descent' : \`\${this.descents} first descents\`}\` : ''}\${this.dayPaid>0 ? \` · today's deep, 🪙 +\${this.dayPaid}\` : ''}\${this.newBest>0 ? \` · a new best run of \${this.newBest}\` : ''}.</div>\`;
   },
   dodgeSumHtml(s){
     const n=(s && s.dodged) || 0; if(n<=0) return '';
