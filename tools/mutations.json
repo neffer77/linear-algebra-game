@@ -1,34 +1,34 @@
 {
- "change": "Batch DK: the hearth, kept",
+ "change": "Batch DL: line them up",
  "mutations": [
   {
-   "name": "embers unlit",
-   "find": "${'🔥'.repeat(n)}${'○'.repeat(this.CAP-n)}",
-   "replace": "${'○'.repeat(this.CAP)}",
+   "name": "order not sorted",
+   "find": "const order=[0,1,2].sort((i,j)=>got[i].v-got[j].v);",
+   "replace": "const order=[0,1,2];",
    "run": "verify"
   },
   {
-   "name": "week never pays",
-   "find": "return d>0 && d%this.WEEK===0 ? this.WEEK_PAY : 0; },",
-   "replace": "return 0; },",
+   "name": "repeats allowed",
+   "find": "if(b && got.every(x=>Math.abs(x.v-b.v)>1e-9 && String(x.st.q)!==String(b.st.q))) got.push(b);",
+   "replace": "if(b) got.push(b);",
    "run": "verify"
   },
   {
-   "name": "days to week off by one",
-   "find": "const left=this.WEEK-(d%this.WEEK);",
-   "replace": "const left=this.WEEK-(d%this.WEEK)+1;",
+   "name": "tap not numbered",
+   "find": "if(n) n.textContent=c.taps.length+'.';",
+   "replace": "if(n) n.textContent=n.textContent;",
    "run": "verify"
   },
   {
-   "name": "lost run forgotten",
-   "find": "this.lastRun = (st.last && st.last!==yest && st.days>1) ? st.days : 0;",
-   "replace": "this.lastRun = 0;",
+   "name": "working closed on a miss",
+   "find": "style=\"margin-top:6px;text-align:left\"${ok ? '' : ' open'}><summary>See the working</summary>${c.rs.map",
+   "replace": "style=\"margin-top:6px;text-align:left\"><summary>See the working</summary>${c.rs.map",
    "run": "verify"
   },
   {
-   "name": "keeper at seven",
-   "find": "t:g=>((g.streak&&g.streak.days)|0)>=30}",
-   "replace": "t:g=>((g.streak&&g.streak.days)|0)>=7}",
+   "name": "not in mix",
+   "find": "OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },",
+   "replace": "OrderWork,GapStep,SlipName,HiLo,Squires]; },",
    "run": "verify"
   }
  ]
