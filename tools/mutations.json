@@ -1,63 +1,63 @@
 {
- "change": "Batch CF: Closer, a three-call ladder in Higher or lower",
+ "change": "Batch CG: twelve grapes on New Year's Day, and Higher or lower in the old year's ledger",
  "mutations": [
   {
-   "name": "closer not halfway",
-   "find": "const m=Math.round((c.m+c.a.v)/2);",
-   "replace": "const m=Math.round((c.m+c.a.v*3)/4);",
-   "run": "verify"
-  },
-  {
-   "name": "closer past three",
-   "find": "if(!c || (c.rung||1)>=this.RUNGS) return null;",
-   "replace": "if(!c) return null;",
-   "run": "verify"
-  },
-  {
-   "name": "closer on a miss",
-   "find": "const nextM=ok ? this.closerMark(c) : null;",
-   "replace": "const nextM=this.closerMark(c);",
-   "run": "verify"
-  },
-  {
-   "name": "closer unguarded",
-   "find": "if(!c || !c.done || !c.ok || m===null) return;",
-   "replace": "if(!c || m===null) return;",
-   "run": "verify"
-  },
-  {
-   "name": "pin unpaid",
-   "find": "Game.s.gold+=this.PIN_PAY;",
-   "replace": "Game.s.gold+=0;",
-   "run": "verify"
-  },
-  {
-   "name": "pin early",
-   "find": "const pinned=ok && (c.rung||1)>=this.RUNGS;",
-   "replace": "const pinned=ok && (c.rung||1)>=2;",
-   "run": "verify"
-  },
-  {
-   "name": "rung unsaid",
-   "find": "${(c.rung||1)>1 ? `",
-   "replace": "${false ? `",
-   "run": "verify"
-  },
-  {
-   "name": "pins untallied",
-   "find": "${this.pinned ? `, ${this.pinned} pinned` : ''}",
+   "name": "grapes uncapped",
+   "find": "    if(g.grapes.n>=this.GRAPES) return 0;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "pins not kept",
-   "find": "Game.s.hiloPinned=(Game.s.hiloPinned||0)+1;",
+   "name": "grapes every day",
+   "find": "    if(!ok || !g || !this.day1()) return 0;\n    const y=this.year(); if(!g.grapes",
+   "replace": "    if(!ok || !g) return 0;\n    const y=this.year(); if(!g.grapes",
+   "run": "verify"
+  },
+  {
+   "name": "grapes never reset",
+   "find": "if(!g.grapes || g.grapes.y!==y) g.grapes={y, n:0};",
+   "replace": "if(!g.grapes) g.grapes={y, n:0};",
+   "run": "verify"
+  },
+  {
+   "name": "twelfth unpaid",
+   "find": "g.gold+=1+all;",
+   "replace": "g.gold+=1;",
+   "run": "verify"
+  },
+  {
+   "name": "grape not floated",
+   "find": "Anim.float(220, H-560, `🍇 ${n}/${this.GRAPES}`, '#c58bff', true);",
+   "replace": "0;",
+   "run": "verify"
+  },
+  {
+   "name": "first eats none",
+   "find": "    this.grape(g, ok);   // a grape too, of the year's first twelve\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "pin silent",
-   "find": "    if(pinned && Sfx.coin) Sfx.coin(3);   // a pin rings: three coins\n",
+   "name": "grape line gone",
+   "find": "NewYear.grapeLine(g)+NewYear.ahead(g)",
+   "replace": "NewYear.ahead(g)",
+   "run": "verify"
+  },
+  {
+   "name": "grapes unbannered",
+   "find": "Celebrate.banner('🍇 TWELVE GRAPES'",
+   "replace": "Celebrate.banner('🍇 GRAPES'",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no calls",
+   "find": "    if(g.hiloRight) bits.push(",
+   "replace": "    if(false) bits.push(",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no pins",
+   "find": "${g.hiloPinned ? `, ${g.hiloPinned} pinned` : ''}",
    "replace": "",
    "run": "verify"
   }

@@ -206,7 +206,7 @@ async function runSuite(browser, suite) {
     if (!opts.trapwise && typeof Slips !== 'undefined') { Slips.WISE = 0; Slips.WISE_HIT = 1; }   // and an old trap walked past strikes no harder
     // a deeper riddle at depth 3 is said with a toast and pays gold; suites that count gold or toasts keep theirs
     if (!opts.deeper && typeof Deeper !== 'undefined') { Deeper.note = () => ''; Deeper.fight = () => 0; Deeper.first = () => 0; Deeper.daily = () => 0; Deeper.miss = () => {}; }
-    if (!opts.newyear && typeof NewYear !== 'undefined') { NewYear.first = () => 0; NewYear.check = () => 0; NewYear.ahead = () => ''; }   // the new year's purse and resolution stay out of suites run in January   // a first descent, in a fight or the yard, saves a key
+    if (!opts.newyear && typeof NewYear !== 'undefined') { NewYear.first = () => 0; NewYear.check = () => 0; NewYear.ahead = () => ''; NewYear.grape = () => 0; NewYear.grapeLine = () => ''; }   // the new year's purse and resolution stay out of suites run in January   // a first descent, in a fight or the yard, saves a key
     if (!opts.old && typeof OldRiddle !== 'undefined') OldRiddle.CHANCE = 0;
     if (!opts.hearth && typeof Hearth !== 'undefined') Hearth.STEP = 0;
     if (!opts.letters && typeof Letters !== 'undefined') Letters.EVERY = Infinity;

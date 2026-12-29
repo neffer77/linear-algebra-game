@@ -2291,7 +2291,16 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     if (!eve.includes('🎆 4 hours to the new year. Its first riddle read right pays 🪙 20.</div>') || !eve1.includes('🎆 1 hour to the new year.') || eve0) fail('new year', 'eve', `the old year's last day does not count down: ${eve}`);
     now = new Date(2027, 0, 9); const late = NY.ahead({ gold: 0 }); now = new Date(2028, 0, 2); const next = NY.ahead(G.s); const ch2 = NY.choose('mag');
     if (late || !next.includes('A resolution for the new year') || !ch2 || G.s.resolve.y !== 2028) fail('new year', 'years', 'a resolution is offered out of its week, or not again the next year');
-    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
+    // twelve grapes: on 1 January the year's first twelve riddles right, 🪙 1 each and 🪙 12 for all twelve, once a year
+    { now = new Date(2027, 0, 1, 0, 5); const gs = { gold: 0 }; const got = []; for (let i = 0; i < 13; i++) got.push(NY.grape(gs, true));
+      const miss = NY.grape(gs, false), line = NY.grapeLine(gs), mid = NY.grapeLine({ grapes: { y: 2027, n: 5 } }), none = NY.grapeLine({});
+      now = new Date(2027, 0, 2); const day2 = NY.grape({ gold: 0 }, true), line2 = NY.grapeLine(gs);
+      now = new Date(2028, 0, 1); const next = NY.grape(gs, true);
+      now = new Date(2027, 0, 1); G.s = { gold: 0 }; NY.first(true);
+      if (got.join() !== '1,1,1,1,1,1,1,1,1,1,1,13,0' || gs.gold !== 25 || miss || day2 || line2 || next !== 1 || gs.grapes.y !== 2028 || gs.grapes.n !== 1 || G.s.gold !== 21 || G.s.grapes.n !== 1 || !said.includes("🍇 Twelve grapes: the year's first twelve riddles read right. 🪙 +12")) fail('new year', 'grapes', `${got.join()} ${gs.gold} ${G.s.gold}`);
+      if (line !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 All 12 grapes eaten: a good year to come.</div>' || mid !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 5 of 12 grapes: each of the year\'s first 12 riddles read right pays 🪙 1, and all 12 pay 🪙 12 more.</div>' || !none.includes('🍇 0 of 12 grapes')) fail('new year', 'grape line', `${line} | ${mid}`);
+      if (!script.includes("Celebrate.banner('🍇 TWELVE GRAPES', `a grape for each month of the year · 🪙 +${this.GRAPES}`, '#c58bff', null, true);") || !script.includes("Anim.float(220, H-560, `🍇 ${n}/${this.GRAPES}`, '#c58bff', true);") || !script.includes("    this.grape(g, ok);   // a grape too, of the year's first twelve\n    if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;")) fail('new year', 'grapes cheered', 'the twelfth grape is not cheered, or a grape is not floated, or the year\'s first riddle eats none'); }
+    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
   }
 }
 // the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
@@ -2309,6 +2318,8 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
         { on: () => true, left: () => 1 }, { of: () => ({ stars: 0 }) }, { eff: () => 0 }, {}, { descended: x => x.deepFirst ? Object.keys(x.deepFirst).length : 0 });
       const one = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1 } }), two = L2.ahead({ qCount: 5, deepRead: 4, deepFirst: { dot: 1, mag: 1 } }), no = L2.ahead({ qCount: 5, deepRead: 4 });
       const days = L2.ahead({ qCount: 5, deepDayBest: 4, deepDrill: 12 }), d1 = L2.ahead({ qCount: 5, deepDayBest: 1, deepDrill: 1 });
+      const hl = L2.ahead({ qCount: 5, hiloRight: 30, hiloPinned: 4 }), hl1 = L2.ahead({ qCount: 5, hiloRight: 1 });
+      if (!hl.endsWith(' · 🔼 30 calls higher or lower, 4 pinned.</div>') || !hl1.endsWith(' · 🔼 1 call higher or lower.</div>') || L2.ahead({ qCount: 5 }).includes('🔼')) fail('ledger', 'higher or lower', `${hl} | ${hl1}`);
       if (!days.endsWith(' · 🗓️ the deep of the day 4 days in a row · 📚 12 drill rounds at depth 3.</div>') || d1.includes('days in a row') || !d1.endsWith(' · 📚 1 drill round at depth 3.</div>')) fail('ledger', 'days', `the ledger does not count the deep's days and the depth-3 drill rounds: ${days}`);
       if (!one.includes('🌌 4 read deeper, 1 topic descended.') || !two.includes('🌌 4 read deeper, 2 topics descended.') || !no.includes('🌌 4 read deeper.</div>')) fail('ledger', 'descents', `the ledger does not count the topics descended: ${one}`); }
     left = 2; if (L.ahead(g) !== '') fail('ledger', 'early', 'the ledger is said before the old year\'s last night');
