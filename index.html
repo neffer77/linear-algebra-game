@@ -22747,8 +22747,19 @@ const Working = {
    says the sign before the explanation. Only once a knight has 20 riddles
    right, never in the daily or a rite, and calling none costs nothing. */
 const Hunch = {
-  on: true, CHANCE: 0.25, PAY: 2, AFTER: 20, right: 0, called: 0,
+  on: true, CHANCE: 0.25, PAY: 2, DAY_PAY: 5, AFTER: 20, right: 0, called: 0, row3: 0, best3: 0,
+  /* Three kinds, each a yard drill's habit brought to the fight: the sign
+     (What sign?), half the time, whether it is whole (Whole or not?) and its
+     size against ten (How big?). Three right in a row pay double. */
+  KINDS: ['sign', 'sign', 'whole', 'size'],
+  ASK: { sign: 'Will the answer be positive or negative?', whole: 'Will the answer be a whole number?', size: 'Will the answer be ten or more in size, or under?' },
+  OPTS: { sign: [['positive','➕ Positive'], ['negative','➖ Negative']], whole: [['whole','🧮 Whole'], ['not whole','Not whole']], size: [['ten or more','⬆️ Ten or more'], ['under ten','⬇️ Under ten']] },
   sign(v){ return v>0 ? 'positive' : 'negative'; },
+  truth(kind, v){
+    if(kind==='whole') return Math.abs(v-Math.round(v))<1e-9 ? 'whole' : 'not whole';
+    if(kind==='size') return Math.abs(v)>=10 ? 'ten or more' : 'under ten';
+    return this.sign(v);
+  },
   // the riddle's number, if it may have a hunch at all
   value(B){
     if(!this.on || !B || B.rite || !B.cur || B.mode==='daily' || typeof Game==='undefined' || !Game.s) return null;
@@ -22761,19 +22772,20 @@ const Hunch = {
     if(!B || !B.cur) return '';
     if(!B.hunch || B.hunch.for!==B.cur){
       const v=this.value(B);
-      B.hunch={for:B.cur, live: v!==null && R.chance(this.CHANCE), sign: v===null ? null : this.sign(v), s:null};
+      const live=v!==null && R.chance(this.CHANCE), kind=live ? R.pick(this.KINDS) : 'sign';
+      B.hunch={for:B.cur, live, kind, sign: v===null ? null : this.truth(kind, v), s:null};
     }
     return B.hunch.live ? this.row(B.hunch) : '';
   },
   row(h){
     const body=h.s ? `🔮 Your hunch: <b>${h.s}</b>. Now answer it.`
-      : `🔮 A hunch first? Will the answer be positive or negative?
-         <button class="btn sm hunchGo" data-s="positive" style="width:auto;margin:2px" onclick="Hunch.call('positive')">➕ Positive</button><button class="btn sm hunchGo" data-s="negative" style="width:auto;margin:2px" onclick="Hunch.call('negative')">➖ Negative</button>`;
+      : `🔮 A hunch first? ${this.ASK[h.kind||'sign']}
+         ${(this.OPTS[h.kind||'sign']).map(([v,l])=>`<button class="btn sm hunchGo" data-s="${v}" style="width:auto;margin:2px" onclick="Hunch.call('${v}')">${l}</button>`).join('')}`;
     return `<div class="small" id="hunchRow" style="margin:4px 0;color:#c9b6ff">${body}</div>`;
   },
   call(s, B){
     B=B||(typeof Battle!=='undefined' ? Battle : null);
-    const h=B && B.hunch; if(!h || !h.live || h.s || B.answered || (s!=='positive' && s!=='negative')) return false;
+    const h=B && B.hunch; if(!h || !h.live || h.s || B.answered || !(this.OPTS[h.kind||'sign']).some(o=>o[0]===s)) return false;
     h.s=s; this.called++;
     const el=typeof document!=='undefined' && document.getElementById('hunchRow');
     if(el) el.outerHTML=this.row(h);
@@ -22786,16 +22798,21 @@ const Hunch = {
     if(!h.s){ const r=typeof document!=='undefined' && document.getElementById('hunchRow'); if(r) r.remove(); return 0; }   // no hunch called: the row goes
     const hit=h.s===h.sign, el=typeof document!=='undefined' && document.getElementById('hunchRow');
     let pay=0;
+    this.row3=hit && ok ? this.row3+1 : 0;   // three in a row pay double
     if(hit && ok && Game.s){
-      pay=this.PAY; Game.s.gold+=pay; this.right++;
+      pay=this.row3>=3 ? 2*this.PAY : this.PAY;
+      // the day's first hunch called right pays a little more, once a day
+      const day=typeof dayKey!=='undefined' ? dayKey(new Date()) : '';
+      if(day && Game.s.hunchDay!==day){ Game.s.hunchDay=day; pay+=this.DAY_PAY; h.dawn=true; }
+      Game.s.gold+=pay; this.right++; this.best3=Math.max(this.best3, this.row3);
       Game.s.hunchRight=(Game.s.hunchRight||0)+1;
       if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-475, '🔮 CALLED IT', '#c9b6ff', true);
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     }
-    if(el) el.innerHTML=hit ? (ok ? `🔮 Called it: <b>${h.sign}</b> · 🪙 ${pay}` : `🔮 The hunch was right, <b>${h.sign}</b>, but not the answer`) : `🔮 The hunch was off: it is <b>${h.sign}</b>`;
+    if(el) el.innerHTML=hit ? (ok ? `🔮 Called it: <b>${h.sign}</b> · 🪙 ${pay}${this.row3>=3 ? ` · ${this.row3} in a row, paid double` : ''}${h.dawn ? `, the day's first with 🪙 ${this.DAY_PAY} more` : ''}` : `🔮 The hunch was right, <b>${h.sign}</b>, but not the answer`) : `🔮 The hunch was off: it is <b>${h.sign}</b>`;
     return pay;
   },
-  tally(){ return this.right>0 ? `🔮 <b>${this.right}</b> ${this.right===1?'hunch':'hunches'} called right` : ''; }
+  tally(){ return this.right>0 ? `🔮 <b>${this.right}</b> ${this.right===1?'hunch':'hunches'} called right${this.best3>=3 ? `, ${this.best3} in a row at best` : ''}` : ''; }
 };
 
 const Slips = {

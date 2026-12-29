@@ -14,7 +14,7 @@ const { sleep } = require('./harness');
 /* A fight on a riddle with a plain-number answer, not zero, the hunch sure to be offered. */
 function pose(t) {
   return t.ev(() => {
-    Hunch.CHANCE = 1; Game.s.stats = Game.s.stats || {}; Game.s.stats.correct = Math.max(20, Game.s.stats.correct || 0);
+    Hunch.CHANCE = 1; Hunch.KINDS = ['sign']; Game.s.stats = Game.s.stats || {}; Game.s.stats.correct = Math.max(20, Game.s.stats.correct || 0);
     let c = null;
     for (let i = 0; i < 60 && !c; i++) { const q = buildQuestion('det2', 2); const v = SizeUp.num(q.a); if (v !== null && v !== 0) c = q; }
     Battle.cur = c; Battle.curDiff = 2;
@@ -46,7 +46,7 @@ module.exports = {
     await t.ev(() => Battle.answer(null, Battle.cur.a));
     const won = await t.ev(() => ({ gold: Game.s.gold, row: document.getElementById('hunchRow').textContent, kept: Game.s.hunchRight }));
     t.ok('a hunch right with the riddle right pays 2', won.gold - g0 >= 2, JSON.stringify({ g0, won }));
-    t.eq('and is said', won.row, `🔮 Called it: ${sign} · 🪙 2`);
+    t.ok('and is said', won.row.startsWith(`🔮 Called it: ${sign} · 🪙 `), won.row);
     t.eq('and kept toward Seer', won.kept, 1);
     await t.ev(() => document.getElementById('contBtn').click());
     await sleep(250);
