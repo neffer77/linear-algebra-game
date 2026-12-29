@@ -8110,7 +8110,7 @@ const Rekindle = {
   pay(last){
     const g=Game.s; if(!g) return 0;
     const gold=this.EACH+(last?this.LOT:0);
-    g.gold+=gold; Game.save(); Sfx.coin(2);
+    g.gold+=gold; this.back=(this.back||0)+1; Game.save(); Sfx.coin(2);
     return gold;
   },
   /* The title offers it too, so a knight coming back after days away is
@@ -8122,7 +8122,7 @@ const Rekindle = {
   title(list){
     const n=(list||[]).length; if(!n) return '';
     const purse = n===1 ? \`\${TOPIC_LABEL[list[0]]} is fading · earn 🪙 \${this.all(1)} to bring it back\`
-      : \`\${n} topics are fading · earn 🪙 \${this.EACH} each, 🪙 \${this.all(n)} for all of them\`;
+      : \`\${n} topics are fading, \${TOPIC_LABEL[list[0]]||list[0]} most · earn 🪙 \${this.EACH} each and 🪙 \${this.LOT} more on the last, 🪙 \${this.all(n)} in all\`;
     return \`<button class="btn sm" id="titleFading" style="margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ \${purse}</button>\`;
   },
   /* Brought back in a fight. Only the yard paid for bringing a fading topic
@@ -8134,10 +8134,27 @@ const Rekindle = {
   was(k){ return !!(Game.s && Mastery.fading().includes(k)); },
   fight(B, k, was, ok){
     if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;
-    Game.s.gold+=this.EACH; Sfx.coin(2);
+    Game.s.gold+=this.EACH; Sfx.coin(2); this.back=(this.back||0)+1;
     (B.rekindled=B.rekindled||[]).push(k);
-    UI.toast(\`⟳ \${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +\${this.EACH}\`);
+    UI.toast(\`⟳ \${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +\${this.EACH}\${Mastery.fading().length ? '' : '. Nothing is fading now.'}\`);
     return this.EACH;
+  },
+  /* Fading, said plainly. The title's purse read "🪙 55 for all of them",
+     which a play-tester took for a price; it now says the lot is earned, 🪙
+     10 each and 🪙 25 more on the last, and names the topic most slipped. A
+     fight that brings back the last says nothing is fading now. The Tome
+     lists what is fading, most slipped first, with a drill for them, and the
+     sitting's tally counts the topics brought back. Nothing is saved. */
+  back: 0,
+  TOME: 6,
+  tome(list){
+    const ks=list||[]; if(!ks.length) return '';
+    const shown=ks.slice(0, this.TOME).map(k=>TOPIC_LABEL[k]||k), more=ks.length-shown.length;
+    return \`<div class="panel" id="tomeFading" style="border-color:#c9b7ff">
+        <h2 style="font-size:16px;color:#c9b7ff">⟳ Fading now</h2>
+        <div class="sub" style="margin-top:6px;font-size:14px">Most slipped first: \${shown.join(', ')}\${more>0 ? \`, and \${more} more\` : ''}.</div>
+        <button class="btn sm" id="tomeFadingGo" style="width:auto;margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ Bring them back · earn 🪙 \${this.EACH} each ▸</button>
+      </div>\`;
   },
   fightLine(B){
     const r=(B && B.rekindled)||[]; if(!r.length) return '';
@@ -19927,6 +19944,7 @@ const Sitting = {
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
+    if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
     return bits.map(b=>' · '+b).join('');
   },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
@@ -29284,7 +29302,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() + WorkshopIndex.road() + TomeSlips.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>

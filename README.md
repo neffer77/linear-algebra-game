@@ -1358,6 +1358,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔔 A ride won rings.** A ride won chimes and is felt.
 - **🎲 The ride's odds.** The offer says what a right answer pays and what a miss takes back.
 - **🎲 Rides in the tally.** The sitting's tally counts the rides won off the dicer.
+- **⟳ The fading purse, said plainly.** The title says the lot is earned: 🪙 10 each and 🪙 25 more on the last, not a price for all of them.
+- **⟳ Most slipped, named.** With several topics fading, the title names the one slipped furthest.
+- **⟳ Nothing fading now.** A fight that brings back the last fading topic says so.
+- **📖 Fading, in the Tome.** The Tome lists what is fading, most slipped first, with a drill to bring them back.
+- **⟳ Brought back, in the tally.** The sitting's tally counts the fading topics brought back, in the yard or a fight.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,34 +1,34 @@
 {
-  "change": "Batch CW: the dicer lets it ride",
+  "change": "Batch CX: fading, said plainly",
   "mutations": [
     {
-      "name": "no ride offered",
-      "find": "${ok ? this.rideHtml(this.ride) : ''}`;",
-      "replace": "`;",
+      "name": "purse as a price",
+      "find": "and 🪙 ${this.LOT} more on the last, 🪙 ${this.all(n)} in all`;",
+      "replace": "🪙 ${this.all(n)} for all of them`;",
       "run": "verify"
     },
     {
-      "name": "ride not harder",
-      "find": "rideDiff(k){ return Math.min(3, Lesson.diff(k, Mastery.adjustDiff(k, 2))+1); },",
-      "replace": "rideDiff(k){ return Math.min(3, Lesson.diff(k, Mastery.adjustDiff(k, 2))); },",
+      "name": "most slipped unnamed",
+      "find": "`${n} topics are fading, ${TOPIC_LABEL[list[0]]||list[0]} most · earn",
+      "replace": "`${n} topics are fading · earn",
       "run": "verify"
     },
     {
-      "name": "ride silent",
-      "find": "      this.rides++;\n      Sfx.coin(3); Haptic.win();",
-      "replace": "      this.rides++;",
+      "name": "last unsaid",
+      "find": "${Mastery.fading().length ? '' : '. Nothing is fading now.'}`);",
+      "replace": "`);",
       "run": "verify"
     },
     {
-      "name": "odds unsaid",
-      "find": "        <div class=\"small\" id=\"dicerRideOdds\">🎲 Ride it: a right answer pays 🪙 ${r.stake} more; a miss takes back 🪙 ${cost}.</div>\n",
-      "replace": "",
+      "name": "tome no fading",
+      "find": "const ks=list||[]; if(!ks.length) return '';\n    const shown=ks.slice(0, this.TOME)",
+      "replace": "const ks=[]; if(!ks.length) return '';\n    const shown=ks.slice(0, this.TOME)",
       "run": "verify"
     },
     {
-      "name": "rides not tallied",
-      "find": "if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);",
-      "replace": "",
+      "name": "fight not counted",
+      "find": "Game.s.gold+=this.EACH; Sfx.coin(2); this.back=(this.back||0)+1;",
+      "replace": "Game.s.gold+=this.EACH; Sfx.coin(2);",
       "run": "verify"
     }
   ]
