@@ -3189,6 +3189,10 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         D2.miss(q('mag'), true); const quiet = !('deepMiss' in Game.s);
         for (const k of ['mag', 'dot', 'cross', 'proj', 'det2', 'inv2']) D2.miss(q(k), false); const five = Game.s.deepMiss.join();
         D2.miss(q('cross'), false); const again = Game.s.deepMiss.join(); D2.miss(q('proj'), true); const right = Game.s.deepMiss.join(); D2.miss({ key: 'dot' }, false); D2.miss(null, false); const plain = Game.s.deepMiss.join();
+        { const s1 = said.length, gq = Game.s; Game.s = { deepMiss: ['mag'] }; D2.miss(q('mag'), true); D2.miss(q('dot'), true); const so = said.slice(s1);
+          Game.s = {}; D2.miss(q('mag'), false); D2.miss(q('mag'), false); D2.miss(q('dot'), false); const nm = JSON.stringify(Game.s.deepMissN);
+          const l2 = D2.lore.mag; D2.lore.mag = { turn: 'in space', rule: 'R.', eg: '' }; const tt = D2.tome({ deepFirst: {}, deepMiss: ['mag', 'dot'], deepMissN: { mag: 3, dot: 1 } }); D2.lore.mag = l2; Game.s = gq;
+          if (so.length !== 1 || !/^🌌 Struck off: .+'s deeper turn, read right after a miss\.$/.test(so[0]) || nm !== '{"mag":2,"dot":1}' || !tt.includes('<b>mag</b> <span style="color:#ffb3a7">(missed 3 times)</span>, in space.') || tt.includes('missed 1 times')) fail('deeper', 'missed count', `a missed turn's count or its striking off is not said: ${so} ${nm}`); }
         if (!quiet || five !== 'inv2,det2,proj,cross,dot' || again !== 'cross,inv2,det2,proj,dot' || right !== 'cross,inv2,det2,dot' || plain !== right) fail('deeper', 'missed', `the deeper turns missed lately are not kept right: ${quiet} ${five} | ${again} | ${right}`);
         const rl = D2.lore.mag; D2.lore.mag = { turn: 'in space', rule: 'Square, add, root.', eg: '' };
         const tm = D2.tome({ deepFirst: {}, deepMiss: ['mag', 'nosuch'] }), t0 = D2.tome({ deepFirst: {} }); D2.lore.mag = rl;
@@ -3214,9 +3218,13 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
       { const g1 = Game.s; Game.s = { gold: 0 }; const BC = { mode: 'campaign', foe: { boss: true }, cur: { key: 'dot', deeper: 'x', champ: true } };   // the champion's own deeper turn pays a crown
         const pc = D2.fight(BC, true), BP = { mode: 'campaign', foe: { boss: true }, cur: { key: 'dot', deeper: 'x' } }, pp = D2.fight(BP, true);
         const ln = D2.line(BC), lp = D2.line(BP), tc = D2.tome({ deepFirst: {}, champDeep: 2 }), t1 = D2.tome({ deepFirst: {}, champDeep: 1 }), t0 = D2.tome({ deepFirst: {} });
-        const ch = D2.chip({ deeper: 'x', champ: true }), cp = D2.chip({ deeper: 'x' });
+        const ch = D2.chip({ deeper: 'x', champ: true }), cp = D2.chip({ deeper: 'x' }); if (!D2.chip({ deeper: 'x', redo: true }).endsWith(' · again, the trap you just met</span>') || cp.includes('again')) fail('deeper', 'chip again', 'a deeper turn asked again does not say so on its chip');
         if (pc !== pp + 10 || BC.deeperPaid !== BP.deeperPaid + 10 || Game.s.champDeep !== 1 || !ln.includes(", the champion's own turn among them (👑 🪙 +10).") || lp.includes('champion\'s own') || !tc.includes("👑 2 champions' deeper turns read right.</div>") || !t1.includes("👑 1 champion's deeper turn read right.") || t0.includes('👑') || !ch.endsWith(" · 👑 the champion's turn</span>") || cp.includes('👑') || !script.includes('      if(this.cur.deeper) this.cur.champ=true;') || !/\n  crown\(\)\{ \[523,659,784,1047\]/.test(script) || !script.includes("      if(typeof Sfx!=='undefined' && Sfx.crown) Sfx.crown();   // heard") || !script.includes("Anim.float(220, H-515, '👑 CROWNED', '#ffd166', true); }") || !script.includes('this.champDeep=false; this.deeperChamp=false;')) fail('deeper', 'crown', `the champion's deeper turn is not crowned: ${pc} ${pp} ${ln}`);
         Game.s = g1; }
+      { const rd4 = D2.ready, RE = globalThis.REALMS; D2.ready = () => ['dot', 'mag', 'cross', 'det2', 'inv2']; globalThis.REALMS = [{ pool: ['dot', 'mag', 'cross', 'det2', 'vecAdd'] }, { pool: ['vecAdd'] }];   // the map's champion says what it goes deeper on
+        const c0 = D2.champLine(0), c1 = D2.champLine(1), c9 = D2.champLine(9); D2.ready = rd4; globalThis.REALMS = RE;
+        if (!/^<span class="champDeep" style="display:block;color:#a9c8ff">👑 Goes deeper on a steady topic: [^,<]+, [^,<]+, [^,<]+<\/span>$/.test(c0) || c1 || c9 || !script.includes("${Quarry.dt(quarry===ri+':'+fi)}${open && f.boss ? Deeper.champLine(ri) : ''}</div>")) fail('deeper', 'champ map', `the map's champion does not say what it goes deeper on: ${c0}`);
+        if (!script.includes("    if(againDeep) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);") || !script.includes("const again = !!this.redo && this.mode!=='daily', againDeep = again && !!this.redo.deep;") || !script.includes("    if(again && again.deep) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, diff);") || !script.includes("      ? {key:this.cur.key, diff:this.curDiff, deep:!!this.cur.deeper} : null;\n  },")) fail('deeper', 'one like it', 'a deeper turn missed does not come back as its deeper turn'); }
       { const rd3 = D2.ready; D2.ready = () => ['dot'];   // a champion goes deeper once a fight, on a steady topic at depth 3
         const boss = () => ({ mode: 'campaign', foe: { boss: true } }), B1 = boss();
         const first = D2.champ(B1, 'dot', 3, false), second = D2.champ(B1, 'dot', 3, false);
@@ -6004,7 +6012,7 @@ const campNotes = (() => {
     }
   }
   // the wiring
-  want(html.includes("      ? {key:this.cur.key, diff:this.curDiff} : null;\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
+  want(html.includes("      ? {key:this.cur.key, diff:this.curDiff, deep:!!this.cur.deeper} : null;   // a deeper turn missed comes back as its deeper turn\n    if(!ok) Campfire.note(this);") && html.split('Campfire.note(').length === 2, 'noted', 'a slip is not noted on a miss alone');
   want(html.includes('Campfire.html(this)') && html.includes('Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])'), 'card', 'the card does not offer the camp');
   const ans = src.slice(src.indexOf('  answer('));
   want(ans.includes('this.cur=null;     // one question, one rest') && ans.includes('Game.recordAnswer(q.key, ok, 1);')
@@ -6947,7 +6955,7 @@ const reckonNotes = (() => {
   }
   want(S.of(null, {}) === null && S.of(foes[0], null) === null && S.line(null, { hp: 5 }) === '', 'none', 'a reckoning with nothing to reckon');
   // the wiring: under each open fight on the map, never a sealed one
-  want(html.includes("${Quarry.dt(quarry===ri+':'+fi)}</div>\n            ${open?Reckon.line(f, g):''}\n          </div>\n"), 'wired', 'the map does not reckon its open fights');
+  want(html.includes("${Quarry.dt(quarry===ri+':'+fi)}${open && f.boss ? Deeper.champLine(ri) : ''}</div>\n            ${open?Reckon.line(f, g):''}\n          </div>\n"), 'wired', 'the map does not reckon its open fights');
   return checks;
 })();
 

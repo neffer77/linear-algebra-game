@@ -1272,6 +1272,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 Missed lately, with an example.** Each deeper turn missed lately shows its worked example beside its rule.
 - **👑 The champion's crown.** The champion's own deeper turn, read right, pays a crown of 🪙 10 more; its chip says it is the champion's turn, the victory card says it was read, and the Tome counts them.
 - **🔔 Crowned, heard and seen.** A champion's deeper turn read right rings a short fanfare and floats CROWNED over the fight.
+- **🌌 One like it, deeper.** After a deeper turn is missed, the riddle asked again, in a fight or the yard, is that topic's deeper turn again, so the trap just met is met once more.
+- **👑 The champion's deep, on the map.** A realm's champion on the map names up to three of its realm's steady topics whose deeper turn it may ask.
+- **🌌 Struck off.** A deeper turn missed lately, read right again, is struck off with a toast that says so.
+- **🌌 Missed how often.** The Tome's Missed lately says how many times a turn has got past, when it is more than once.
+- **🌌 Again, said.** A deeper turn asked again after a miss says "again, the trap you just met" on its chip.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.

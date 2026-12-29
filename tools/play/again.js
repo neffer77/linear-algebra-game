@@ -54,7 +54,7 @@ module.exports = {
     const first = await pose(t, 'dot', 4242);
     await wrong(t);
     t.eq('a miss leaves the topic and difficulty to come again',
-      await t.ev(() => Battle.redo), { key: 'dot', diff: 2 });
+      await t.ev(() => Battle.redo), { key: 'dot', diff: 2, deep: false });
     t.ok('the verdict says the next one is like it', /The next one is like it/.test(await verdict(t)));
     const two = await next(t);
     t.eq('the next question is on the same topic', two.key, first.key);
