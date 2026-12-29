@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10463,7 +10463,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -10985,6 +10985,32 @@ const slipsFacedNotes = (() => {
   slipped = []; S.face();
   want(!S.own && S.cur.k === 'mag' && !els.trainPick.innerHTML.includes('squiresFace'), 'no slips', S.cur.k);
   want(html.includes("${typeof Squires!=='undefined' ? Squires.faceBtn(ks.length) : ''}"), 'tome', 'the Tome does not offer it');
+  return checks;
+})();
+
+/* Today's five on the title, and more of the road in the tally. Once Higher
+   or lower has a call right, a day whose five is still waiting is offered on
+   the title, with the run of days it would keep; the tally counts wayfarers
+   answered, the forger's pay and the sphinx's wares. */
+const titleFiveNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('  title(g){\n    const d=this.today();'), src = html.slice(a, html.indexOf('\n  },', a) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('title five', key, msg); };
+  const mk = (today, played) => new Function('Deeper', 'return {today(){ return ' + JSON.stringify(today) + '; }, played(g){ return ' + played + '; },' + src + '};')({ prevDay: d => d === '2026-12-29' ? '2026-12-28' : '' });
+  const H = mk('2026-12-29', false);
+  want(H.title(null) === '' && H.title({}) === '', 'never called', H.title({}));
+  let t = H.title({ hiloRight: 3 });
+  want(t.includes('id="titleFive"') && t.includes(`onclick="UI.go('s-train');HiLo.startFive()">🗓️ Today's five is waiting · five calls on your weakest topics</button>`), 'waiting', t);
+  t = H.title({ hiloRight: 3, hiloFive: { d: '2026-12-28', n: 4 }, hiloFiveDays: 4 });
+  want(t.includes("Today's five is waiting: keep your run of 4 days"), 'run', t);
+  want(mk('2026-12-29', true).title({ hiloRight: 3 }) === '' && mk('', false).title({ hiloRight: 3 }) === '', 'played', 'offered when played or with no day');
+  want(html.includes('TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(),'), 'wired', 'the title does not offer it');
+  const e = html.indexOf('  extras(){'), ex = html.slice(e, html.indexOf('\n  },', e) + 4);
+  const X = (W, F, S) => new Function('Wayfarer', 'Forger', 'Sphinx', 'return {' + ex + '};')(W, F, S).extras();
+  want(X({ won: 0 }, { earned: 0 }, { wares: 0 }) === '', 'none', X({ won: 0 }, { earned: 0 }, { wares: 0 }));
+  want(X({ won: 1 }, { earned: 24 }, { wares: 2 }) === ' · 🧭 <b>1</b> wayfarer answered · 🖋️ <b>🪙 24</b> from the forger · 🦁 <b>2</b> wares from the sphinx', 'some', X({ won: 1 }, { earned: 24 }, { wares: 2 }));
+  want(html.includes('w.kind.give(w); this.won=(this.won||0)+1;') && html.includes('Sitting.gold+=d.pay; this.earned=(this.earned||0)+d.pay;') && html.includes('g.items[d.id]=(g.items[d.id]||0)+1; this.wares=(this.wares||0)+1;'), 'counted', 'a meeting is not counted');
   return checks;
 })();
 
@@ -51526,6 +51552,7 @@ console.log(`  squires at home: ${squiresHomeNotes} checks on the squires in the
 console.log(`  brag more: ${bragMoreNotes} checks on more lines worth sharing`);
 console.log(`  arena sitting: ${arenaSittingNotes} checks on the Arena's sitting`);
 console.log(`  slips faced: ${slipsFacedNotes} checks on facing your slips with the squires`);
+console.log(`  title five: ${titleFiveNotes} checks on today's five on the title and the road in the tally`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

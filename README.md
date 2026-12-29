@@ -1403,6 +1403,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔁 Still to face.** The drill counts the slipped topics still to face.
 - **🔁 Faced.** A topic is faced when you tell its squires apart rightly.
 - **🪙 Every slip faced.** Facing every slipped topic of the sitting pays 🪙 10, once.
+- **🗓️ Today's five on the title.** Once you have played Higher or lower, the title says when today's five is waiting, and opens it in one press.
+- **🗓️ The run of days, kept.** The same offer says which run of days playing it would keep.
+- **🧭 Wayfarers in the tally.** The sitting's tally counts the wayfarers answered.
+- **🖋️ The forger in the tally.** It counts what the forger has paid.
+- **🦁 The sphinx in the tally.** It counts the wares the sphinx has given.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
