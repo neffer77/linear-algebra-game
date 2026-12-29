@@ -2264,6 +2264,35 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
   const S = GEN.solve2(2), ys = (S.d.find(d => d[1].includes('sign of y')) || [])[0];
   if (!ys || !/^x = /.test(ys)) fail('analysis', 'solve2', 'the sign of y is not named');
 }
+// the new year: the year's first riddle on 1 January, and a resolution offered 1 to 7 January
+{ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const k = script.indexOf('const NewYear = {'), l = script.indexOf('\n};', k);
+  if (k < 0) fail('new year', 'found', 'no new year');
+  else {
+    const said = [], G = { s: { gold: 0 } }, eff = { dot: 0.4, mag: 0.2, cross: 0.9, det2: 0.6, vecAdd: 0.5 };
+    const NY = new Function('Game', 'UI', 'Mastery', 'TOPIC_LABEL', 'return ' + script.slice(k + 'const NewYear = '.length, l + 3).replace(/;$/, '') + ';')(
+      G, { toast: t => said.push(t) }, { eff: x => eff[x] || 0, weakest: n => Object.keys(eff).sort((a, b) => eff[a] - eff[b]).slice(0, n) }, { dot: 'Dot', mag: 'Mag', cross: 'Cross', det2: 'Det', vecAdd: 'Add' });
+    let now = new Date(2027, 0, 1, 9); NY.now = () => now;
+    const f1 = NY.first(true), f2 = NY.first(true), fw = (G.s = { gold: 0 }, NY.first(false));
+    G.s = { gold: 0 }; now = new Date(2027, 0, 2); const f3 = NY.first(true); now = new Date(2027, 0, 1); const f4 = NY.first(true); G.s.yearFirst = 2027; const f5 = NY.first(true);
+    if (f1 !== 20 || f2 !== 20 && f2 !== 0 || fw || f3 || f4 !== 20 || f5 || !said.includes("🎆 The year's first riddle, read right. 🪙 +20")) fail('new year', 'first', `the year's first riddle is not paid once, on 1 January: ${f1} ${f2} ${f3} ${f4} ${f5}`);
+    G.s = { gold: 0 }; now = new Date(2027, 0, 3);
+    const offer = NY.ahead(G.s), opts = NY.options().join();
+    if (opts !== 'mag,dot,vecAdd' || !offer.includes('🎆 A resolution for the new year: pick one to make solid, for 🪙 50: ') || !offer.includes(`onclick="NewYear.choose('mag')"`) || offer.includes('cross')) fail('new year', 'offer', `the resolution is not offered from the weakest topics: ${opts} ${offer}`);
+    { const e2 = { mag: 0.2, cross: 0.9, det2: 0.95 }, NY2 = new Function('Game', 'UI', 'Mastery', 'TOPIC_LABEL', 'return ' + script.slice(k + 'const NewYear = '.length, l + 3).replace(/;$/, '') + ';')(
+        { s: {} }, { toast() {} }, { eff: x => e2[x] || 0, weakest: n => Object.keys(e2).sort((a, b) => e2[a] - e2[b]).slice(0, n) }, { mag: 'Mag', cross: 'Cross', det2: 'Det' });
+      if (NY2.options().join() !== 'mag') fail('new year', 'solid', `a solid topic is offered as a resolution: ${NY2.options()}`); }
+    const c1 = NY.choose('dot'), c2 = NY.choose('mag'), line = NY.ahead(G.s);
+    if (!c1 || c2 || G.s.resolve.k !== 'dot' || G.s.resolve.y !== 2027 || !line.includes('Your resolution: make Dot solid, now 40%. Kept, it pays 🪙 50.')) fail('new year', 'choose', `a resolution is not kept as chosen: ${line}`);
+    const k0 = NY.check(G.s); eff.dot = 0.9; const k1 = NY.check(G.s), k2 = NY.check(G.s), kept = NY.ahead(G.s);
+    if (k0 || k1 !== 50 || k2 || G.s.gold !== 50 || G.s.resolveKept !== 1 || !kept.includes('Resolution kept: Dot is solid.') || !said.includes('🎆 Resolution kept: Dot is solid. 🪙 +50')) fail('new year', 'kept', `a resolution made solid is not paid once: ${k1} ${k2} ${G.s.gold}`);
+    now = new Date(2026, 11, 31, 20, 30); const eve = NY.ahead({ gold: 0 }); now = new Date(2026, 11, 31, 23, 30); const eve1 = NY.ahead({ gold: 0 }); now = new Date(2026, 11, 30, 20); const eve0 = NY.ahead({ gold: 0 });
+    if (!eve.includes('🎆 4 hours to the new year. Its first riddle read right pays 🪙 20.</div>') || !eve1.includes('🎆 1 hour to the new year.') || eve0) fail('new year', 'eve', `the old year's last day does not count down: ${eve}`);
+    now = new Date(2027, 0, 9); const late = NY.ahead({ gold: 0 }); now = new Date(2028, 0, 2); const next = NY.ahead(G.s); const ch2 = NY.choose('mag');
+    if (late || !next.includes('A resolution for the new year') || !ch2 || G.s.resolve.y !== 2028) fail('new year', 'years', 'a resolution is offered out of its week, or not again the next year');
+    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
+  }
+}
 // the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
 { const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), script = html.match(/<script>([\s\S]*)<\/script>/)[1];
   const k = script.indexOf('const Ledger = {'), l = script.indexOf('\n};', k);
@@ -5178,7 +5207,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -5189,6 +5218,8 @@ const gradeTitleNotes = (() => {
     want(dd && dd.t({ deepDayBest: 7 }) && !dd.t({ deepDayBest: 6 }) && !dd.t({}), 'daydiver', 'Daily Diver is not earned at 7 days of the deep of the day in a row');
     const ds = T.find(t => t.id === 'deepschol');
     want(ds && ds.t({ deepDrill: 25 }) && !ds.t({ deepDrill: 24 }) && !ds.t({}), 'deepschol', 'Deep Scholar is not earned at 25 rule-drill rounds right at depth 3');
+    const rs = T.find(t => t.id === 'resolute');
+    want(rs && rs.t({ resolveKept: 1 }) && !rs.t({}), 'resolute', 'Resolute is not earned on a kept resolution');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7776,7 +7807,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-11, -6).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 6].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-12, -7).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 7].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();

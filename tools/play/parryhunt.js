@@ -84,6 +84,7 @@ module.exports = {
 
     await t.ev(() => { Game.s.bounties = Game.s.bounties.filter(b => b.id !== 'parry'); });
     await fight(t);
+    await t.ev(() => { Game.s.bounties = Game.s.bounties.filter(b => b.id !== 'parry'); });   // a board refilled after the paid hunt can roll another parry hunt: take it off again
     a = await streak(t, 5);
     t.ok('with no hunt standing a parry says nothing of one', a.after.includes('🛡️ parry ready') && !a.after.includes('parried blow'), JSON.stringify(a));
 

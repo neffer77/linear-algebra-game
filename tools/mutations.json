@@ -1,46 +1,46 @@
 {
- "change": "Batch BY",
+ "change": "Batch BZ: the new year",
  "mutations": [
   {
-   "name": "fight redo plain",
-   "find": "    if(againDeep) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);\n",
-   "replace": "",
+   "name": "first twice a year",
+   "find": "if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;",
+   "replace": "if(!ok || !g || !this.day1()) return 0;",
    "run": "verify"
   },
   {
-   "name": "yard redo plain",
-   "find": "    if(again && again.deep) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, diff);",
-   "replace": "",
+   "name": "first any day",
+   "find": "if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;",
+   "replace": "if(!ok || !g || g.yearFirst===this.year()) return 0;",
    "run": "verify"
   },
   {
-   "name": "map no champ",
-   "find": "${Quarry.dt(quarry===ri+':'+fi)}${open && f.boss ? Deeper.champLine(ri) : ''}</div>",
-   "replace": "${Quarry.dt(quarry===ri+':'+fi)}${''}</div>",
+   "name": "resolve any time",
+   "find": "  open(){ const d=this.now(); return d.getMonth()===0 && d.getDate()<=7; },",
+   "replace": "  open(){ return true; },",
    "run": "verify"
   },
   {
-   "name": "champ line any realm",
-   "find": "const pool=(typeof REALMS!=='undefined' && REALMS[ri] && REALMS[ri].pool) || [], r=this.ready().filter(k=>pool.includes(k)).slice(0,3);",
-   "replace": "const pool=(typeof REALMS!=='undefined' && REALMS[ri] && REALMS[ri].pool) || [], r=this.ready().slice(0,3);",
+   "name": "resolve kept twice",
+   "find": "    r.done=1; g.gold+=this.PAY;",
+   "replace": "    g.gold+=this.PAY;",
    "run": "verify"
   },
   {
-   "name": "no struck toast",
-   "find": "if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Struck off:",
-   "replace": "if(false) UI.toast(`🌌 Struck off:",
+   "name": "resolve strong offered",
+   "find": "filter(k=>TOPIC_LABEL[k] && Mastery.eff(k)<this.SOLID).slice(0,3)",
+   "replace": "filter(k=>TOPIC_LABEL[k]).slice(0,3)",
    "run": "verify"
   },
   {
-   "name": "miss uncounted",
-   "find": "n[q.key]=(n[q.key]||0)+1;",
-   "replace": "n[q.key]=1;",
+   "name": "no countdown",
+   "find": "if(d.getMonth()===11 && d.getDate()===31){",
+   "replace": "if(false){",
    "run": "verify"
   },
   {
-   "name": "chip no again",
-   "find": "${q.redo ? ' · again, the trap you just met' : ''}",
-   "replace": "",
+   "name": "ledger no new year",
+   "find": "  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },",
+   "replace": "  ahead(g){ return this.ledger(g); },",
    "run": "verify"
   }
  ]
