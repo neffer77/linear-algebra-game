@@ -1,35 +1,35 @@
 {
-  "change": "Batch DI: the rule of the day",
-  "mutations": [
-    {
-      "name": "not on title",
-      "find": "${Grown.title()}${RuleDay.title()}</div>`;",
-      "replace": "${Grown.title()}</div>`;",
-      "run": "verify"
-    },
-    {
-      "name": "same rule always",
-      "find": "    return ks.slice().sort()[h%ks.length]; },",
-      "replace": "    return ks.slice().sort()[0]; },",
-      "run": "verify"
-    },
-    {
-      "name": "no example",
-      "find": "${r.eg ? `<div class=\"cxeg\" id=\"${id}Eg\">${r.eg}</div>` : ''}",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "never ticked",
-      "find": "    this.read=true;\n    const s=el && el.querySelector",
-      "replace": "    const s=el && el.querySelector",
-      "run": "verify"
-    },
-    {
-      "name": "not in tome",
-      "find": "WorkshopIndex.road() + RuleDay.tome() + Grown.tome()",
-      "replace": "WorkshopIndex.road() + Grown.tome()",
-      "run": "verify"
-    }
-  ]
+ "change": "Batch DJ: today's rule, tried",
+ "mutations": [
+  {
+   "name": "paid every time",
+   "find": "if(ok && g && g.s && !this.paid()){",
+   "replace": "if(ok && g && g.s){",
+   "run": "verify"
+  },
+  {
+   "name": "miss hides answer",
+   "find": "✗ The answer was <b>${q.a}</b>. ${q.ex||''}",
+   "replace": "✗ Not quite. ${q.ex||''}",
+   "run": "verify"
+  },
+  {
+   "name": "line doubles",
+   "find": "s.textContent=s.textContent.replace(/ · ✍️ \\d+ of \\d+ right/, '')+this.mark();",
+   "replace": "s.textContent=s.textContent+this.mark();",
+   "run": "verify"
+  },
+  {
+   "name": "no try button",
+   "find": "<div id=\"${id}Ask\"></div>`;",
+   "replace": "`;",
+   "run": "verify"
+  },
+  {
+   "name": "not in tally",
+   "find": "if(rd) bits.push(rd);",
+   "replace": "if(rd) bits.slice(0);",
+   "run": "verify"
+  }
+ ]
 }
