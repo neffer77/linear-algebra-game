@@ -1,40 +1,34 @@
 {
- "change": "Batch BO: find, odd and same at depth 3",
+ "change": "Batch BP: fresh day, titles' way, drill panel",
  "mutations": [
   {
-   "name": "odd other plain",
-   "find": "const x=this.one(o.k, d); if(x && !seen.has(x.q)) odd=x; }",
-   "replace": "const x=this.one(o.k); if(x && !seen.has(x.q)) odd=x; }",
+   "name": "day any topic",
+   "find": "r=fresh.length ? fresh : r0;",
+   "replace": "r=r0;",
    "run": "verify"
   },
   {
-   "name": "odd unsaid",
-   "find": "<div class=\"sub\" style=\"margin-top:4px\">${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}One rule solves three",
-   "replace": "<div class=\"sub\" style=\"margin-top:4px\">One rule solves three",
+   "name": "tome no titles2",
+   "find": "${bar}${ways}${ways2}${dayLine}",
+   "replace": "${bar}${ways}${dayLine}",
    "run": "verify"
   },
   {
-   "name": "same b plain",
-   "find": "const y=this.one(o.k, d); if(y && y.q!==a.q) b=y; }",
-   "replace": "const y=this.one(o.k); if(y && y.q!==a.q) b=y; }",
+   "name": "tome scholar uncapped",
+   "find": "${Math.min(25, g.deepDrill||0)}/25 drill rounds",
+   "replace": "${g.deepDrill||0}/25 drill rounds",
    "run": "verify"
   },
   {
-   "name": "same unsaid",
-   "find": "<div class=\"sub\" style=\"margin-top:4px\">${c.d===3 ? '<span style=\"color:#a9c8ff\">Depth 3.</span> ' : ''}Does one rule",
-   "replace": "<div class=\"sub\" style=\"margin-top:4px\">Does one rule",
+   "name": "panel no deep",
+   "find": "${RuleMix.btn()}${this.deep()}${this.sitting()}",
+   "replace": "${RuleMix.btn()}${this.sitting()}",
    "run": "verify"
   },
   {
-   "name": "find deeper dealt",
-   "find": "      if(st && st.deeper) return null;   // a deeper turn's riddle has a rule of its own, not the topic's\n      const q=st && String(st.q||'').trim();",
-   "replace": "      const q=st && String(st.q||'').trim();",
-   "run": "verify"
-  },
-  {
-   "name": "find never deep",
-   "find": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"findDrill\">",
-   "replace": "    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(met));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    el.innerHTML=`<div class=\"panel\" id=\"findDrill\">",
+   "name": "panel always deep",
+   "find": "const n=g.deepDrill||0; if(!n && !Deeper.ready().length) return '';",
+   "replace": "const n=g.deepDrill||0;",
    "run": "verify"
   }
  ]

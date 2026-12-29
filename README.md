@@ -1253,6 +1253,9 @@ The game is built so that losing teaches you as much as winning.
 - **🔎 Find the question, at depth 3.** A third of the rounds find a steady topic's rule among depth-3 riddles.
 - **🎯 Odd one out, at depth 3.** A third of the rounds deal a steady topic's riddles at depth 3.
 - **🤝 Same rule, at depth 3.** A third of the rounds pair a steady topic's riddles at depth 3.
+- **🌌 A fresh deep of the day.** The deep of the day names a topic never read deeper first, so its purse brings a first descent with it.
+- **🌌 The newer titles' way in the Tome.** The Tome says how far off Unbroken Deep, Daily Diver and Deep Scholar are.
+- **📚 Depth-3 rounds in the rule drills' panel.** The panel says the rounds right at depth 3, and how many more pay 🪙 5 and make a Deep Scholar.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.

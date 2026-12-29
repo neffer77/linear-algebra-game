@@ -16979,8 +16979,9 @@ const Deeper = {
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.dayPay(g)} for its first deeper read`}${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? `, ${n} days in a row` : ''; })()}.${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : ` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${day}')}">Dive ▸</span>`}</div>` : '';
     const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); return `<li><b>${TOPIC_LABEL[k]||k}</b>${r ? `, ${r.turn}. ${r.rule}` : '.'} ${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['${k}'], true)}">Name its slip ▸</span></li>`; }).join('')}</ul></div>` : '';
+    const ways2=`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: ${tt.deeprun ? 'earned' : `best ${Math.min(10, g.deepBest||0)}/10`} · 🗓️ Daily Diver: ${tt.daydiver ? 'earned' : `best ${Math.min(7, g.deepDayBest||0)}/7 days`} · 📚 Deep Scholar: ${tt.deepschol ? 'earned' : `${Math.min(25, g.deepDrill||0)}/25 drill rounds`}</div>`;
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${dayLine}${missLine}
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${dayLine}${missLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -17042,7 +17043,9 @@ const Deeper = {
      Kept as the day it was paid, so it pays once a day. */
   DAY_PAY: 15,
   dayTopic(){
-    const r=this.ready(); if(!r.length || typeof dayKey==='undefined') return null;
+    const r0=this.ready(); if(!r0.length || typeof dayKey==='undefined') return null;
+    // a topic never read deeper is named first, so the day's purse brings a first descent with it
+    const f=(typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {}, fresh=r0.filter(k=>!f[k]), r=fresh.length ? fresh : r0;
     let h=0; for(const c of dayKey(new Date())) h=(h*31+c.charCodeAt(0))>>>0;
     return [...r].sort()[h%r.length];
   },
@@ -64159,7 +64162,14 @@ const RuleDrills = {
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn();
     if(!b) return '';
     return `<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 ${RuleRun.PURSE}, once a sitting in each.</div>${b}${RuleMix.btn()}${this.deep()}${this.sitting()}</div>`;
+  },
+  /* The rounds right at depth 3, once a knight has a steady topic or one such
+     round: how far to the next 🪙 5 and to Deep Scholar. */
+  deep(){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || typeof Deeper==='undefined') return '';
+    const n=g.deepDrill||0; if(!n && !Deeper.ready().length) return '';
+    return `<div class="small" id="ruleDeep" style="margin-top:6px;color:#a9c8ff">📚 ${n} ${n===1 ? 'round' : 'rounds'} right at depth 3 · ${Deeper.DRILL_EVERY-n%Deeper.DRILL_EVERY} more for 🪙 ${Deeper.DRILL_PAY}${n<25 ? ` · ${25-n} more for Deep Scholar` : ''}</div>`;
   },
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */

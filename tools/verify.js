@@ -3193,6 +3193,12 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         if (!tm.includes('<b style="color:#ffb3a7">Missed lately</b>, to read again:') || !tm.includes(`<li><b>mag</b>, in space. Square, add, root. ${D2.drill('mag')} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['mag'], true)"`) || !tm.includes(`SlipName.from(['mag'], true)}">Name its slip ▸</span></li>`) || tm.includes('nosuch') || t0.includes('Missed lately') || !D2.drill('mag').includes("Train.startPool('deeper:mag')}\">Drill ▸</span>")) fail('deeper', 'missed', `the Tome does not list the deeper turns missed lately: ${tm.slice(tm.indexOf('Missed'), tm.indexOf('Missed') + 300)}`);
         Game.s = g0; }
       if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);") || !script.includes('    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);')) fail('deeper', 'missed', 'a missed deeper turn is not kept in a fight and in the yard');
+      { globalThis.dayKey = () => '2026-12-28'; D2.ready = () => ['mag', 'dot', 'cross'];   // the deep of the day names a topic never read deeper first
+        const picks = new Set(); for (const k of ['2026-12-28', '2026-12-29', '2026-12-30', '2027-1-1', '2027-1-2', '2027-1-3']) { globalThis.dayKey = () => k; Game.s = { deepFirst: { mag: 1, cross: 1 } }; picks.add(D2.dayTopic()); }
+        Game.s = { deepFirst: { mag: 1, dot: 1, cross: 1 } }; const all = D2.dayTopic(); D2.ready = rd; globalThis.dayKey = dk;
+        if ([...picks].join() !== 'dot' || !['mag', 'dot', 'cross'].includes(all)) fail('deeper', 'day fresh', `the deep of the day does not name a topic never read deeper first: ${[...picks]} ${all}`);
+        Game.s = { deepFirst: {}, titles: { deeprun: 1 }, deepDayBest: 3, deepDrill: 40 }; D2.ready = () => []; const tw = D2.tome(Game.s); D2.ready = rd;
+        if (!tw.includes('<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: earned · 🗓️ Daily Diver: best 3/7 days · 📚 Deep Scholar: 25/25 drill rounds</div>')) fail('deeper', 'tome titles2', `the Tome does not say how far off the newer deeper titles are: ${tw.slice(tw.indexOf('Titles2'), tw.indexOf('Titles2') + 300)}`); }
       { Game.s = { gold: 0 }; const s0 = said.length, pays = [];   // rule-drill rounds at depth 3: counted, and every tenth pays
         for (let i = 0; i < 9; i++) pays.push(D2.drillRight({ d: 3 })); const plain = D2.drillRight({ d: 2 }) + D2.drillRight(null) + D2.drillRight({ st: {} });
         const tenth = D2.drillRight({ st: { deeper: 'x' } }), at10 = Game.s.deepDrill;
@@ -15414,6 +15420,10 @@ const ruleDrillsNotes = (() => {
     const out = RD.html(), parts = [mask & 1 && 'Named 1 of 3', mask & 2 && 'Found 0 of 4', mask & 4 && 'Checked 5 of 5'].filter(Boolean);
     want(parts.length ? out.includes(`<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${parts.join(' · ')}</div></div>`) : !out.includes('ruleSitting'), 'sitting ' + mask, out);
   }
+  { const RD = new Function('NameRule', 'FindQ', 'CheckWork', 'SizeUp', 'SignUp', 'KindUp', 'MagUp', 'RankUp', 'OddOne', 'MatchUp', 'SameRule', 'OrderWork', 'GapStep', 'RuleMix', 'SlipName', 'Game', 'Deeper', src + ';return RuleDrills;');   // the rounds right at depth 3, toward the purse and the title
+    const x = { btn: () => '' }, D = { ready: () => ['dot'], DRILL_EVERY: 10, DRILL_PAY: 5 }, mk = (g, d) => RD(x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, { s: g }, d).deep();
+    const a = mk({ deepDrill: 13 }, D), b = mk({}, D), c = mk({}, { ...D, ready: () => [] }), e = mk({ deepDrill: 31 }, D);
+    want(a === '<div class="small" id="ruleDeep" style="margin-top:6px;color:#a9c8ff">📚 13 rounds right at depth 3 · 7 more for 🪙 5 · 12 more for Deep Scholar</div>' && b.includes('📚 0 rounds right at depth 3 · 10 more for 🪙 5 · 25 more') && c === '' && e.endsWith('· 9 more for 🪙 5</div>'), 'deep', `${a} | ${c} | ${e}`); }
   // the panel of drills that pick topics closes first, and holds none of them
   const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();");
   want(h > 0, 'placed', 'the rule drills do not follow the panel that picks topics');
@@ -15974,7 +15984,7 @@ const ruleMixNotes = (() => {
     want(html.includes(`id="${p}Next" style="margin-top:8px" onclick="RuleMix.next(${o})">`), 'next ' + p, 'its Next does not go through the mix');
     want(html.includes(`id="${p}Back" onclick="RuleMix.stop(); ${o}.close()">`), 'back ' + p, 'its Back does not end the mix');
   }
-  want(html.includes("  html(){\n    RuleMix.stop();   // back among the drills, a mix is over\n") && html.includes('once a sitting in each.</div>${b}${RuleMix.btn()}${this.sitting()}</div>`;'), 'panel', 'the panel does not offer it or end it');
+  want(html.includes("  html(){\n    RuleMix.stop();   // back among the drills, a mix is over\n") && html.includes('once a sitting in each.</div>${b}${RuleMix.btn()}${this.deep()}${this.sitting()}</div>`;'), 'panel', 'the panel does not offer it or end it');
   want(!/Game\.s\.(mix|ruleMix)/i.test(html), 'saved', 'the mix is saved');
   return { checks };
 })();
