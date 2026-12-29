@@ -3201,6 +3201,12 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         if ([...picks].join() !== 'dot' || !['mag', 'dot', 'cross'].includes(all)) fail('deeper', 'day fresh', `the deep of the day does not name a topic never read deeper first: ${[...picks]} ${all}`);
         Game.s = { deepFirst: {}, titles: { deeprun: 1 }, deepDayBest: 3, deepDrill: 40 }; D2.ready = () => []; const tw = D2.tome(Game.s); D2.ready = rd;
         if (!tw.includes('<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: earned · 🗓️ Daily Diver: best 3/7 days · 📚 Deep Scholar: 25/25 drill rounds</div>')) fail('deeper', 'tome titles2', `the Tome does not say how far off the newer deeper titles are: ${tw.slice(tw.indexOf('Titles2'), tw.indexOf('Titles2') + 300)}`); }
+      { const rd3 = D2.ready; D2.ready = () => ['dot'];   // a champion goes deeper once a fight, on a steady topic at depth 3
+        const boss = () => ({ mode: 'campaign', foe: { boss: true } }), B1 = boss();
+        const first = D2.champ(B1, 'dot', 3, false), second = D2.champ(B1, 'dot', 3, false);
+        const no = [D2.champ(boss(), 'dot', 2, false), D2.champ(boss(), 'dot', 3, true), D2.champ({ mode: 'campaign', foe: {} }, 'dot', 3, false), D2.champ({ mode: 'arena', foe: { boss: true } }, 'dot', 3, false), D2.champ(boss(), 'mag', 3, false), D2.champ(boss(), 'nosuch', 3, false)];
+        D2.ready = rd3;
+        if (first !== true || second || no.some(Boolean) || !script.includes('    if(Deeper.champ(this, key, diff, again)) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);') || !script.includes('this.deeperDay=0; this.champDeep=false;')) fail('deeper', 'champion', `a champion does not go deeper once a fight: ${first} ${second} ${no}`); }
       { Game.s = { gold: 0 }; const s0 = said.length, pays = [];   // rule-drill rounds at depth 3: counted, and every tenth pays
         for (let i = 0; i < 9; i++) pays.push(D2.drillRight({ d: 3 })); const plain = D2.drillRight({ d: 2 }) + D2.drillRight(null) + D2.drillRight({ st: {} });
         const tenth = D2.drillRight({ st: { deeper: 'x' } }), at10 = Game.s.deepDrill;
