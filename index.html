@@ -18518,6 +18518,43 @@ const Fair = {
   line(B){ return this.gold(B)>1 ? `<div id="fairLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">🎪 The weekend fair: a fifth more gold.</div>` : ''; }
 };
 
+/* A matched kit. A blade and a coat of the same rank, past the first (the
+   Vector Saber with the Chainmail Hauberk, or both of Deepsteel), are a
+   matched kit, and every campaign victory in one pays a tenth more gold. The
+   gear screen says whether the kit is matched and, if not, which piece would
+   match it; the shop marks the blade or coat that would. It pays gold, never
+   a short cut past a lesson; what is worn is already saved. */
+const Kit = {
+  on: true, RATE: 1.1, TITLE: 25,
+  // the rank both wear, or null: 'w3' and 'a3' share '3', 'wD' and 'aD' share 'D'
+  matched(g){
+    g=g||(typeof Game!=='undefined' && Game.s); if(!this.on || !g) return null;
+    const w=String(g.weapon||'').slice(1), a=String(g.armor||'').slice(1);
+    return w && w===a && w!=='0' ? w : null;
+  },
+  gold(B){ return B && B.mode==='campaign' && this.matched() ? this.RATE : 1; },
+  // a victory in a matched kit is counted, for the title
+  won(B, g){ if(this.gold(B)>1){ g.kitWins=(g.kitWins||0)+1; return true; } return false; },
+  line(B){ return this.gold(B)>1 ? `<div id="kitLine" style="color:#cfe3ff;font-weight:800;margin-top:6px">⚖️ A matched kit: a tenth more gold.</div>` : ''; },
+  // the piece of the other kind that would match the one worn
+  match(kind, x){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !x) return false;
+    const r=String(x.id).slice(1), worn=String(kind==='w' ? g.armor : g.weapon).slice(1);
+    return r!=='0' && r===worn;
+  },
+  mark(kind, x){ return this.match(kind, x) ? `<div class="ds kitMark" style="color:#cfe3ff">⚖️ Matches your ${kind==='w' ? 'armour' : 'blade'}: a tenth more gold a victory</div>` : ''; },
+  gear(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const w=Game.weapon(), a=Game.armor(), n=g.kitWins||0;
+    const won=n ? ` · ${n} ${n===1?'victory':'victories'} in one` : '';
+    if(this.matched(g)) return `<div class="small" id="gearKit" style="color:#cfe3ff;margin:6px 0">⚖️ A matched kit: ${w.nm} and ${a.nm}. Every campaign victory pays a tenth more gold${won}.</div>`;
+    const opts=[ARMORS.find(x=>this.match('a', x)), WEAPONS.find(x=>this.match('w', x))].filter(Boolean);
+    if(!opts.length) return `<div class="small" id="gearKitHow" style="color:var(--dim);margin:6px 0">⚖️ A blade and a coat of the same rank make a matched kit, for a tenth more gold a victory${won}.</div>`;
+    const say=opts.map(x=>`${x.ic} ${x.nm} (${g.owned[x.id] ? 'yours: wear it' : x.forge ? 'forged' : `🪙 ${x.cost}`})`).join(' or ');
+    return `<div class="small" id="gearKitTo" style="color:var(--dim);margin:6px 0">⚖️ Match your kit for a tenth more gold a victory: ${say}${won}.</div>`;
+  }
+};
+
 /* A peddler. On the third victory of a sitting, and every fifth after it,
    midway between the sitting's milestones, a peddler waits on the road with
    one thing to sell at half its price in the shop: whichever of a draught, an
@@ -22039,7 +22076,8 @@ const Battle = {
     // A second phase got through without a miss pays a quarter more gold.
     // Victories in a row this sitting pay a tenth more each, up to half again.
     const wp=this.mode==='campaign' ? WarPath.won() : 1;
-    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));
+    const gold=Math.round(this.foe.gold*(full?1:Quarry.REPLAY)*(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));
+    if(this.mode==='campaign' && typeof Kit!=='undefined') Kit.won(this, g);   // a victory in a matched kit, counted
     const xp=Math.round(this.foe.xp*(full?1:0.4));
     g.gold+=gold;
     // graded on the health left as the foe falls, before a level-up restores it
@@ -22208,6 +22246,7 @@ const Battle = {
           ${Sky.line(this)}
           ${Fair.line(this)}
           ${Honours.line(hon)}
+          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}
           ${this.foe.elite?`<div id="eliteWon" style="color:var(--gold);font-weight:800;margin-top:6px">⭐ An elite felled: the full reward and a sure chest.</div>`:''}
           </div>
           ${Folio.line(folio)}
@@ -22431,7 +22470,9 @@ const TITLES = [
   {id:'mender',   ic:'📓', nm:'Mender',          ds:'Mend 20 riddles from your mistake book',
     t:g=>(g.mended||0)>=20},
   {id:'laureate', ic:'🏛️', nm:'Laureate',        ds:'Get every riddle of an honours exam right, at depth 3',
-    t:g=>(g.examLaurel||0)>=1}
+    t:g=>(g.examLaurel||0)>=1},
+  {id:'outfitter', ic:'⚖️', nm:'Outfitter',       ds:'Win 25 campaign victories in a matched kit',
+    t:g=>(g.kitWins||0)>=25}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22473,6 +22514,7 @@ const TitleWay = {
       case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);
       case 'steady':   return n(g.weekRowBest,4);
       case 'mender':   return n(g.mended,20);
+      case 'outfitter': return n(g.kitWins,25);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
@@ -29686,7 +29728,7 @@ const UI = {
       out.push(`<div class="item ${eq?'equipped':''}">
         <div class="ic">${Arms.bladeSvg(w.id)||w.ic}</div>
         <div style="flex:1"><div class="nm">${w.nm}</div><div class="ds">${w.ds}</div>
-          <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>
+          <div class="ds">⚔️ ${w.dmg} damage · ${Math.round(w.crit*100)}% crit</div>${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}${eq || typeof Kit==='undefined' ? '' : Kit.mark('w',w)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('w','${w.id}')">Equip</button>`:
           buy('w',w.id,w.cost,Ware.down('w',w,wWorn))}
@@ -29700,7 +29742,7 @@ const UI = {
       out.push(`<div class="item ${eq?'equipped':''}">
         <div class="ic">${Arms.plateSvg(a.id)||a.ic}</div>
         <div style="flex:1"><div class="nm">${a.nm}</div><div class="ds">${a.ds}</div>
-          <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>
+          <div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div>${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}${eq || typeof Kit==='undefined' ? '' : Kit.mark('a',a)}</div>
         ${eq?'<span class="pill">equipped</span>':
           owned?`<button class="btn sm" style="width:auto" onclick="Shop.equip('a','${a.id}')">Equip</button>`:
           buy('a',a.id,a.cost,Ware.down('a',a,aWorn))}
@@ -29826,6 +29868,7 @@ const UI = {
         <div class="item equipped"><div class="ic">${a.ic}</div>
           <div style="flex:1"><div class="nm">${a.nm}</div><div class="ds">🛡️ ${a.def} defence · ❤️ +${a.hp} health</div></div></div>
         ${this.gearNext()}
+        ${typeof Kit!=='undefined' ? Kit.gear() : ''}
         <hr>
         <div class="row" style="flex-wrap:wrap">
           ${Object.keys(ITEMS).map(k=>this.satchelPill(k, g.items[k])).join('')}

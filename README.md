@@ -1543,6 +1543,11 @@ The game is built so that losing teaches you as much as winning.
 - **📓 Misses waiting.** The mistake book's misses ready to retry show in the Today block too, with a Retry button.
 - **✅ Ticked when mended.** The mistake book's mark in the Today block ticks once nothing waits there today.
 - **📣 Share the score.** An exam's report has a share button with the strand, score and grade.
+- **⚖️ A matched kit.** A blade and a coat of the same rank, past the first, pay a tenth more gold for every campaign victory.
+- **🏆 Said on the card.** A victory in a matched kit says so on the victory card.
+- **🎒 What would match.** The Gear screen says whether your kit is matched and, if not, which piece would match it, and whether it is yours already.
+- **🏪 Marked in the Smithy.** The blade or coat that would match what you wear is marked in the Smithy.
+- **⚖️ Outfitter.** A new title: win 25 campaign victories in a matched kit.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

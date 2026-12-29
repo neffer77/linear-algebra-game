@@ -1,59 +1,66 @@
 {
-  "change": "Batch EH: today's exam, the mistake book on the title, and exams shared",
+  "change": "Batch EI: a matched kit",
   "mutations": [
     {
-      "name": "today's exam the same strand always",
-      "find": "return ss[h%ss.length];",
-      "replace": "return ss[0];",
+      "name": "first rank a kit",
+      "find": "return w && w===a && w!=='0' ? w : null;",
+      "replace": "return w && w===a ? w : null;",
       "run": "verify"
     },
     {
-      "name": "today's exam pays every time",
-      "find": "!r.deep && dp && dp.i===r.i && !this.dayTaken(g) && typeof dayKey",
-      "replace": "!r.deep && dp && dp.i===r.i && typeof dayKey",
+      "name": "any kit matched",
+      "find": "return w && w===a && w!=='0' ? w : null;",
+      "replace": "return w && w!=='0' ? w : null;",
       "run": "verify"
     },
     {
-      "name": "today's exam pays any strand",
-      "find": "!r.deep && dp && dp.i===r.i && !this.dayTaken(g)",
-      "replace": "!r.deep && dp && !this.dayTaken(g)",
+      "name": "kit pays everywhere",
+      "find": "gold(B){ return B && B.mode==='campaign' && this.matched() ? this.RATE : 1; },\n  // a victory",
+      "replace": "gold(B){ return B && this.matched() ? this.RATE : 1; },\n  // a victory",
       "run": "verify"
     },
     {
-      "name": "today's exam pay unsaid",
-      "find": "${r.today ? ` · 🗓️ today's exam, 🪙 ${this.DAY_PAY} more` : ''}",
+      "name": "kit gold unpaid",
+      "find": "*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));",
+      "replace": "*Fair.gold(this)*1);",
+      "run": "verify"
+    },
+    {
+      "name": "kit wins uncounted",
+      "find": "if(this.gold(B)>1){ g.kitWins=(g.kitWins||0)+1; return true; } return false;",
+      "replace": "if(this.gold(B)>1){ return true; } return false;",
+      "run": "verify"
+    },
+    {
+      "name": "kit line unsaid",
+      "find": "          ${Honours.line(hon)}\n          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}\n",
+      "replace": "          ${Honours.line(hon)}\n",
+      "run": "verify"
+    },
+    {
+      "name": "shop mark on the first rank",
+      "find": "return r!=='0' && r===worn;",
+      "replace": "return r===worn;",
+      "run": "verify"
+    },
+    {
+      "name": "gear names an owned piece as for sale",
+      "find": "${g.owned[x.id] ? 'yours: wear it' : x.forge ? 'forged' : `🪙 ${x.cost}`}",
+      "replace": "${x.forge ? 'forged' : `🪙 ${x.cost}`}",
+      "run": "verify"
+    },
+    {
+      "name": "outfitter early",
+      "find": "    t:g=>(g.kitWins||0)>=25}",
+      "replace": "    t:g=>(g.kitWins||0)>=20}",
+      "run": "verify"
+    },
+    {
+      "name": "kit on in play tests",
+      "find": "    if (!opts.kit && typeof Kit !== 'undefined') Kit.on = false;\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "exam never shared",
-      "find": "${n>0 && typeof Brag!=='undefined' && Brag.examText ?",
-      "replace": "${false && Brag.examText ?",
-      "run": "verify"
-    },
-    {
-      "name": "exam shared at nothing",
-      "find": "${n>0 && typeof Brag!=='undefined' && Brag.examText ?",
-      "replace": "${n>=0 && typeof Brag!=='undefined' && Brag.examText ?",
-      "run": "verify"
-    },
-    {
-      "name": "exam not in Today",
-      "find": "    if(typeof Exam!=='undefined' && Exam.on && typeof Game!=='undefined' && Game.s && Exam.dayPick()) out.push(['🎓', Exam.dayTaken(Game.s)]);   // today's exam, taken\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "misses on the title with none ready",
-      "find": "    const r=this.ready(g).length; if(!r) return '';\n    return `<div class=\"small\" id=\"titleMissBook\"",
-      "replace": "    const r=this.ready(g).length;\n    return `<div class=\"small\" id=\"titleMissBook\"",
-      "run": "verify"
-    },
-    {
-      "name": "today's exam shown when off",
-      "find": "x=this.on && g && this.dayPick()",
-      "replace": "x=g && this.dayPick()",
-      "run": "verify"
+      "run": "verify",
+      "file": "tools/play/harness.js"
     }
   ]
 }
