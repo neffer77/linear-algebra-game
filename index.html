@@ -22530,6 +22530,7 @@ const Tiles = {
     if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;
     if(document.getElementById('calcPanel') && document.getElementById('calcPanel').classList.contains('on')) return;
     const k=e.key.toLowerCase();
+    if(on.id==='s-train' && typeof Squires!=='undefined' && Squires.key(k, e)) return;
     if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;
     if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first
     if(k==='enter'){
@@ -63714,7 +63715,8 @@ const Squires = {
   },
   btn(){
     if(!Game.s || !NameRule.met().length) return '';
-    return `<button class="btn sm" id="trainSquires" onclick="Squires.ask()">⚔️ Two squires
+    const fresh=!this.n;   // never yet told: marked new
+    return `<button class="btn sm" id="trainSquires" onclick="Squires.ask()">⚔️ Two squires${fresh ? ' <span class="tag" id="squiresNew" style="color:var(--gold);border-color:var(--gold)">new</span>' : ''}
         <span class="small" style="font-weight:400"><br>Two answers to one riddle, one a slip: say which squire is right</span></button>`;
   },
   tally(){ return this.n ? `Told ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
@@ -63760,10 +63762,25 @@ const Squires = {
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('squiresOut').innerHTML=`<div id="squiresSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, i)}</div>${purse}${Bounty.drill(ok)}
-      <div class="small" id="squiresWhy" style="margin-top:6px;text-align:left">${c.st.ex||''}</div>
+      <div class="small" id="squiresWhy" style="margin-top:6px;text-align:left">${c.st.ex||''}</div>${ok || typeof RoadRule==='undefined' ? '' : RoadRule.html(c.st, 'squires')}
       <button class="btn gold" id="squiresNext" style="margin-top:8px" onclick="RuleMix.next(Squires)">Next riddle</button>
       ${ok ? '' : `<button class="btn sm" id="squiresDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('squiresTally').textContent=this.tally();
+  },
+  /* The squires, at home. Keys: 1 or A picks the first squire, 2 or B the
+     second; once picked, Enter goes on. A miss shows the topic's rule under
+     the working. The drill is dealt in the mixed rounds, counted in the
+     drills' sitting line, and marked new until first played. */
+  key(k, e){
+    if(typeof document==='undefined' || !document.getElementById('squiresDrill') || !this.cur) return false;
+    const c=this.cur, stop=()=>{ if(e && e.preventDefault) e.preventDefault(); return true; };
+    if(!c.done){
+      if(k==='1' || k==='a'){ this.pick(0); return stop(); }
+      if(k==='2' || k==='b'){ this.pick(1); return stop(); }
+      return false;
+    }
+    if(k==='enter'){ const b=document.getElementById('squiresNext'); if(!b) return false; b.click(); return stop(); }
+    return false;
   },
   close(){ this.cur=null; Train.renderPick(); }
 };
@@ -65047,7 +65064,7 @@ const GapStep = {
    the drills' own for the sitting. */
 const RuleMix = {
   on:false, n0:0, r0:0, dealt:0, prev:null,
-  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo]; },
+  all(){ return [NameRule,FindQ,CheckWork,SizeUp,SignUp,KindUp,MagUp,RankUp,OddOne,MatchUp,SameRule,OrderWork,GapStep,SlipName,HiLo,Squires]; },
   open(){ return this.all().filter(d=>d.btn()); },
   sums(){ return this.all().reduce((s,d)=>[s[0]+(d.n||0), s[1]+(d.right||0)], [0,0]); },
   btn(){
@@ -65095,7 +65112,7 @@ const RuleDrills = {
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){
-    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called']].filter(([o])=>(o.n||0)>0)
+    const done=[[NameRule,'Named'],[FindQ,'Found'],[CheckWork,'Checked'],[SizeUp,'Sized'],[SignUp,'Signed'],[KindUp,'Sorted'],[MagUp,'Gauged'],[RankUp,'Ordered'],[OddOne,'Spotted'],[MatchUp,'Matched'],[SameRule,'Called'],[OrderWork,'Laid out'],[GapStep,'Filled'],[SlipName,'Diagnosed'],[HiLo,'Called'],[Squires,'Told']].filter(([o])=>(o.n||0)>0)
       .map(([o,w])=>`${w} ${o.right||0} of ${o.n}`);
     return done.length ? `<div class="small" id="ruleSitting" style="margin-top:6px">This sitting: ${done.join(' · ')}</div>` : '';
   }
