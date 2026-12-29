@@ -21489,6 +21489,7 @@ const Battle = {
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
     if(typeof Hunch!=='undefined') Hunch.fight(this, ok);   // and a hunch called on its sign is judged
+    if(typeof MissBook!=='undefined') MissBook.fight(this, ok, choice);   // and a riddle missed is kept to come back
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);   // and the deep of the day, once a day, where the read itself counted
     if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);   // and a deeper turn missed is kept for the Tome, till read right
     NewYear.first(ok);   // and on 1 January, the year's first riddle read right
@@ -22442,7 +22443,9 @@ const TITLES = [
   {id:'graduate', ic:'🎓', nm:'Graduate',        ds:'Get every riddle of a strand exam right',
     t:g=>(g.examClean||0)>=1},
   {id:'steady',   ic:'🗓️', nm:'Steady Knight',   ds:'Play three days or more a week, four weeks in a row',
-    t:g=>(g.weekRowBest||0)>=4}
+    t:g=>(g.weekRowBest||0)>=4},
+  {id:'mender',   ic:'📓', nm:'Mender',          ds:'Mend 20 riddles from your mistake book',
+    t:g=>(g.mended||0)>=20}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22483,6 +22486,7 @@ const TitleWay = {
       case 'seer':     return n(g.hunchRight,25);
       case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);
       case 'steady':   return n(g.weekRowBest,4);
+      case 'mender':   return n(g.mended,20);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
@@ -66150,6 +66154,72 @@ const RuleDrills = {
    missed. Each right pays 🪙 2, all eight 🪙 10 more; the best score of each
    strand is kept, and a perfect exam earns Graduate. The record of topics
    is left as it is. */
+/* The mistake book. A riddle missed was explained and gone: the next one
+   on its topic was a new riddle, so nothing asked whether that very mistake
+   was understood. Each riddle missed in a fight or a strand exam is now kept,
+   the ten newest, and comes back from the next day as it was asked: right,
+   it is mended and pays 🪙 3; missed again, its answer and working show and
+   it waits another day. The yard's panel says how many wait today and
+   tomorrow, and twenty mended earn Mender. */
+const MissBook = {
+  on: true, KEEP: 10, PAY: 3, cur: null,
+  today(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
+  list(g){ return (g && Array.isArray(g.missBook)) ? g.missBook : []; },
+  // a riddle missed: kept as it was asked, the newest first, once
+  add(g, st, pick){
+    if(!this.on || !g || !st || !st.q || !st.a || !Array.isArray(st.choices)) return false;
+    const b=this.list(g).filter(e=>e.q!==st.q);
+    const why=st.why && st.why[pick] ? {[pick]:st.why[pick]} : {};
+    b.unshift({k:st.key, q:st.q, a:st.a, ch:st.choices.slice(0,4), ex:st.ex||'', why, d:this.today()});
+    g.missBook=b.slice(0, this.KEEP);
+    return true;
+  },
+  fight(B, ok, pick){
+    if(ok || !B || B.rite || !B.cur || B.shownWork || typeof Game==='undefined' || !Game.s) return false;
+    return this.add(Game.s, B.cur, pick);
+  },
+  ready(g){ const t=this.today(); return this.list(g).filter(e=>e.d!==t); },
+  html(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const all=this.list(g); if(!all.length) return '';
+    const r=this.ready(g).length, later=all.length-r;
+    return \`<div class="panel" id="missBook"><h2 style="font-size:15px;color:var(--gold)">📓 Mistake book</h2>
+      <div class="sub" style="margin-bottom:2px">The riddles you missed in fights and exams, asked again as they were, from the day after. Mended pays 🪙 \${this.PAY}.</div>
+      \${r ? \`<button class="btn sm" id="missBookGo" onclick="MissBook.ask()">📓 Retry your misses<span class="small" style="font-weight:400"><br>\${r} waiting today\${later ? \` · \${later} more tomorrow\` : ''}</span></button>\` : \`<div class="small" id="missBookLater" style="color:var(--dim)">\${later} \${later===1?'riddle':'riddles'} back tomorrow.</div>\`}</div>\`;
+  },
+  ask(){
+    const g=Game.s, e=this.ready(g)[0]; if(!e) return Train.renderPick();
+    this.cur={e, ch:R.shuffle(e.ch.slice()), done:false};
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=\`<div class="panel" id="missDrill"><h2 style="font-size:15px;color:var(--gold)">📓 Retry a miss</h2>
+        <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[e.k]||e.k}. You missed this one; here it is again.</div>
+        <div class="cxeg missQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${e.q}</div>
+        <div id="missOpts" style="margin-top:8px">\${this.cur.ch.map((c,j)=>\`<button class="btn choice missOpt" data-j="\${j}"\${c===e.a?' data-correct="1"':''} onclick="MissBook.pick(\${j})">\${c}</button>\`).join('')}</div>
+        <div id="missOut"></div>
+      </div>
+      <button class="btn ghost" id="missBack" onclick="MissBook.cur=null; Train.renderPick()">← Training Grounds</button>\`;
+  },
+  pick(j){
+    const c=this.cur, g=Game.s; if(!c || c.done || !g) return;
+    const pick=c.ch[j]; if(pick===undefined) return;
+    c.done=true;
+    const e=c.e, ok=pick===e.a, b=this.list(g);
+    if(ok){
+      g.missBook=b.filter(x=>x!==e); g.gold+=this.PAY; g.mended=(g.mended||0)+1;
+      if(typeof Titles!=='undefined') try{ Titles.check(); }catch(err){}
+    } else e.d=this.today();
+    if(typeof Game.save==='function') Game.save();
+    if(ok){ if(typeof Sfx!=='undefined' && Sfx.good) Sfx.good(); } else if(typeof Sfx!=='undefined' && Sfx.bad) Sfx.bad();
+    document.querySelectorAll('#missOpts .missOpt').forEach(x=>{ x.onclick=null; x.classList.add(x.dataset.correct==='1' ? 'right' : x.dataset.j===String(j) ? 'wrong' : 'faded'); });
+    const more=this.ready(g).length, why=!ok && e.why && e.why[pick];
+    const out=document.getElementById('missOut');
+    if(out) out.innerHTML=\`<div id="missSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`📓 Mended · 🪙 \${this.PAY}\` : \`Missed again: it is <b>\${e.a}</b>. It waits another day.\`}</div>\${why ? \`<div class="small" style="margin-top:4px;color:#ffb36b">Why not \${pick}: \${why}</div>\` : ''}
+      <details class="small" id="missWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">\${e.ex}</div></details>
+      <button class="btn gold" id="missNext" style="margin-top:8px" onclick="\${more ? 'MissBook.ask()' : 'MissBook.cur=null; Train.renderPick()'}">\${more ? \`📓 Next miss · \${more} left\` : 'Done for today'}</button>\`;
+  }
+};
+
 const Exam = {
   N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
   // the strands with three met topics or more, by their place in STRANDS
@@ -66223,6 +66293,7 @@ const Exam = {
     }
     if(typeof Sfx!=='undefined' && Sfx.coin && pay) Sfx.coin(clean ? 3 : 2);
     const miss=r.items.filter(it=>!it.ok), topics=[...new Set(miss.map(it=>it.k))];
+    if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);   // each miss kept for the mistake book
     const rows=miss.map(it=>{
       const why=it.st.why && it.st.why[it.pick];
       return \`<details class="small examMiss" style="margin-top:6px;text-align:left"><summary>\${TOPIC_LABEL[it.k]||it.k}: you picked <b>\${it.pick}</b>; it is <b>\${it.st.a}</b></summary>
@@ -66332,7 +66403,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');
+    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

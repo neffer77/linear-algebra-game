@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-23, -18).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 18].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-24, -19).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 19].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-6, -3).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-6, -3).map(t => t.id).join());
+  want(T.slice(-7, -4).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-7, -4).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -11980,7 +11980,7 @@ const examNotes = (() => {
   want(els.trainPick.innerHTML.includes('0 of 8, grade D') && els.trainPick.innerHTML.includes('🪙 0 · best 8') && env.Game.s.examBest[0] === 8 && env.Game.s.gold === 38, 'kept', els.trainPick.innerHTML.slice(0, 300));
   E.start(0); E.pick(1); E.quit(); want(!E.run && env.Game.s.gold === 38, 'left', 'leaving an exam paid');
   // wired: under the rule drills, a title at the end of the list, counted on the way
-  want(html.includes("+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');"), 'in the yard', 'the yard does not offer exams');
+  want(html.includes("+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');"), 'in the yard', 'the yard does not offer exams');
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const gr = T.find(t => t.id === 'graduate');
   want(gr.id === 'graduate' && gr.t({ examClean: 1 }) && !gr.t({}) && html.includes("      case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);"), 'Graduate', 'Graduate is not earned by a perfect exam');
@@ -12035,8 +12035,66 @@ const weekChestNotes = (() => {
   want(!L.title(late, new Date(2027, 0, 9, 12)).includes('for its chest'), 'not promised', L.title(late, new Date(2027, 0, 9, 12)));
   // Steady Knight: four weeks in a row, last in the list, counted on the way
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
-  const st = T[T.length - 1];
+  const st = T.find(t => t.id === 'steady');
   want(st.id === 'steady' && st.t({ weekRowBest: 4 }) && !st.t({ weekRowBest: 3 }) && !st.t({}) && html.includes("      case 'steady':   return n(g.weekRowBest,4);"), 'Steady Knight', 'Steady Knight is not earned at four weeks in a row');
+  return checks;
+})();
+
+/* The mistake book: each riddle missed in a fight or an exam is kept, the ten
+   newest, and asked again as it was from the next day; right mends it and
+   pays, missed again it waits another day; twenty mended earn Mender. */
+const missBookNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const mi = html.indexOf('const MissBook = {'), src = html.slice(mi, html.indexOf('\n};\n', mi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('mistake book', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  let btns = [], saves = 0, titled = 0, renders = 0, today = '2027-1-6';
+  const env = {
+    document: { getElementById: el, querySelectorAll: () => btns }, dayKey: () => today,
+    Game: { s: { gold: 0 }, save: () => saves++ }, R: { shuffle: a => a.reverse() }, TOPIC_LABEL: { dot: 'Dot Product' },
+    Train: { renderPick: () => renders++ }, Titles: { check: () => titled++ }, Sfx: { good() {}, bad() {} },
+  };
+  const M = new Function(...Object.keys(env), src + ';return MissBook;')(...Object.values(env));
+  const g = env.Game.s;
+  const st = n => ({ key: 'dot', q: 'Q' + n, a: 'A' + n, choices: ['A' + n, 'B' + n, 'C' + n, 'D' + n, 'E' + n], ex: 'Work ' + n, why: { ['B' + n]: 'slip ' + n } });
+  // kept as asked, newest first, once, and the ten newest
+  want(M.add(g, st(1), 'B1') && g.missBook.length === 1 && JSON.stringify(g.missBook[0]) === JSON.stringify({ k: 'dot', q: 'Q1', a: 'A1', ch: ['A1', 'B1', 'C1', 'D1'], ex: 'Work 1', why: { B1: 'slip 1' }, d: '2027-1-6' }), 'kept', JSON.stringify(g.missBook));
+  M.add(g, st(1), 'C1'); want(g.missBook.length === 1 && JSON.stringify(g.missBook[0].why) === '{}', 'once', JSON.stringify(g.missBook));
+  for (let i = 2; i <= 12; i++) M.add(g, st(i), 'B' + i);
+  want(g.missBook.length === 10 && g.missBook[0].q === 'Q12' && g.missBook[9].q === 'Q3', 'ten newest', g.missBook.map(e => e.q).join());
+  want(!M.add(g, { q: 'x' }, 'y') && !M.add(null, st(1), 'B1'), 'only whole riddles', 'a riddle with no answer or choices was kept');
+  // from a fight: a miss alone, never in a rite or once shown the working
+  const g2 = { gold: 0 }; env.Game.s = g2;
+  const B = { rite: null, cur: st(20), shownWork: false };
+  want(!M.fight(B, true, 'A20') && !M.fight(Object.assign({}, B, { rite: {} }), false, 'B20') && !M.fight(Object.assign({}, B, { shownWork: true }), false, 'B20') && !g2.missBook, 'not kept', JSON.stringify(g2));
+  want(M.fight(B, false, 'B20') && g2.missBook[0].q === 'Q20', 'from a fight', JSON.stringify(g2));
+  // the next day: offered, and said how many wait
+  want(M.ready(g2).length === 0 && M.html().includes('id="missBookLater"') && M.html().includes('1 riddle back tomorrow.'), 'not today', M.html());
+  today = '2027-1-7'; M.add(g2, st(21), 'B21');
+  let h = M.html();
+  want(h.includes('<div class="panel" id="missBook"><h2 style="font-size:15px;color:var(--gold)">📓 Mistake book</h2>') && h.includes('id="missBookGo" onclick="MissBook.ask()">📓 Retry your misses<span class="small" style="font-weight:400"><br>1 waiting today · 1 more tomorrow</span>'), 'offered', h);
+  // asked as it was, choices shuffled, the right one marked
+  M.ask();
+  const p = els.trainPick.innerHTML;
+  want(p.includes('Dot Product. You missed this one; here it is again.') && p.includes('Q20') && p.includes('data-j="3" data-correct="1" onclick="MissBook.pick(3)">A20</button>') && p.includes('onclick="MissBook.pick(0)">D20</button>'), 'asked', p);
+  // missed again: stays, waits another day, says why
+  M.pick(2);
+  want(g2.missBook.length === 2 && g2.missBook.find(e => e.q === 'Q20').d === '2027-1-7' && els.missOut.innerHTML.includes('Missed again: it is <b>A20</b>. It waits another day.') && els.missOut.innerHTML.includes('Why not B20: slip 20') && els.missOut.innerHTML.includes(' open><summary>') && els.missOut.innerHTML.includes('Done for today') && g2.gold === 0 && saves === 1, 'missed again', els.missOut.innerHTML);
+  M.pick(3); want(g2.gold === 0, 'once', 'a retry answered twice');
+  // right the day after: mended, paid, counted
+  today = '2027-1-8'; M.ask(); M.pick(M.cur.ch.indexOf(M.cur.e.a));
+  want(g2.missBook.length === 1 && g2.gold === 3 && g2.mended === 1 && titled === 1 && els.missOut.innerHTML.includes('📓 Mended · 🪙 3') && els.missOut.innerHTML.includes('📓 Next miss · 1 left'), 'mended', els.missOut.innerHTML);
+  M.ask(); M.pick(M.cur.ch.indexOf(M.cur.e.a));
+  want(!g2.missBook.length && M.html() === '' && els.missOut.innerHTML.includes('Done for today'), 'emptied', M.html());
+  M.ask(); want(renders === 1, 'nothing to ask', 'an empty book asked a riddle');
+  M.on = false; want(!M.add(g2, st(30), 'B30') && M.html() === '', 'off', 'the book kept a miss while off'); M.on = true;
+  // wired: from fights and exams, in the yard, a title, off in the play tests
+  want(html.includes("    if(typeof MissBook!=='undefined') MissBook.fight(this, ok, choice);") && html.includes("if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);") && html.includes("+(typeof MissBook!=='undefined' ? MissBook.html() : '');"), 'wired', 'misses are not kept from fights and exams, or the yard does not offer them');
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const me = T[T.length - 1];
+  want(me.id === 'mender' && me.t({ mended: 20 }) && !me.t({ mended: 19 }) && html.includes("      case 'mender':   return n(g.mended,20);"), 'Mender', 'Mender is not earned at twenty mended');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.missbook && typeof MissBook !== 'undefined') MissBook.on = false;"), 'play tests', 'the play tests keep misses unasked');
   return checks;
 })();
 
@@ -13661,7 +13719,7 @@ const nameRuleNotes = (() => {
   NP.pick(r2);
   want(el('ruleOut').innerHTML.includes(`📜 Named: this is ${TOPIC_LABEL[d.k]}.`) && !el('ruleOut').innerHTML.includes('startPool') && !el('ruleOut').innerHTML.includes('nameMix') && el('ruleTally').textContent === 'Named 1 of 2 this sitting', 'right', el('ruleOut').innerHTML);
   want(JSON.stringify(Game.s.topicStats) === stats, 'records nothing', 'naming a rule recorded an answer');
-  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn()+WholeUp.btn();'), 'offered', 'the training grounds do not offer the drill');
+  want(html.includes("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');") && html.includes('const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn()+Squires.btn()+LineUp.btn()+WholeUp.btn();'), 'offered', 'the training grounds do not offer the drill');
   return checks;
 })();
 /* The rule you picked. A miss in Name the rule also says which topic the rule
@@ -17516,7 +17574,7 @@ const ruleDrillsNotes = (() => {
     const a = mk({ deepDrill: 13 }, D), b = mk({}, D), c = mk({}, { ...D, ready: () => [] }), e = mk({ deepDrill: 31 }, D);
     want(a === '<div class="small" id="ruleDeep" style="margin-top:6px;color:#a9c8ff">📚 13 rounds right at depth 3 · 7 more for 🪙 5 · 12 more for Deep Scholar</div>' && b.includes('📚 0 rounds right at depth 3 · 10 more for 🪙 5 · 25 more') && c === '' && e.endsWith('· 9 more for 🪙 5</div>'), 'deep', `${a} | ${c} | ${e}`); }
   // the panel of drills that pick topics closes first, and holds none of them
-  const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');");
+  const h = html.indexOf("head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');");
   want(h > 0, 'placed', 'the rule drills do not follow the panel that picks topics');
   const body = html.slice(html.indexOf("let head = '<div class=\"panel\"><h2"), h);
   want(!/NameRule\.btn|FindQ\.btn|CheckWork\.btn/.test(body), 'apart', 'a rule drill is still in the panel that picks topics');
@@ -52603,6 +52661,7 @@ console.log(`  this week: ${weekLedgerNotes} checks on this week's ledger on the
 console.log(`  hunches of three kinds: ${hunchKindsNotes} checks on the sign, whole and size hunches and three in a row`);
 console.log(`  strand exams: ${examNotes} checks on exams with no verdict until the report`);
 console.log(`  the week's chest: ${weekChestNotes} checks on the week's chest and Steady Knight`);
+console.log(`  mistake book: ${missBookNotes} checks on misses kept and asked again the next day`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

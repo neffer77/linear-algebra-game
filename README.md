@@ -1528,6 +1528,11 @@ The game is built so that losing teaches you as much as winning.
 - **🪙 A bigger chest.** Each week in a row before it adds 🪙 10 to the chest, up to 🪙 100; a chest left unopened is kept.
 - **📈 Days to the chest.** The ledger line says how many more days this week win its chest, while there are days enough left, and when it is won.
 - **🗓️ Steady Knight.** A new title for four weeks in a row, counted on the way.
+- **📓 The mistake book.** Each riddle missed in a fight or a strand exam is kept as it was asked, the ten newest, in a panel of the Training Grounds.
+- **⏳ A day later.** A kept riddle comes back from the next day, not the same one, so it is recalled rather than remembered.
+- **📓 Mended.** Asked again as it was, its choices shuffled: right mends it and pays 🪙 3.
+- **🔁 Missed again.** It stays, with its answer, why that pick is wrong and its working open, and waits another day.
+- **📓 Mender.** A new title for twenty riddles mended, counted on the way.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
