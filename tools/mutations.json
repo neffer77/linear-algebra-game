@@ -1,28 +1,34 @@
 {
- "change": "Batch BV",
+ "change": "Batch BW",
  "mutations": [
   {
-   "name": "yard run no pay past 3",
-   "find": "    g.deepYardBest=run; if(run<4) return 0;",
-   "replace": "    g.deepYardBest=run; return 0;",
+   "name": "fall no fold",
+   "find": "          ${Deeper.fellHtml(this)}\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "yard run on miss",
-   "find": "if(!g || !ok || run<=(g.deepYardBest||0)) return 0;",
-   "replace": "if(!g || run<=(g.deepYardBest||0)) return 0;",
+   "name": "fall no slip",
+   "find": " <span class=\"fellSlip\" role=\"button\"",
+   "replace": " <span class=\"fellSlipX\" role=\"button\"",
    "run": "verify"
   },
   {
-   "name": "yard run unkept",
-   "find": "    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);",
-   "replace": "    if(false) Deeper.yardRun(this.run, ok);",
+   "name": "sitting uncounted",
+   "find": "    if(typeof Sitting!=='undefined') Sitting.deepDrill=(Sitting.deepDrill||0)+1;   // the sitting's tally counts it\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "button no day",
-   "find": "${Deeper.isDay(Deeper.dayTopic()) ? ` · first, today's deep:",
-   "replace": "${false ? ` · first, today's deep:",
+   "name": "ledger days at 1",
+   "find": "    if((g.deepDayBest||0)>1) bits.push(",
+   "replace": "    if((g.deepDayBest||0)>0) bits.push(",
+   "run": "verify"
+  },
+  {
+   "name": "miss no eg",
+   "find": "${r.eg ? ` <span style=\"color:var(--dim)\">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}` : '.'} ${this.drill(k)}",
+   "replace": "` : '.'} ${this.drill(k)}",
    "run": "verify"
   }
  ]
