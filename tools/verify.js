@@ -15721,6 +15721,59 @@ const ruleRunNotes = (() => {
 })();
 /* Higher or lower: a riddle and a whole number near its answer, never equal
    to it, on the side the deal chose; the call, its reveal, and its tally. */
+/* Against the clock: sixty seconds of higher-or-lower calls, each its own
+   riddle, a call right paying 🪙 1, the next riddle dealt by itself, the
+   seconds shown as they run, and the score said at the end with the
+   sitting's best. No closer call in a run. */
+const hiloClockNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('against the clock', key, msg); };
+  const a = html.indexOf('const HiLo = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const el = {}, get = id => el[id] || (el[id] = { id, style: {}, innerHTML: '', textContent: '', insertAdjacentHTML(w, h) { this.innerHTML = h + this.innerHTML; }, setAttribute(k, v) { this[k] = v; } });
+  const doc = { getElementById: get, querySelectorAll: () => [] };
+  const timers = [], ticks = [];
+  let one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 };
+  const env = {
+    SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => false, pick: xs => (typeof xs[0] === 'number' ? 0.5 : xs[0]) },
+    Game: { s: { gold: 0, hiloRight: 3 }, save() {} }, NameRule: { met: () => ['dot'], rule: () => null }, RuleRun: { say: () => '', pay: () => '' },
+    Bounty: { bump() {}, drill: () => '' }, Deeper: { ready: () => [], drillRight() {}, prevDay: () => '' },
+    document: doc, Sfx: { good() {}, bad() {}, coin() {} }, Haptic: { hit() {}, win() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: { stop() {} },
+    setTimeout: (f, ms) => timers.push([f, ms]), setInterval: f => { ticks.push(f); return 9; }, clearInterval: () => ticks.push('cleared'), Titles: undefined,
+  };
+  const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
+  const g = env.Game.s;
+  want(H.clockBtn(null) === '' && H.clockBtn({}) === '', 'not yet', 'the clock is offered before any call');
+  want(H.clockBtn(g).includes('id="hiloClockGo"') && H.clockBtn(g).includes('as many calls as you can in 60 seconds') && !H.clockBtn(g).includes('best'), 'offered', H.clockBtn(g));
+  const t0 = Date.now();
+  want(H.startClock(t0) && H.clock && H.clock.end === t0 + 60000 && ticks.filter(f => typeof f === 'function').length === 1 && !H.startClock(t0), 'started', JSON.stringify(H.clock));
+  want(H.left(t0) === 60 && H.left(t0 + 59001) === 1 && H.left(t0 + 70000) === 0, 'left', String(H.left(t0 + 59001)));
+  let p = get('trainPick').innerHTML;
+  want(p.includes('id="hiloClockLeft">60</span>s · 0 right</span>') || p.includes('id="hiloClockLeft">59</span>s · 0 right</span>'), 'shown', p.slice(0, 300));
+  want(!p.includes('hiloClockGo') && !p.includes('id="hiloFive"'), 'no offers in a run', 'the run offers the clock or the five again');
+  // a call right: paid, next dealt by itself, no closer
+  H.pick(H.cur.hi);
+  let o = get('hiloOut').innerHTML;
+  want(H.clock.n === 1 && H.clock.right === 1 && g.gold >= 1 && !o.includes('hiloCloser') && o.includes('onclick="HiLo.ask()">Next call</button>') && timers.length === 1 && timers[0][1] === 600, 'right', o);
+  const first = H.cur, run = n => { if (timers[n]) timers[n][0](); }; run(0); want(H.cur !== first && !H.cur.done, 'dealt', 'the next riddle did not come by itself');
+  // a miss: counted, not paid, dealt later
+  const g1 = g.gold; H.pick(!H.cur.hi);
+  want(H.clock.n === 2 && H.clock.right === 1 && !!timers[1] && timers[1][1] === 1500, 'miss', JSON.stringify(H.clock));
+  // the time runs out at a call: the score said, the next is a plain riddle
+  run(1); H.clock.end = Date.now() - 1; H.pick(H.cur.hi);
+  o = get('hiloOut').innerHTML;
+  want(!H.clock && H.clockBest === 2 && o.includes('⏱️ Time! 2 called right of 3 · 🪙 2, a new best this sitting') && o.includes('onclick="RuleMix.next(HiLo)">Next riddle</button>'), 'time at a call', o);
+  want(H.clockBtn(g).includes('· your best 2'), 'best offered', H.clockBtn(g));
+  // time runs out while a riddle waits: it is closed, the score said
+  H.startClock(Date.now()); H.pick(H.cur.hi); run(timers.length - 1);
+  get('hiloClockLeft').textContent = ''; H.ticked(Date.now() + 61000);
+  o = get('hiloOut').innerHTML;
+  want(!H.clock && H.cur.done && get('hiloClockLeft').textContent === 0 && o.includes('⏱️ Time! 1 called right of 1 · 🪙 1 · your best 2') && o.includes('Next riddle'), 'time while waiting', o);
+  // leaving drops a run
+  H.startClock(Date.now()); H.close(); want(!H.clock, 'left', 'a run outlived leaving the drill');
+  return checks;
+})();
+
 const hiloNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   let checks = 0;
@@ -50923,6 +50976,7 @@ console.log(`  the familiar forages     ${pad(forageNotes.toLocaleString(), 10)}
 console.log(`  the rule read first      ${pad(campPeekNotes.toLocaleString(), 10)}  (at camp the rule can be read first for a smaller rest, a miss offers a drill, keys pick, the title names the slips)`);
 console.log(`  the treasure hunt said   ${pad(huntNotes.toLocaleString(), 10)}  (the mark names the hoard, the title says where X is, the scrap shows its pieces, hoards are tallied)`);
 console.log(`  the title's nudges       ${pad(titleNudgeNotes.toLocaleString(), 10)}  (a gauntlet, a duel owed, a march and the familiar on the title, three offers at most)`);
+console.log(`  against the clock        ${pad(hiloClockNotes.toLocaleString(), 10)}  (sixty seconds of higher-or-lower calls, each paid, dealt by itself, the score and best said)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

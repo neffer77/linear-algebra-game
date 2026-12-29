@@ -63717,6 +63717,50 @@ const HiLo = {
     const prev=typeof Deeper!=='undefined' && Deeper.prevDay ? Deeper.prevDay(d) : '', keep=g.hiloFive && g.hiloFive.d===prev && (g.hiloFiveDays||0)>1;
     return `<div class="small" id="ruleFive" style="margin-top:6px;color:var(--gold)">🗓️ Today's five is waiting in Higher or lower?${keep ? `: play it to keep your run of ${g.hiloFiveDays} days` : ''}</div>`;
   },
+  /* Against the clock. Sixty seconds of calls, each its own riddle, one
+     after another: a call right pays 🪙 1, the next riddle comes by itself,
+     the seconds left are shown as they run, and the score is said at the
+     end, with the best of the sitting. No closer calls between. */
+  CLOCK_S: 60, CLOCK_PAY: 1, clock: null, clockBest: 0, tick: null,
+  left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
+  clockBtn(g){
+    if(!g || !g.hiloRight || this.clock || this.five) return '';
+    return `<button class="btn sm" id="hiloClockGo" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Against the clock: as many calls as you can in ${this.CLOCK_S} seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}</button>`;
+  },
+  startClock(now){
+    if(!Game.s || this.clock) return false;
+    if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
+    this.five=null;
+    this.clock={end:(now||Date.now())+this.CLOCK_S*1000, n:0, right:0};
+    this.ask();
+    if(typeof setInterval!=='undefined'){ clearInterval(this.tick); this.tick=setInterval(()=>this.ticked(), 250); }
+    return true;
+  },
+  // each quarter second: the seconds left shown, and time up ends the run where it stands
+  ticked(now){
+    const el=typeof document!=='undefined' && document.getElementById('hiloClockLeft');
+    if(el) el.textContent=this.left(now);
+    if(this.clock && this.left(now)<=0) this.timeUp();
+  },
+  timeUp(){
+    if(!this.clock) return '';
+    if(typeof clearInterval!=='undefined') clearInterval(this.tick);
+    const end=this.endClock(Game.s), out=typeof document!=='undefined' && document.getElementById('hiloOut');
+    if(this.cur && !this.cur.done){
+      this.cur.done=true;
+      document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{ b.onclick=null; b.classList.add('faded'); });
+      if(out) out.innerHTML=end+this.nextBtn('RuleMix.next(HiLo)', 'Next riddle');
+    } else if(out){ const n=document.getElementById('hiloNext'); out.insertAdjacentHTML('afterbegin', end); if(n){ n.textContent='Next riddle'; n.setAttribute('onclick', 'RuleMix.next(HiLo)'); } }
+    return end;
+  },
+  nextBtn(on, label){ return `<button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="${on}">${label}</button>`; },
+  endClock(g){
+    const c=this.clock; this.clock=null; if(!c) return '';
+    const best=c.right>this.clockBest; if(best) this.clockBest=c.right;
+    if(g && typeof Game.save==='function') Game.save();
+    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(2);
+    return `<div class="small" id="hiloClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! ${c.right} called right of ${c.n} · 🪙 ${c.right*this.CLOCK_PAY}${best && c.right ? ', a new best this sitting' : this.clockBest ? ` · your best ${this.clockBest}` : ''}</div>`;
+  },
   startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[], keys:this.fiveKeys(), miss:[]}; this.ask(); },
   // the day's five done: kept, paid, and its run of days counted
   endFive(g){
@@ -63737,7 +63781,7 @@ const HiLo = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
-    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}</h2>
+    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}${this.clock ? ` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">${this.left()}</span>s · ${this.clock.right} right</span>` : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -63746,7 +63790,7 @@ const HiLo = {
         </div>
         <div id="hiloOut" aria-live="polite"></div>
         <div class="small" id="hiloKeys" style="margin-top:6px;color:var(--dim)">Keys: ↑ higher · ↓ lower · Enter next · C closer</div>
-        <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}
+        <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}${this.clockBtn(Game.s)}
       </div>
       <button class="btn ghost" id="hiloBack" onclick="RuleMix.stop(); HiLo.close()">← Other drills</button>`;
   },
@@ -63791,7 +63835,11 @@ const HiLo = {
     let fiveEnd='';
     if(this.five){ this.five.marks.push(ok); if(!ok && this.five.miss && !this.five.miss.includes(c.k)) this.five.miss.push(c.k); this.five.i++; if(this.five.i>=this.FIVE) fiveEnd=this.endFive(Game.s); }
     const inFive=!!this.five;
-    const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;
+    // against the clock: the call counted and paid, and time up said where it falls
+    let clockEnd='';
+    if(this.clock){ this.clock.n++; if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; } if(this.left()<=0){ if(typeof clearInterval!=='undefined') clearInterval(this.tick); clockEnd=this.endClock(Game.s); } }
+    const inClock=!!this.clock;
+    const nextM=ok && !inFive && !fiveEnd && !inClock && !clockEnd ? this.closerMark(c) : null;
     document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -63807,9 +63855,11 @@ const HiLo = {
 ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>${rule.rule}</div>` : ''}
       <details class="small" id="hiloWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
       ${nextM!==null ? `<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than ${this.show(nextM)}?</button>` : ''}
-      ${fiveEnd}<button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="${inFive ? 'HiLo.ask()' : 'RuleMix.next(HiLo)'}">${inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : 'Next riddle'}</button>
+      ${fiveEnd}${clockEnd}${this.nextBtn(inFive || inClock ? 'HiLo.ask()' : 'RuleMix.next(HiLo)', inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : inClock ? 'Next call' : 'Next riddle')}
       ${ok ? '' : `<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('hiloTally').textContent=this.tally();
+    // against the clock, the next riddle comes by itself: soon after a call right, a little later after a miss, to read it
+    if(inClock && typeof setTimeout!=='undefined') setTimeout(()=>{ if(this.clock && this.cur===c) this.ask(); }, ok ? 600 : 1500);
   },
   /* Keys: ↑ or H calls higher, ↓ or L lower; once called, Enter goes on and C
      asks the closer call. Only while the drill is on the page. */
@@ -63825,7 +63875,7 @@ ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule
     if(k==='c') return go('hiloCloser');
     return false;
   },
-  close(){ this.cur=null; this.five=null; Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
+  close(){ this.cur=null; this.five=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
 };
 
 /* Smallest first. Three riddles of one met topic, and one task: put them in

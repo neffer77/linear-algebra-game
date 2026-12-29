@@ -1,40 +1,40 @@
 {
- "change": "Batch CP: the title's nudges (gauntlet, duel owed, march, familiar, three at most)",
+ "change": "Batch CQ: against the clock (sixty seconds of higher-or-lower calls)",
  "mutations": [
   {
-   "name": "nudges uncapped",
-   "find": "const on=(list||[]).filter(Boolean), show=on.slice(0, this.MAX), more=on.length-show.length;",
-   "replace": "const on=(list||[]).filter(Boolean), show=on, more=0;",
+   "name": "clock unpaid",
+   "find": "if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; }",
+   "replace": "if(ok){ this.clock.right++; }",
    "run": "verify"
   },
   {
-   "name": "gauntlet wrong foe",
-   "find": "const r=this.run, R0=r && REALMS[r.ri], f=R0 && R0.foes[r.i]; if(!f) return '';",
-   "replace": "const r=this.run, R0=r && REALMS[r.ri], f=R0 && R0.foes[0]; if(!f) return '';",
+   "name": "closer in a run",
+   "find": "const nextM=ok && !inFive && !fiveEnd && !inClock && !clockEnd ? this.closerMark(c) : null;",
+   "replace": "const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;",
    "run": "verify"
   },
   {
-   "name": "duel after beaten",
-   "find": "find(r=>this.lost[r]>0 && !this.beat[r] && REALMS[r]); if(ri==null) return '';",
-   "replace": "find(r=>this.lost[r]>0 && REALMS[r]); if(ri==null) return '';",
+   "name": "no auto next",
+   "find": "if(inClock && typeof setTimeout!=='undefined') setTimeout(",
+   "replace": "if(false) setTimeout(",
    "run": "verify"
   },
   {
-   "name": "march when paid",
-   "find": "if(r && !this.paid[ri] && c>0 && c<r.foes.length && (!best || c>best.c))",
-   "replace": "if(r && c>0 && c<r.foes.length && (!best || c>best.c))",
+   "name": "best not kept",
+   "find": "const best=c.right>this.clockBest; if(best) this.clockBest=c.right;",
+   "replace": "const best=c.right>this.clockBest;",
    "run": "verify"
   },
   {
-   "name": "egg said early",
-   "find": ": this.n>0 && left<=10 ? `🥚",
-   "replace": ": this.n>0 ? `🥚",
+   "name": "timer not shown",
+   "find": "    if(el) el.textContent=this.left(now);\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "familiar brought hidden",
-   "find": "is with you this sitting${this.brought ? `, 🪙 ${this.brought} brought` : ''}`",
-   "replace": "is with you this sitting`",
+   "name": "time up ignored",
+   "find": "    if(this.clock && this.left(now)<=0) this.timeUp();\n",
+   "replace": "\n",
    "run": "verify"
   }
  ]
