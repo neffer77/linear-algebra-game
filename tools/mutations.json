@@ -1,40 +1,52 @@
 {
- "change": "Batch CB",
+ "change": "Batch CC: a free first peek at the deeper rule, and realms read deeper",
  "mutations": [
   {
-   "name": "missed pool ignored",
-   "find": "    if(missed){ this.pool=missed; this.title='Deeper: the turns missed lately'; }\n",
-   "replace": "",
+   "name": "deep peek charged",
+   "find": "  freeDeep(cur){ return !!(cur && cur.deeper && cur.key && Game.s && !(Game.s.deepFirst||{})[cur.key]); },",
+   "replace": "  freeDeep(cur){ return false; },",
    "run": "verify"
   },
   {
-   "name": "missed any key",
-   "find": "return ((g && g.deepMiss) || []).filter(k=>this.KEYS.includes(k)); },",
-   "replace": "return ((g && g.deepMiss) || []); },",
+   "name": "peek unnamed",
+   "find": "${cur.topic}${cur.deeper ? ` <span style=\"color:#a9c8ff\">· 🌌 deeper: ${cur.deeper}</span>` : ''}</div>",
+   "replace": "${cur.topic}</div>",
    "run": "verify"
   },
   {
-   "name": "no miss button",
-   "find": "    head += this.deeperMissBtn();\n",
-   "replace": "",
+   "name": "fight peek charges deep",
+   "find": "    const costs=Codex.costsCombo(this.cur.key) && !Codex.freeDeep(this.cur);",
+   "replace": "    const costs=Codex.costsCombo(this.cur.key);",
    "run": "verify"
   },
   {
-   "name": "tome no count",
-   "find": "Missed lately (${missed.length})</b>",
-   "replace": "Missed lately</b>",
+   "name": "realm unpaid",
+   "find": "    if(rp){ g.gold+=rp;",
+   "replace": "    if(rp){ g.gold+=0;",
    "run": "verify"
   },
   {
-   "name": "no struck tally",
-   "find": "if(typeof Sitting!=='undefined') Sitting.struck=(Sitting.struck||0)+1;",
-   "replace": "",
+   "name": "realm repaid",
+   "find": "ks.includes(key) && !done[ri] && ks.every(k=>f[k])",
+   "replace": "ks.includes(key) && ks.every(k=>f[k])",
    "run": "verify"
   },
   {
-   "name": "card plain drill",
-   "find": "Train.startPool('deeperMiss')\";   // the turns that got past",
-   "replace": "Train.startPool('deeper')\";   // the turns that got past",
+   "name": "single-key realm",
+   "find": "if(ks.length>1 && ks.includes(key)",
+   "replace": "if(ks.includes(key)",
+   "run": "verify"
+  },
+  {
+   "name": "realm tag hidden",
+   "find": "${Deeper.realmTag(r.pool)}<span class=\"schev\">",
+   "replace": "<span class=\"schev\">",
+   "run": "verify"
+  },
+  {
+   "name": "realm line gone",
+   "find": "${crowns}${this.realmsLine(g)}",
+   "replace": "${crowns}",
    "run": "verify"
   }
  ]

@@ -17011,7 +17011,7 @@ const Deeper = {
     const crowns=(g.champDeep||0)>0 ? `<div class="small" id="tomeDeepCrowns" style="margin-top:2px;color:#ffd166">👑 ${g.champDeep} ${g.champDeep===1 ? "champion's deeper turn" : "champions' deeper turns"} read right.</div>` : '';
     const ways2=`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: ${tt.deeprun ? 'earned' : `best ${Math.min(10, g.deepBest||0)}/10`} · 🗓️ Daily Diver: ${tt.daydiver ? 'earned' : `best ${Math.min(7, g.deepDayBest||0)}/7 days`} · 📚 Deep Scholar: ${tt.deepschol ? 'earned' : `${Math.min(25, g.deepDrill||0)}/25 drill rounds`}</div>`;
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${crowns}${dayLine}${missLine}
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${crowns}${this.realmsLine(g)}${dayLine}${missLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}${(()=>{ const nr=(g===Game.s ? this.nearly() : []).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nr.length ? ` Nearly steady, a few right answers from their deeper turns: ${nr.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -17143,13 +17143,36 @@ const Deeper = {
     if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 First descent: ${TOPIC_LABEL[B.cur.key]||B.cur.key}${typeof B.cur.deeper==='string' && B.cur.deeper.length>1 ? ` (${B.cur.deeper})` : ''}, ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.FIRST}`);
     // half the topics read deeper: a halfway purse, said beside the descent
     if(n===Math.ceil(this.KEYS.length/2) && n<this.KEYS.length){ g.gold+=this.HALF; if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Halfway down: ${n} of ${this.KEYS.length} topics read deeper. 🪙 +${this.HALF}`); if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 HALFWAY DOWN', `${n} of ${this.KEYS.length} topics read deeper · 🪙 +${this.HALF}`, '#a9c8ff', null, true); return this.FIRST+this.HALF; }
+    // the last deeper turn of a realm read once: that realm is read deeper, its purse paid once
+    const realms=this.realmsDone(g, B.cur.key), rp=realms.length*this.REALM_PAY;
+    if(rp){ g.gold+=rp; realms.forEach(ri=>{ if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 ${REALMS[ri].nm} read deeper: every deeper turn there read once. 🪙 +${this.REALM_PAY}`); }); }
     // the last topic's first descent: every depth read, cheered and paid
     if(n===this.KEYS.length && this.KEYS.includes(B.cur.key)){
       g.gold+=this.EVERY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 EVERY DEPTH', `all ${n} topics read deeper · 🪙 +${this.EVERY}`, '#a9c8ff', null, true);
-      return this.FIRST+this.EVERY;
+      return this.FIRST+this.EVERY+rp;
     }
-    return this.FIRST;
+    return this.FIRST+rp;
+  },
+  REALM_PAY: 20,
+  // the realms whose every deeper turn has now been read once, this key the last: each paid once
+  realmsDone(g, key){
+    if(!g || typeof REALMS==='undefined') return [];
+    const f=g.deepFirst||{}, done=g.deepRealms||(g.deepRealms={}), out=[];
+    REALMS.forEach((r,ri)=>{ const ks=((r && r.pool)||[]).filter(k=>this.KEYS.includes(k)); if(ks.length>1 && ks.includes(key) && !done[ri] && ks.every(k=>f[k])){ done[ri]=1; out.push(ri); } });
+    return out;
+  },
+  // the Tome's count of realms read deeper, once one is
+  realmsLine(g){
+    const n=Object.keys((g && g.deepRealms) || {}).length, of=typeof REALMS!=='undefined' ? REALMS.filter(r=>((r && r.pool)||[]).filter(k=>this.KEYS.includes(k)).length>1).length : 0;
+    return n && of ? `<div class="small" id="tomeDeepRealms" style="margin-top:2px;color:#a9c8ff">🗺️ ${n} of ${of} ${of===1 ? 'realm' : 'realms'} read deeper, 🪙 ${this.REALM_PAY} each.</div>` : '';
+  },
+  // on a realm's heading: how many of its topics are read deeper, once one is
+  realmTag(pool){
+    const g=typeof Game!=='undefined' && Game.s, ks=(pool||[]).filter(k=>this.KEYS.includes(k));
+    if(!g || !ks.length) return '';
+    const f=g.deepFirst||{}, n=ks.filter(k=>f[k]).length;
+    return n ? ` <span class="tag deepTag" style="color:#a9c8ff;border-color:#a9c8ff" title="Topics here read deeper">🌌 ${n}/${ks.length}${n===ks.length ? ' ✨' : ''}</span>` : '';
   },
   // the Diver of the Deep title, said on the card when it is three or fewer deeper reads away
   nearDiver(){
@@ -20450,7 +20473,7 @@ const Battle = {
 
   // Motes carry raw distractors; shuffle them into four choices on the spot.
   peek(){
-    const costs=Codex.costsCombo(this.cur.key);
+    const costs=Codex.costsCombo(this.cur.key) && !Codex.freeDeep(this.cur);
     Codex.open(this.cur, ()=>{
       if(costs && this.combo>0){
         this.combo=0;
@@ -21674,22 +21697,25 @@ const Codex = {
     return Mastery.help(key) <= 1;                  // steady or solid: you know this
   },
   has(cur){ return !!(cur && cur.codex); },
+  // a deeper turn not yet read right once: its rule is new to the knight, so peeking at it is free
+  freeDeep(cur){ return !!(cur && cur.deeper && cur.key && Game.s && !(Game.s.deepFirst||{})[cur.key]); },
   /* What this peek costs, said in what is lost. "Costs your combo" read the
      same with a streak of nine or of none, and Second Sight, which opens the
      rule free, still printed it. */
   costLine(cur, how){
     how = how || {};
     if(how.sight) return '👁️ Second Sight reads it for you: this peek is free.';
+    if(this.freeDeep(cur)) return '🌌 A deeper turn you have not read yet: this peek is free.';
     if(!this.costsCombo(cur.key)) return 'Free while this topic is still new to you.';
     const n = how.combo|0;
     return n>0 ? `Peeking costs your streak of ${n}.` : 'Peeking costs your streak, and you have none to lose just now.';
   },
   open(cur, onClose, how){
     if(!this.has(cur)) return;
-    const free = !!(how && how.sight) || !this.costsCombo(cur.key);
+    const free = !!(how && how.sight) || !this.costsCombo(cur.key) || this.freeDeep(cur);
     const el=document.getElementById('codex');
     el.innerHTML=`<div class="cxbox">
-        <div class="cxk">${cur.topic}</div>
+        <div class="cxk">${cur.topic}${cur.deeper ? ` <span style="color:#a9c8ff">· 🌌 deeper: ${cur.deeper}</span>` : ''}</div>
         <div class="cxrule">${cur.codex.rule}</div>
         ${cur.codex.eg?`<div class="cxeg">${cur.codex.eg}</div>`:''}
         <div class="small" id="cxcost" style="margin-top:10px">${this.costLine(cur, how)}</div>
@@ -28583,7 +28609,7 @@ const UI = {
       realm+=`<details class="realm" id="realm-${ri}"${ri===cur?' open':''}>
           <summary><div class="realmhdr"><span class="dot" style="background:${r.col}"></span>
             <h2 style="color:${r.col}">${r.nm}</h2>${unlocked?'':'<span class="tag">🔒 sealed</span>'}
-            <span class="rcount">${beaten}/${r.foes.length}</span>${March.tag(ri, r.foes.length)}${Treasure.tag(ri)}${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}<span class="schev">▸</span></div>
+            <span class="rcount">${beaten}/${r.foes.length}</span>${March.tag(ri, r.foes.length)}${Treasure.tag(ri)}${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}${Deeper.realmTag(r.pool)}<span class="schev">▸</span></div>
             ${Topics.line(r.pool)}</summary>`;   // its first few topics, the rest when it is opened
       r.foes.forEach((f,fi)=>{
         const done=!!g.cleared[ri+':'+fi];
