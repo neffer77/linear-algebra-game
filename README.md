@@ -1353,6 +1353,11 @@ The game is built so that losing teaches you as much as winning.
 - **📜 A haggle missed.** A wrong answer costs nothing, and the topic's rule shows under the answer.
 - **🧳 What you saved.** A sale says how much it saved on the shop's price.
 - **🧳 The peddler in the tally.** The sitting's tally keeps the sum saved at the peddler.
+- **🎲 Let it ride.** After a right throw, the dicer offers one more on the same topic for the stake again.
+- **🎲 A step harder.** The ride's question is asked one depth harder than the throw.
+- **🔔 A ride won rings.** A ride won chimes and is felt.
+- **🎲 The ride's odds.** The offer says what a right answer pays and what a miss takes back.
+- **🎲 Rides in the tally.** The sitting's tally counts the rides won off the dicer.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -18233,7 +18233,7 @@ const Dicer = {
     return \`<details class="fellRule" id="dicerRead"><summary>📜 The rule for \${TOPIC_LABEL[k]||k}, to read before you throw</summary><div class="cxrule">\${c.rule}</div>\${c.eg?\`<div class="cxeg">\${c.eg}</div>\`:''}</details>\`;
   },
   html(d){
-    this.cur=d||null; this.q=null;
+    this.cur=d||null; this.q=null; this.ride=null;
     if(!d) return '';
     const nm=TOPIC_LABEL[d.key]||d.key;
     return \`<div class="panel" id="dicer" style="text-align:left;margin:6px 0;border-color:#b98cff">
@@ -18288,7 +18288,65 @@ const Dicer = {
       said=\`🎲 The dice go his way, −🪙 \${n}. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${RoadRule.html(q, 'dicer')}<button class="btn sm" id="dicerDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${q.key}')">🎯 Practise \${TOPIC_LABEL[q.key]||q.key}</button>\`;
     }
     Game.save();
-    document.getElementById('dicerOut').innerHTML=\`<div id="dicerDone" class="small" data-ok="\${ok?1:0}" style="margin-top:6px">\${said}</div>\`;
+    this.ride = ok ? {key:d.key, stake:d.stake, at:d.at, q:null, done:false} : null;
+    document.getElementById('dicerOut').innerHTML=\`<div id="dicerDone" class="small" data-ok="\${ok?1:0}" style="margin-top:6px">\${said}</div>\${ok ? this.rideHtml(this.ride) : ''}\`;
+  },
+  /* Let it ride. A right throw is offered one more, once a meeting: a
+     question on the same topic a step harder, for the stake again. Right, he
+     pays it a second time, with a ring; wrong, he takes it back, and the
+     answer, the rule and a drill are shown as after any miss. The offer says
+     what a right answer pays and what a miss takes back, and the sitting's
+     tally counts the rides won. Nothing is saved. */
+  ride: null, rides: 0,
+  rideDiff(k){ return Math.min(3, Lesson.diff(k, Mastery.adjustDiff(k, 2))+1); },
+  rideHtml(r){
+    if(!r) return '';
+    const cost=Math.min(r.stake, Game.s.gold);
+    return \`<div id="dicerRideBox" style="margin-top:6px">
+        <div class="small" id="dicerRideOdds">🎲 Ride it: a right answer pays 🪙 \${r.stake} more; a miss takes back 🪙 \${cost}.</div>
+        <button class="btn sm" id="dicerRide" style="width:auto;margin-top:4px" onclick="Dicer.rideAsk()">🎲 Let it ride: one more, a step harder, for 🪙 \${r.stake}</button>
+        <div id="dicerRideAsk"></div>
+      </div>\`;
+  },
+  rideAsk(){
+    const r=this.ride, el=document.getElementById('dicerRideAsk'); if(!r || r.q || r.done || !el) return;
+    const go=document.getElementById('dicerRide'); if(go) go.remove();
+    const q=r.q=buildQuestion(r.key, this.rideDiff(r.key));
+    el.innerHTML=\`<div class="crar" style="margin-top:6px">\${q.topic}</div>
+      <div id="dicerRideQ" style="font-size:16px;text-align:center;line-height:1.5">\${q.q}</div>
+      <div id="dicerRideFig"></div><div id="dicerRideChoices" style="margin-top:8px"></div><div id="dicerRideOut"></div>\`;
+    Figure.render(q.fig, document.getElementById('dicerRideFig'));
+    const cb=document.getElementById('dicerRideChoices');
+    q.choices.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='btn choice'; b.innerHTML=c;
+      if(c===q.a) b.dataset.correct='1';
+      b.onclick=()=>this.rideAnswer(b,c);
+      cb.appendChild(b);
+    });
+  },
+  rideAnswer(btn, c){
+    const r=this.ride, q=r && r.q; if(!q || r.done) return;
+    r.done=true; this.ride=null;
+    const ok=(c===q.a);
+    document.querySelectorAll('#dicerRideChoices .choice').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1') b.classList.add('right');
+    });
+    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }
+    Game.recordAnswer(q.key, ok, 1);
+    const n=this.settle(ok, r.stake);
+    let said;
+    if(ok){
+      this.rides++;
+      Sfx.coin(3); Haptic.win();
+      said=\`<span style="color:#d7b8ff;font-weight:800">🎲 Again! He throws down his cup and pays: +🪙 \${n}, 🪙 \${2*r.stake} from his purse this meeting.</span>\`;
+    } else {
+      Sfx.bad();
+      said=\`🎲 He takes it back, −🪙 \${n}. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${RoadRule.html(q, 'dicerRide')}<button class="btn sm" id="dicerRideDrill" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('\${q.key}')">🎯 Drill \${TOPIC_LABEL[q.key]||q.key} ▸</button>\`;
+    }
+    Game.save();
+    document.getElementById('dicerRideOut').innerHTML=\`<div id="dicerRideDone" class="small" data-ok="\${ok?1:0}" style="margin-top:6px">\${said}</div>\`;
   }
 };
 
@@ -19868,6 +19926,7 @@ const Sitting = {
     if(beat>0) bits.push(\`🛡️ Sir Corvin bested in <b>\${beat}</b> \${beat===1?'realm':'realms'}\${Rival.saluted ? ', 🫡 saluted' : ''}\`);
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
+    if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     return bits.map(b=>' · '+b).join('');
   },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
