@@ -1318,6 +1318,11 @@ The game is built so that losing teaches you as much as winning.
 - **🧩 The pieces found.** A scrap of the map shows the pieces found and the pieces still missing.
 - **🗺️ Hoards tallied.** A second hoard dug in a sitting says how many have been dug and what they paid in all.
 - **🔔 A hoard, heard and felt.** Digging up a hoard chinks and buzzes.
+- **⚔️ A gauntlet on the title.** A gauntlet run under way is on the title, with the next foe, one press to go on.
+- **🛡️ A duel owed, on the title.** When Sir Corvin has won duels in a realm, the title offers a duel to win them back.
+- **🥾 A march on the title.** The march furthest along is on the title, with how many foes are left for its sure chest.
+- **🥚 The egg on the title.** Ten right answers or fewer from hatching, the title counts them; once hatched, it names the familiar and what it has brought.
+- **🧭 Three at most.** The title shows no more than three of these offers at once, with a line saying how many more wait.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

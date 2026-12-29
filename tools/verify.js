@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${Rekindle.title(Mastery.fading())}${Campfire.title()}${Treasure.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10421,6 +10421,49 @@ const huntNotes = (() => {
   want(T.at === 1, 'second map', String(T.at));
   t = T.won(B(1), 'B');
   want(t && t.dug === 1 && T.line(t).includes('+70 gold. That makes 2 hoards dug this sitting, 🪙 110 in all.</div>'), 'tally', T.line(t));
+  return checks;
+})();
+
+/* The title's nudges: a gauntlet under way, a duel owed, a march half done
+   and the familiar each say so on the title, and no more than three
+   offers show at once, with a line for the rest. */
+const titleNudgeNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('title nudges', key, msg); };
+  const grab = (a, b) => html.slice(html.indexOf(a), html.indexOf(b));
+  const REALMS = [{ nm: 'Vale', foes: [{ nm: 'Slime', hp: 10 }, { nm: 'Goblin', hp: 30 }, { nm: 'Boss', hp: 50, boss: true }] }, { nm: 'Fen', foes: [{ nm: 'Toad', hp: 9 }, { nm: 'Hag', hp: 20 }] }];
+  const TN = new Function(grab('const TitleNudge = {', '/* Honours. The knight wears') + ';return TitleNudge;')();
+  want(TN.html(['', '', '']) === '' && TN.html(['<a>', '', '<b>']) === '<a><b>', 'few', TN.html(['<a>', '', '<b>']));
+  want(TN.html(['1', '2', '', '3', '4', '5']) === '123<div class="small" id="titleMore" style="margin-top:4px;color:var(--dim)">and 2 more things wait on the road</div>', 'cap', TN.html(['1', '2', '', '3', '4', '5']));
+  want(TN.html(['1', '2', '3', '4']).endsWith('and 1 more thing waits on the road</div>'), 'one more', TN.html(['1', '2', '3', '4']));
+  const G = new Function('REALMS', 'Game', 'Battle', 'Celebrate', 'Sfx', 'Reckon', grab('const Gauntlet = {', '/* A treasure map.') + ';return Gauntlet;')(REALMS, { s: null }, {}, {}, {}, {});
+  want(G.title() === '', 'no run', G.title());
+  G.run = { ri: 0, i: 1 };
+  want(G.title() === `<button class="btn sm" id="titleGauntlet" style="margin-top:8px" onclick="Battle.begin(0,1)">⚔️ The gauntlet of Vale: 1 of 3 beaten · on to Goblin ▸</button>`, 'run', G.title());
+  const V = new Function('R', 'Game', 'REALMS', 'Reckon', grab('const Rival = {', '/* A familiar. Twenty') + ';return Rival;')({ pick: a => a[0] }, { s: null }, REALMS, {});
+  want(V.title() === '', 'no duel', V.title());
+  V.lost = { 0: 2 };
+  want(V.title() === `<button class="btn sm" id="titleRival" style="margin-top:8px" onclick="Battle.begin(0,1,false,true)">🛡️ Sir Corvin has won 2 duels in Vale: duel him again ▸</button>`, 'duel', V.title());
+  V.lost = { 1: 1 }; want(V.title().includes('won the one duel in Fen') && V.title().includes('Battle.begin(1,1,false,true)'), 'one duel', V.title());
+  V.beat = { 1: true }; want(V.title() === '', 'beaten', V.title());
+  const M = new Function('REALMS', grab('const March = {', '/* The hearth. The title keeps') + ';return March;')(REALMS);
+  want(M.title() === '', 'no march', M.title());
+  M.done = { 0: { 0: 1 }, 1: { 0: 1 } };
+  want(M.title().includes('🥾 1 of 3 foes of Vale beaten in a row: finish the march for a sure chest ▸'), 'march first', M.title());
+  M.done = { 1: { 0: 1, 1: 1 } }; M.paid = {};
+  want(M.title() === '', 'march whole', M.title());
+  M.done = { 0: { 0: 1, 1: 1 } }; want(M.title().includes('2 of 3 foes of Vale') && M.title().includes("UI.go('s-map')"), 'march', M.title());
+  M.paid = { 0: 1 }; want(M.title() === '', 'paid', M.title());
+  const F = new Function('R', 'Game', 'Celebrate', 'Anim', 'Sfx', 'H', grab('const Familiar = {', '/* Wayfarers. Now and then') + ';return Familiar;')({ pick: a => a[2] }, { s: null }, { banner() {} }, { float() {} }, { milestone() {} }, 800);
+  want(F.title() === '', 'no egg', F.title());
+  F.n = 9; want(F.title() === '', 'far', F.title());
+  F.n = 10; want(F.title().includes('🥚 10 more right answers hatch your egg'), 'egg', F.title());
+  F.n = 19; want(F.title().includes('🥚 1 more right answer hatches your egg'), 'egg one', F.title());
+  F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
+  want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
+  F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -50879,6 +50922,7 @@ console.log(`  by the fire              ${pad(campPickNotes.toLocaleString(), 10
 console.log(`  the familiar forages     ${pad(forageNotes.toLocaleString(), 10)}  (a hatched familiar is named and brings back a find every tenth right answer, said on the victory card)`);
 console.log(`  the rule read first      ${pad(campPeekNotes.toLocaleString(), 10)}  (at camp the rule can be read first for a smaller rest, a miss offers a drill, keys pick, the title names the slips)`);
 console.log(`  the treasure hunt said   ${pad(huntNotes.toLocaleString(), 10)}  (the mark names the hoard, the title says where X is, the scrap shows its pieces, hoards are tallied)`);
+console.log(`  the title's nudges       ${pad(titleNudgeNotes.toLocaleString(), 10)}  (a gauntlet, a duel owed, a march and the familiar on the title, three offers at most)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
