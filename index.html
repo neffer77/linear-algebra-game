@@ -63789,13 +63789,13 @@ const HiLo = {
   left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
   clockBtn(g){
     if(!g || !g.hiloRight || this.clock || this.five) return '';
-    return `<button class="btn sm" id="hiloClockGo" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Against the clock: as many calls as you can in ${this.CLOCK_S} seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}</button>`;
+    return `<button class="btn sm" id="hiloClockGo" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Against the clock: as many calls as you can in ${this.CLOCK_S} seconds${this.clockBest ? ` · your best ${this.clockBest}` : ''}${this.runs ? `, ${this.runs} ${this.runs===1?'run':'runs'} this sitting` : ''}</button>`;
   },
   startClock(now){
     if(!Game.s || this.clock) return false;
     if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
     this.five=null;
-    this.clock={end:(now||Date.now())+this.CLOCK_S*1000, n:0, right:0};
+    this.clock={end:(now||Date.now())+this.CLOCK_S*1000, n:0, right:0, marks:[], miss:[]}; this.runs=(this.runs||0)+1;
     this.ask();
     if(typeof setInterval!=='undefined'){ clearInterval(this.tick); this.tick=setInterval(()=>this.ticked(), 250); }
     return true;
@@ -63822,8 +63822,10 @@ const HiLo = {
     const c=this.clock; this.clock=null; if(!c) return '';
     const best=c.right>this.clockBest; if(best) this.clockBest=c.right;
     if(g && typeof Game.save==='function') Game.save();
-    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(2);
-    return `<div class="small" id="hiloClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! ${c.right} called right of ${c.n} · 🪙 ${c.right*this.CLOCK_PAY}${best && c.right ? ', a new best this sitting' : this.clockBest ? ` · your best ${this.clockBest}` : ''}</div>`;
+    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);
+    if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();   // a new best rings and is felt
+    const miss=(c.miss||[]).map(k=>`<button class="btn sm hiloClockMiss" style="width:auto;margin:2px" onclick="HiLo.close();Train.startPool('${k}')">🎯 ${TOPIC_LABEL[k]||k}</button>`).join('');
+    return `<div class="small" id="hiloClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! ${c.right} called right of ${c.n} · 🪙 ${c.right*this.CLOCK_PAY}${best && c.right ? ', a new best this sitting' : this.clockBest ? ` · your best ${this.clockBest}` : ''}</div>${miss ? `<div class="small" id="hiloClockMissed" style="margin-top:4px">Missed in the run, to drill: ${miss}</div>` : ''}<button class="btn sm" id="hiloClockAgain" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Go again</button>`;
   },
   startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[], keys:this.fiveKeys(), miss:[]}; this.ask(); },
   // the day's five done: kept, paid, and its run of days counted
@@ -63845,7 +63847,7 @@ const HiLo = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
-    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}${this.clock ? ` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">${this.left()}</span>s · ${this.clock.right} right</span>` : ''}</h2>
+    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}${this.clock ? ` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">${this.left()}</span>s · ${this.clock.right} right</span> <span id="hiloClockRow" style="letter-spacing:1px">${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}</span>` : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -63901,7 +63903,7 @@ const HiLo = {
     const inFive=!!this.five;
     // against the clock: the call counted and paid, and time up said where it falls
     let clockEnd='';
-    if(this.clock){ this.clock.n++; if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; } if(this.left()<=0){ if(typeof clearInterval!=='undefined') clearInterval(this.tick); clockEnd=this.endClock(Game.s); } }
+    if(this.clock){ this.clock.n++; this.clock.marks.push(ok); if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; } if(this.left()<=0){ if(typeof clearInterval!=='undefined') clearInterval(this.tick); clockEnd=this.endClock(Game.s); } }
     const inClock=!!this.clock;
     const nextM=ok && !inFive && !fiveEnd && !inClock && !clockEnd ? this.closerMark(c) : null;
     document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
