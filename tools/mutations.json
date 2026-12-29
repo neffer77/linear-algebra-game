@@ -1,34 +1,34 @@
 {
- "change": "Batch DL: line them up",
+ "change": "Batch DM: three for the sitting",
  "mutations": [
   {
-   "name": "order not sorted",
-   "find": "const order=[0,1,2].sort((i,j)=>got[i].v-got[j].v);",
-   "replace": "const order=[0,1,2];",
+   "name": "claim any time",
+   "find": "if(this.paid || !this.done() || typeof Game==='undefined' || !Game.s) return 0;",
+   "replace": "if(this.paid || typeof Game==='undefined' || !Game.s) return 0;",
    "run": "verify"
   },
   {
-   "name": "repeats allowed",
-   "find": "if(b && got.every(x=>Math.abs(x.v-b.v)>1e-9 && String(x.st.q)!==String(b.st.q))) got.push(b);",
-   "replace": "if(b) got.push(b);",
+   "name": "claim twice",
+   "find": "    this.paid=true; Game.s.gold+=this.PAY; Game.save();",
+   "replace": "    Game.s.gold+=this.PAY; Game.save();",
    "run": "verify"
   },
   {
-   "name": "tap not numbered",
-   "find": "if(n) n.textContent=c.taps.length+'.';",
-   "replace": "if(n) n.textContent=n.textContent;",
+   "name": "no counts",
+   "find": "${of>1 ? ` · ${v}/${of}` : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "working closed on a miss",
-   "find": "style=\"margin-top:6px;text-align:left\"${ok ? '' : ' open'}><summary>See the working</summary>${c.rs.map",
-   "replace": "style=\"margin-top:6px;text-align:left\"><summary>See the working</summary>${c.rs.map",
+   "name": "wins uncapped",
+   "find": "Math.min(w, this.WINS), this.WINS]",
+   "replace": "w, this.WINS+1]",
    "run": "verify"
   },
   {
-   "name": "not in mix",
-   "find": "OrderWork,GapStep,SlipName,HiLo,Squires,LineUp]; },",
-   "replace": "OrderWork,GapStep,SlipName,HiLo,Squires]; },",
+   "name": "not in tally",
+   "find": "if(qt) bits.push(qt);",
+   "replace": "if(qt) bits.slice(0);",
    "run": "verify"
   }
  ]

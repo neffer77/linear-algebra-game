@@ -1433,6 +1433,11 @@ The game is built so that losing teaches you as much as winning.
 - **🪜 Out of order.** A tap out of order ends the round, shows the order with every answer, and opens the working.
 - **🌌 Deeper lines.** A steady topic is lined up at depth 3 a third of the time.
 - **🎲 In the mix, and at the keys.** Line them up joins Mixed drills and the drills' sitting line, and 1, 2 and 3 tap the riddles.
+- **🎁 Three for the sitting.** A board on the title, under today's rule: win three fights, answer today's rule right, and five rule-drill rounds right.
+- **🎁 Counted on the way.** Each line is ticked once met, and counted as it goes, as in "2/3".
+- **🎁 Claim it.** With all three met, the board opens on a Claim button that pays 🪙 30, once a sitting.
+- **🎁 Folded once claimed.** A claimed board folds to one line.
+- **🎁 In the tally.** The sitting's tally says the three were claimed.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

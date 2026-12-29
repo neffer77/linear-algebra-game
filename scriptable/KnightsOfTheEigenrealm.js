@@ -18089,6 +18089,40 @@ const RuleDay = {
   }
 };
 
+/* Three for the sitting. A small board on the title, under the rule of the
+   day: win three fights, answer today's rule right, and five rule-drill
+   rounds right, each line ticked as it is met and counted on the way, so a
+   sitting has a shape: fight, read, drill. With all three met the board
+   opens on a Claim button that pays 🪙 30, once a sitting, and folds to one
+   line once claimed; the sitting's tally says so. It reads counts the game
+   already keeps for the sitting, so nothing is saved. */
+const Quest = {
+  on: true, PAY: 30, WINS: 3, DRILLS: 5, paid: false,
+  parts(){
+    const w=typeof Sitting!=='undefined' ? Sitting.wins|0 : 0;
+    const r=typeof RuleDay!=='undefined' ? RuleDay.right|0 : 0;
+    const d=typeof RuleMix!=='undefined' ? RuleMix.sums()[1]|0 : 0;
+    return [['⚔️', \`Win \${this.WINS} fights\`, Math.min(w, this.WINS), this.WINS],
+            ['📜', "Answer today's rule right", Math.min(r, 1), 1],
+            ['🎯', \`\${this.DRILLS} rule-drill rounds right\`, Math.min(d, this.DRILLS), this.DRILLS]];
+  },
+  done(){ return this.parts().every(p=>p[2]>=p[3]); },
+  title(){
+    if(!this.on || typeof Game==='undefined' || !Game.s || typeof RuleDay==='undefined' || !RuleDay.key()) return '';
+    if(this.paid) return \`<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 \${this.PAY}</div>\`;
+    const ps=this.parts(), n=ps.filter(p=>p[2]>=p[3]).length;
+    return \`<details class="small" id="titleQuest" style="margin-top:6px;text-align:left"\${n===3 ? ' open' : ''}><summary>🎁 Three for the sitting: \${n} of 3 done\${n===3 ? \`, 🪙 \${this.PAY} to claim\` : ''}</summary>\${ps.map(([ic, nm, v, of])=>\`<div class="questRow">\${v>=of ? '✓' : '○'} \${ic} \${nm}\${of>1 ? \` · \${v}/\${of}\` : ''}</div>\`).join('')}\${n===3 ? \`<button class="btn sm gold" id="questClaim" style="width:auto;margin-top:6px" onclick="Quest.claim()">🎁 Claim 🪙 \${this.PAY}</button>\` : ''}</details>\`;
+  },
+  claim(){
+    if(this.paid || !this.done() || typeof Game==='undefined' || !Game.s) return 0;
+    this.paid=true; Game.s.gold+=this.PAY; Game.save();
+    if(typeof Sfx!=='undefined' && Sfx.coin) Sfx.coin(3);
+    if(typeof UI!=='undefined' && UI.refreshTitle) UI.refreshTitle();
+    return this.PAY;
+  },
+  tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.PAY}</b>\` : ''; }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -20139,6 +20173,7 @@ const Sitting = {
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
     const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);
     const rd=typeof RuleDay!=='undefined' ? RuleDay.tally() : ''; if(rd) bits.push(rd);
+    const qt=typeof Quest!=='undefined' ? Quest.tally() : ''; if(qt) bits.push(qt);
     if(typeof Wayfarer!=='undefined' && Wayfarer.won>0) bits.push(\`🧭 <b>\${Wayfarer.won}</b> \${Wayfarer.won===1?'wayfarer':'wayfarers'} answered\`);
     if(typeof Forger!=='undefined' && Forger.earned>0) bits.push(\`🖋️ <b>🪙 \${Forger.earned}</b> from the forger\`);
     if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(\`🦁 <b>\${Sphinx.wares}</b> \${Sphinx.wares===1?'ware':'wares'} from the sphinx\`);
@@ -28808,7 +28843,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${Quest.title()}</div>\`;
     }
   },
   glint(){
