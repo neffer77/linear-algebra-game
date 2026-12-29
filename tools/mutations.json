@@ -1,34 +1,22 @@
 {
- "change": "Batch BP: fresh day, titles' way, drill panel",
+ "change": "Batch BQ: depth 3 in the mix, deeper drill opens on today",
  "mutations": [
   {
-   "name": "day any topic",
-   "find": "r=fresh.length ? fresh : r0;",
-   "replace": "r=r0;",
+   "name": "mix tag plain",
+   "find": "const deep=c && (c.d===3 || (c.st && c.st.deeper));",
+   "replace": "const deep=c && c.d===3;",
    "run": "verify"
   },
   {
-   "name": "tome no titles2",
-   "find": "${bar}${ways}${ways2}${dayLine}",
-   "replace": "${bar}${ways}${dayLine}",
+   "name": "mix tag none",
+   "find": "p.insertAdjacentHTML('afterbegin', this.tag(d.cur));",
+   "replace": "p.insertAdjacentHTML('afterbegin', this.tag());",
    "run": "verify"
   },
   {
-   "name": "tome scholar uncapped",
-   "find": "${Math.min(25, g.deepDrill||0)}/25 drill rounds",
-   "replace": "${g.deepDrill||0}/25 drill rounds",
-   "run": "verify"
-  },
-  {
-   "name": "panel no deep",
-   "find": "${RuleMix.btn()}${this.deep()}${this.sitting()}",
-   "replace": "${RuleMix.btn()}${this.sitting()}",
-   "run": "verify"
-  },
-  {
-   "name": "panel always deep",
-   "find": "const n=g.deepDrill||0; if(!n && !Deeper.ready().length) return '';",
-   "replace": "const n=g.deepDrill||0;",
+   "name": "drill no first",
+   "find": "    const first=this.firstKey; this.firstKey=null;\n",
+   "replace": "    const first=null;\n",
    "run": "verify"
   }
  ]
