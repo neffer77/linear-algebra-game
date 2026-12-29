@@ -1523,6 +1523,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 Practise what slipped.** The report offers a drill for each topic missed, and another exam on the same strand.
 - **🏅 Best per strand.** Each right pays 🪙 2 and all eight 🪙 10 more; each strand's best score is kept and said on its button.
 - **🎓 Graduate.** A new title for a perfect exam, counted on the way by the best score so far.
+- **📦 The week's chest.** A week with five days or more of riddles right leaves a chest, opened from the title the week after: 🪙 60.
+- **🗓️ Weeks in a row.** Weeks with three days or more played, one after another, are counted on the ledger line.
+- **🪙 A bigger chest.** Each week in a row before it adds 🪙 10 to the chest, up to 🪙 100; a chest left unopened is kept.
+- **📈 Days to the chest.** The ledger line says how many more days this week win its chest, while there are days enough left, and when it is won.
+- **🗓️ Steady Knight.** A new title for four weeks in a row, counted on the way.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

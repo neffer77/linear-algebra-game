@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-22, -17).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 17].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-23, -18).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 18].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-5, -2).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-5, -2).map(t => t.id).join());
+  want(T.slice(-6, -3).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-6, -3).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -11982,8 +11982,61 @@ const examNotes = (() => {
   // wired: under the rule drills, a title at the end of the list, counted on the way
   want(html.includes("+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');"), 'in the yard', 'the yard does not offer exams');
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
-  const gr = T[T.length - 1];
+  const gr = T.find(t => t.id === 'graduate');
   want(gr.id === 'graduate' && gr.t({ examClean: 1 }) && !gr.t({}) && html.includes("      case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);"), 'Graduate', 'Graduate is not earned by a perfect exam');
+  return checks;
+})();
+
+/* The week's chest: five days played in a week leave a chest for the week
+   after, worth more for each week in a row, and four weeks in a row earn
+   Steady Knight. */
+const weekChestNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const li = html.indexOf('const WeekLedger = {'), src = html.slice(li, html.indexOf('\n};\n', li) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail("the week's chest", key, msg); };
+  let saves = 0, titled = 0;
+  const Game = { s: null, save: () => saves++ };
+  const L = new Function('UI', 'Game', 'Titles', src + ';return WeekLedger;')({ toast() {} }, Game, { check: () => titled++ });
+  want(L.chestPay(1) === 60 && L.chestPay(2) === 70 && L.chestPay(4) === 90 && L.chestPay(9) === 100 && L.chestPay(0) === 60, 'purse', [1, 2, 4, 9].map(r => L.chestPay(r)).join());
+  const g = { stats: { correct: 0, wins: 0 }, gold: 0 };
+  Game.s = g;
+  // play the days given of the week starting on the Monday given
+  const week = (y, m, d, days) => { for (const i of days) { g.stats.correct++; L.mark(g, new Date(y, m, d + i, 12)); } };
+  week(2027, 0, 4, [0, 1, 2, 3, 4]);   // five days, Mon to Fri
+  want(L.title(g, new Date(2027, 0, 8, 13)).includes(" · this week's chest is won"), 'won', L.title(g, new Date(2027, 0, 8, 13)));
+  week(2027, 0, 11, [0]);
+  want(g.ledger.row === 1 && g.ledger.chest === 60 && g.weekRowBest === 1, 'first chest', JSON.stringify(g.ledger));
+  let t = L.title(g, new Date(2027, 0, 11, 13));
+  want(t.includes(`<button class="btn sm" id="weekChestGo" style="width:auto;margin-top:4px" onclick="WeekLedger.open(this)">📦 Open last week's chest: 🪙 60</button>`) && t.includes(' · 4 more days this week for its chest') && !t.includes('weeks in a row'), 'offered', t);
+  const btn = { outerHTML: '' };
+  want(L.open(btn) === 60 && g.gold === 60 && g.ledger.chest === 0 && saves === 1 && titled === 1 && btn.outerHTML.includes("📦 Last week's chest: 🪙 60"), 'opened', JSON.stringify(g.ledger));
+  want(L.open(btn) === 0 && g.gold === 60, 'once', 'a chest opened twice');
+  // a second week of five: a row of two, paid more, said on the line
+  week(2027, 0, 11, [1, 2, 3, 4]); week(2027, 0, 18, [0]);
+  want(g.ledger.row === 2 && g.ledger.chest === 70 && L.title(g, new Date(2027, 0, 18, 13)).includes(' · 🗓️ 2 weeks in a row'), 'a row', JSON.stringify(g.ledger));
+  // three days keep the row but leave no chest; an unopened chest is kept
+  week(2027, 0, 18, [1, 2]); week(2027, 0, 25, [0]);
+  want(g.ledger.row === 3 && g.ledger.chest === 70, 'kept unopened', JSON.stringify(g.ledger));
+  week(2027, 0, 25, [1, 2, 3, 4]); week(2027, 1, 1, [0]);
+  want(g.ledger.row === 4 && g.ledger.chest === 70 + 90 && g.weekRowBest === 4, 'four', JSON.stringify(g.ledger));
+  // two days end the row; a week skipped does too
+  week(2027, 1, 1, [1]); week(2027, 1, 8, [0]);
+  want(g.ledger.row === 0 && g.weekRowBest === 4, 'two days end it', JSON.stringify(g.ledger));
+  week(2027, 1, 8, [1, 2, 3, 4]); week(2027, 1, 22, [0]);
+  want(g.ledger.row === 0 && g.ledger.chest === 160, 'a week skipped', JSON.stringify(g.ledger));
+  // four days keep a row going but leave no chest
+  const f4 = { stats: { correct: 0, wins: 0 }, gold: 0 };
+  for (const i of [0, 1, 2, 3]) { f4.stats.correct++; L.mark(f4, new Date(2027, 0, 4 + i, 12)); }
+  f4.stats.correct++; L.mark(f4, new Date(2027, 0, 11, 12));
+  want(f4.ledger.row === 1 && f4.ledger.chest === 0, 'four days', JSON.stringify(f4.ledger));
+  // a chest too far off this week is not promised
+  const late = { stats: { correct: 1, wins: 0 }, ledger: { wk: '2027-1-4', c0: 0, w0: 0, days: 1 << 5 } };
+  want(!L.title(late, new Date(2027, 0, 9, 12)).includes('for its chest'), 'not promised', L.title(late, new Date(2027, 0, 9, 12)));
+  // Steady Knight: four weeks in a row, last in the list, counted on the way
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const st = T[T.length - 1];
+  want(st.id === 'steady' && st.t({ weekRowBest: 4 }) && !st.t({ weekRowBest: 3 }) && !st.t({}) && html.includes("      case 'steady':   return n(g.weekRowBest,4);"), 'Steady Knight', 'Steady Knight is not earned at four weeks in a row');
   return checks;
 })();
 
@@ -52549,6 +52602,7 @@ console.log(`  whole or not: ${wholeUpNotes} checks on the eighteenth rule drill
 console.log(`  this week: ${weekLedgerNotes} checks on this week's ledger on the title`);
 console.log(`  hunches of three kinds: ${hunchKindsNotes} checks on the sign, whole and size hunches and three in a row`);
 console.log(`  strand exams: ${examNotes} checks on exams with no verdict until the report`);
+console.log(`  the week's chest: ${weekChestNotes} checks on the week's chest and Steady Knight`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

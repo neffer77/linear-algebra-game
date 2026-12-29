@@ -18254,6 +18254,12 @@ const FoeDay = {
    days and the best are kept beside them. */
 const WeekLedger = {
   on: true, BEST_PAY: 25,
+  /* The week's chest. A week with five days or more dotted leaves a chest,
+     opened from the title in the week after: 🪙 60, and 🪙 10 more for each
+     week in a row before it with three days or more, up to 🪙 100. The weeks
+     in a row are said on the line, and four of them earn Steady Knight. */
+  CHEST_DAYS: 5, ROW_DAYS: 3, CHEST: 60, CHEST_UP: 10, CHEST_MAX: 100,
+  chestPay(row){ return Math.min(this.CHEST_MAX, this.CHEST+this.CHEST_UP*Math.max(0, (row|0)-1)); },
   key(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); },
   // the Monday that begins the week holding d
   monday(d){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; },
@@ -18272,8 +18278,13 @@ const WeekLedger = {
     const st=g.stats||{}, wk=this.weekOf(now||new Date()), L=g.ledger, c=Math.max(0, (st.correct|0)-(k|0));
     if(L && L.wk===wk) return L;
     const was=L ? {c:Math.max(0, c-(L.c0|0)), w:this.week(g).w, days:this.week(g).days} : null;
+    const next=L && this.before(wk)===L.wk;
+    // weeks in a row of three days or more, counting the week just ended; a week skipped ends them
+    const row=next && was.days>=this.ROW_DAYS ? (L.row|0)+1 : 0;
     g.ledger={wk, c0:c, w0:st.wins|0, days:0, best:Math.max((L && L.best)|0, was ? was.c : 0),
-      last: L && this.before(wk)===L.wk ? {c:was.c, w:was.w, days:was.days} : null};
+      last: next ? {c:was.c, w:was.w, days:was.days} : null, row,
+      chest: ((L && L.chest)|0)+(next && was.days>=this.CHEST_DAYS ? this.chestPay(row) : 0)};   // an unopened chest is kept
+    if(row>(g.weekRowBest|0)) g.weekRowBest=row;
     return g.ledger;
   },
   // a riddle right: today's dot, and the best week passed, paid once a week
@@ -18302,8 +18313,20 @@ const WeekLedger = {
   title(g, now){
     if(!this.on || !g || !g.ledger) return '';
     const L=this.roll(g, now), w=this.week(g);
-    if(!w.c && !(L.last && L.last.c)) return '';
-    return \`<div class="small" id="titleLedger" style="text-align:left;margin-top:8px;color:var(--dim)">📈 This week: <b>\${w.c}</b> \${w.c===1?'riddle':'riddles'} right, <b>\${w.w}</b> \${w.w===1?'win':'wins'} <span style="letter-spacing:1px">\${this.dots(L, now)}</span>\${this.versus(L, w.c)}\${L.best>w.c ? \` · best week \${L.best}\` : ''}</div>\`;
+    const chest=L.chest>0 ? \`<button class="btn sm" id="weekChestGo" style="width:auto;margin-top:4px" onclick="WeekLedger.open(this)">📦 Open last week's chest: 🪙 \${L.chest}</button>\` : '';
+    if(!w.c && !(L.last && L.last.c) && !chest) return '';
+    const toGo=this.CHEST_DAYS-w.days, more=toGo>0 && toGo<=7-((now||new Date()).getDay()+6)%7 ? \` · \${toGo} more \${toGo===1?'day':'days'} this week for its chest\` : w.days>=this.CHEST_DAYS ? " · this week's chest is won" : '';
+    return \`<div class="small" id="titleLedger" style="text-align:left;margin-top:8px;color:var(--dim)">📈 This week: <b>\${w.c}</b> \${w.c===1?'riddle':'riddles'} right, <b>\${w.w}</b> \${w.w===1?'win':'wins'} <span style="letter-spacing:1px">\${this.dots(L, now)}</span>\${this.versus(L, w.c)}\${L.best>w.c ? \` · best week \${L.best}\` : ''}\${more}\${L.row>=2 ? \` · 🗓️ \${L.row} weeks in a row\` : ''}\${chest ? '<br>'+chest : ''}</div>\`;
+  },
+  // last week's chest, opened once: paid, said and kept
+  open(btn){
+    const g=typeof Game!=='undefined' && Game.s, L=g && g.ledger; if(!L || !(L.chest>0)) return 0;
+    const pay=L.chest; L.chest=0; g.gold=(g.gold|0)+pay;
+    if(typeof Game.save==='function') Game.save();
+    if(typeof Sfx!=='undefined' && Sfx.coin) Sfx.coin(3);
+    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
+    if(btn && btn.outerHTML!==undefined) btn.outerHTML=\`<span id="weekChestOpen" style="color:var(--gold);font-weight:800">📦 Last week's chest: 🪙 \${pay}</span>\`;
+    return pay;
   }
 };
 
@@ -22417,7 +22440,9 @@ const TITLES = [
   {id:'seer',     ic:'🔮', nm:'Seer',            ds:'Call 25 hunches right in fights',
     t:g=>(g.hunchRight||0)>=25},
   {id:'graduate', ic:'🎓', nm:'Graduate',        ds:'Get every riddle of a strand exam right',
-    t:g=>(g.examClean||0)>=1}
+    t:g=>(g.examClean||0)>=1},
+  {id:'steady',   ic:'🗓️', nm:'Steady Knight',   ds:'Play three days or more a week, four weeks in a row',
+    t:g=>(g.weekRowBest||0)>=4}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22457,6 +22482,7 @@ const TitleWay = {
       case 'tempest':  return n(g.clockBest&&g.clockBest.mix,20);
       case 'seer':     return n(g.hunchRight,25);
       case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);
+      case 'steady':   return n(g.weekRowBest,4);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);

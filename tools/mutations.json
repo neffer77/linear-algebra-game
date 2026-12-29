@@ -1,64 +1,58 @@
 {
-  "change": "Batch ED: strand exams",
+  "change": "Batch EE: the week's chest",
   "mutations": [
     {
-      "name": "verdict at once",
-      "find": "No verdict until the end: pick and go on.</div>",
-      "replace": "No verdict until the end: pick and go on.${r.at && r.items[r.at-1].ok===false ? ' Not so.' : ''}</div>",
+      "name": "chest on four days",
+      "find": "next && was.days>=this.CHEST_DAYS ? this.chestPay(row) : 0",
+      "replace": "next && was.days>=4 ? this.chestPay(row) : 0",
       "run": "verify"
     },
     {
-      "name": "ends a riddle early",
-      "find": "if(r.at>=this.N) return this.end();",
-      "replace": "if(r.at>=this.N-1) return this.end();",
+      "name": "row on two days",
+      "find": "const row=next && was.days>=this.ROW_DAYS ?",
+      "replace": "const row=next && was.days>=2 ?",
       "run": "verify"
     },
     {
-      "name": "two strands from one topic",
-      "find": "filter(x=>x.ks.length>=this.AT);",
-      "replace": "filter(x=>x.ks.length>=1);",
+      "name": "row across a gap",
+      "find": "const row=next && was.days",
+      "replace": "const row=was && was.days",
       "run": "verify"
     },
     {
-      "name": "too few choices dealt",
-      "find": "if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2)",
-      "replace": "if(st && st.q)",
+      "name": "chest never grows",
+      "find": "return Math.min(this.CHEST_MAX, this.CHEST+this.CHEST_UP*Math.max(0, (row|0)-1));",
+      "replace": "return this.CHEST;",
       "run": "verify"
     },
     {
-      "name": "no bonus",
-      "find": "pay=n*this.PAY+(clean ? this.CLEAN : 0);",
-      "replace": "pay=n*this.PAY;",
+      "name": "chest unopened lost",
+      "find": "chest: ((L && L.chest)|0)+(next",
+      "replace": "chest: (next",
       "run": "verify"
     },
     {
-      "name": "best lowered",
-      "find": "if(n>was){ g.examBest=",
-      "replace": "if(true){ g.examBest=",
+      "name": "opened twice",
+      "find": "if(!L || !(L.chest>0)) return 0;\n    const pay=L.chest; L.chest=0;",
+      "replace": "if(!L) return 0;\n    const pay=L.chest;",
       "run": "verify"
     },
     {
-      "name": "why unsaid",
-      "find": "${why ? `<div style=\"margin-top:4px;color:#ffb36b\">Why not ${it.pick}: ${why}</div>` : ''}",
-      "replace": "",
+      "name": "chest never offered",
+      "find": "const chest=L.chest>0 ?",
+      "replace": "const chest=false ?",
       "run": "verify"
     },
     {
-      "name": "no practice",
-      "find": "${topics.map(k=>`<button class=\"btn sm examDrillIt\" style=\"width:auto;margin:2px\" onclick=\"Train.startPool('${k}')\">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}",
-      "replace": "",
+      "name": "best row kept low",
+      "find": "if(row>(g.weekRowBest|0)) g.weekRowBest=row;",
+      "replace": "g.weekRowBest=row;",
       "run": "verify"
     },
     {
-      "name": "graded generously",
-      "find": "const f=n/this.N; return f>=1 ? 'S' : f>=0.75 ? 'A'",
-      "replace": "const f=n/this.N; return f>=1 ? 'S' : f>=0.5 ? 'A'",
-      "run": "verify"
-    },
-    {
-      "name": "not in the yard",
-      "find": "+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');",
-      "replace": "+RuleDrills.html();",
+      "name": "steady early",
+      "find": "t:g=>(g.weekRowBest||0)>=4}",
+      "replace": "t:g=>(g.weekRowBest||0)>=3}",
       "run": "verify"
     }
   ]
