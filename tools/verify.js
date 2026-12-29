@@ -10764,6 +10764,40 @@ const grownNotes = (() => {
   return checks;
 })();
 
+/* The second phase, read. On the fight line, in a boss's second phase only:
+   how many more right in a row stagger it, the next right ×1.5 once it is
+   staggered, and flawless so far while no miss has come; a stagger is
+   counted, rings and buzzes, and the victory card says how many. */
+const phaseReadNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Phase = {'), html.indexOf('/* ---------- The Bestiary'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('phase read', key, msg); };
+  const rang = [];
+  const P = new Function('Anim', 'H', 'Celebrate', 'Sfx', 'Haptic', src + ';return Phase;')({ float() {} }, 400, { banner() {} }, { milestone() { rang.push('ring'); } }, { hit() { rang.push('buzz'); } });
+  const B = { foe: { boss: true }, mode: 'campaign', ehp: 40, emax: 100, missed: 1, chargeMax: 3, phase: 1 };
+  want(P.tag(B) === '', 'phase one', P.tag(B));
+  P.check(B, 60);
+  want(B.phase === 2 && P.tag(B) === '  ·  🌀 3 more to stagger  ·  👑 flawless so far', 'rallied', P.tag(B));
+  P.step(B, true);   // the blow that rallied it
+  P.step(B, true);
+  want(P.tag(B) === '  ·  🌀 2 more to stagger  ·  👑 flawless so far', 'one in', P.tag(B));
+  B.missed = 2; P.step(B, false);
+  want(P.tag(B) === '  ·  🌀 3 more to stagger', 'missed', P.tag(B));
+  P.step(B, true); P.step(B, true); P.step(B, true);
+  want(B.staggered && B.staggers === 1 && P.tag(B) === '  ·  💥 next right ×1.5' && rang.join() === 'ring,buzz', 'staggered', P.tag(B) + rang.join());
+  P.bonus(B);
+  want(P.tag(B) === '  ·  🌀 3 more to stagger', 'spent', P.tag(B));
+  want(P.staggerLine(B) === '<div class="small" id="phaseStaggers" style="color:#ff8f6b;margin-top:4px">🌀 Staggered it once in its second phase.</div>', 'line one', P.staggerLine(B));
+  P.step(B, true); P.step(B, true); P.step(B, true);
+  want(B.staggers === 2 && P.staggerLine(B).includes('Staggered it 2 times'), 'line two', P.staggerLine(B));
+  want(P.staggerLine({}) === '' && P.staggerLine(null) === '', 'none', 'a stagger line with none');
+  B.ehp = 0;
+  want(P.tag(B) === '', 'fallen', 'a tag on a fallen boss');
+  want(html.includes("textContent += Phase.tag(this);") && html.includes("a quarter more gold.</div>`:''}${Phase.staggerLine(this)}") && html.includes('this.staggered=false; this.staggers=0;'), 'wired', 'the fight line, the card or the reset is missing');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51296,6 +51330,7 @@ console.log(`  dicer ride: ${dicerRideNotes} checks on letting it ride`);
 console.log(`  fading said: ${fadingSaidNotes} checks on the fading purse, the Tome and the count`);
 console.log(`  road log: ${roadLogNotes} checks on the strangers met on the road`);
 console.log(`  grown: ${grownNotes} checks on what the sitting has grown`);
+console.log(`  phase read: ${phaseReadNotes} checks on a boss's second phase, read`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

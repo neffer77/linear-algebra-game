@@ -1373,6 +1373,11 @@ The game is built so that losing teaches you as much as winning.
 - **📖 Grown, in the Tome.** The Tome lists every topic raised this sitting, from and to.
 - **🎯 Shore it up.** The Tome also lists the topics that slipped this sitting, each with a drill.
 - **📈 Grown, in the tally.** The sitting's tally counts the topics raised and made solid.
+- **🌀 The stagger to come.** In a boss's second phase, the fight line says how many more right in a row stagger it.
+- **👑 Flawless so far.** The fight line says while the second phase is still flawless, for its quarter more gold.
+- **💥 The next blow.** Once the boss is staggered, the fight line says the next right answer lands ×1.5.
+- **🔔 A stagger, heard.** A stagger rings and buzzes.
+- **🌀 Staggers counted.** The victory card says how many times you staggered the boss.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
