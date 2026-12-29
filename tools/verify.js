@@ -15513,7 +15513,7 @@ const hiloNotes = (() => {
   const env = {
     SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
     Game: { s: {} }, NameRule: { met: () => ['dot'], rule: k => (k === 'dot' ? { rule: 'Multiply and add.' } : null) }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
-    Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c) },
+    Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c), prevDay: d => ({ '2026-12-29': '2026-12-28', '2027-1-1': '2026-12-31', '2027-1-2': '2027-1-1' })[d] || '' },
     document: doc, Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
   };
   const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
@@ -15574,6 +15574,22 @@ const hiloNotes = (() => {
     want(H.closerMark({ m: 6, a: { v: 7 }, rung: 1 }) === null && H.closerMark({ m: 0, a: { v: 20 }, rung: 3 }) === null && H.closerMark({ m: 0, a: { v: 20 } }) === 10 && H.closerMark(null) === null, 'closer mark', 'the closer number is not halfway, or comes past the third call');
     want(H.ahead({ hiloRight: 3, hiloPinned: 2 }).includes('🎯 3 called right in all, 📌 2 pinned · 22 more for Sharp Eye'), 'pinned kept', H.ahead({ hiloRight: 3, hiloPinned: 2 }));
     one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 }; }
+  // today's five: five calls in a row, no closer between, kept and paid 🪙 2 a call right, once a day, its run of days counted
+  { let day = '2026-12-28'; globalThis.dayKey = () => day; env.Game.s = { gold: 0 }; H.five = null; H.closeRun = 0; pick = 1; chance = false;
+    one = { st: { q: 'Q?', a: '20', ex: '', topic: 'Dot' }, v: 20 };
+    const play = rights => { const outs = []; H.startFive(); const p0 = get('trainPick').innerHTML; for (const r of rights) { H.pick(r ? H.cur.hi : !H.cur.hi); outs.push(get('hiloOut').innerHTML); if (H.five) H.ask(); } return { p0, outs }; };
+    const off0 = H.fiveBtn(env.Game.s), r1 = play([true, true, false, true, true]), g1 = env.Game.s.gold, f1 = JSON.stringify(env.Game.s.hiloFive), done = H.fiveBtn(env.Game.s);
+    H.startFive(); const again = H.five;
+    want(off0 === '<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today\'s five: five calls in a row, once a day</button>' && H.fiveBtn(null) === '' && r1.p0.includes('<span id="hiloFiveAt" style="font-size:13px">· today\'s five, 1 of 5</span>') && r1.outs[0].includes('onclick="HiLo.ask()">Call 2 of 5</button>') && !r1.outs[0].includes('hiloCloser') && !r1.outs[0].includes('hiloFiveEnd'), 'five dealt', r1.outs[0]);
+    want(r1.outs[4].includes('<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today\'s five: 4 of 5 · 🪙 8<br><span id="hiloFiveRow" style="letter-spacing:2px">🟩🟩🟥🟩🟩</span></div>') && r1.outs[4].includes('onclick="RuleMix.next(HiLo)">Next riddle</button>') && g1 === 13 && f1 === '{"d":"2026-12-28","n":4}' && env.Game.s.hiloFiveDays === 1 && !H.five && again === null && done.includes("🗓️ Today's five: 4 of 5. Back tomorrow for the next.") && !done.includes('in a row'), 'five kept', `${g1} ${f1} ${done}`);
+    day = '2026-12-29'; const gb = env.Game.s.gold; const r2 = play([true, true, true, true, true]);
+    want(env.Game.s.gold - gb === 20 && r2.outs[4].includes("🗓️ Today's five: 5 of 5 · 🪙 15, a clean five<br>") && r2.outs[4].includes('🟩🟩🟩🟩🟩</span> · 2 days in a row</div>') && env.Game.s.hiloFiveDays === 2 && env.Game.s.hiloFiveBest === 2 && H.fiveBtn(env.Game.s).includes('5 of 5, 2 days in a row. Back tomorrow'), 'five days', r2.outs[4]);
+    day = '2027-1-1'; play([false, false, false, false, false]);
+    want(env.Game.s.hiloFiveDays === 1 && env.Game.s.hiloFiveBest === 2 && (env.Game.s.hiloFive || {}).n === 0, 'five days broken', JSON.stringify(env.Game.s.hiloFive));
+    day = '2027-1-2'; H.startFive(); H.pick(H.cur.hi); H.close();
+    want(H.five === null && (env.Game.s.hiloFive || {}).d === '2027-1-1' && H.fiveBtn(env.Game.s).includes('id="hiloFive"'), 'five dropped', 'leaving mid-five keeps it, or bars it for the day');
+    delete globalThis.dayKey; one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 }; }
+  want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}'), 'five wired', 'the drill does not offer today\'s five');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
   want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
   want(html.includes('SlipName.btn()+HiLo.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('GapStep,SlipName,HiLo]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');
