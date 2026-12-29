@@ -17984,6 +17984,39 @@ const Grown = {
   }
 };
 
+/* The rule of the day. Each day the title holds one rule from a topic the
+   knight has met, folded to a line, picked from the date and the met topics,
+   so it changes daily and comes round to every met topic: opened, it shows
+   the rule, its worked example and a drill, and its line is ticked read for
+   the sitting. The Tome opens on it too. Seeing a rule again on a day it was
+   not asked for is spaced reading, at the cost of a tap. Nothing is saved. */
+const RuleDay = {
+  on: true, read: false,
+  key(){ if(!this.on || typeof NameRule==='undefined' || typeof dayKey==='undefined') return null;
+    const ks=NameRule.met(); if(!ks.length) return null;
+    let h=11; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0;
+    return ks.slice().sort()[h%ks.length]; },
+  body(k, id){
+    const r=NameRule.rule(k); if(!r) return '';
+    return `<div class="cxrule" style="margin-top:4px">${r.rule}</div>${r.eg ? `<div class="cxeg" id="${id}Eg">${r.eg}</div>` : ''}
+      <button class="btn sm" id="${id}Go" style="width:auto;margin-top:6px" onclick="UI.go('s-train');Train.startPool('${k}')">🎯 Drill ${TOPIC_LABEL[k]||k} ▸</button>`;
+  },
+  title(){
+    const k=this.key(); if(!k || !NameRule.rule(k)) return '';
+    return `<details class="small" id="titleRuleDay" style="margin-top:8px;text-align:left" ontoggle="if(this.open) RuleDay.seen(this)"><summary>📜 Today's rule: ${TOPIC_LABEL[k]||k}${this.read ? ' ✓ read' : ''}</summary>${this.body(k, 'ruleDay')}</details>`;
+  },
+  seen(el){
+    if(this.read) return false;
+    this.read=true;
+    const s=el && el.querySelector && el.querySelector('summary'); if(s) s.textContent+=' ✓ read';
+    return true;
+  },
+  tome(){
+    const k=this.key(); if(!k || !NameRule.rule(k)) return '';
+    return `<div class="panel" id="tomeRuleDay" style="border-color:var(--gold-dk)"><h2 style="font-size:16px;color:var(--gold)">📜 Today's rule: ${TOPIC_LABEL[k]||k}</h2>${this.body(k, 'tomeRuleDay')}</div>`;
+  }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -28686,7 +28719,7 @@ const UI = {
       cont.innerHTML=`🏰 Continue as ${Knights.esc(k.nm)}`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=`<div class="panel center" style="padding:9px">
-        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;
+        <div class="small">Level ${Game.s.lvl} · 🪙 ${Game.s.gold} gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}</div>`;
     }
   },
   glint(){
@@ -29416,7 +29449,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>` +
-      WorkshopIndex.html() + WorkshopIndex.road() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() + RuleDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
       `<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>

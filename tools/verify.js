@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10463,7 +10463,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}${RuleDay.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -11045,6 +11045,41 @@ const saleNotes = (() => {
   want(S.id(d) === null && S.cost(k, d) === ITEMS[k].cost && S.tag(k, d) === '', 'off', 'a sale while off');
   want(html.includes("${Shop.price(`Shop.buyItem('${k}',${Sale.cost(k)})`, Sale.cost(k))}") && html.includes('held ×${g.items[k]}</span>${Sale.tag(k)}</div>'), 'shop', 'the Smithy does not sell at the sale price');
   want(html.includes("const off=typeof Sale!=='undefined' ? Sale.note(k, cost) : 0;") && html.includes("if(typeof Sale!=='undefined' && Sale.saved>0) bits.push(`🏷️ <b>🪙 ${Sale.saved}</b> saved at the Smithy's sale`);"), 'said', 'the saving is not said or tallied');
+  return checks;
+})();
+
+/* The rule of the day. One met topic's rule a day, picked from the date
+   and the met topics, the same all day and changing from day to day, coming
+   round to every met topic; folded on the title with its example and a
+   drill, ticked read once opened, and open in the Tome; none with nothing
+   met, and none while switched off. */
+const ruleDayNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const RuleDay = {'), html.indexOf('/* Honours. The knight wears'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule of the day', key, msg); };
+  let met = ['dot', 'det2', 'mag', 'cross'], today = new Date(2027, 2, 1);
+  const RealDate = Date;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(today.getTime()); };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const NameRule = { met: () => met, rule: k => ({ rule: 'Rule of ' + k, eg: 'Example for ' + k }) };
+  const R = new Function('NameRule', 'dayKey', 'TOPIC_LABEL', 'Date', src + ';return RuleDay;')(NameRule, dayKey, { dot: 'Dot Product', det2: 'Determinant', mag: 'Vector Length', cross: 'Cross Product' }, FakeDate);
+  const seen = new Set(); let changes = 0, last = null;
+  for (let i = 0; i < 40; i++) {
+    today = new RealDate(2027, 2, 1 + i, 9); const k = R.key();
+    today = new RealDate(2027, 2, 1 + i, 21);
+    want(met.includes(k) && R.key() === k, 'day ' + i, String(k));
+    if (last && k !== last) changes++; last = k; seen.add(k);
+  }
+  want(seen.size === met.length && changes > 10, 'round', `${seen.size} topics, ${changes} changes`);
+  const t = R.title(), k = R.key();
+  want(t.includes('<details class="small" id="titleRuleDay"') && t.includes(`<summary>📜 Today's rule: `) && t.includes(`Rule of ${k}`) && t.includes(`Example for ${k}`) && t.includes(`onclick="UI.go('s-train');Train.startPool('${k}')"`), 'title', t);
+  const sum = { textContent: 'x' }, el = { querySelector: () => sum };
+  want(R.seen(el) === true && sum.textContent === 'x ✓ read' && R.seen(el) === false && R.title().includes(' ✓ read</summary>'), 'read', sum.textContent);
+  want(R.tome().includes('id="tomeRuleDay"') && R.tome().includes(`Rule of ${k}`) && R.tome().includes('id="tomeRuleDayGo"'), 'tome', R.tome());
+  met = []; want(R.title() === '' && R.tome() === '', 'none met', R.title());
+  met = ['dot']; R.on = false; want(R.title() === '' && R.key() === null, 'off', R.title());
+  want(html.includes('${Familiar.title()}${Grown.title()}${RuleDay.title()}</div>`;') && html.includes('WorkshopIndex.road() + RuleDay.tome() + Grown.tome()'), 'wired', 'the title or the Tome does not hold it');
   return checks;
 })();
 
@@ -14427,7 +14462,7 @@ const wsRoadNotes = (() => {
     want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
     want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
   }
-  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + RuleDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
 })();
 /* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
@@ -51588,6 +51623,7 @@ console.log(`  arena sitting: ${arenaSittingNotes} checks on the Arena's sitting
 console.log(`  slips faced: ${slipsFacedNotes} checks on facing your slips with the squires`);
 console.log(`  title five: ${titleFiveNotes} checks on today's five on the title and the road in the tally`);
 console.log(`  sale: ${saleNotes} checks on the Smithy's sale of the day`);
+console.log(`  rule of the day: ${ruleDayNotes} checks on the title's rule of the day`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
