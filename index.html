@@ -22106,6 +22106,7 @@ const Tiles = {
     if(!on || (on.id!=='s-battle' && on.id!=='s-train')) return;
     if(document.getElementById('calcPanel') && document.getElementById('calcPanel').classList.contains('on')) return;
     const k=e.key.toLowerCase();
+    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;
     if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;   // an open keypad takes typed digits first
     if(k==='enter'){
       const go=on.querySelector('#contBtn') || (on.id==='s-train' && on.querySelector('#tExplain .btn.gold'));
@@ -63567,10 +63568,11 @@ const HiLo = {
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
-          <button class="btn choice hiloOpt" data-h="1"${c.hi?' data-correct="1"':''} onclick="HiLo.pick(true)">🔼 Higher than ${m}</button>
-          <button class="btn choice hiloOpt" data-h="0"${c.hi?'':' data-correct="1"'} onclick="HiLo.pick(false)">🔽 Lower than ${m}</button>
+          <button class="btn choice hiloOpt" data-h="1"${c.hi?' data-correct="1"':''} aria-label="Higher than ${m}" onclick="HiLo.pick(true)">🔼 Higher than ${m}</button>
+          <button class="btn choice hiloOpt" data-h="0"${c.hi?'':' data-correct="1"'} aria-label="Lower than ${m}" onclick="HiLo.pick(false)">🔽 Lower than ${m}</button>
         </div>
-        <div id="hiloOut"></div>
+        <div id="hiloOut" aria-live="polite"></div>
+        <div class="small" id="hiloKeys" style="margin-top:6px;color:var(--dim)">Keys: ↑ higher · ↓ lower · Enter next · C closer</div>
         <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}
       </div>
       <button class="btn ghost" id="hiloBack" onclick="RuleMix.stop(); HiLo.close()">← Other drills</button>`;
@@ -63624,6 +63626,7 @@ const HiLo = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     if(pinned && Sfx.coin) Sfx.coin(3);   // a pin rings: three coins
+    if(pinned && Haptic.win) Haptic.win();   // and is felt
     const nm=TOPIC_LABEL[c.k]||c.k;
     // a call missed restates the topic's rule, so the reading that went wrong can be put right
     const rule=!ok && NameRule.rule ? NameRule.rule(c.k) : null;
@@ -63634,6 +63637,20 @@ ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule
       ${fiveEnd}<button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="${inFive ? 'HiLo.ask()' : 'RuleMix.next(HiLo)'}">${inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : 'Next riddle'}</button>
       ${ok ? '' : `<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('hiloTally').textContent=this.tally();
+  },
+  /* Keys: ↑ or H calls higher, ↓ or L lower; once called, Enter goes on and C
+     asks the closer call. Only while the drill is on the page. */
+  key(k, e){
+    if(typeof document==='undefined' || !document.getElementById('hiloDrill') || !this.cur) return false;
+    const c=this.cur, go=id=>{ const b=document.getElementById(id); if(!b) return false; if(e && e.preventDefault) e.preventDefault(); b.click(); return true; };
+    if(!c.done){
+      if(k==='arrowup' || k==='h'){ if(e && e.preventDefault) e.preventDefault(); this.pick(true); return true; }
+      if(k==='arrowdown' || k==='l'){ if(e && e.preventDefault) e.preventDefault(); this.pick(false); return true; }
+      return false;
+    }
+    if(k==='enter') return go('hiloNext');
+    if(k==='c') return go('hiloCloser');
+    return false;
   },
   close(){ this.cur=null; this.five=null; Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
 };

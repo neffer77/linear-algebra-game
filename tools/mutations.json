@@ -1,70 +1,58 @@
 {
- "change": "Batch CH: Today's five, a daily higher-or-lower round",
+ "change": "Batch CI: Higher or lower by keyboard and screen reader",
  "mutations": [
   {
-   "name": "five twice a day",
-   "find": "played(g){ const d=this.today(); return !!(g && d && g.hiloFive && g.hiloFive.d===d); },",
-   "replace": "played(g){ return false; },",
-   "run": "verify"
-  },
-  {
-   "name": "five never ends",
-   "find": "if(this.five.i>=this.FIVE) fiveEnd=this.endFive(Game.s);",
-   "replace": "if(this.five.i>this.FIVE) fiveEnd=this.endFive(Game.s);",
-   "run": "verify"
-  },
-  {
-   "name": "closer in five",
-   "find": "const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;",
-   "replace": "const nextM=ok ? this.closerMark(c) : null;",
-   "run": "verify"
-  },
-  {
-   "name": "five unpaid",
-   "find": "g.hiloFive={d, n}; g.gold+=pay;",
-   "replace": "g.hiloFive={d, n};",
-   "run": "verify"
-  },
-  {
-   "name": "no clean five",
-   "find": "clean=n===this.FIVE, pay",
-   "replace": "clean=false, pay",
-   "run": "verify"
-  },
-  {
-   "name": "days never run",
-   "find": "g.hiloFiveDays=g.hiloFive && g.hiloFive.d===prev ? (g.hiloFiveDays||0)+1 : 1;",
-   "replace": "g.hiloFiveDays=1;",
-   "run": "verify"
-  },
-  {
-   "name": "days never broken",
-   "find": "g.hiloFiveDays=g.hiloFive && g.hiloFive.d===prev ? (g.hiloFiveDays||0)+1 : 1;",
-   "replace": "g.hiloFiveDays=(g.hiloFiveDays||0)+1;",
-   "run": "verify"
-  },
-  {
-   "name": "no row",
-   "find": "${f.marks.map(x=>x ? '🟩' : '🟥').join('')}",
+   "name": "keys unwired",
+   "find": "    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "five kept on leaving",
-   "find": "this.cur=null; this.five=null; Train.renderPick(); }",
-   "replace": "this.cur=null; Train.renderPick(); }",
+   "name": "up calls lower",
+   "find": "if(k==='arrowup' || k==='h'){ if(e && e.preventDefault) e.preventDefault(); this.pick(true);",
+   "replace": "if(k==='arrowup' || k==='h'){ if(e && e.preventDefault) e.preventDefault(); this.pick(false);",
    "run": "verify"
   },
   {
-   "name": "five not offered",
-   "find": "${this.ahead(Game.s)}${this.fiveBtn(Game.s)}",
-   "replace": "${this.ahead(Game.s)}",
+   "name": "keys call twice",
+   "find": "    if(!c.done){\n      if(k==='arrowup'",
+   "replace": "    if(true){\n      if(k==='arrowup'",
    "run": "verify"
   },
   {
-   "name": "five unsaid",
-   "find": "${this.five ? ` <span id=\"hiloFiveAt\"",
-   "replace": "${false ? ` <span id=\"hiloFiveAt\"",
+   "name": "no enter",
+   "find": "    if(k==='enter') return go('hiloNext');\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "no closer key",
+   "find": "    if(k==='c') return go('hiloCloser');\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "not live",
+   "find": "<div id=\"hiloOut\" aria-live=\"polite\"></div>",
+   "replace": "<div id=\"hiloOut\"></div>",
+   "run": "verify"
+  },
+  {
+   "name": "unlabelled",
+   "find": "aria-label=\"Higher than ${m}\" ",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "keys unsaid",
+   "find": "Keys: ↑ higher · ↓ lower · Enter next · C closer",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "pin unfelt",
+   "find": "    if(pinned && Haptic.win) Haptic.win();   // and is felt\n",
+   "replace": "",
    "run": "verify"
   }
  ]

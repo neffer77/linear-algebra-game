@@ -1293,6 +1293,9 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
 - **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **⌨️ Higher or lower by keyboard.** ↑ or H calls higher, ↓ or L lower; Enter goes on and C asks the closer call. The drill shows the keys.
+- **🔊 Higher or lower read aloud.** The verdict is read out as it comes, and each call's button says its number.
+- **📳 A pin is felt.** Pinning a riddle buzzes on a phone.
 - **🗓️ Today's five.** Once a day, five higher-or-lower calls in a row, each its own riddle: 🪙 2 a call right, the score kept.
 - **🗓️ A clean five.** All five right pays 🪙 5 more.
 - **🟩 The row of marks.** Today's five ends with its row of right and wrong marks.
