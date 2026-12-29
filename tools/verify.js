@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-16, -11).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 11].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-17, -12).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 12].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11328,6 +11328,45 @@ const questDayNotes = (() => {
   t = Q.title(); want(t.includes('3 of 3 done, 🪙 40 to claim</summary>') && t.includes('🎁 Claim 🪙 40') && !t.includes('questNext'), 'claimable', t);
   want(Q.claim() === 40 && Game.s.gold === 40 && Q.tally() === '🎁 three for the sitting, <b>🪙 40</b>' && Q.title().includes('claimed, 🪙 40</div>'), 'claimed', String(Game.s.gold));
   want(html.includes('          ${Familiar.line(this)}${Familiar.found(this)}\n          ${Quest.cardLine(counted)}\n'), 'wired', 'the victory card does not say it');
+  return checks;
+})();
+
+/* Today's rule, a run of days. Answered right on days in a row, the rule
+   keeps a run: three days pay 🪙 10 more and seven 🪙 25, a missed day starts
+   it again, the Try button says when a run waits to be kept, the fold says
+   the run and the best, and Rule Keeper is earned at seven. */
+const ruleDaysNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const RuleDay = {'), html.indexOf('/* Three for the sitting.'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rule of the day run', key, msg); };
+  let today = new Date(2027, 4, 1, 9);
+  const RealDate = Date;
+  const FakeDate = function (...a) { return a.length ? new RealDate(...a) : new RealDate(today.getTime()); };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const NameRule = { met: () => ['dot'], rule: k => ({ rule: 'Rule of ' + k, eg: 'Example for ' + k }) };
+  const els = {}, get = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  const document = { getElementById: get, querySelectorAll: () => [], querySelector: () => null };
+  const Game = { s: { gold: 0 }, recordAnswer() {}, save() {} };
+  const buildQuestion = k => ({ key: k, q: 'Riddle', a: 'A', choices: ['B', 'A'], ex: 'Worked', why: {} });
+  const R = new Function('NameRule', 'dayKey', 'TOPIC_LABEL', 'Date', 'Game', 'buildQuestion', 'document', src + ';return RuleDay;')(NameRule, dayKey, { dot: 'Dot Product' }, FakeDate, Game, buildQuestion, document);
+  const day = (n, right = true) => { today = new RealDate(2027, 4, n, 9); R.ask('ruleDay'); return R.answer('ruleDay', right ? 1 : 0); };
+  const pays = [1, 2, 3, 4, 5, 6, 7, 8].map(n => day(n).pay);
+  want(pays.join() === '5,5,15,5,5,5,30,5' && Game.s.ruleDays === 8 && Game.s.ruleDayBest === 8, 'paid on the run', pays.join());
+  want(get('ruleDayOut').innerHTML.includes("🪙 +5, today's first, 8 days in a row."), 'said', get('ruleDayOut').innerHTML);
+  day(7 + 2); today = new RealDate(2027, 4, 10, 9);
+  const b = R.body('dot', 'ruleDay');
+  want(b.includes("🪙 5 for today's first right, and keep your run of 9 days ▸") && b.includes('🗓️ Today\'s rule right 9 days in a row'), 'keep', b);
+  today = new RealDate(2027, 4, 12, 9);
+  want(R.run() === 0 && R.body('dot', 'ruleDay').includes('🗓️ No run of days going · best 9') && !R.body('dot', 'ruleDay').includes('keep your run'), 'gone', R.body('dot', 'ruleDay'));
+  const p = day(12).pay;
+  want(p === 5 && Game.s.ruleDays === 1 && Game.s.ruleDayBest === 9, 'begun again', `${p} ${Game.s.ruleDays}`);
+  today = new RealDate(2027, 4, 13, 9); R.ask('ruleDay'); R.answer('ruleDay', 0);
+  want(Game.s.ruleDays === 1 && Game.s.ruleDayPaid === '2027-5-12', 'a miss keeps nothing', JSON.stringify(Game.s));
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const rk = T.find(t => t.id === 'rulekeeper');
+  want(rk && rk.t({ ruleDayBest: 7 }) && !rk.t({ ruleDayBest: 6 }) && !rk.t({}), 'title', 'Rule Keeper is not earned at seven days');
+  want(html.includes("      case 'rulekeeper': return n(g.ruleDayBest,7);"), 'title way', 'Rule Keeper does not count its way');
   return checks;
 })();
 
@@ -51878,6 +51917,7 @@ console.log(`  line them up: ${lineUpNotes} checks on the seventeenth rule drill
 console.log(`  three for the sitting: ${questNotes} checks on the title's board of three`);
 console.log(`  today's workshop: ${workDayNotes} checks on the title's workshop of the day`);
 console.log(`  three for the sitting, turned: ${questDayNotes} checks on the day's fight task`);
+console.log(`  rule of the day run: ${ruleDaysNotes} checks on the rule's run of days`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
