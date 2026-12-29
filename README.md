@@ -1483,6 +1483,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 Missed on the clock.** Time up offers each drill missed on the clock, one tap back to it.
 - **📣 Share the mixed run.** A run with a round right can be shared, and the sitting's tally keeps the best mixed rounds against the clock.
 - **⏱️ One clock at a time.** While the mix runs against the clock, Higher or lower and Where does it fall? keep their own clocks out of the way, so one press cannot end the run.
+- **🔁 One like it, in What sign?.** A miss makes the next round the same topic again at the same depth, as a miss in the yard does, so the rule just read is used at once.
+- **🔁 One like it, in How big?.** The same, after a size called wrong.
+- **🔁 One like it, in Higher or lower?.** The same, after a call missed, today's five and the clock aside.
+- **🔁 One like it, in Where does it fall?.** The same, after a stretch missed, the clock aside.
+- **🔁 Said, and never a third.** The Next after a miss reads One like it and the round says so on its heading; a miss on that round goes on as usual, and a mix or leaving the drill drops it.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

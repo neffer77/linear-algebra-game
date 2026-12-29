@@ -64364,6 +64364,17 @@ const SizeUp = {
    topics whose answers are plain numbers are asked. The reveal gives the
    answer and its working. Nothing is recorded and nothing saved: the tally is
    the sitting's. */
+/* One like it, in the number drills. A miss in What sign?, How big?, Higher
+   or lower or Where does it fall? makes the next round the same topic again
+   at the same depth, as a miss in the yard does, so the rule just read is
+   used at once; its Next says so, the round says it is one like it, and a
+   second go is never followed by a third. Not in a mix, today's five or a
+   run against the clock, where the next round is dealt as it comes; leaving
+   the drill drops it. Nothing is saved. */
+const OneLike = {
+  can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.clock && !d.five; },
+  mark(d, c, ok){ d.again=!ok && c && !c.redo && this.can(d) ? {k:c.k, d:c.d} : null; return d.again; }
+};
 const SignUp = {
   n:0, right:0, run:0, cur:null,
   SIGNS:['positive','negative','zero'],
@@ -64380,6 +64391,10 @@ const SignUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // one like it: after a miss, the same topic again at the same depth, once
+    const ag=this.again; this.again=null;
+    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);
+    if(c) c.redo=true;
     // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
     const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
     if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
@@ -64388,7 +64403,7 @@ const SignUp = {
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=`<div class="panel" id="signDrill"><h2 style="font-size:15px;color:var(--gold)">➕ What sign?</h2>
+    el.innerHTML=`<div class="panel" id="signDrill"><h2 style="font-size:15px;color:var(--gold)">➕ What sign?${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Will the answer be positive, negative or zero? Call it from the question; you need not work it out.</div>
         <div class="cxeg signQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="signOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -64410,6 +64425,7 @@ const SignUp = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('sign', this.run);
+    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);
     document.querySelectorAll('#signOpts .signOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -64419,13 +64435,13 @@ const SignUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('signOut').innerHTML=`<div id="signSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, s)}</div>${purse}${Bounty.drill(ok)}
       <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="RuleMix.next(SignUp)">Next riddle</button>
+      <button class="btn gold" id="signNext" style="margin-top:8px" onclick="RuleMix.next(SignUp)">${this.again ? '🔁 One like it' : 'Next riddle'}</button>
       ${ok ? '' : `<button class="btn sm" id="signDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     // the answer on a number line beside zero, so its sign is seen as a side of the line
     if(typeof NumLine!=='undefined' && c.a.v!==0) NumLine.after('signSay', [{v:0, tag:'zero', lab:'0', col:'var(--dim)'}, {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'signLine');
     document.getElementById('signTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.again=null; Train.renderPick(); }
 };
 
 /* Higher or lower. One riddle and a whole number near its answer: call
@@ -64450,6 +64466,10 @@ const HiLo = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // one like it: after a miss, the same topic again at the same depth, once
+    const ag=this.again; this.again=null;
+    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);
+    if(c) c.redo=true;
     // in today's five, each call's topic is the next of the knight's weakest
     const fk=this.five && this.five.keys && this.five.keys.length ? this.five.keys[this.five.i % this.five.keys.length] : null;
     if(fk) for(let i=0; i<6 && !c; i++) c=this.make(fk);
@@ -64570,7 +64590,7 @@ const HiLo = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
-    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}${this.clock ? ` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">${this.left()}</span>s · ${this.clock.right} right</span> <span id="hiloClockRow" style="letter-spacing:1px">${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}</span>` : ''}</h2>
+    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}${this.clock ? ` <span id="hiloClockAt" style="font-size:13px">· ⏱️ <span id="hiloClockLeft">${this.left()}</span>s · ${this.clock.right} right</span> <span id="hiloClockRow" style="letter-spacing:1px">${this.clock.marks.map(m=>m?'🟩':'🟥').join('')}</span>` : ''}${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -64606,6 +64626,7 @@ const HiLo = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('hilo', this.run);
+    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);
     const nigh=ok && this.near(c);
     if(nigh && Game.s){ Game.s.gold+=this.CLOSE; this.closeRight=(this.closeRight||0)+1; }
     // three close calls read right with no miss between (a wide call right leaves the run as it is): dead reckoning, paid
@@ -64644,7 +64665,7 @@ const HiLo = {
 ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>${rule.rule}</div>` : ''}
       <details class="small" id="hiloWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
       ${nextM!==null ? `<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than ${this.show(nextM)}?</button>` : ''}
-      ${fiveEnd}${clockEnd}${this.nextBtn(inFive || inClock ? 'HiLo.ask()' : 'RuleMix.next(HiLo)', inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : inClock ? 'Next call' : 'Next riddle')}
+      ${fiveEnd}${clockEnd}${this.nextBtn(inFive || inClock ? 'HiLo.ask()' : 'RuleMix.next(HiLo)', inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : inClock ? 'Next call' : (this.again ? '🔁 One like it' : 'Next riddle'))}
       ${ok ? '' : `<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     if(typeof NumLine!=='undefined') NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');
     document.getElementById('hiloTally').textContent=this.tally();
@@ -64665,7 +64686,7 @@ ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule
     if(k==='c') return go('hiloCloser');
     return false;
   },
-  close(){ this.cur=null; this.five=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
+  close(){ this.cur=null; this.again=null; this.five=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
 };
 
 /* Smallest first. Three riddles of one met topic, and one task: put them in
@@ -64794,6 +64815,10 @@ const MagUp = {
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // one like it: after a miss, the same topic again at the same depth, once
+    const ag=this.again; this.again=null;
+    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);
+    if(c) c.redo=true;
     // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
     const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
     if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
@@ -64802,7 +64827,7 @@ const MagUp = {
     this.cur=c;
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=`<div class="panel" id="magDrill"><h2 style="font-size:15px;color:var(--gold)">🔢 How big?</h2>
+    el.innerHTML=`<div class="panel" id="magDrill"><h2 style="font-size:15px;color:var(--gold)">🔢 How big?${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. About how big will the answer be, sign aside? Call it from the question; you need not work it out.</div>
         <div class="cxeg magQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="magOpts" style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -64834,6 +64859,7 @@ const MagUp = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('mag', this.run);
+    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);
     document.querySelectorAll('#magOpts .magOpt').forEach(x=>{
       x.onclick=null; x.classList.add('faded');
       if(x.dataset.correct==='1'){ x.classList.remove('faded'); x.classList.add('right'); }
@@ -64843,12 +64869,12 @@ const MagUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('magOut').innerHTML=`<div id="magSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, b)}</div>${this.aside(c)}${purse}${Bounty.drill(ok)}
       <details class="small" id="magWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="RuleMix.next(MagUp)">Next riddle</button>
+      <button class="btn gold" id="magNext" style="margin-top:8px" onclick="RuleMix.next(MagUp)">${this.again ? '🔁 One like it' : 'Next riddle'}</button>
       ${ok ? '' : `<button class="btn sm" id="magDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     if(typeof NumLine!=='undefined') NumLine.after('magSay', this.line(c), 'magLine');
     document.getElementById('magTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.again=null; Train.renderPick(); }
 };
 
 /* What kind of answer? One riddle of a met topic and one question: will its
@@ -65534,6 +65560,10 @@ const LineUp = {
   ask(){
     const ts=SizeUp.topics(); if(!ts.length) return;
     let c=null;
+    // one like it: after a miss, the same topic again at the same depth, once
+    const ag=this.again; this.again=null;
+    if(ag) for(let i=0; i<6 && !c; i++) c=this.make(ag.k, ag.d);
+    if(c) c.redo=true;
     const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
     if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
@@ -65542,7 +65572,7 @@ const LineUp = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const line=typeof NumLine!=='undefined' ? NumLine.svg(c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), 'lineUpMarks') : '';
-    el.innerHTML=`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?${this.clock ? ` <span id="lineUpClockAt" style="font-size:13px">· ⏱️ <span id="lineUpClockLeft">${this.left()}</span>s · ${this.clock.right} right</span>` : ''}</h2>
+    el.innerHTML=`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?${this.clock ? ` <span id="lineUpClockAt" style="font-size:13px">· ⏱️ <span id="lineUpClockLeft">${this.left()}</span>s · ${this.clock.right} right</span>` : ''}${c.redo ? ' <span class="oneLike" style="color:var(--gold)">· one like it</span>' : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Where on the line does its answer fall? Judge by sign and size; you need not work it out.</div>
         <div id="lineUpQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">${c.a.st.q}</div>${line}
         <div id="lineUpOpts" style="margin-top:8px">${this.opts(c.ms).map((o,i)=>`<button class="btn choice lineUpOpt" data-i="${i}"${i===c.g?' data-correct="1"':''} onclick="LineUp.pick(${i})">${o}</button>`).join('')}</div>
@@ -65561,6 +65591,7 @@ const LineUp = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('lineup', this.run);
+    if(typeof OneLike!=='undefined') OneLike.mark(this, c, ok);
     // against the clock: the placing counted and paid, and time up said where it falls
     let clockEnd='';
     if(this.clock){ this.clock.n++; if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; } if(this.left()<=0) clockEnd=this.endClock(); }
@@ -65574,7 +65605,7 @@ const LineUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('lineUpOut').innerHTML=`<div id="lineUpSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, i)}</div>${purse}${Bounty.drill(ok)}
       <details class="small" id="lineUpWhy" style="margin-top:6px;text-align:left"${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
-      ${clockEnd}${this.nextBtn(inClock ? 'LineUp.ask()' : 'RuleMix.next(LineUp)', inClock ? 'Next placing' : 'Next riddle')}
+      ${clockEnd}${this.nextBtn(inClock ? 'LineUp.ask()' : 'RuleMix.next(LineUp)', inClock ? 'Next placing' : (this.again ? '🔁 One like it' : 'Next riddle'))}
       ${ok ? '' : `<button class="btn sm" id="lineUpDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     if(typeof NumLine!=='undefined') NumLine.after('lineUpSay', [...c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'lineUpLine');
     document.getElementById('lineUpTally').textContent=this.tally();
@@ -65593,7 +65624,7 @@ const LineUp = {
     if(k==='enter'){ const b=document.getElementById('lineUpNext'); if(!b) return false; b.click(); return stop(); }
     return false;
   },
-  close(){ this.cur=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-run drops it
+  close(){ this.cur=null; this.again=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-run drops it
 };
 
 /* The number line. Drills that judge answers by sign and size gave their

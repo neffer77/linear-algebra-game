@@ -1,52 +1,46 @@
 {
-  "change": "Batch DV: the rule drills mixed against the clock",
+  "change": "Batch DW: one like it after a miss in the number drills",
   "mutations": [
     {
-      "name": "mix clock unpaid",
-      "find": "if(g){ g.gold+=r*this.CLOCK_PAY; if(typeof Game.save==='function') Game.save(); }",
-      "replace": "if(g){ if(typeof Game.save==='function') Game.save(); }",
+      "name": "no one like it",
+      "find": "    const ts=SizeUp.topics(); if(!ts.length) return;\n    let c=null;\n    // one like it: after a miss, the same topic again at the same depth, once\n    const ag=this.again; this.again=null;\n    if(ag) for",
+      "replace": "    const ts=SizeUp.topics(); if(!ts.length) return;\n    let c=null;\n    // one like it: after a miss, the same topic again at the same depth, once\n    const ag=this.again; this.again=null;\n    if(false) for",
       "run": "verify"
     },
     {
-      "name": "mix deals twice",
-      "find": "if(this.clock && this.prev===d && d.cur===c && c.done) this.deal();",
-      "replace": "if(this.clock) this.deal();",
+      "name": "a third go",
+      "find": "d.again=!ok && c && !c.redo && this.can(d) ? {k:c.k, d:c.d} : null;",
+      "replace": "d.again=!ok && c && this.can(d) ? {k:c.k, d:c.d} : null;",
       "run": "verify"
     },
     {
-      "name": "mix no beat",
-      "find": "if(c && c.done && this.waitFor!==c && typeof setTimeout!=='undefined'){",
-      "replace": "if(c && c.done && typeof setTimeout!=='undefined'){",
+      "name": "again in a mix",
+      "find": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.clock && !d.five; }",
+      "replace": "can(d){ return !d.clock && !d.five; }",
       "run": "verify"
     },
     {
-      "name": "mix no seconds",
-      "find": "${this.clock ? ` · ⏱️ <span id=\"mixClockLeft\">${this.left()}</span>s` : ''}",
-      "replace": "",
+      "name": "again on the clock",
+      "find": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.clock && !d.five; }",
+      "replace": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.five; }",
       "run": "verify"
     },
     {
-      "name": "mix keeps on leaving",
-      "find": "stop(){ this.on=false; this.drop(); },",
-      "replace": "stop(){ this.on=false; },",
+      "name": "again after right",
+      "find": "d.again=!ok && c && !c.redo",
+      "replace": "d.again=c && !c.redo",
       "run": "verify"
     },
     {
-      "name": "mix misses all",
-      "find": "c.was.filter(([d, m])=>(d.n||0)-(d.right||0)>m && this.name(d))",
-      "replace": "c.was.filter(([d, m])=>this.name(d))",
+      "name": "depth lost",
+      "find": "{k:c.k, d:c.d} : null; return d.again; }",
+      "replace": "{k:c.k, d:2} : null; return d.again; }",
       "run": "verify"
     },
     {
-      "name": "mix no best",
-      "find": "const best=r>this.clockBest; if(best) this.clockBest=r;\n    if(g){",
-      "replace": "const best=r>this.clockBest;\n    if(g){",
-      "run": "verify"
-    },
-    {
-      "name": "two clocks",
-      "find": "    if(!Game.s || !this.right || this.clock || (typeof RuleMix!=='undefined' && RuleMix.clock)) return '';",
-      "replace": "    if(!Game.s || !this.right || this.clock) return '';",
+      "name": "kept on leaving",
+      "find": "  close(){ this.cur=null; this.again=null; this.clock=null;",
+      "replace": "  close(){ this.cur=null; this.clock=null;",
       "run": "verify"
     }
   ]
