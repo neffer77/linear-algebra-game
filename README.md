@@ -1478,6 +1478,11 @@ The game is built so that losing teaches you as much as winning.
 - **📣 Share the run.** A run with one placed right or more can be shared, and the sitting's tally keeps the best placed against the clock.
 - **➕ What sign?, on the line.** The reveal draws the answer beside zero on a number line, so its sign is seen as a side of the line.
 - **🔢 How big?, on the line.** The reveal draws the answer's size, sign aside, between the edges of its band: 0 and 1, 1 and 10, 10 and 100, or 100 and the next power of ten.
+- **⏱️ Mixed, against the clock.** Among the rule drills, ninety seconds of rounds dealt from every drill on offer, never the same drill twice running; once a round is answered the next is dealt by itself, and the seconds left run on the mix's line.
+- **🪙 Paid at time up.** Time up says the rounds right of those dealt, pays 🪙 1 for each, and gives the sitting's best.
+- **🎯 Missed on the clock.** Time up offers each drill missed on the clock, one tap back to it.
+- **📣 Share the mixed run.** A run with a round right can be shared, and the sitting's tally keeps the best mixed rounds against the clock.
+- **⏱️ One clock at a time.** While the mix runs against the clock, Higher or lower and Where does it fall? keep their own clocks out of the way, so one press cannot end the run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
