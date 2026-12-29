@@ -1,40 +1,40 @@
 {
- "change": "Batch CQ: against the clock (sixty seconds of higher-or-lower calls)",
+ "change": "Batch CR: Sir Corvin's salute",
  "mutations": [
   {
-   "name": "clock unpaid",
-   "find": "if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; }",
-   "replace": "if(ok){ this.clock.right++; }",
+   "name": "salute at two",
+   "find": "if(this.saluted || Object.keys(this.beat).length<this.SALUTE) return false;",
+   "replace": "if(this.saluted || Object.keys(this.beat).length<this.SALUTE-1) return false;",
    "run": "verify"
   },
   {
-   "name": "closer in a run",
-   "find": "const nextM=ok && !inFive && !fiveEnd && !inClock && !clockEnd ? this.closerMark(c) : null;",
-   "replace": "const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;",
+   "name": "salute twice",
+   "find": "    this.saluted=true; this.saluteNow=true;\n",
+   "replace": "    this.saluteNow=true;\n",
    "run": "verify"
   },
   {
-   "name": "no auto next",
-   "find": "if(inClock && typeof setTimeout!=='undefined') setTimeout(",
-   "replace": "if(false) setTimeout(",
+   "name": "salute unpaid",
+   "find": "if(Game.s) Game.s.gold=(Game.s.gold||0)+this.SALUTE_PAY;",
+   "replace": "if(Game.s) Game.s.gold=(Game.s.gold||0);",
    "run": "verify"
   },
   {
-   "name": "best not kept",
-   "find": "const best=c.right>this.clockBest; if(best) this.clockBest=c.right;",
-   "replace": "const best=c.right>this.clockBest;",
+   "name": "tally after salute",
+   "find": "const n=Object.keys(this.beat).length; if(!n || this.saluted) return '';",
+   "replace": "const n=Object.keys(this.beat).length; if(!n) return '';",
    "run": "verify"
   },
   {
-   "name": "timer not shown",
-   "find": "    if(el) el.textContent=this.left(now);\n",
-   "replace": "\n",
+   "name": "tag every realm",
+   "find": "beatTag(ri){ return this.beat[ri] ?",
+   "replace": "beatTag(ri){ return Object.keys(this.beat).length ?",
    "run": "verify"
   },
   {
-   "name": "time up ignored",
-   "find": "    if(this.clock && this.left(now)<=0) this.timeUp();\n",
-   "replace": "\n",
+   "name": "line stays",
+   "find": "    this.saluteNow=false;\n    if(this.saluted ||",
+   "replace": "\n    if(this.saluted ||",
    "run": "verify"
   }
  ]

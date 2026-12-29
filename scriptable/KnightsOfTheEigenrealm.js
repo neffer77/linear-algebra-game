@@ -18937,7 +18937,27 @@ const Rival = {
      says the score is settled, and the count he greeted the knight with is
      cleared. */
   paid:0,
-  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; return true; },
+  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; this.salute(); return true; },
+  /* His salute. Bested in three realms in one sitting, he salutes the
+     knight, once a sitting, with a purse and a banner; his challenge counts
+     the realms toward it, and the map marks each realm where he yielded.
+     Nothing is saved. */
+  SALUTE:3, SALUTE_PAY:25, saluted:false, saluteNow:false,
+  salute(){
+    this.saluteNow=false;
+    if(this.saluted || Object.keys(this.beat).length<this.SALUTE) return false;
+    this.saluted=true; this.saluteNow=true;
+    if(Game.s) Game.s.gold=(Game.s.gold||0)+this.SALUTE_PAY;
+    if(typeof Celebrate!=='undefined') Celebrate.banner('SIR CORVIN SALUTES YOU', \`bested in \${this.SALUTE} realms in one sitting\`, '#b48cff', ()=>{ if(typeof Sfx!=='undefined') Sfx.milestone(); });
+    return true;
+  },
+  saluteLine(on){ return on && this.saluteNow ? \`<div id="rivalSalute" style="color:#b48cff;font-weight:800;margin-top:4px">🫡 Sir Corvin salutes you: bested in \${this.SALUTE} realms this sitting, 🪙 +\${this.SALUTE_PAY}.</div>\` : ''; },
+  tally(){
+    const n=Object.keys(this.beat).length; if(!n || this.saluted) return '';
+    const left=this.SALUTE-n;
+    return \`<div class="small" id="rivalTally" style="margin-top:2px;color:var(--dim)">⚔️ You have bested him in \${n} \${n===1?'realm':'realms'} this sitting · \${left} more for his salute, 🪙 \${this.SALUTE_PAY}</div>\`;
+  },
+  beatTag(ri){ return this.beat[ri] ? '<span class="tag rivalTag">🛡️ Corvin bested</span>' : ''; },
   settled(){ const n=this.paid; return n ? \`<div class="small" id="rivalPaid" style="margin-top:2px">⚖️ That settles \${n===1 ? 'the one duel' : \`all \${n} duels\`} he won from you in this realm.</div>\` : ''; },
   intro(){ return \`🛡️ \${this.NM} lowers his visor: “Let us see what you have learned.”\`; },
   /* The duel, reckoned: under his challenge, the odds of the fight as the
@@ -18948,7 +18968,7 @@ const Rival = {
     const foe=this.make(B.ri);
     return \`<div class="panel" id="rival" style="text-align:left;margin:6px 0">
         <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${this.say(B.ri)}</div>
-        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>
+        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>\${this.tally()}
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
@@ -21557,7 +21577,7 @@ const Battle = {
           \${Oath.line(vGold)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
-          \${Rival.line(rival)}
+          \${Rival.line(rival)}\${Rival.saluteLine(rival)}
           \${Treasure.line(tr)}
           \${Gauntlet.line(gnt)}
           \${Sky.line(this)}
@@ -28807,7 +28827,7 @@ const UI = {
       realm+=\`<details class="realm" id="realm-\${ri}"\${ri===cur?' open':''}>
           <summary><div class="realmhdr"><span class="dot" style="background:\${r.col}"></span>
             <h2 style="color:\${r.col}">\${r.nm}</h2>\${unlocked?'':'<span class="tag">🔒 sealed</span>'}
-            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}\${Deeper.realmTag(r.pool)}<span class="schev">▸</span></div>
+            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}\${Deeper.realmTag(r.pool)}\${Rival.beatTag(ri)}<span class="schev">▸</span></div>
             \${Topics.line(r.pool)}</summary>\`;   // its first few topics, the rest when it is opened
       r.foes.forEach((f,fi)=>{
         const done=!!g.cleared[ri+':'+fi];
