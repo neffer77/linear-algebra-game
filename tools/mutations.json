@@ -1,39 +1,45 @@
 {
- "change": "Batch BX: champion's crown",
+ "change": "Batch BY",
  "mutations": [
   {
-   "name": "crown unpaid",
-   "find": "const crown=B.cur.champ ? this.CROWN : 0;",
-   "replace": "const crown=0;",
-   "run": "verify"
-  },
-  {
-   "name": "champ unmarked",
-   "find": "      if(this.cur.deeper) this.cur.champ=true;   // marked, for its chip and its crown\n",
+   "name": "fight redo plain",
+   "find": "    if(againDeep) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "chip no crown",
-   "find": "${q.champ ? \" · 👑 the champion's turn\" : ''}</span>`;",
-   "replace": "</span>`;",
-   "run": "verify"
-  },
-  {
-   "name": "card no crown",
-   "find": "${B.deeperChamp ? `, the champion's own turn among them (👑 🪙 +${this.CROWN})` : ''}",
+   "name": "yard redo plain",
+   "find": "    if(again && again.deep) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, diff);",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "tome no crowns",
-   "find": "${bar}${ways}${ways2}${crowns}${dayLine}",
-   "replace": "${bar}${ways}${ways2}${dayLine}",
+   "name": "map no champ",
+   "find": "${Quarry.dt(quarry===ri+':'+fi)}${open && f.boss ? Deeper.champLine(ri) : ''}</div>",
+   "replace": "${Quarry.dt(quarry===ri+':'+fi)}${''}</div>",
    "run": "verify"
   },
   {
-   "name": "no fanfare",
-   "find": "      if(typeof Sfx!=='undefined' && Sfx.crown) Sfx.crown();   // heard\n",
+   "name": "champ line any realm",
+   "find": "const pool=(typeof REALMS!=='undefined' && REALMS[ri] && REALMS[ri].pool) || [], r=this.ready().filter(k=>pool.includes(k)).slice(0,3);",
+   "replace": "const pool=(typeof REALMS!=='undefined' && REALMS[ri] && REALMS[ri].pool) || [], r=this.ready().slice(0,3);",
+   "run": "verify"
+  },
+  {
+   "name": "no struck toast",
+   "find": "if(typeof UI!=='undefined' && UI.toast) UI.toast(`🌌 Struck off:",
+   "replace": "if(false) UI.toast(`🌌 Struck off:",
+   "run": "verify"
+  },
+  {
+   "name": "miss uncounted",
+   "find": "n[q.key]=(n[q.key]||0)+1;",
+   "replace": "n[q.key]=1;",
+   "run": "verify"
+  },
+  {
+   "name": "chip no again",
+   "find": "${q.redo ? ' · again, the trap you just met' : ''}",
    "replace": "",
    "run": "verify"
   }
