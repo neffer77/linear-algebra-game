@@ -647,6 +647,7 @@ const SUITES = [
   require('./play/trapwise'),    // every third old trap walked past pays
   require('./play/deeper'),      // a topic's depth-3 turn is said once a sitting, and pays when read right
   require('./play/hunch'),       // a hunch on a fight riddle's sign, called before the answer
+  require('./play/exam'),        // strand exams: eight riddles, no verdict until the report
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

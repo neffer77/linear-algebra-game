@@ -22396,7 +22396,9 @@ const TITLES = [
   {id:'tempest',  ic:'🎲', nm:'Tempest',         ds:'Get 20 rounds right in one mixed run against the clock',
     t:g=>((g.clockBest&&g.clockBest.mix)|0)>=20},
   {id:'seer',     ic:'🔮', nm:'Seer',            ds:'Call 25 hunches right in fights',
-    t:g=>(g.hunchRight||0)>=25}
+    t:g=>(g.hunchRight||0)>=25},
+  {id:'graduate', ic:'🎓', nm:'Graduate',        ds:'Get every riddle of a strand exam right',
+    t:g=>(g.examClean||0)>=1}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22435,6 +22437,7 @@ const TitleWay = {
       case 'surveyor': return n(g.clockBest&&g.clockBest.line,12);
       case 'tempest':  return n(g.clockBest&&g.clockBest.mix,20);
       case 'seer':     return n(g.hunchRight,25);
+      case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
@@ -66093,6 +66096,106 @@ const RuleDrills = {
   }
 };
 
+/* Strand exams. Every drill in the yard says right or wrong at once, which
+   teaches; an exam asks without telling, so a knight finds out what holds
+   when nobody says so. Eight riddles of one strand, dealt round its met
+   topics, with no verdict until the last; then a report: the score and its
+   grade, and each miss with the answer, why that pick is wrong where the
+   riddle knows, and its working, with a practice button for each topic
+   missed. Each right pays 🪙 2, all eight 🪙 10 more; the best score of each
+   strand is kept, and a perfect exam earns Graduate. The record of topics
+   is left as it is. */
+const Exam = {
+  N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
+  // the strands with three met topics or more, by their place in STRANDS
+  strands(){
+    const met=typeof NameRule!=='undefined' ? NameRule.met() : [];
+    return STRANDS.map(([nm, ks], i)=>({i, nm, ks:ks.filter(k=>met.includes(k))})).filter(x=>x.ks.length>=this.AT);
+  },
+  best(g, i){ return Math.max(0, (g && g.examBest && g.examBest[i])|0); },
+  grade(n){ const f=n/this.N; return f>=1 ? 'S' : f>=0.75 ? 'A' : f>=0.5 ? 'B' : f>=0.25 ? 'C' : 'D'; },
+  html(){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || this.run) return '';
+    const ss=this.strands(); if(!ss.length) return '';
+    return `<div class="panel" id="examPanel"><h2 style="font-size:15px;color:var(--gold)">🎓 Strand exams</h2>
+      <div class="sub" style="margin-bottom:2px">${this.N} riddles of one strand, and no verdict until the last. 🪙 ${this.PAY} for each right, ${this.CLEAN} more for all ${this.N}.</div>
+      ${ss.map(x=>{ const b=this.best(g, x.i); return `<button class="btn sm examGo" data-i="${x.i}" onclick="Exam.start(${x.i})">🎓 ${x.nm}<span class="small" style="font-weight:400"><br>${x.ks.length} topics met${b ? ` · best ${b} of ${this.N}, ${this.grade(b)}` : ''}</span></button>`; }).join('')}</div>`;
+  },
+  // eight riddles round the strand's met topics, shuffled; a riddle's figure is drawn with it
+  deal(ks){
+    const out=[], order=R.shuffle(ks.slice());
+    for(let n=0; out.length<this.N && n<this.N*6; n++){
+      const k=order[n%order.length];
+      let st=null; try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+      if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
+    }
+    return out;
+  },
+  start(i){
+    const x=this.strands().find(s=>s.i===i); if(!x || !Game.s) return false;
+    const items=this.deal(x.ks); if(items.length<this.N) return false;
+    if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
+    this.run={i, nm:x.nm, items, at:0};
+    this.ask();
+    return true;
+  },
+  ask(){
+    const r=this.run; if(!r) return;
+    const it=r.items[r.at];
+    document.getElementById('trainRun').style.display='none';
+    const el=document.getElementById('trainPick'); el.style.display='';
+    el.innerHTML=`<div class="panel" id="examDrill"><h2 style="font-size:15px;color:var(--gold)">🎓 ${r.nm} exam <span id="examAt" style="font-size:13px">· ${r.at+1} of ${this.N}</span></h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[it.k]||it.st.topic}. No verdict until the end: pick and go on.</div>
+        <div class="cxeg examQ" style="text-align:center;line-height:1.5;overflow-x:auto">${it.st.q}</div><div id="examFig"></div>
+        <div id="examOpts" style="margin-top:8px">${it.st.choices.map((c,j)=>`<button class="btn choice examOpt" data-j="${j}" onclick="Exam.pick(${j})">${c}</button>`).join('')}</div>
+      </div>
+      <button class="btn ghost" id="examBack" onclick="Exam.quit()">← Leave the exam</button>`;
+    if(it.st.fig && typeof Figure!=='undefined') Figure.render(it.st.fig, document.getElementById('examFig'));
+  },
+  pick(j){
+    const r=this.run; if(!r) return;
+    const it=r.items[r.at]; if(!it || it.pick!=null) return;
+    const c=it.st.choices[j]; if(c===undefined) return;
+    it.pick=c; it.ok=c===it.st.a;
+    if(typeof Sfx!=='undefined' && Sfx.tap) Sfx.tap();
+    r.at++;
+    if(r.at>=this.N) return this.end();
+    this.ask();
+  },
+  quit(){ this.run=null; Train.renderPick(); },
+  // the last pick made: the score paid and kept, and the report drawn
+  end(){
+    const r=this.run; if(!r) return '';
+    this.run=null;
+    const g=Game.s, n=r.items.filter(it=>it.ok).length, clean=n===this.N;
+    const was=this.best(g, r.i), pay=n*this.PAY+(clean ? this.CLEAN : 0);
+    if(g){
+      g.gold+=pay;
+      if(n>was){ g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
+      if(clean) g.examClean=(g.examClean||0)+1;
+      if(typeof Game.save==='function') Game.save();
+      if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
+    }
+    if(typeof Sfx!=='undefined' && Sfx.coin && pay) Sfx.coin(clean ? 3 : 2);
+    const miss=r.items.filter(it=>!it.ok), topics=[...new Set(miss.map(it=>it.k))];
+    const rows=miss.map(it=>{
+      const why=it.st.why && it.st.why[it.pick];
+      return `<details class="small examMiss" style="margin-top:6px;text-align:left"><summary>${TOPIC_LABEL[it.k]||it.k}: you picked <b>${it.pick}</b>; it is <b>${it.st.a}</b></summary>
+        <div class="cxeg" style="margin-top:4px">${it.st.q}</div>${why ? `<div style="margin-top:4px;color:#ffb36b">Why not ${it.pick}: ${why}</div>` : ''}<div style="margin-top:4px">${it.st.ex||''}</div></details>`;
+    }).join('');
+    const html=`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">🎓 ${r.nm} exam: ${n} of ${this.N}, grade ${this.grade(n)}</h2>
+        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 ${pay}${clean ? `, with ${this.CLEAN} for all ${this.N} right` : ''}${n>was ? (was ? ` · a new best, past ${was}` : ' · your first best') : ` · best ${was}`}</div>
+        <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>
+        ${miss.length ? `<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>${rows}
+        <div id="examDrills" style="margin-top:6px">${topics.map(k=>`<button class="btn sm examDrillIt" style="width:auto;margin:2px" onclick="Train.startPool('${k}')">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}</div>` : '<div class="sub" style="margin-top:6px">Not one slip.</div>'}
+        <button class="btn gold" id="examAgain" style="margin-top:8px" onclick="Exam.start(${r.i})">🎓 Another ${r.nm} exam</button>
+      </div>
+      <button class="btn ghost" id="examDone" onclick="Train.renderPick()">← Training Grounds</button>`;
+    const el=typeof document!=='undefined' && document.getElementById('trainPick'); if(el) el.innerHTML=html;
+    return html;
+  }
+};
+
 const Train = {
   pool:[], title:'', mode:null, c:0, w:0, run:0, best:0, cur:null, lesson:null,
   /* Something new, met here first. Every drill on offer was for ground
@@ -66184,7 +66287,7 @@ const Train = {
     if(!fading.length && !weak.length && !due.length){
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
-    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html();
+    head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left

@@ -1,58 +1,64 @@
 {
-  "change": "Batch EC: hunches of three kinds",
+  "change": "Batch ED: strand exams",
   "mutations": [
     {
-      "name": "whole judged by size",
-      "find": "if(kind==='whole') return Math.abs(v-Math.round(v))<1e-9 ? 'whole' : 'not whole';",
-      "replace": "if(kind==='whole') return Math.abs(v)>=10 ? 'whole' : 'not whole';",
+      "name": "verdict at once",
+      "find": "No verdict until the end: pick and go on.</div>",
+      "replace": "No verdict until the end: pick and go on.${r.at && r.items[r.at-1].ok===false ? ' Not so.' : ''}</div>",
       "run": "verify"
     },
     {
-      "name": "size under at ten",
-      "find": "return Math.abs(v)>=10 ? 'ten or more' : 'under ten';",
-      "replace": "return Math.abs(v)>10 ? 'ten or more' : 'under ten';",
+      "name": "ends a riddle early",
+      "find": "if(r.at>=this.N) return this.end();",
+      "replace": "if(r.at>=this.N-1) return this.end();",
       "run": "verify"
     },
     {
-      "name": "only signs",
-      "find": "KINDS: ['sign', 'sign', 'whole', 'size'],",
-      "replace": "KINDS: ['sign', 'sign', 'sign', 'sign'],",
+      "name": "two strands from one topic",
+      "find": "filter(x=>x.ks.length>=this.AT);",
+      "replace": "filter(x=>x.ks.length>=1);",
       "run": "verify"
     },
     {
-      "name": "any call taken",
-      "find": "!(this.OPTS[h.kind||'sign']).some(o=>o[0]===s)) return false;",
-      "replace": "false) return false;",
+      "name": "too few choices dealt",
+      "find": "if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2)",
+      "replace": "if(st && st.q)",
       "run": "verify"
     },
     {
-      "name": "no double",
-      "find": "pay=this.row3>=3 ? 2*this.PAY : this.PAY;",
-      "replace": "pay=this.PAY;",
+      "name": "no bonus",
+      "find": "pay=n*this.PAY+(clean ? this.CLEAN : 0);",
+      "replace": "pay=n*this.PAY;",
       "run": "verify"
     },
     {
-      "name": "run kept on a miss",
-      "find": "this.row3=hit && ok ? this.row3+1 : 0;",
-      "replace": "this.row3=hit ? this.row3+1 : this.row3;",
+      "name": "best lowered",
+      "find": "if(n>was){ g.examBest=",
+      "replace": "if(true){ g.examBest=",
       "run": "verify"
     },
     {
-      "name": "the day paid always",
-      "find": "if(day && Game.s.hunchDay!==day){",
-      "replace": "if(day){",
-      "run": "verify"
-    },
-    {
-      "name": "day unsaid",
-      "find": "${h.dawn ? `, the day's first with 🪙 ${this.DAY_PAY} more` : ''}",
+      "name": "why unsaid",
+      "find": "${why ? `<div style=\"margin-top:4px;color:#ffb36b\">Why not ${it.pick}: ${why}</div>` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "best run untold",
-      "find": "${this.best3>=3 ? `, ${this.best3} in a row at best` : ''}",
+      "name": "no practice",
+      "find": "${topics.map(k=>`<button class=\"btn sm examDrillIt\" style=\"width:auto;margin:2px\" onclick=\"Train.startPool('${k}')\">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}",
       "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "graded generously",
+      "find": "const f=n/this.N; return f>=1 ? 'S' : f>=0.75 ? 'A'",
+      "replace": "const f=n/this.N; return f>=1 ? 'S' : f>=0.5 ? 'A'",
+      "run": "verify"
+    },
+    {
+      "name": "not in the yard",
+      "find": "+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '');",
+      "replace": "+RuleDrills.html();",
       "run": "verify"
     }
   ]
