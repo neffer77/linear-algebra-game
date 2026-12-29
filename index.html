@@ -9656,7 +9656,9 @@ const Sfx = {
   // a first descent: the deeper chime, falling further and held longer
   descend(){ [392,311,262,196].forEach((f,i)=>this.play(f,.32,'sine',.055,i*.1)); this.play(523,.5,'triangle',.045,.42); },
   // the deep of the day: the deeper chime turned upward, a day's dive come good
-  dayDeep(){ [262,330,392,523].forEach((f,i)=>this.play(f,.26,'sine',.05,i*.08)); this.play(784,.4,'triangle',.04,.34); }
+  dayDeep(){ [262,330,392,523].forEach((f,i)=>this.play(f,.26,'sine',.05,i*.08)); this.play(784,.4,'triangle',.04,.34); },
+  // a champion's deeper turn read right: a fanfare, bright and short
+  crown(){ [523,659,784,1047].forEach((f,i)=>this.play(f,.22,'triangle',.05,i*.07)); this.play(1047,.5,'sine',.04,.3); }
 };
 
 /* ------------------------------ celebration ------------------------------ */
@@ -16951,7 +16953,7 @@ const Deeper = {
     if(!q || !q.deeper) return '';
     // the unbroken run so far, so the fifth in a row is seen coming
     const run=((typeof Game!=='undefined' && Game.s && Game.s.deepRun) || 0) % this.RUN;
-    return ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}${run ? ` · run ${run}/${this.RUN}` : ''}${this.isDay(q.key) ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}</span>`;
+    return ` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="${q.deeper}">🌌 deeper${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}${run ? ` · run ${run}/${this.RUN}` : ''}${this.isDay(q.key) ? ` · today 🪙 ${this.dayPay(Game.s)}` : ''}${q.champ ? " · 👑 the champion's turn" : ''}</span>`;
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
@@ -17001,9 +17003,10 @@ const Deeper = {
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? `<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: ${TOPIC_LABEL[day]||day}${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : `, 🪙 ${this.dayPay(g)} for its first deeper read`}${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? `, ${n} days in a row` : ''; })()}.${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : ` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:${day}')}">Dive ▸</span>`}</div>` : '';
     const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? `<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">${missed.map(k=>{ const r=this.ruleOf(k); return `<li><b>${TOPIC_LABEL[k]||k}</b>${r ? `, ${r.turn}. ${r.rule}${r.eg ? ` <span style="color:var(--dim)">For example: ${r.eg.replace(/[.!?]+$/,'')}.</span>` : ''}` : '.'} ${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['${k}'], true)}">Name its slip ▸</span></li>`; }).join('')}</ul></div>` : '';
+    const crowns=(g.champDeep||0)>0 ? `<div class="small" id="tomeDeepCrowns" style="margin-top:2px;color:#ffd166">👑 ${g.champDeep} ${g.champDeep===1 ? "champion's deeper turn" : "champions' deeper turns"} read right.</div>` : '';
     const ways2=`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: ${tt.deeprun ? 'earned' : `best ${Math.min(10, g.deepBest||0)}/10`} · 🗓️ Daily Diver: ${tt.daydiver ? 'earned' : `best ${Math.min(7, g.deepDayBest||0)}/7 days`} · 📚 Deep Scholar: ${tt.deepschol ? 'earned' : `${Math.min(25, g.deepDrill||0)}/25 drill rounds`}</div>`;
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
-    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${dayLine}${missLine}
+    return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${crowns}${dayLine}${missLine}
       <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}${(()=>{ const nr=(g===Game.s ? this.nearly() : []).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nr.length ? ` Nearly steady, a few right answers from their deeper turns: ${nr.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
@@ -17029,6 +17032,11 @@ const Deeper = {
     const pay=(B.mode==='campaign' && B.foe && B.foe.boss) ? 2*this.PAY : this.PAY;
     Game.s.gold+=pay; B.deeperPaid=(B.deeperPaid||0)+pay;
     B.deeperRead=(B.deeperRead||0)+1;
+    // the champion's own deeper turn, read right: a crown of 🪙 10 more, counted for the Tome and said on the card
+    const crown=B.cur.champ ? this.CROWN : 0;
+    if(crown){ Game.s.gold+=crown; B.deeperPaid+=crown; B.deeperChamp=true; Game.s.champDeep=(Game.s.champDeep||0)+1;
+      if(typeof Sfx!=='undefined' && Sfx.crown) Sfx.crown();   // heard
+      if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-515, '👑 CROWNED', '#ffd166', true); }   // and seen over the fight
     // five deeper riddles in a row read right, across fights, with no deeper one missed between: an unbroken run, paid
     const run=Game.s.deepRun=(Game.s.deepRun||0)+1, unbroken=run%this.RUN===0 ? this.RUN_PAY : 0;
     if(run>(Game.s.deepBest||0)) Game.s.deepBest=run;   // the knight's best unbroken run, kept for the Tome
@@ -17044,9 +17052,9 @@ const Deeper = {
     if(B.deeperRead===this.DIVE){
       Game.s.gold+=this.DIVE_PAY;
       if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🌌 DEEP DIVE', `${this.DIVE} deeper riddles read right · 🪙 +${this.DIVE_PAY}`, '#a9c8ff', null, true);
-      return pay+this.DIVE_PAY+mark+unbroken;
+      return pay+this.DIVE_PAY+mark+unbroken+crown;
     }
-    return pay+mark+unbroken;
+    return pay+mark+unbroken+crown;
   },
   /* A topic this fight carried up to steady, where its depth-3 turn opens:
      said on the victory card, once, with a tap to the yard's deeper drill. */
@@ -17059,7 +17067,7 @@ const Deeper = {
   /* A first descent: the first time ever a topic's deeper turn is read
      right pays 🪙 10, once a topic, so every topic's depth-3 turn is worth
      seeking out. Counted for the knight, so it never pays twice. */
-  FIRST: 10, HALF: 25, EVERY: 100,
+  FIRST: 10, HALF: 25, EVERY: 100, CROWN: 10,
   /* The deep of the day. Each day one steady topic is named on the map; its
      first deeper riddle read right that day, in a fight or the yard, pays 🪙 15.
      Kept as the day it was paid, so it pays once a day. */
@@ -17146,7 +17154,7 @@ const Deeper = {
     // a deeper turn that got past the knight: a tap drills the deeper turns in the yard (a span, so the card's first button stays the way on)
     const go="UI.go('s-train');Train.startPool('deeper')";
     const miss=m.length ? `${n ? ' ' : ''}${m.map(k=>TOPIC_LABEL[k]||k).join(', ')} went deeper and got past you, kept in the Tome to read again. <span class="deeperDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="${go}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${go}}">Go deeper ▸</span>` : '';
-    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}${(B.deeperDay||0)>0 ? `, today's deep among them (🪙 +${B.deeperDay})` : ''}.${this.nearDiver()}` : ''}${miss}</div>`;
+    return `<div class="small" id="deeperLine" style="color:#a9c8ff;margin-top:4px">🌌 ${n ? `${n===1 ? 'A deeper riddle' : n+' deeper riddles'} read right this fight: 🪙 +${((B && B.deeperPaid) || n*this.PAY)+(n>=this.DIVE ? this.DIVE_PAY : 0)}${n>=this.DIVE ? ', a deep dive' : ''}${(B.deeperDescents||0)>0 ? `, ${B.deeperDescents===1 ? 'one a first descent' : `${B.deeperDescents} of them first descents`} (🪙 +${B.deeperDescents*this.FIRST})` : ''}${(B.deeperDay||0)>0 ? `, today's deep among them (🪙 +${B.deeperDay})` : ''}${B.deeperChamp ? `, the champion's own turn among them (👑 🪙 +${this.CROWN})` : ''}.${this.nearDiver()}` : ''}${miss}</div>`;
   }
 };
 
@@ -19790,7 +19798,7 @@ const Battle = {
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
-    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0; this.deeperDay=0; this.champDeep=false;   // no deeper riddle read or missed yet, and the champion has not gone deeper
+    this.deeperRead=0; this.deeperFor=null; this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0; this.deeperDay=0; this.champDeep=false; this.deeperChamp=false;   // no deeper riddle read or missed yet, and the champion has not gone deeper
     this.prepared=Scout.spend(this); // a foe scouted first is fought prepared
     this.riposted=false; this.lastRiposte=false;   // the riposte is told once a fight
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
@@ -20169,6 +20177,7 @@ const Battle = {
     this.cur = buildQuestion(key, diff);
     // a realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight
     if(Deeper.champ(this, key, diff, again)){ for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
+      if(this.cur.deeper) this.cur.champ=true;   // marked, for its chip and its crown
       if(this.cur.deeper && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-500, '👑 THE CHAMPION GOES DEEPER', '#a9c8ff', true); }   // said over the fight as the riddle comes
     if(again) this.cur.redo = true;
     else if(moved) this.cur.shifted = true;   // a topic a shifting elite moved to, read back on the card
