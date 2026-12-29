@@ -15514,7 +15514,7 @@ const hiloNotes = (() => {
     SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
     Game: { s: {} }, NameRule: { met: () => ['dot'], rule: k => (k === 'dot' ? { rule: 'Multiply and add.' } : null) }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
     Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c), prevDay: d => ({ '2026-12-29': '2026-12-28', '2027-1-1': '2026-12-31', '2027-1-2': '2027-1-1' })[d] || '' },
-    document: doc, Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
+    document: doc, Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {}, win() { coins.push('win'); } }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
   };
   const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
   // the number is whole, never the answer, on the side asked, and near it
@@ -15532,7 +15532,7 @@ const hiloNotes = (() => {
   // a round: asked, called right, then wrong; tallied, run kept, a bounty bumped, a depth-3 round counted
   chance = false; steadyKeys = []; H.ask();
   const p = get('trainPick').innerHTML;
-  want(p.includes('<div class="panel" id="hiloDrill">') && p.includes('Is the answer higher or lower than <b id="hiloMark">3</b>?') && p.includes('onclick="HiLo.pick(true)">🔼 Higher than 3</button>') && p.includes('onclick="HiLo.pick(false)">🔽 Lower than 3</button>') && p.includes('data-h="1" data-correct="1"') && !p.includes('· depth 3'), 'asked', p);
+  want(p.includes('<div class="panel" id="hiloDrill">') && p.includes('Is the answer higher or lower than <b id="hiloMark">3</b>?') && p.includes('onclick="HiLo.pick(true)">🔼 Higher than 3</button>') && p.includes('onclick="HiLo.pick(false)">🔽 Lower than 3</button>') && p.includes('data-h="1" data-correct="1" aria-label="Higher than 3"') && p.includes('data-h="0" aria-label="Lower than 3"') && p.includes('<div id="hiloOut" aria-live="polite"></div>') && p.includes('<div class="small" id="hiloKeys" style="margin-top:6px;color:var(--dim)">Keys: ↑ higher · ↓ lower · Enter next · C closer</div>') && !p.includes('· depth 3'), 'asked', p);
   H.pick(true); H.pick(false);
   want(!get('hiloOut').innerHTML.includes('hiloRule') && H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('id="hiloClose"') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloOut').innerHTML}`);
   H.ask(); H.pick(false);
@@ -15568,7 +15568,7 @@ const hiloNotes = (() => {
     H.closer(); const m2 = H.cur.m, r2 = H.cur.rung, p2 = get('trainPick').innerHTML; H.pick(true);
     H.closer(); const m3 = H.cur.m; H.pick(true); const o3 = get('hiloOut').innerHTML, c3 = H.cur; H.closer();
     want(m1 === 0 && !p1.includes('hiloRung') && o1.includes('<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than 10?</button>') && m2 === 10 && r2 === 2 && p2.includes('<span id="hiloRung" style="color:var(--gold)">· call 2 of 3, closer</span>') && p2.includes('<b id="hiloMark">10</b>') && m3 === 15, 'closer', `${m1} ${m2} ${m3}`);
-    want(o3.includes('<div class="small" id="hiloPinned" style="margin-top:4px;font-weight:800;color:var(--gold)">📌 Pinned it: 3 calls right on one riddle · 🪙 5</div>') && !o3.includes('hiloCloser') && H.cur === c3 && env.Game.s.gold === 7 && env.Game.s.hiloPinned === 1 && H.pinned === 1 && coins.join() === '3' && get('hiloTally').textContent.startsWith('Called ') && get('hiloTally').textContent.includes(', 1 pinned'), 'pinned', `${env.Game.s.gold} ${get('hiloTally').textContent}`);
+    want(o3.includes('<div class="small" id="hiloPinned" style="margin-top:4px;font-weight:800;color:var(--gold)">📌 Pinned it: 3 calls right on one riddle · 🪙 5</div>') && !o3.includes('hiloCloser') && H.cur === c3 && env.Game.s.gold === 7 && env.Game.s.hiloPinned === 1 && H.pinned === 1 && coins.join() === '3,win' && get('hiloTally').textContent.startsWith('Called ') && get('hiloTally').textContent.includes(', 1 pinned'), 'pinned', `${env.Game.s.gold} ${get('hiloTally').textContent}`);
     H.ask(); H.pick(false); const c4 = H.cur; H.closer();
     want(!get('hiloOut').innerHTML.includes('hiloCloser') && H.cur === c4 && H.pinned === 1, 'no closer on a miss', get('hiloOut').innerHTML);
     want(H.closerMark({ m: 6, a: { v: 7 }, rung: 1 }) === null && H.closerMark({ m: 0, a: { v: 20 }, rung: 3 }) === null && H.closerMark({ m: 0, a: { v: 20 } }) === 10 && H.closerMark(null) === null, 'closer mark', 'the closer number is not halfway, or comes past the third call');
@@ -15589,6 +15589,17 @@ const hiloNotes = (() => {
     day = '2027-1-2'; H.startFive(); H.pick(H.cur.hi); H.close();
     want(H.five === null && (env.Game.s.hiloFive || {}).d === '2027-1-1' && H.fiveBtn(env.Game.s).includes('id="hiloFive"'), 'five dropped', 'leaving mid-five keeps it, or bars it for the day');
     delete globalThis.dayKey; one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 }; }
+  // keys: ↑ or H higher, ↓ or L lower; once called, Enter goes on and C asks the closer call
+  { env.Game.s = {}; H.five = null; pick = 0.5; chance = false; one = { st: { q: 'Q?', a: '7', ex: '', topic: 'Dot' }, v: 7 };
+    const pressed = [], ev = () => ({ preventDefault() { pressed.push(1); } }), clicked = [];
+    get('hiloNext').click = () => clicked.push('next'); get('hiloCloser').click = () => clicked.push('closer');
+    H.ask(); const n0 = H.n, x0 = H.key('x', ev()), up = H.key('arrowup', ev()), d1 = H.cur.done, r1 = H.right, again = H.key('arrowdown', ev());
+    const en = H.key('enter', ev()), cl = H.key('c', ev());
+    H.ask(); const lo = H.key('l', ev()), wrongCall = H.n === n0 + 2 && !H.cur.ok;
+    H.ask(); const hi = H.key('h', ev()), rightCall = H.cur.ok;
+    want(!x0 && up && d1 && H.n === n0 + 3 && !again && en && cl && clicked.join() === 'next,closer' && lo && wrongCall && hi && rightCall && pressed.length === 5, 'keys', `${x0} ${up} ${again} ${en} ${cl} ${clicked} ${lo} ${hi} ${pressed.length}`);
+    H.cur = null; want(H.key('arrowup', ev()) === false, 'keys idle', 'a key calls with no riddle'); }
+  want(html.includes("    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;\n    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;"), 'keys wired', 'the keyboard does not reach the drill');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}'), 'five wired', 'the drill does not offer today\'s five');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
   want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
