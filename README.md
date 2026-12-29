@@ -1493,6 +1493,11 @@ The game is built so that losing teaches you as much as winning.
 - **⏱️ Quick Hand.** A new title: call 20 right in one higher-or-lower run against the clock, counted on the way.
 - **📍 Surveyor.** A new title: place 12 right in one Where does it fall? run against the clock.
 - **🎲 Tempest.** A new title: get 20 rounds right in one mixed run against the clock.
+- **👻 Race your best.** A best ever run against the clock keeps each right's time, so a later run races its pace like a ghost.
+- **👻 In Higher or lower?.** Its heading says how many ahead of or behind your best you are at that second, in green when ahead.
+- **👻 In Where does it fall?.** The same, for placings.
+- **👻 In Mixed drills.** The same, for mixed rounds.
+- **👻 Past your best's pace!** The moment a run overtakes its best it rings and says so for two seconds, once a run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
