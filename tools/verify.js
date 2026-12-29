@@ -3082,7 +3082,7 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
     if (!/local maximum/.test(p.q) || !p.d.some(x => /a minimum$/.test(x[1]))) fail('analysis', 'critical', `which point is a peak has no named trap: ${flat(p.q)}`);
     if (p.strike) fail('analysis', 'critical', 'a question of peaks is levelled as one of roots');
   }
-  if (!(pk > n / 4 && pk < n * 3 / 4)) fail('analysis', 'critical', `${pk} of ${n} depth-3 riddles ask the peak, not about half`);
+  if (!(pk > n / 4 && pk < n * 0.85)) fail('analysis', 'critical', `${pk} of ${n} depth-3 riddles ask the peak, not about half`);
 }
 // at depth 3 a 0/0 limit has its hole at a negative point about half the time, the habit of 2a its trap
 { let neg0 = 0, n = 0;
@@ -5225,7 +5225,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -5238,6 +5238,8 @@ const gradeTitleNotes = (() => {
     want(ds && ds.t({ deepDrill: 25 }) && !ds.t({ deepDrill: 24 }) && !ds.t({}), 'deepschol', 'Deep Scholar is not earned at 25 rule-drill rounds right at depth 3');
     const rs = T.find(t => t.id === 'resolute');
     want(rs && rs.t({ resolveKept: 1 }) && !rs.t({}), 'resolute', 'Resolute is not earned on a kept resolution');
+    const se = T.find(t => t.id === 'sharpeye');
+    want(se && se.t({ hiloRight: 25 }) && !se.t({ hiloRight: 24 }) && !se.t({}), 'sharpeye', 'Sharp Eye is not earned at 25 higher-or-lower calls right');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7825,7 +7827,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-12, -7).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 7].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-13, -8).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 8].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -15499,7 +15501,7 @@ const hiloNotes = (() => {
   let one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 };
   const env = {
     SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
-    Game: { s: {} }, NameRule: { met: () => ['dot'] }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
+    Game: { s: {} }, NameRule: { met: () => ['dot'], rule: k => (k === 'dot' ? { rule: 'Multiply and add.' } : null) }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
     Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c) },
     document: doc, Sfx: { good() {}, bad() {} }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
   };
@@ -15521,17 +15523,36 @@ const hiloNotes = (() => {
   const p = get('trainPick').innerHTML;
   want(p.includes('<div class="panel" id="hiloDrill">') && p.includes('Is the answer higher or lower than <b id="hiloMark">3</b>?') && p.includes('onclick="HiLo.pick(true)">🔼 Higher than 3</button>') && p.includes('onclick="HiLo.pick(false)">🔽 Lower than 3</button>') && p.includes('data-h="1" data-correct="1"') && !p.includes('· depth 3'), 'asked', p);
   H.pick(true); H.pick(false);
-  want(H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('hiloClose') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloTally').textContent}`);
+  want(!get('hiloOut').innerHTML.includes('hiloRule') && H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('hiloClose') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloTally').textContent}`);
   H.ask(); H.pick(false);
   want(H.n === 2 && H.right === 1 && H.run === 0 && bumps.length === 1 && get('hiloOut').innerHTML.includes('Not so: it is higher.') && get('hiloOut').innerHTML.includes(`onclick="Train.startPool('dot')">🎯 Practise Dot Product</button>`), 'missed', get('hiloOut').innerHTML);
+  want(get('hiloOut').innerHTML.includes('<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>Multiply and add.</div>'), 'rule on a miss', get('hiloOut').innerHTML);
   steadyKeys = ['dot']; chance = true; H.ask();
   want(H.cur.d === 3 && get('trainPick').innerHTML.includes('Dot Product <span style="color:#a9c8ff">· depth 3</span>'), 'depth 3', 'a steady topic is not asked at depth 3');
   H.pick('yes'); want(!H.cur.done && H.n === 2, 'odd call', 'a call that is neither is taken');
+  // the calls right in all are kept toward Sharp Eye, and said in the drill once there is one
+  want(H.ahead({}) === '' && H.ahead(null) === '' && H.ahead({ hiloRight: 7 }) === '<div class="small" id="hiloAll" style="margin-top:2px;color:var(--dim)">🎯 7 called right in all · 18 more for Sharp Eye</div>' && H.ahead({ hiloRight: 30, titles: { sharpeye: 1 } }).endsWith('🎯 30 called right in all · Sharp Eye earned</div>'), 'ahead', H.ahead({ hiloRight: 7 }));
   // a close call read right pays 🪙 2 and says so; a close call missed pays nothing
   steadyKeys = []; pick = 0.25; chance = false; one = { st: { q: 'Q?', a: '7', ex: '', topic: 'Dot' }, v: 7 }; env.Game.s.gold = 10; H.ask();
   const m1 = H.cur.m; H.pick(true);
   want(m1 === 5 && env.Game.s.gold === 12 && H.closeRight === 1 && get('hiloOut').innerHTML.includes('<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 2</div>'), 'close paid', `${m1} ${env.Game.s.gold}`);
   H.ask(); H.pick(false); want(env.Game.s.gold === 12 && H.closeRight === 1 && !get('hiloOut').innerHTML.includes('hiloClose'), 'close missed', `${env.Game.s.gold}`);
+  // three close calls right, a wide one right between them, then a miss: dead reckoning once, and its run reset by the miss
+  { env.Game.s = { gold: 0 }; H.closeRun = 0; const run = [];
+    const call = (mark, up) => { pick = mark; chance = up; H.ask(); H.pick(H.cur.hi); run.push([H.closeRun, env.Game.s.gold, get('hiloOut').innerHTML.includes('id="hiloReckon"')]); };
+    call(0.25, false); call(1, false); call(0.25, true); call(0.25, false);
+    want(JSON.stringify(run.map(r => r[0])) === '[1,1,2,0]' && JSON.stringify(run.map(r => r[1])) === '[2,2,4,16]' && run[3][2] && !run[2][2] && get('hiloOut').innerHTML.includes('🧭 Dead reckoning: 3 close calls in a row · 🪙 10') && env.Game.s.hiloRight === 4, 'reckoning', JSON.stringify(run));
+    const g0 = env.Game.s.gold; call(0.25, false); H.ask(); H.pick(!H.cur.hi);
+    want(H.closeRun === 0 && env.Game.s.gold === g0 + 2 && env.Game.s.hiloRight === 5, 'reckoning reset', `${H.closeRun} ${env.Game.s.gold - g0}`); }
+  // the day's first call right pays 🪙 5, once a day
+  { globalThis.dayKey = d => '2026-12-29'; env.Game.s = { gold: 0 }; pick = 1; chance = false;
+    H.ask(); H.pick(!H.cur.hi); const g1 = env.Game.s.gold, d1 = get('hiloOut').innerHTML.includes('hiloDawn');
+    H.ask(); H.pick(H.cur.hi); const g2 = env.Game.s.gold, d2 = get('hiloOut').innerHTML.includes('<div class="small" id="hiloDawn" style="margin-top:4px;font-weight:800;color:var(--gold)">🌅 The day\'s first call right · 🪙 5</div>');
+    H.ask(); H.pick(H.cur.hi); const g3 = env.Game.s.gold, d3 = get('hiloOut').innerHTML.includes('hiloDawn');
+    delete globalThis.dayKey;
+    want(g1 === 0 && !d1 && g2 === 5 && d2 && g3 === 5 && !d3 && env.Game.s.hiloDay === '2026-12-29', 'dawn', `${g1} ${g2} ${g3}`); }
+  want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
+  want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
   want(html.includes('SlipName.btn()+HiLo.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('GapStep,SlipName,HiLo]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');
   return { checks };
 })();

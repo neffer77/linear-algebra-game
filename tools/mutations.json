@@ -1,64 +1,58 @@
 {
- "change": "Batch CD: Higher or lower?, the fifteenth rule drill",
+ "change": "Batch CE: Sharp Eye, dead reckoning, the day's first call, the rule on a miss",
  "mutations": [
   {
-   "name": "hilo side flipped",
-   "find": "let m=Math.round(v+(up ? off : -off));",
-   "replace": "let m=Math.round(v+(up ? -off : off));",
+   "name": "reckon unpaid",
+   "find": "if(reck){ this.closeRun=0; if(Game.s) Game.s.gold+=this.RECKON_PAY; }",
+   "replace": "if(reck){ this.closeRun=0; }",
    "run": "verify"
   },
   {
-   "name": "hilo hi wrong",
-   "find": "hi:a.v>m, done:false",
-   "replace": "hi:a.v<m, done:false",
+   "name": "miss keeps reckon run",
+   "find": ": ok ? (this.closeRun||0) : 0;",
+   "replace": ": (this.closeRun||0);",
    "run": "verify"
   },
   {
-   "name": "hilo no run purse",
-   "find": "RuleRun.pay('hilo', this.run)",
-   "replace": "''",
+   "name": "wide breaks reckon",
+   "find": ": ok ? (this.closeRun||0) : 0;",
+   "replace": ": 0;",
    "run": "verify"
   },
   {
-   "name": "hilo not in panel",
-   "find": "SlipName.btn()+HiLo.btn();",
-   "replace": "SlipName.btn();",
+   "name": "dawn every call",
+   "find": "if(day && Game.s.hiloDay!==day){",
+   "replace": "if(day){",
    "run": "verify"
   },
   {
-   "name": "hilo not in mix",
-   "find": "GapStep,SlipName,HiLo]",
-   "replace": "GapStep,SlipName]",
+   "name": "calls not kept",
+   "find": "Game.s.hiloRight=(Game.s.hiloRight||0)+1; if(day",
+   "replace": "if(day",
    "run": "verify"
   },
   {
-   "name": "hilo deep never",
-   "find": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    const m=this.show(c.m);",
-   "replace": "    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady));\n    for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));\n    if(!c) return;\n    this.cur=c;\n    document.getElementById('trainRun').style.display='none';\n    const el=document.getElementById('trainPick'); el.style.display='';\n    const m=this.show(c.m);",
+   "name": "sharp eye early",
+   "find": "t:g=>(g.hiloRight||0)>=25}",
+   "replace": "t:g=>(g.hiloRight||0)>=24}",
    "run": "verify"
   },
   {
-   "name": "close unpaid",
-   "find": "if(nigh && Game.s){ Game.s.gold+=this.CLOSE;",
-   "replace": "if(nigh && Game.s){ Game.s.gold+=0;",
+   "name": "ahead gone",
+   "find": "${this.tally()}</div>${this.ahead(Game.s)}",
+   "replace": "${this.tally()}</div>",
    "run": "verify"
   },
   {
-   "name": "close wide",
-   "find": "Math.max(1, Math.round(Math.abs(c.a.v)*0.25))",
-   "replace": "Math.max(1, Math.round(Math.abs(c.a.v)*2))",
+   "name": "rule on hit",
+   "find": "const rule=!ok && NameRule.rule ?",
+   "replace": "const rule=NameRule.rule ?",
    "run": "verify"
   },
   {
-   "name": "gap gone",
-   "find": "${this.gap(c)} ${c.hi ? 'above' : 'below'} ${this.show(c.m)}.",
-   "replace": "against ${this.show(c.m)}.",
-   "run": "verify"
-  },
-  {
-   "name": "hilo tally gone",
-   "find": "`Called ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}`",
-   "replace": "''",
+   "name": "titles unchecked",
+   "find": "    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}",
+   "replace": "",
    "run": "verify"
   }
  ]
