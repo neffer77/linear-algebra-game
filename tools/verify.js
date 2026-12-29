@@ -10947,6 +10947,47 @@ const arenaSittingNotes = (() => {
   return checks;
 })();
 
+/* Your slips, faced. From the Tome, the squires are asked on the sitting's
+   slipped topics alone; the panel counts those still to face; a right pick
+   faces its topic once; facing every one pays 🪙 10 once a sitting; a
+   sitting with no slips falls back to the plain drill; and leaving ends it. */
+const slipsFacedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Squires = {'), html.indexOf('/* Name the slip. Every wrong answer'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('slips faced', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+  const doc = { getElementById: id => el(id), querySelectorAll: () => [] };
+  let slipped = ['dot', 'det2'], dealt = [];
+  const mkq = k => ({ q: 'q ' + k, a: '6', choices: ['6', '5'], why: { '5': 'a slip on ' + k }, ex: 'w', topic: k });
+  const env = {
+    buildQuestion: k => { dealt.push(k); return mkq(k); }, Slips: { made: () => 1, topics: () => slipped }, R: { pick: a => a[0], chance: () => true },
+    Deeper: { ready: () => [], drillRight() {} }, NameRule: { met: () => ['mag', 'dot', 'det2'] }, CheckWork: { topic: m => m[0] }, TOPIC_LABEL: { dot: 'Dot Product', det2: 'Determinant', mag: 'Vector Length' },
+    document: doc, Figure: { render() {} }, Bounty: { bump() {}, drill: () => '' }, RuleRun: { say: () => '', pay: () => '' },
+    Sfx: { good() {}, bad() {}, coin() {} }, Haptic: { hit() {} }, Train: { renderPick() {} }, Game: { s: { gold: 0 }, save() {} }, RoadRule: { html: () => '' }, UI: {}
+  };
+  const S = new Function(...Object.keys(env), src + ';return Squires;')(...Object.values(env));
+  want(S.faceBtn(0) === '' && S.faceBtn(2).includes(`onclick="UI.go('s-train');Squires.face()">⚔️ Face them with the squires ▸</button>`), 'button', S.faceBtn(2));
+  S.face();
+  want(S.own && S.cur.k === 'dot' && els.trainPick.innerHTML.includes('🔁 Your slips, faced: 2 of 2 still to face'), 'first', els.trainPick.innerHTML.slice(0, 300));
+  S.pick(1 - S.cur.good);
+  want(!S.faced.dot && !(els.squiresOut.innerHTML || '').includes('squiresFaced'), 'missed', 'a miss faced its topic');
+  S.ask(); S.pick(S.cur.good);
+  want(S.faced.dot && els.squiresOut.innerHTML.includes('🔁 Dot Product faced.') && env.Game.s.gold === 0, 'faced one', els.squiresOut.innerHTML);
+  S.ask();
+  want(S.cur.k === 'det2' && els.trainPick.innerHTML.includes('1 of 2 still to face'), 'next', S.cur.k);
+  S.pick(S.cur.good);
+  want(els.squiresOut.innerHTML.includes('🔁 Every slip of the sitting faced · 🪙 10') && env.Game.s.gold === 10, 'all', els.squiresOut.innerHTML);
+  S.ask(); S.pick(S.cur.good);
+  want(env.Game.s.gold === 10 && els.trainPick.innerHTML.includes('all 2 faced'), 'once', String(env.Game.s.gold));
+  S.close();
+  want(!S.own, 'closed', 'leaving keeps the slips mode');
+  slipped = []; S.face();
+  want(!S.own && S.cur.k === 'mag' && !els.trainPick.innerHTML.includes('squiresFace'), 'no slips', S.cur.k);
+  want(html.includes("${typeof Squires!=='undefined' ? Squires.faceBtn(ks.length) : ''}"), 'tome', 'the Tome does not offer it');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51484,6 +51525,7 @@ console.log(`  two squires: ${squiresNotes} checks on the sixteenth rule drill`)
 console.log(`  squires at home: ${squiresHomeNotes} checks on the squires in the mix, keys and rule`);
 console.log(`  brag more: ${bragMoreNotes} checks on more lines worth sharing`);
 console.log(`  arena sitting: ${arenaSittingNotes} checks on the Arena's sitting`);
+console.log(`  slips faced: ${slipsFacedNotes} checks on facing your slips with the squires`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

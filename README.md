@@ -1398,6 +1398,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏟️ The Arena in the tally.** The sitting's tally carries the best Arena wave.
 - **🔔 A new record rings.** A new Arena record chimes and is felt.
 - **📣 Share the run.** An Arena run of a wave or more offers a line to share.
+- **⚔️ Face your slips with the squires.** The Tome's list of slips offers Two squires on those topics alone.
+- **🔁 Your own slip, every time.** Asked from your slips, the wrong squire makes the very slip that caught you.
+- **🔁 Still to face.** The drill counts the slipped topics still to face.
+- **🔁 Faced.** A topic is faced when you tell its squires apart rightly.
+- **🪙 Every slip faced.** Facing every slipped topic of the sitting pays 🪙 10, once.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
