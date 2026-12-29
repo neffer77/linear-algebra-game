@@ -63534,16 +63534,20 @@ const HiLo = {
   topics(){ return SizeUp.topics(); },
   btn(){
     if(!Game.s || !NameRule.met().length || !this.topics().length) return '';
-    return \`<button class="btn sm" id="trainHiLo" onclick="HiLo.ask()">🔼 Higher or lower?
+    const fresh=!Game.s.hiloRight && !this.n;   // never yet called: marked new
+    return \`<button class="btn sm" id="trainHiLo" onclick="HiLo.ask()">🔼 Higher or lower?\${fresh ? ' <span class="tag" id="hiloNew" style="color:var(--gold);border-color:var(--gold)">new</span>' : ''}
         <span class="small" style="font-weight:400"><br>One riddle and a number: call its answer higher or lower before you work it</span></button>\`;
   },
   tally(){ return this.n ? \`Called \${this.right} of \${this.n} rightly this sitting\${this.pinned ? \`, \${this.pinned} pinned\` : ''}\${RuleRun.say(this.run)}\` : ''; },
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
+    // in today's five, each call's topic is the next of the knight's weakest
+    const fk=this.five && this.five.keys && this.five.keys.length ? this.five.keys[this.five.i % this.five.keys.length] : null;
+    if(fk) for(let i=0; i<6 && !c; i++) c=this.make(fk);
     // a third of the rounds, a steady topic is asked at depth 3, where the numbers run bigger
     const steady=typeof Deeper!=='undefined' ? ts.filter(k=>Deeper.ready().includes(k)) : [];
-    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
+    if(!c && steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
@@ -63571,10 +63575,18 @@ const HiLo = {
   played(g){ const d=this.today(); return !!(g && d && g.hiloFive && g.hiloFive.d===d); },
   fiveBtn(g){
     if(!g || this.five || !this.today()) return '';
-    if(this.played(g)) return \`<div class="small" id="hiloFiveDone" style="margin-top:6px;color:var(--dim)">🗓️ Today's five: \${g.hiloFive.n} of \${this.FIVE}\${(g.hiloFiveDays||0)>1 ? \`, \${g.hiloFiveDays} days in a row\` : ''}\${(g.hiloFiveBest||0)>(g.hiloFiveDays||0) ? \` (best \${g.hiloFiveBest})\` : ''}\${g.hiloClean ? \` · \${g.hiloClean} clean \${g.hiloClean===1 ? 'five' : 'fives'} in all\` : ''}. Back tomorrow for the next.</div>\`;
-    return \`<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today's five: five calls in a row, once a day</button>\`;
+    if(this.played(g)) return \`<div class="small" id="hiloFiveDone" style="margin-top:6px;color:var(--dim)">🗓️ Today's five: \${g.hiloFive.n} of \${this.FIVE}\${(g.hiloFiveDays||0)>1 ? \`, \${g.hiloFiveDays} days in a row\` : ''}\${(g.hiloFiveBest||0)>(g.hiloFiveDays||0) ? \` (best run \${g.hiloFiveBest} days)\` : ''}\${(g.hiloFiveTop||0)>g.hiloFive.n ? \` · best \${g.hiloFiveTop} of \${this.FIVE}\` : ''}\${g.hiloClean ? \` · \${g.hiloClean} clean \${g.hiloClean===1 ? 'five' : 'fives'} in all\` : ''}. Back tomorrow for the next.</div>\`;
+    return \`<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today's five: five calls on your weakest topics, once a day</button>\`;
   },
-  startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[]}; this.ask(); },
+  // today's five is dealt from the knight's weakest met topics, one each, weakest first
+  fiveKeys(){ const ts=this.topics(); if(typeof Mastery==='undefined' || !Mastery.eff) return []; return ts.slice().sort((x,y)=>Mastery.eff(x)-Mastery.eff(y)).slice(0, this.FIVE); },
+  // under the rule drills: today's five not yet played, and the run of days it would keep
+  fiveNote(g){
+    const d=this.today(); if(!g || !g.hiloRight || !d || this.played(g)) return '';
+    const prev=typeof Deeper!=='undefined' && Deeper.prevDay ? Deeper.prevDay(d) : '', keep=g.hiloFive && g.hiloFive.d===prev && (g.hiloFiveDays||0)>1;
+    return \`<div class="small" id="ruleFive" style="margin-top:6px;color:var(--gold)">🗓️ Today's five is waiting in Higher or lower?\${keep ? \`: play it to keep your run of \${g.hiloFiveDays} days\` : ''}</div>\`;
+  },
+  startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[], keys:this.fiveKeys(), miss:[]}; this.ask(); },
   // the day's five done: kept, paid, and its run of days counted
   endFive(g){
     const f=this.five; this.five=null; if(!f || !g) return '';
@@ -63582,12 +63594,13 @@ const HiLo = {
     const prev=typeof Deeper!=='undefined' && Deeper.prevDay ? Deeper.prevDay(d) : '';
     g.hiloFiveDays=g.hiloFive && g.hiloFive.d===prev ? (g.hiloFiveDays||0)+1 : 1;
     g.hiloFiveBest=Math.max(g.hiloFiveBest||0, g.hiloFiveDays);
+    g.hiloFiveTop=Math.max(g.hiloFiveTop||0, n);   // the best score at it, kept
     const run=this.dayPay(g.hiloFiveDays); if(run) pay+=run;   // three days in a row, and seven, paid on the day
     if(clean) g.hiloClean=(g.hiloClean||0)+1;   // the clean fives, kept
     g.hiloFive={d, n}; g.gold+=pay;
     if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Game.save==='function') Game.save();
-    return \`<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: \${n} of \${this.FIVE} · 🪙 \${pay}\${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">\${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>\${g.hiloFiveDays>1 ? \` · \${g.hiloFiveDays} days in a row\${run ? \`, 🪙 \${run} for the run\` : ''}\` : ''}</div>\`;
+    return \`<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: \${n} of \${this.FIVE} · 🪙 \${pay}\${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">\${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>\${g.hiloFiveDays>1 ? \` · \${g.hiloFiveDays} days in a row\${run ? \`, 🪙 \${run} for the run\` : ''}\` : ''}\${f.miss && f.miss.length ? \`<br><span id="hiloFiveMissed" style="font-weight:400">Missed: \${f.miss.map(k=>\`<span class="hiloFiveMiss" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" onclick="Train.startPool('\${k}')">\${TOPIC_LABEL[k]||k} ▸</span>\`).join(' · ')}</span>\` : ''}</div>\`;
   },
   render(c){
     document.getElementById('trainRun').style.display='none';
@@ -63645,7 +63658,7 @@ const HiLo = {
     if(pinned){ this.pinned=(this.pinned||0)+1; if(Game.s){ Game.s.gold+=this.PIN_PAY; Game.s.hiloPinned=(Game.s.hiloPinned||0)+1; } }
     // today's five: the call marked, and the fifth ends it; no closer calls between
     let fiveEnd='';
-    if(this.five){ this.five.marks.push(ok); this.five.i++; if(this.five.i>=this.FIVE) fiveEnd=this.endFive(Game.s); }
+    if(this.five){ this.five.marks.push(ok); if(!ok && this.five.miss && !this.five.miss.includes(c.k)) this.five.miss.push(c.k); this.five.i++; if(this.five.i>=this.FIVE) fiveEnd=this.endFive(Game.s); }
     const inFive=!!this.five;
     const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;
     document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
@@ -64508,7 +64521,7 @@ const RuleDrills = {
     const b=NameRule.btn()+FindQ.btn()+CheckWork.btn()+SizeUp.btn()+SignUp.btn()+KindUp.btn()+MagUp.btn()+RankUp.btn()+OddOne.btn()+MatchUp.btn()+SameRule.btn()+OrderWork.btn()+GapStep.btn()+SlipName.btn()+HiLo.btn();
     if(!b) return '';
     return \`<div class="panel" id="ruleDrills"><h2 style="font-size:15px;color:var(--gold)">Rule drills</h2>
-      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.deep()}\${this.sitting()}</div>\`;
+      <div class="sub" style="margin-bottom:2px">Rounds on the rules themselves. They leave your record as it is. Five right in a row pays 🪙 \${RuleRun.PURSE}, once a sitting in each.</div>\${b}\${RuleMix.btn()}\${this.deep()}\${this.five()}\${this.sitting()}</div>\`;
   },
   /* The rounds right at depth 3, once a knight has a steady topic or one such
      round: how far to the next 🪙 5 and to Deep Scholar. */
@@ -64517,6 +64530,8 @@ const RuleDrills = {
     const n=g.deepDrill||0; if(!n && !Deeper.ready().length) return '';
     return \`<div class="small" id="ruleDeep" style="margin-top:6px;color:#a9c8ff">📚 \${n} \${n===1 ? 'round' : 'rounds'} right at depth 3 · \${Deeper.DRILL_EVERY-n%Deeper.DRILL_EVERY} more for 🪙 \${Deeper.DRILL_PAY}\${n<25 ? \` · \${25-n} more for Deep Scholar\` : ''}</div>\`;
   },
+  // today's five, waiting, for a knight who has called higher or lower before
+  five(){ return typeof HiLo!=='undefined' && HiLo.fiveNote ? HiLo.fiveNote(typeof Game!=='undefined' && Game.s) : ''; },
   /* What this sitting's rule drills came to, under their buttons, so a knight
      back from one sees all three at a glance. Only the drills played show. */
   sitting(){

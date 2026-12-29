@@ -1293,6 +1293,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
 - **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **🗓️ Five on your weakest.** Today's five is dealt from the knight's five weakest met topics, one each, weakest first.
+- **🗓️ What today's five missed.** The end of today's five names each topic missed, with a tap to practise it.
+- **🗓️ The best five.** The best score at today's five is kept and said.
+- **🔼 New, marked.** The Higher or lower? button is marked new until its first call.
+- **🗓️ Today's five, waiting.** The rule drills say when today's five is not yet played, and the run of days it would keep.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
