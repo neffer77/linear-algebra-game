@@ -37,7 +37,7 @@ module.exports = {
     const miss = await answer(t, false, k.k2);
     t.ok('a miss on one pays nothing and brings nothing back', miss.gold === 0 && !miss.list.length && !miss.toasts.some(m => /is back/.test(m)), JSON.stringify(miss));
     const hit = await answer(t, true, k.k);
-    t.ok('a right answer brings it back and pays 🪙 10, said at once', hit.list.join() === k.k && !hit.fading && hit.gold >= 10 && hit.toasts.includes(`⟳ ${k.label} is back, brought back in the fight. 🪙 +10`), JSON.stringify(hit));
+    t.ok('a right answer brings it back and pays 🪙 10, said at once', hit.list.join() === k.k && !hit.fading && hit.gold >= 10 && hit.toasts.some(m => m === `⟳ ${k.label} is back, brought back in the fight. 🪙 +10` || m === `⟳ ${k.label} is back, brought back in the fight. 🪙 +10. Nothing is fading now.`), JSON.stringify(hit));
     const line = await t.ev(() => Rekindle.fightLine(Battle));
     t.ok('and the victory card will list it', line.includes(`⟳ Brought back in this fight: ${k.label}, 🪙 +10.`), line);
   }

@@ -9051,14 +9051,14 @@ const titleFadingNotes = (() => {
   const strip = x => x.replace(/<[^>]+>/g, '');
   want(R.title([]) === '' && R.title(null) === '', 'none', 'a title with nothing fading offers a drill');
   want(strip(R.title(['dot'])) === '⟳ Dot product is fading · earn 🪙 35 to bring it back', 'one', strip(R.title(['dot'])));
-  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading · earn 🪙 10 each, 🪙 55 for all of them', 'many', strip(R.title(['dot', 'det', 'x'])));
+  want(strip(R.title(['dot', 'det', 'x'])) === '⟳ 3 topics are fading, Dot product most · earn 🪙 10 each and 🪙 25 more on the last, 🪙 55 in all', 'many', strip(R.title(['dot', 'det', 'x'])));
   // the whole purse said is what the yard pays, bringing every one back in turn
   const ps = html.indexOf('\n  pay(last){', rs), pay = html.slice(ps, html.indexOf('\n  },\n', ps) + 5);
   for (let n = 1; n <= 40; n++) {
     const g = { gold: 0 }, P = new Function('Game', 'Sfx', 'return {EACH:10,LOT:25,' + pay + '};')({ s: g, save() {} }, { coin() {} });
     for (let i = 1; i <= n; i++) P.pay(i === n);
     const said = strip(R.title(Array.from({ length: n }, (_, i) => i ? 'k' + i : 'dot')));
-    want(said === (n === 1 ? `⟳ Dot product is fading · earn 🪙 ${g.gold} to bring it back` : `⟳ ${n} topics are fading · earn 🪙 10 each, 🪙 ${g.gold} for all of them`) && g.gold === R.all(n), 'whole ' + n, said + ' / ' + g.gold);
+    want(said === (n === 1 ? `⟳ Dot product is fading · earn 🪙 ${g.gold} to bring it back` : `⟳ ${n} topics are fading, Dot product most · earn 🪙 10 each and 🪙 25 more on the last, 🪙 ${g.gold} in all`) && g.gold === R.all(n), 'whole ' + n, said + ' / ' + g.gold);
   }
   want(R.title(['dot']).includes(`onclick="UI.go('s-train');Train.startPool('fading')"`), 'press', 'the offer does not start the drill');
   want((R.title(['dot']).match(/id="titleFading"/g) || []).length === 1, 'one id', 'the offer is written twice');
@@ -10660,6 +10660,41 @@ const dicerRideNotes = (() => {
   D.ride = { key: 'dot', stake: 5 }; D.html(null);
   want(D.ride === null, 'cleared', 'a ride kept past its card');
   want(html.includes("if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);"), 'tally', 'the tally does not count rides');
+  return checks;
+})();
+
+/* Fading, said plainly. The title's purse says the lot is earned, ten each
+   and twenty-five more on the last, and names the topic most slipped; a
+   fight that brings back the last says nothing is fading now; the Tome lists
+   what is fading, most slipped first, six at most, with a drill; and the
+   sitting's tally counts the topics brought back, by the yard or a fight. */
+const fadingSaidNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Rekindle = {'), html.indexOf('/* --------------------------- tome (lesson pages)'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fading said', key, msg); };
+  const env = { fading: [], toasts: [] }, g = { gold: 0 };
+  const L = { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Vector Length' };
+  const R = new Function('Game', 'Sfx', 'Mastery', 'UI', 'TOPIC_LABEL', src + ';return Rekindle;')({ s: g, save() {} }, { coin() {} }, { fading: () => env.fading }, { toast: m => env.toasts.push(m) }, L);
+  const strip = x => x.replace(/<[^>]+>/g, '');
+  want(strip(R.title(['det2', 'dot'])) === '⟳ 2 topics are fading, 2×2 Determinant most · earn 🪙 10 each and 🪙 25 more on the last, 🪙 45 in all', 'title', strip(R.title(['det2', 'dot'])));
+  want(!/for all of them/.test(R.title(['dot', 'det2', 'mag'])), 'not a price', 'the purse still reads as a price');
+  // the Tome
+  want(R.tome([]) === '' && R.tome(null) === '', 'tome none', 'the Tome lists nothing fading');
+  let t = R.tome(['det2', 'dot']);
+  want(t.includes('id="tomeFading"') && t.includes('Most slipped first: 2×2 Determinant, Dot Product.') && t.includes(`onclick="UI.go('s-train');Train.startPool('fading')">⟳ Bring them back · earn 🪙 10 each ▸</button>`), 'tome', t);
+  t = R.tome(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+  want(t.includes('Most slipped first: a, b, c, d, e, f, and 2 more.'), 'tome six', t);
+  // counted, by the yard and by a fight
+  R.back = 0; R.pay(false); R.pay(true);
+  want(R.back === 2 && g.gold === 45, 'yard counted', JSON.stringify([R.back, g]));
+  env.fading = ['det2']; R.fight({ rekindled: [] }, 'dot', true, true);
+  want(R.back === 3 && env.toasts[0] === '⟳ Dot Product is back, brought back in the fight. 🪙 +10', 'fight counted', JSON.stringify(env.toasts));
+  env.fading = []; R.fight({ rekindled: [] }, 'det2', true, true);
+  want(R.back === 4 && env.toasts[1] === '⟳ 2×2 Determinant is back, brought back in the fight. 🪙 +10. Nothing is fading now.', 'last said', env.toasts[1]);
+  R.fight({ rekindled: [] }, 'mag', false, true);
+  want(R.back === 4, 'not counted', 'a topic that was not fading is counted');
+  want(html.includes("if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(`⟳ <b>${Rekindle.back}</b> fading ${Rekindle.back===1?'topic':'topics'} brought back`);"), 'tally', 'the tally does not count them');
   return checks;
 })();
 
@@ -14042,7 +14077,7 @@ const wsRoadNotes = (() => {
     want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
     want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
   }
-  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
 })();
 /* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
@@ -51192,6 +51227,7 @@ console.log(`  your slips in the Tome   ${pad(tomeSlipsNotes.toLocaleString(), 1
 console.log(`  more of the sitting      ${pad(sittingExtrasNotes.toLocaleString(), 10)}  (the sitting's tally counts the fire, the familiar's finds, hoards, Sir Corvin and the clock)`);
 console.log(`  peddler haggle: ${peddlerHaggleNotes} checks on the pack and the haggle`);
 console.log(`  dicer ride: ${dicerRideNotes} checks on letting it ride`);
+console.log(`  fading said: ${fadingSaidNotes} checks on the fading purse, the Tome and the count`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
