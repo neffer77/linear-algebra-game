@@ -1393,6 +1393,11 @@ The game is built so that losing teaches you as much as winning.
 - **📣 Share the gauntlet.** A gauntlet run to its end offers a line to share.
 - **📣 Share the salute.** Sir Corvin's salute offers a line to share.
 - **📣 Share the road.** Meeting all six strangers on the road offers a line to share.
+- **🏟️ Arena runs counted.** From the second Arena run of a sitting, the end card says which run it was.
+- **🏟️ The sitting's best wave.** The end card gives the sitting's best wave, or says this run is a new best for the sitting.
+- **🏟️ The Arena in the tally.** The sitting's tally carries the best Arena wave.
+- **🔔 A new record rings.** A new Arena record chimes and is felt.
+- **📣 Share the run.** An Arena run of a wave or more offers a line to share.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

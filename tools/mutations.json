@@ -1,33 +1,33 @@
 {
-  "change": "Batch DD: more worth telling",
+  "change": "Batch DE: the Arena, this sitting",
   "mutations": [
     {
-      "name": "five unshared",
-      "find": "${typeof Brag!=='undefined' ? '<br>'+Brag.btn('fiveBrag', Brag.fiveText(n, f.marks, g.hiloFiveDays), \"Share today's five\") : ''}",
+      "name": "runs uncounted",
+      "find": "    this.runs=(this.runs||0)+1;        // the runs of this sitting, counted\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "clock unshared",
-      "find": "${share}<button class=\"btn sm\" id=\"hiloClockAgain\"",
-      "replace": "<button class=\"btn sm\" id=\"hiloClockAgain\"",
+      "name": "sitting best lost",
+      "find": "const was=this.sitBest||0; this.sitBest=Math.max(was, got||0);",
+      "replace": "const was=this.sitBest||0;",
       "run": "verify"
     },
     {
-      "name": "gauntlet unshared",
-      "find": "(gnt && gnt.done && REALMS[gnt.ri] ? this.btn('gauntletBrag', this.gauntletText(gnt), 'Share the gauntlet') : '')",
-      "replace": "''",
+      "name": "record silent",
+      "find": "if(v.record){ if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone(); if(typeof Haptic!=='undefined' && Haptic.win) Haptic.win(); }",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "salute unshared",
-      "find": "+ (rival && typeof Rival!=='undefined' && Rival.saluteNow ? this.btn('saluteBrag', this.saluteText(), 'Share the salute') : '');",
-      "replace": ";",
+      "name": "run unshared",
+      "find": "${this.wave>1 && typeof Brag!=='undefined' ? Brag.btn('arenaBrag', Brag.arenaText(this.wave-1, v.record), 'Share the run') : ''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "road unshared",
-      "find": "${pay && typeof Brag!=='undefined' ? Brag.btn('roadBrag', Brag.roadText(), 'Share the road') : ''}",
+      "name": "arena untallied",
+      "find": "if(typeof Arena!=='undefined' && Arena.sitBest>0) bits.push(`🏟️ best <b>${Arena.sitBest}</b> ${Arena.sitBest===1?'wave':'waves'} in the Arena`);",
       "replace": "",
       "run": "verify"
     }

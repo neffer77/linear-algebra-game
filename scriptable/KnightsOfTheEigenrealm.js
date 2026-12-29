@@ -16430,6 +16430,7 @@ const Brag = {
   fiveText(n, marks, days){ return \`🗓️ Today's five in Knights of the Eigenrealm: \${n} of 5 \${(marks||[]).map(x=>x ? '🟩' : '🟥').join('')}\${days>1 ? \` · \${days} days in a row\` : ''}\`; },
   clockText(right, best){ return \`⏱️ \${right} called right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   gauntletText(t){ return \`⚔️ I ran the gauntlet of \${REALMS[t.ri].nm} in Knights of the Eigenrealm: all \${t.n} foes back to back\`; },
+  arenaText(n, rec){ return \`🏟️ I survived \${n} \${n===1 ? 'wave' : 'waves'} in the Arena in Knights of the Eigenrealm\${rec ? ', a new record' : ''}\`; },
   saluteText(){ return '🫡 Sir Corvin saluted me in Knights of the Eigenrealm: bested in three realms in one sitting'; },
   roadText(){ return '🛤️ I met all six strangers on the road in one sitting in Knights of the Eigenrealm'; },
   // the victory card's: a gauntlet run, and Sir Corvin's salute
@@ -20051,6 +20052,7 @@ const Sitting = {
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
     const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);
+    if(typeof Arena!=='undefined' && Arena.sitBest>0) bits.push(\`🏟️ best <b>\${Arena.sitBest}</b> \${Arena.sitBest===1?'wave':'waves'} in the Arena\`);
     const met=typeof RoadLog!=='undefined' ? RoadLog.count() : 0;
     if(met>0) bits.push(\`🛤️ <b>\${met}</b> of \${RoadLog.KINDS.length} met on the road\`);
     return bits.map(b=>' · '+b).join('');
@@ -25268,6 +25270,7 @@ const Arena = {
 
   start(){
     this.active=true; this.wave=0; this.earned=0; this.ahead=null;
+    this.runs=(this.runs||0)+1;        // the runs of this sitting, counted
     this.bar=Game.s.arenaBest||0;      // the best to beat, as this run began
     this.mods={dmg:1, def:0, crit:0, gold:1, charge:0, hpMul:1, keep:false, leech:0, lore:false, loreX:0, tuition:0};
     this.carry=0; this.taken=[]; this.pairs=[]; this.rerolled=false; this.streak=0; this.clean=0; this.stake=null; this.road=null; this.taught={}; this.ledger={};
@@ -25633,6 +25636,8 @@ const Arena = {
     const lost=this.settle(this.wave, false);   // a stake on the wave that ended the run is lost
     this.streak=Math.max(this.streak||0, Battle.runBest||0, Battle.combo||0);
     const v=this.verdict();
+    const sat=this.sitting(this.wave-1);   // the sitting's runs and its best wave
+    if(v.record){ if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone(); if(typeof Haptic!=='undefined' && Haptic.win) Haptic.win(); }   // a new record rings and is felt
     const fell=Battle.fell();   // what the last wave knocked down
     const close=Battle.closeCall(), blows=close ? Blows.left(Battle) : 0;   // and how near the last wave came to falling
     Game.s.hp=Math.max(1, Math.round(Game.s.maxHp*.4));
@@ -25652,6 +25657,7 @@ const Arena = {
           <div class="coin">\${this.earned} gold carried out</div>
           <div id="arenaVerdict"\${v.record?' style="color:var(--green)"':' class="small"'}>\${v.record?\`🏅 A new record!\${v.bar?\` \${v.got} waves, past your \${v.bar}.\`:''}\`:\`Best: wave \${Game.s.arenaBest}\${v.short?\` · \${v.short} short of it\`:v.bar?' · level with it':''}\`}</div>
         </div>
+        \${sat}
         \${ArenaBoon.endHtml(this.taken, this.streak)}
         \${ArenaBoon.ledgerHtml(this.ledger)}
         \${this.taughtHtml()}
@@ -25659,6 +25665,7 @@ const Arena = {
         <hr>
         <div class="sub">You keep every coin. The gold is yours whether you walk out or are carried.</div>
         \${FellRule.html(fell[0])}
+        \${this.wave>1 && typeof Brag!=='undefined' ? Brag.btn('arenaBrag', Brag.arenaText(this.wave-1, v.record), 'Share the run') : ''}
       </div>
       <button class="btn gold" id="arenaAgain" onclick="Arena.start()">↻ Enter again\${this.againTag()}</button>
       \${this.drillHtml(fell)}
@@ -25675,6 +25682,18 @@ const Arena = {
      first, are offered as one drill of their own, beside the last wave's, when
      they are more than what the last wave knocked down. Read off the run's own
      record, so nothing is saved. */
+  /* The Arena, this sitting. The end card said the run and the best of all
+     time, not how the sitting's runs had gone: it now counts the run among the
+     sitting's and keeps the sitting's best wave, said when there has been more
+     than one run; the sitting's tally carries the best wave; a new record
+     rings and is felt; and a run of a wave or more offers a line to share.
+     Nothing new is saved. */
+  runs: 0, sitBest: 0,
+  sitting(got){
+    const was=this.sitBest||0; this.sitBest=Math.max(was, got||0);
+    if((this.runs||0)<2) return '';
+    return \`<div class="small" id="arenaSitting" style="color:#f2c14e">🏟️ Run \${this.runs} this sitting · \${got>was ? \`a new best this sitting, wave \${got}\` : \`the sitting's best: \${this.sitBest} \${this.sitBest===1 ? 'wave' : 'waves'}\`}</div>\`;
+  },
   runLost(){
     const t=this.taught||{}, pc=x=>Math.round(x*100);
     return Object.keys(t).filter(k=>TOPIC_LABEL[k] && pc(t[k].to)<pc(t[k].from)).sort((a,b)=>(t[a].to-t[a].from)-(t[b].to-t[b].from));
