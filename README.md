@@ -1270,6 +1270,8 @@ The game is built so that losing teaches you as much as winning.
 - **🔍 Name its slip, from the fall.** The fall screen's deeper fold also offers Name its slip ▸, dealing that turn's riddle as Name the slip.
 - **🎆 The ledger counts the deep.** The old year's ledger adds the best run of days at the deep of the day and the rule-drill rounds right at depth 3.
 - **🌌 Missed lately, with an example.** Each deeper turn missed lately shows its worked example beside its rule.
+- **👑 The champion's crown.** The champion's own deeper turn, read right, pays a crown of 🪙 10 more; its chip says it is the champion's turn, the victory card says it was read, and the Tome counts them.
+- **🔔 Crowned, heard and seen.** A champion's deeper turn read right rings a short fanfare and floats CROWNED over the fight.
 - **🌌 The title in sight.** Within three deeper reads of Diver of the Deep, the victory card's deeper line says how many are left.
 - **🧮 A power that settles.** At depth 3, half the time, the ratio test on Σ n!/nⁿ: the ratio (n/(n + 1))ⁿ tends to 1/e, so it converges. Calling L 1 is a named trap.
 - **🎯 A line through the bottom.** At depth 3, half the time, a Lagrange problem whose line passes through the origin, where f is least: ∇f = 0 there, so λ = 0. Taking λ from the line's coefficients is a named trap.
