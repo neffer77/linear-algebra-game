@@ -2279,6 +2279,9 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
     G.s = { gold: 0 }; now = new Date(2027, 0, 3);
     const offer = NY.ahead(G.s), opts = NY.options().join();
     if (opts !== 'mag,dot,vecAdd' || !offer.includes('🎆 A resolution for the new year: pick one to make solid, for 🪙 50: ') || !offer.includes(`onclick="NewYear.choose('mag')"`) || offer.includes('cross')) fail('new year', 'offer', `the resolution is not offered from the weakest topics: ${opts} ${offer}`);
+    { const e2 = { mag: 0.2, cross: 0.9, det2: 0.95 }, NY2 = new Function('Game', 'UI', 'Mastery', 'TOPIC_LABEL', 'return ' + script.slice(k + 'const NewYear = '.length, l + 3).replace(/;$/, '') + ';')(
+        { s: {} }, { toast() {} }, { eff: x => e2[x] || 0, weakest: n => Object.keys(e2).sort((a, b) => e2[a] - e2[b]).slice(0, n) }, { mag: 'Mag', cross: 'Cross', det2: 'Det' });
+      if (NY2.options().join() !== 'mag') fail('new year', 'solid', `a solid topic is offered as a resolution: ${NY2.options()}`); }
     const c1 = NY.choose('dot'), c2 = NY.choose('mag'), line = NY.ahead(G.s);
     if (!c1 || c2 || G.s.resolve.k !== 'dot' || G.s.resolve.y !== 2027 || !line.includes('Your resolution: make Dot solid, now 40%. Kept, it pays 🪙 50.')) fail('new year', 'choose', `a resolution is not kept as chosen: ${line}`);
     const k0 = NY.check(G.s); eff.dot = 0.9; const k1 = NY.check(G.s), k2 = NY.check(G.s), kept = NY.ahead(G.s);
