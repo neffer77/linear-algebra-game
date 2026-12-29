@@ -1458,6 +1458,11 @@ The game is built so that losing teaches you as much as winning.
 - **✓ Felled.** Once you fell the quarry, its line is ticked for the sitting.
 - **🎯 Tomorrow's quarry.** Felling today's quarry names tomorrow's on the victory card, with its full purse.
 - **🎯 In the tally.** The sitting's tally counts the quarry felled.
+- **📅 Today, gathered.** Today's rule, workshop, quarry and the sitting's board sit together on the title under one heading.
+- **📅 Counted.** The heading counts how many of them are done.
+- **✅ Ticked.** A mark for each, ticked as it is done: the rule answered right, the workshop visited, the quarry felled, the board claimed.
+- **📅 All done.** With every one done, the heading turns gold and says so.
+- **📖 In the Tome.** The Tome opens its daily panels under the same heading.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

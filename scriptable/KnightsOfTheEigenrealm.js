@@ -18234,6 +18234,35 @@ const FoeDay = {
   tally(){ return this.got ? \`🎯 today's quarry felled\${this.got>1 ? \` \${this.got} times\` : ''}\` : ''; }
 };
 
+/* Today, gathered. The title had grown four daily lines one under another:
+   today's rule, today's workshop, today's foe and the sitting's board. They
+   now sit under one heading that counts what is done today, with a mark for
+   each, ticked as it is done (the rule answered right, the workshop visited,
+   the foe felled, the board claimed), and turns gold once all are done. The
+   Tome opens its daily panels under the same heading. Only shown with two
+   or more of them on offer; nothing is saved. */
+const Today = {
+  on: true,
+  marks(){
+    const out=[];
+    if(typeof RuleDay!=='undefined' && RuleDay.key()) out.push(['📜', RuleDay.paid()]);
+    if(typeof WorkDay!=='undefined' && WorkDay.on && WorkDay.pick()) out.push(['🛠️', !!WorkDay.visited]);
+    if(typeof FoeDay!=='undefined' && FoeDay.on && FoeDay.pick()) out.push(['🎯', FoeDay.felled()]);
+    if(typeof Quest!=='undefined' && Quest.on && typeof RuleDay!=='undefined' && RuleDay.key()) out.push(['🎁', !!Quest.paid]);
+    return out;
+  },
+  head(id){
+    const ms=this.marks(); if(!this.on || ms.length<2) return '';
+    const n=ms.filter(m=>m[1]).length, all=n===ms.length;
+    return \`<div class="small" id="\${id}" style="font-weight:800;text-align:left;margin-top:8px;color:\${all ? 'var(--gold)' : 'var(--dim)'}">📅 Today: \${all ? \`all \${ms.length} done\` : \`\${n} of \${ms.length} done\`} <span id="\${id}Marks" style="letter-spacing:2px">\${ms.map(m=>m[1] ? '✅' : m[0]).join(' ')}</span></div>\`;
+  },
+  title(parts){
+    const body=(parts||[]).join(''), h=this.head('titleTodayHead');
+    return h ? \`<div id="titleToday">\${h}\${body}</div>\` : body;
+  },
+  tome(){ return this.head('tomeTodayHead'); }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -28960,7 +28989,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${RuleDay.title()}\${WorkDay.title()}\${FoeDay.title()}\${Quest.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}\${Today.title([RuleDay.title(), WorkDay.title(), FoeDay.title(), Quest.title()])}</div>\`;
     }
   },
   glint(){
@@ -29690,7 +29719,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() + WorkshopIndex.road() + RuleDay.tome() + WorkDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
