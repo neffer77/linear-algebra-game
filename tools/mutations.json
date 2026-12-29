@@ -1,58 +1,58 @@
 {
-  "change": "Batch EF: the mistake book",
+  "change": "Batch EG: honours exams",
   "mutations": [
     {
-      "name": "kept twice",
-      "find": "const b=this.list(g).filter(e=>e.q!==st.q);",
-      "replace": "const b=this.list(g).slice();",
+      "name": "honours before a perfect",
+      "find": "if(deep && this.best(Game.s, i)<this.N) return false;",
+      "replace": "if(false) return false;",
       "run": "verify"
     },
     {
-      "name": "kept forever",
-      "find": "g.missBook=b.slice(0, this.KEEP);",
-      "replace": "g.missBook=b;",
+      "name": "honours not offered",
+      "find": "${b===this.N ? `<button class=\"btn sm examHon\"",
+      "replace": "${false ? `<button class=\"btn sm examHon\"",
       "run": "verify"
     },
     {
-      "name": "back the same day",
-      "find": "ready(g){ const t=this.today(); return this.list(g).filter(e=>e.d!==t); },",
-      "replace": "ready(g){ return this.list(g); },",
+      "name": "honours at depth 2",
+      "find": "const items=this.deal(x.ks, deep ? this.HON : 2);",
+      "replace": "const items=this.deal(x.ks, 2);",
       "run": "verify"
     },
     {
-      "name": "kept from a rite",
-      "find": "if(ok || !B || B.rite || !B.cur",
-      "replace": "if(ok || !B || !B.cur",
+      "name": "honours paid single",
+      "find": "*(r.deep ? 2 : 1);",
+      "replace": "*1;",
       "run": "verify"
     },
     {
-      "name": "mended on a miss",
-      "find": "g.missBook=b.filter(x=>x!==e); g.gold+=this.PAY;",
-      "replace": "g.gold+=this.PAY;",
+      "name": "one best for both",
+      "find": "if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest",
+      "replace": "g.examBest",
       "run": "verify"
     },
     {
-      "name": "missed again waits not",
-      "find": "} else e.d=this.today();",
-      "replace": "}",
+      "name": "no laurel",
+      "find": "if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else g.examClean",
+      "replace": "g.examClean",
       "run": "verify"
     },
     {
-      "name": "why unsaid",
-      "find": "${why ? `<div class=\"small\" style=\"margin-top:4px;color:#ffb36b\">Why not ${pick}: ${why}</div>` : ''}",
-      "replace": "",
+      "name": "no crown",
+      "find": "crown=b===this.N && hb===this.N ? '👑 ' : '';",
+      "replace": "crown='';",
       "run": "verify"
     },
     {
-      "name": "not from exams",
-      "find": "    if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);   // each miss kept for the mistake book\n",
-      "replace": "",
+      "name": "another plain",
+      "find": "onclick=\"Exam.start(${r.i}${r.deep ? ', 3' : ''})\"",
+      "replace": "onclick=\"Exam.start(${r.i})\"",
       "run": "verify"
     },
     {
-      "name": "mender early",
-      "find": "t:g=>(g.mended||0)>=20}",
-      "replace": "t:g=>(g.mended||0)>=19}",
+      "name": "laureate early",
+      "find": "t:g=>(g.examLaurel||0)>=1}",
+      "replace": "t:g=>(g.examLaurel||0)>=0}",
       "run": "verify"
     }
   ]
