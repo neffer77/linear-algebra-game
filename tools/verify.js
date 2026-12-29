@@ -11171,7 +11171,7 @@ const hearthKeptNotes = (() => {
    drills' purse, a miss offers a drill, and the keys 1 to 4 tap. */
 const lineUpNotes = (() => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The number line. Three drills judge answers'));
+  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The number line. Drills that judge answers'));
   let checks = 0;
   const want = (ok, key, msg) => { checks++; if (!ok) fail('where does it fall', key, msg); };
   const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
@@ -11457,6 +11457,77 @@ const numLineNotes = (() => {
   want(same.includes('data-v="4"') && !/NaN|Infinity/.test(same), 'equal', same);
   want(N.after('say', [{ v: 1, tag: 'A', lab: '1' }, { v: 2, tag: 'B', lab: '2' }], 'q') === true && added.startsWith('afterend|<svg class="numLine" id="q"') && N.after('bare', [{ v: 1 }, { v: 2 }], 'q') === false && N.after('none', [{ v: 1 }, { v: 2 }], 'q') === false, 'after', added);
   want(html.includes("NumLine.after('lineUpSay', [...c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'lineUpLine');") && html.includes("NumLine.after('sizeSay', [{v:c.a.v, tag:'A', lab:c.a.st.a}, {v:c.b.v, tag:'B', lab:c.b.st.a}], 'sizeLine');") && html.includes("NumLine.after('hiloSay', [{v:c.a.v, tag:'answer', lab:c.a.st.a}, {v:c.m, tag:'number', lab:this.show(c.m), col:'var(--dim)'}], 'hiloLine');"), 'wired', 'a reveal does not draw its line');
+  return checks;
+})();
+
+/* Where does it fall?, against the clock. Offered once an answer is placed
+   right in the sitting; sixty seconds of placings, each paid 🪙 1, the seconds
+   shown on the heading, the next riddle dealt by itself; time up closes the
+   open riddle and says the score, the best of the sitting, the topics missed
+   and a run to share; the best is said on the button and in the tally, and
+   leaving drops the run. Nothing is saved. */
+const lineUpClockNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const LineUp = {'), html.indexOf('/* The number line. Drills that judge answers'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('placed against the clock', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {}, insertAdjacentHTML(w, h) { this.innerHTML = h + this.innerHTML; } });
+  const doc = { getElementById: id => el(id), querySelectorAll: () => [] };
+  let val = 7, gp = 2, now = 1e6, ints = 0, cleared = 0, timers = [];
+  const Game = { s: { gold: 0 } };
+  const env = {
+    SizeUp: { one: () => ({ st: { q: 'Riddle ' + val, a: String(val), ex: 'Work ' + val, topic: 'Dot' }, v: val }), topics: () => ['dot'] },
+    R: { pick: a => a.includes(3) && a.length === 4 ? gp : a[0], chance: () => false }, Deeper: { ready: () => [], drillRight() {} }, NameRule: { met: () => ['dot'] }, TOPIC_LABEL: { dot: 'Dot Product' },
+    document: doc, Bounty: { bump() {}, drill: () => '' }, RuleRun: { say: () => '', pay: () => '' },
+    Sfx: { good() {}, bad() {}, coin() {} }, Haptic: { hit() {}, win() {} }, Train: { renderPick() {} }, Game,
+    RuleMix: { stop() {} }, Brag: { btn: (id, say, label) => `<button id="${id}" data-say="${say}">${label}</button>`, lineClockText: (n, b) => `📍 ${n} placed${b ? ' best' : ''}` },
+    Date: { now: () => now }, setInterval: () => ++ints, clearInterval: () => { cleared++; }, setTimeout: (f, ms) => { timers.push([f, ms]); }
+  };
+  const L = new Function(...Object.keys(env), src + ';return LineUp;')(...Object.values(env));
+  want(L.clockBtn() === '', 'not yet', L.clockBtn());
+  L.ask(); L.pick(L.cur.g);
+  want(L.clockBtn().includes('id="lineUpClockGo"') && L.clockBtn().includes('onclick="LineUp.startClock()">⏱️ Against the clock: as many placings as you can in 60 seconds</button>') && ((els.trainPick || {}).innerHTML || '').indexOf('lineUpClockGo') < 0, 'offered', L.clockBtn());
+  L.ask(); want(((els.trainPick || {}).innerHTML || '').includes('id="lineUpClockGo"'), 'on the drill', 'the drill does not offer the clock');
+  want(L.startClock(now) === true && L.startClock(now) === false && ints === 1 && L.left(now) === 60, 'started', String(L.left(now)));
+  const p = (els.trainPick || {}).innerHTML || '';
+  want(p.includes('<span id="lineUpClockLeft">60</span>s · 0 right</span>') && !p.includes('id="lineUpClockGo"'), 'heading', p);
+  const g0 = Game.s.gold; L.pick(L.cur.g);
+  const o1 = (els.lineUpOut || {}).innerHTML || '';
+  want(L.clock.right === 1 && L.clock.n === 1 && Game.s.gold === g0 + 1 && o1.includes(`onclick="LineUp.ask()">Next placing</button>`) && timers.length === 1 && timers[0][1] === 600, 'placed', o1);
+  if (timers[0]) timers[0][0](); want(timers.length === 1 && L.cur && !L.cur.done, 'dealt by itself', 'no next riddle');
+  gp = 0; L.ask(); L.pick(3);
+  want(L.clock.n === 2 && L.clock.right === 1 && L.clock.miss.join() === 'dot' && (timers[timers.length - 1] || [])[1] === 1500, 'missed', JSON.stringify(L.clock));
+  now += 61e3; L.ask(); const end = L.timeUp(), o2 = (els.lineUpOut || {}).innerHTML || '';
+  want(!L.clock && L.cur.done && end.includes('id="lineUpClockEnd"') && end.includes('⏱️ Time! 1 placed right of 2 · 🪙 1, a new best this sitting') && end.includes(`onclick="LineUp.close();Train.startPool('dot')">🎯 Dot Product</button>`) && end.includes('<button id="lineUpBrag" data-say="📍 1 placed best">Share the run</button>') && o2.includes('onclick="RuleMix.next(LineUp)">Next riddle</button>') && L.clockBest === 1 && cleared >= 1, 'time up', end);
+  want(L.timeUp() === '' && L.clockBtn().includes(' · your best 1</button>'), 'best on the button', L.clockBtn());
+  // time running out on a placing ends the run there
+  L.startClock(now); now += 61e3; L.pick(L.cur.g);
+  want(!L.clock && ((els.lineUpOut || {}).innerHTML || '').includes('⏱️ Time! 1 placed right of 1 · 🪙 1 · your best 1') && ((els.lineUpOut || {}).innerHTML || '').includes('onclick="RuleMix.next(LineUp)">Next riddle</button>'), 'last placing', (els.lineUpOut || {}).innerHTML);
+  L.startClock(now); L.close(); want(!L.clock && !L.cur, 'left', 'the run stayed after leaving');
+  want(html.includes("    if(typeof LineUp!=='undefined' && LineUp.clockBest>0) bits.push(`📍 best <b>${LineUp.clockBest}</b> placed against the clock`);") && html.includes("  lineClockText(right, best){ return `📍 ${right} placed right in sixty seconds against the clock in Knights of the Eigenrealm${best ? ', a new best' : ''}`; },"), 'wired', 'the tally or the share line is missing');
+  return checks;
+})();
+
+/* What sign? and How big?, on the line. What sign?'s reveal draws the answer
+   beside zero, never for an answer of zero; How big?'s draws its size, sign
+   aside, between the edges of its band: 0 and 1, 1 and 10, 10 and 100, or
+   100 and the next power of ten. */
+const signMagLineNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const MagUp = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const na = html.indexOf('const NumLine = {'), nsrc = html.slice(na, html.indexOf('\n};\n', na) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sign and size on the line', key, msg); };
+  const N = new Function('document', nsrc + ';return NumLine;')({ getElementById: () => null });
+  const M = new Function('NumLine', src + ';return MagUp;')(N);
+  want([0.4, 3, 47, 150, 999, 1000, 4200, -0.5, -12].map(v => M.edges(v).join('-')).join() === '0-1,1-10,10-100,100-1000,100-1000,100-10000,100-10000,0-1,10-100', 'edges', [0.4, 3, 47, 150, 1000].map(v => M.edges(v).join('-')).join());
+  const ln = M.line({ a: { v: -12, st: { a: '−12' } } });
+  want(ln.length === 3 && ln[2].v === 12 && ln[2].lab === '12' && ln[0].v === 10 && ln[1].v === 100, 'sign aside', JSON.stringify(ln));
+  const fr = M.line({ a: { v: -0.5, st: { a: '<span class="frac"><span>−1</span><span>2</span></span>' } } });
+  want(fr[2].lab === '1/2' && fr[2].v === 0.5, 'fraction', JSON.stringify(fr));
+  const svg = N.svg(M.line({ a: { v: 47, st: { a: '47' } } }), 'magLine'), xs = [...svg.matchAll(/data-v="([\d.]+)"><circle cx="(\d+)"/g)].map(m => +m[2]);
+  want(xs.length === 3 && xs[0] < xs[2] && xs[2] < xs[1], 'between', svg);
+  want(html.includes("    if(typeof NumLine!=='undefined') NumLine.after('magSay', this.line(c), 'magLine');") && html.includes("    if(typeof NumLine!=='undefined' && c.a.v!==0) NumLine.after('signSay', [{v:0, tag:'zero', lab:'0', col:'var(--dim)'}, {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'signLine');"), 'wired', 'a reveal does not draw its line');
   return checks;
 })();
 
@@ -52011,6 +52082,8 @@ console.log(`  rule of the day run: ${ruleDaysNotes} checks on the rule's run of
 console.log(`  today's quarry, on the title: ${foeDayNotes} checks on the quarry named on the title`);
 console.log(`  today, gathered: ${todayNotes} checks on the title's heading over the day's four`);
 console.log(`  number line: ${numLineNotes} checks on the reveals' number lines`);
+console.log(`  placed against the clock: ${lineUpClockNotes} checks on Where does it fall? against the clock`);
+console.log(`  sign and size on the line: ${signMagLineNotes} checks on What sign? and How big? drawn on the number line`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

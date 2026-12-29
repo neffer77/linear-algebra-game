@@ -1473,6 +1473,11 @@ The game is built so that losing teaches you as much as winning.
 - **📍 Four stretches.** The choices are below the first mark, between two marks, or above the last, with minus signs written as the riddles write them.
 - **📏 Placed on the line.** The reveal draws the answer on the line among the marks, and a miss opens the working and offers a drill.
 - **⌨️ Keys 1 to 4.** The keys 1 to 4 tap the stretches, and the drills' sitting line counts the answers placed.
+- **⏱️ Where does it fall?, against the clock.** Once an answer is placed right in a sitting, sixty seconds of placings, each its own riddle, dealt by itself; each placed right pays 🪙 1 and the seconds left run on the heading.
+- **⏱️ Time up.** Time up says the score and the sitting's best, and offers a drill for each topic missed on the clock.
+- **📣 Share the run.** A run with one placed right or more can be shared, and the sitting's tally keeps the best placed against the clock.
+- **➕ What sign?, on the line.** The reveal draws the answer beside zero on a number line, so its sign is seen as a side of the line.
+- **🔢 How big?, on the line.** The reveal draws the answer's size, sign aside, between the edges of its band: 0 and 1, 1 and 10, 10 and 100, or 100 and the next power of ten.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

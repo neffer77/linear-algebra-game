@@ -16429,6 +16429,7 @@ const Brag = {
      copied. The game sends nothing itself and nothing is saved. */
   btn(id, say, label){ return \`<button class="btn sm ghost brag" id="\${id}" style="width:auto;margin-top:6px" data-say="\${this.esc(say)}" onclick="Brag.share(this)">📣 \${label}</button>\`; },
   fiveText(n, marks, days){ return \`🗓️ Today's five in Knights of the Eigenrealm: \${n} of 5 \${(marks||[]).map(x=>x ? '🟩' : '🟥').join('')}\${days>1 ? \` · \${days} days in a row\` : ''}\`; },
+  lineClockText(right, best){ return \`📍 \${right} placed right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   clockText(right, best){ return \`⏱️ \${right} called right in sixty seconds against the clock in Knights of the Eigenrealm\${best ? ', a new best' : ''}\`; },
   gauntletText(t){ return \`⚔️ I ran the gauntlet of \${REALMS[t.ri].nm} in Knights of the Eigenrealm: all \${t.n} foes back to back\`; },
   arenaText(n, rec){ return \`🏟️ I survived \${n} \${n===1 ? 'wave' : 'waves'} in the Arena in Knights of the Eigenrealm\${rec ? ', a new record' : ''}\`; },
@@ -20308,6 +20309,7 @@ const Sitting = {
     const beat=typeof Rival!=='undefined' && Rival.beat ? Object.keys(Rival.beat).length : 0;
     if(beat>0) bits.push(\`🛡️ Sir Corvin bested in <b>\${beat}</b> \${beat===1?'realm':'realms'}\${Rival.saluted ? ', 🫡 saluted' : ''}\`);
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
+    if(typeof LineUp!=='undefined' && LineUp.clockBest>0) bits.push(\`📍 best <b>\${LineUp.clockBest}</b> placed against the clock\`);
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
@@ -64436,6 +64438,8 @@ const SignUp = {
       <details class="small" id="signWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
       <button class="btn gold" id="signNext" style="margin-top:8px" onclick="RuleMix.next(SignUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="signDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    // the answer on a number line beside zero, so its sign is seen as a side of the line
+    if(typeof NumLine!=='undefined' && c.a.v!==0) NumLine.after('signSay', [{v:0, tag:'zero', lab:'0', col:'var(--dim)'}, {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'signLine');
     document.getElementById('signTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
@@ -64827,6 +64831,10 @@ const MagUp = {
   },
   // what the reveal says: the band, and the answer in it
   verdict(c, b){ const w=this.WORD[c.band]; return \`\${b===c.band ? \`🔢 Right: \${w}.\` : \`Not so: \${w}.\`} The answer is <b>\${c.a.st.a}</b>.\`; },
+  // the edges of an answer's band: 0 and 1, 1 and 10, 10 and 100, or 100 and the next power of ten
+  edges(v){ const a=Math.abs(v); if(a<1) return [0, 1]; if(a<10) return [1, 10]; if(a<100) return [10, 100]; let hi=1000; while(hi<=a) hi*=10; return [100, hi]; },
+  // its size on a number line between its band's edges, sign aside
+  line(c){ const [lo, hi]=this.edges(c.a.v), bare=NumLine.plain(c.a.st.a).replace(/^\\s*[−-]\\s*/, ''); return [{v:lo, tag:'|', lab:String(lo), col:'var(--dim)'}, {v:hi, tag:'|', lab:String(hi), col:'var(--dim)'}, {v:Math.abs(c.a.v), tag:'size', lab:bare}]; },
   // a negative answer: its sign says which way, not how big
   aside(c){
     if(!(c.a.v<0)) return '';
@@ -64853,6 +64861,7 @@ const MagUp = {
       <details class="small" id="magWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
       <button class="btn gold" id="magNext" style="margin-top:8px" onclick="RuleMix.next(MagUp)">Next riddle</button>
       \${ok ? '' : \`<button class="btn sm" id="magDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
+    if(typeof NumLine!=='undefined') NumLine.after('magSay', this.line(c), 'magLine');
     document.getElementById('magTally').textContent=this.tally();
   },
   close(){ this.cur=null; Train.renderPick(); }
@@ -65468,6 +65477,54 @@ const GapStep = {
    and nothing is saved. */
 const LineUp = {
   n:0, right:0, run:0, cur:null,
+  /* Against the clock. Once one answer is placed right in a sitting, sixty
+     seconds of placings, each its own riddle: a placing right pays 🪙 1, the
+     next riddle comes by itself, the seconds left are shown as they run, and
+     time up says the score, the best of the sitting, the topics missed to
+     practise, and a run worth sharing. The best is the sitting's: nothing is
+     saved. */
+  CLOCK_S: 60, CLOCK_PAY: 1, clock: null, clockBest: 0, tick: null,
+  left(now){ const c=this.clock; return c ? Math.max(0, Math.ceil((c.end-(now||Date.now()))/1000)) : 0; },
+  clockBtn(){
+    if(!Game.s || !this.right || this.clock) return '';
+    return \`<button class="btn sm" id="lineUpClockGo" style="margin-top:6px" onclick="LineUp.startClock()">⏱️ Against the clock: as many placings as you can in \${this.CLOCK_S} seconds\${this.clockBest ? \` · your best \${this.clockBest}\` : ''}</button>\`;
+  },
+  startClock(now){
+    if(!Game.s || this.clock) return false;
+    if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
+    this.clock={end:(now||Date.now())+this.CLOCK_S*1000, n:0, right:0, miss:[]};
+    this.ask();
+    if(typeof setInterval!=='undefined'){ clearInterval(this.tick); this.tick=setInterval(()=>this.ticked(), 250); }
+    return true;
+  },
+  ticked(now){
+    const el=typeof document!=='undefined' && document.getElementById('lineUpClockLeft');
+    if(el) el.textContent=this.left(now);
+    if(this.clock && this.left(now)<=0) this.timeUp();
+  },
+  // time up with a riddle still open: it is closed where it stands and the run said
+  timeUp(){
+    if(!this.clock) return '';
+    if(typeof clearInterval!=='undefined') clearInterval(this.tick);
+    const end=this.endClock(), out=typeof document!=='undefined' && document.getElementById('lineUpOut');
+    if(this.cur && !this.cur.done){
+      this.cur.done=true;
+      document.querySelectorAll('#lineUpOpts .lineUpOpt').forEach(b=>{ b.onclick=null; b.classList.add('faded'); });
+      if(out) out.innerHTML=end+this.nextBtn('RuleMix.next(LineUp)', 'Next riddle');
+    } else if(out){ out.insertAdjacentHTML('afterbegin', end); const n=document.getElementById('lineUpNext'); if(n){ n.textContent='Next riddle'; n.setAttribute('onclick', 'RuleMix.next(LineUp)'); } }
+    return end;
+  },
+  nextBtn(on, label){ return \`<button class="btn gold" id="lineUpNext" style="margin-top:8px" onclick="\${on}">\${label}</button>\`; },
+  endClock(){
+    const c=this.clock; this.clock=null; if(!c) return '';
+    if(typeof clearInterval!=='undefined') clearInterval(this.tick);
+    const best=c.right>this.clockBest; if(best) this.clockBest=c.right;
+    if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);
+    if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();
+    const share=c.right>0 && typeof Brag!=='undefined' ? Brag.btn('lineUpBrag', Brag.lineClockText(c.right, best), 'Share the run') : '';
+    const miss=c.miss.map(k=>\`<button class="btn sm lineUpClockMiss" style="width:auto;margin:2px" onclick="LineUp.close();Train.startPool('\${k}')">🎯 \${TOPIC_LABEL[k]||k}</button>\`).join('');
+    return \`<div class="small" id="lineUpClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! \${c.right} placed right of \${c.n} · 🪙 \${c.right*this.CLOCK_PAY}\${best && c.right ? ', a new best this sitting' : this.clockBest ? \` · your best \${this.clockBest}\` : ''}</div>\${miss ? \`<div class="small" id="lineUpClockMissed" style="margin-top:4px">Missed on the clock: \${miss}</div>\` : ''}\${share}\`;
+  },
   // three marks a step apart with the answer strictly inside stretch g (0: below the first, 3: above the last)
   marks(v, g){
     const step=Math.max(2, Math.round(Math.abs(v)/2));
@@ -65501,12 +65558,12 @@ const LineUp = {
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const line=typeof NumLine!=='undefined' ? NumLine.svg(c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), 'lineUpMarks') : '';
-    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?</h2>
+    el.innerHTML=\`<div class="panel" id="lineUpDrill"><h2 style="font-size:15px;color:var(--gold)">📍 Where does it fall?\${this.clock ? \` <span id="lineUpClockAt" style="font-size:13px">· ⏱️ <span id="lineUpClockLeft">\${this.left()}</span>s · \${this.clock.right} right</span>\` : ''}</h2>
         <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[c.k]||c.a.st.topic}\${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Where on the line does its answer fall? Judge by sign and size; you need not work it out.</div>
         <div id="lineUpQ" style="font-size:16px;text-align:center;line-height:1.5;margin-top:8px">\${c.a.st.q}</div>\${line}
         <div id="lineUpOpts" style="margin-top:8px">\${this.opts(c.ms).map((o,i)=>\`<button class="btn choice lineUpOpt" data-i="\${i}"\${i===c.g?' data-correct="1"':''} onclick="LineUp.pick(\${i})">\${o}</button>\`).join('')}</div>
         <div id="lineUpOut"></div>
-        <div class="small" id="lineUpTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>
+        <div class="small" id="lineUpTally" style="margin-top:8px;color:var(--dim)">\${this.tally()}</div>\${this.clockBtn()}
       </div>
       <button class="btn ghost" id="lineUpBack" onclick="RuleMix.stop(); LineUp.close()">← Other drills</button>\`;
   },
@@ -65520,6 +65577,10 @@ const LineUp = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('lineup', this.run);
+    // against the clock: the placing counted and paid, and time up said where it falls
+    let clockEnd='';
+    if(this.clock){ this.clock.n++; if(!ok && !this.clock.miss.includes(c.k)) this.clock.miss.push(c.k); if(ok){ this.clock.right++; if(Game.s) Game.s.gold+=this.CLOCK_PAY; } if(this.left()<=0) clockEnd=this.endClock(); }
+    const inClock=!!this.clock;
     document.querySelectorAll('#lineUpOpts .lineUpOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -65529,10 +65590,12 @@ const LineUp = {
     const nm=TOPIC_LABEL[c.k]||c.k;
     document.getElementById('lineUpOut').innerHTML=\`<div id="lineUpSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, i)}</div>\${purse}\${Bounty.drill(ok)}
       <details class="small" id="lineUpWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">\${c.a.st.ex||''}</div></details>
-      <button class="btn gold" id="lineUpNext" style="margin-top:8px" onclick="RuleMix.next(LineUp)">Next riddle</button>
+      \${clockEnd}\${this.nextBtn(inClock ? 'LineUp.ask()' : 'RuleMix.next(LineUp)', inClock ? 'Next placing' : 'Next riddle')}
       \${ok ? '' : \`<button class="btn sm" id="lineUpDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     if(typeof NumLine!=='undefined') NumLine.after('lineUpSay', [...c.ms.map(m=>({v:m, tag:'|', lab:String(m).replace('-', '−'), col:'var(--dim)'})), {v:c.a.v, tag:'answer', lab:c.a.st.a}], 'lineUpLine');
     document.getElementById('lineUpTally').textContent=this.tally();
+    // against the clock, the next riddle comes by itself: soon after a placing right, a little later after a miss, to read it
+    if(inClock && typeof setTimeout!=='undefined') setTimeout(()=>{ if(this.clock && this.cur===c) this.ask(); }, ok ? 600 : 1500);
   },
   /* Keys: 1 to 4 tap the stretches; once done, Enter goes on. */
   key(k, e){
@@ -65546,15 +65609,16 @@ const LineUp = {
     if(k==='enter'){ const b=document.getElementById('lineUpNext'); if(!b) return false; b.click(); return stop(); }
     return false;
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.clock=null; if(typeof clearInterval!=='undefined') clearInterval(this.tick); Train.renderPick(); }   // leaving mid-run drops it
 };
 
-/* The number line. Three drills judge answers by sign and size, and their
-   reveals gave the answers as numbers in a sentence. Each reveal now draws
-   them on one number line, zero marked when it falls between, so where the
-   answers stand against each other, and against zero, is seen at a glance:
-   Line them up's three, Which is bigger?'s two, and Higher or lower's answer
-   beside the number it was called against. Labels are the answers as
+/* The number line. Drills that judge answers by sign and size gave their
+   answers as numbers in a sentence. Each reveal now draws them on one number
+   line, zero marked when it falls between, so where the answers stand
+   against each other, and against zero, is seen at a glance: Which is
+   bigger?'s two, Higher or lower's answer beside the number it was called
+   against, Where does it fall?'s answer among its marks, What sign?'s answer
+   beside zero, and How big?'s size between the edges of its band. Labels are the answers as
    written, fractions read as a/b. Nothing is saved. */
 const NumLine = {
   W: 300, H: 52,
