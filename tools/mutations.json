@@ -1,33 +1,33 @@
 {
-  "change": "Batch DG: today's five on the title, and the road in the tally",
+  "change": "Batch DH: the Smithy's sale of the day",
   "mutations": [
     {
-      "name": "five not on title",
-      "find": "TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(),",
-      "replace": "TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(),",
+      "name": "no sale price",
+      "find": "${Shop.price(`Shop.buyItem('${k}',${Sale.cost(k)})`, Sale.cost(k))}",
+      "replace": "${Shop.price(`Shop.buyItem('${k}',${it.cost})`, it.cost)}",
       "run": "verify"
     },
     {
-      "name": "run unsaid",
-      "find": "${keep ? `: keep your run of ${g.hiloFiveDays} days` : ''}",
+      "name": "sale unmarked",
+      "find": "held ×${g.items[k]}</span>${Sale.tag(k)}</div>",
+      "replace": "held ×${g.items[k]}</span></div>",
+      "run": "verify"
+    },
+    {
+      "name": "tomorrow unsaid",
+      "find": "${w ? `<div class=\"ds\" id=\"saleNext\" style=\"color:var(--dim)\">Tomorrow's sale: ${w.ic} ${w.nm}</div>` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "wayfarers uncounted",
-      "find": "w.kind.give(w); this.won=(this.won||0)+1;",
-      "replace": "w.kind.give(w);",
+      "name": "saving unsaid",
+      "find": "    const off=typeof Sale!=='undefined' ? Sale.note(k, cost) : 0;\n",
+      "replace": "    const off=0;\n",
       "run": "verify"
     },
     {
-      "name": "forger uncounted",
-      "find": "Sitting.gold+=d.pay; this.earned=(this.earned||0)+d.pay;",
-      "replace": "Sitting.gold+=d.pay;",
-      "run": "verify"
-    },
-    {
-      "name": "sphinx untallied",
-      "find": "    if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(`🦁 <b>${Sphinx.wares}</b> ${Sphinx.wares===1?'ware':'wares'} from the sphinx`);\n",
+      "name": "sale untallied",
+      "find": "if(typeof Sale!=='undefined' && Sale.saved>0) bits.push(`🏷️ <b>🪙 ${Sale.saved}</b> saved at the Smithy's sale`);",
       "replace": "",
       "run": "verify"
     }
