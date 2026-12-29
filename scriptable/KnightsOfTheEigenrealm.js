@@ -18076,8 +18076,70 @@ const Peddler = {
   meet(wins){
     if(!(wins>0 && wins%this.EVERY===this.AT) || this.sold===wins) return null;
     const it=(Game.s && Game.s.items) || {};
-    const id=this.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0))[0];
-    return { id, cost: Math.round(ITEMS[id].cost*this.OFF), at: wins };
+    const by=this.KINDS.slice().sort((a,b)=>(it[a]||0)-(it[b]||0)), id=by[0], alt=by[1];
+    return { id, cost: Math.round(ITEMS[id].cost*this.OFF), alt, altCost: Math.round(ITEMS[alt].cost*this.OFF), at: wins };
+  },
+  /* The peddler's pack, and his patter. He brought one ware, the one the pack
+     held fewest of; he now opens his pack on the next fewest too, at the same
+     half price, and the knight takes one of the two. And he will haggle: one
+     riddle on the topic the knight stands weakest on, answered right, takes a
+     fifth more of the shop's price off both. Answered wrong, it costs nothing,
+     and the rule of the topic is shown under the answer as on any meeting on
+     the road. A sale says what it saved on the shop, and the sitting's tally
+     keeps the sum. One sale and one haggle a meeting; nothing is saved but
+     the answer, as on any question. */
+  HAGGLE: 0.2,
+  cur: null, q: null, haggled: 0, haggleOk: false, saved: 0,
+  price(id, cost){ return this.haggleOk && this.cur && this.haggled===this.cur.at ? Math.max(1, cost-Math.round(ITEMS[id].cost*this.HAGGLE)) : cost; },
+  weakest(){
+    const ts=(Game.s && Game.s.topicStats) || {};
+    const ks=Object.keys(ts).filter(k=>typeof GEN!=='undefined' && GEN[k] && ts[k] && ts[k].seen>0);
+    return ks.sort((a,b)=>Mastery.eff(a)-Mastery.eff(b))[0] || null;
+  },
+  ware(id, cost, at, main){
+    const c=this.price(id, cost), can=Game.s.gold>=c, it=ITEMS[id];
+    return main
+      ? \`<button class="btn\${can?' gold':''} pedWare" id="peddlerBuy" \${can?'':'disabled'} onclick="Peddler.buy(this,'\${id}',\${c},\${at})">\${can?\`Buy · 🪙 \${c}\`:\`🪙 \${c}: more than your purse\`}</button>\`
+      : \`<button class="btn sm pedWare" id="peddlerAlt" style="width:auto;margin-top:4px" \${can?'':'disabled'} onclick="Peddler.buy(this,'\${id}',\${c},\${at})">Or \${it.ic} \${it.nm} · 🪙 \${c}</button>\`;
+  },
+  wares(p){ return this.ware(p.id, p.cost, p.at, true) + (p.alt && ITEMS[p.alt] ? this.ware(p.alt, p.altCost, p.at, false) : ''); },
+  haggleBtn(p){
+    const k=this.weakest(); if(!k || this.sold===p.at || this.haggled===p.at) return '';
+    return \`<button class="btn sm" id="peddlerHaggle" data-k="\${k}" style="width:auto;margin-top:4px" onclick="Peddler.haggle()">🗣️ Haggle: his riddle on \${TOPIC_LABEL[k]||k}, for a fifth more off</button>\`;
+  },
+  haggle(){
+    const p=this.cur, el=document.getElementById('peddlerAsk'); if(!p || !el || this.q || this.sold===p.at || this.haggled===p.at) return;
+    const k=this.weakest(); if(!k) return;
+    const go=document.getElementById('peddlerHaggle'); if(go) go.remove();
+    const q=this.q=buildQuestion(k, Lesson.diff(k, Mastery.adjustDiff(k, 2)));
+    el.innerHTML=\`<div class="crar" style="margin-top:6px">\${q.topic}</div>
+      <div id="pedQ" style="font-size:16px;text-align:center;line-height:1.5">\${q.q}</div>
+      <div id="pedFig"></div><div id="pedChoices" style="margin-top:8px"></div><div id="pedOut"></div>\`;
+    Figure.render(q.fig, document.getElementById('pedFig'));
+    const cb=document.getElementById('pedChoices');
+    q.choices.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='btn choice'; b.innerHTML=c;
+      if(c===q.a) b.dataset.correct='1';
+      b.onclick=()=>this.answer(b,c);
+      cb.appendChild(b);
+    });
+  },
+  answer(btn, c){
+    const q=this.q, p=this.cur; if(!q || !p || this.haggled===p.at) return;
+    this.haggled=p.at; const ok=this.haggleOk=(c===q.a);
+    document.querySelectorAll('#pedChoices .choice').forEach(b=>{
+      b.onclick=null; b.classList.add('faded');
+      if(b.dataset.correct==='1') b.classList.add('right');
+    });
+    if(!ok){ btn.classList.remove('faded'); btn.classList.add('wrong'); }
+    Game.recordAnswer(q.key, ok, 1);
+    if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    Game.save();
+    const say = ok ? \`<span style="color:#7ff0a8;font-weight:800">🧳 Well haggled! He takes a fifth more off.</span>\`
+      : \`🧳 He shakes his head, and the price stands. The answer was <b>\${q.a}</b>. \${q.ex||''}\${q.why[c] ? \`<div style="margin-top:4px">\${q.why[c]}</div>\` : ''}\${RoadRule.html(q, 'ped')}\`;
+    document.getElementById('pedOut').innerHTML=\`<div id="pedDone" class="small" style="margin-top:6px">\${say}</div>\`;
+    const w=document.getElementById('peddlerWares'); if(w && this.sold!==p.at) w.innerHTML=this.wares(p);
   },
   /* What the ware comes to. The peddler named his ware with the shop's line
      for it, "Restores 45% of your maximum health", and left the sum to the
@@ -18102,20 +18164,23 @@ const Peddler = {
   },
   html(p){
     if(!p) return '';
-    const it=ITEMS[p.id], can=Game.s.gold>=p.cost;
+    const it=ITEMS[p.id]; this.cur=p; this.q=null;
     return \`<div class="panel" id="peddler" style="margin-top:8px;border-color:#c9a36b">
         <div style="font-weight:800">🧳 A peddler on the road</div>
         <div class="small" id="peddlerSays">“\${it.ic} \${it.nm}, half what the shop asks. \${it.ds}”</div>
         <div class="small" id="peddlerFor" style="margin-top:2px">\${this.forYou(p.id)}</div>
-        <button class="btn\${can?' gold':''}" id="peddlerBuy" \${can?'':'disabled'} onclick="Peddler.buy(this,'\${p.id}',\${p.cost},\${p.at})">\${can?\`Buy · 🪙 \${p.cost}\`:\`🪙 \${p.cost}: more than your purse\`}</button>
+        <div id="peddlerWares">\${this.wares(p)}</div>\${this.haggleBtn(p)}<div id="peddlerAsk"></div>
       </div>\`;
   },
   buy(btn, id, cost, at){
     const g=Game.s;
     if(!ITEMS[id] || this.sold===at || g.gold<cost) return false;
     g.gold-=cost; g.items[id]=(g.items[id]||0)+1; this.sold=at;
+    const off=Math.max(0, ITEMS[id].cost-cost); this.saved+=off;
     Sfx.coin(0); Haptic.tap(); Game.save();
-    if(btn){ btn.disabled=true; btn.classList.remove('gold'); btn.textContent=\`Bought: \${ITEMS[id].ic} ×\${g.items[id]} in your pack\`; }
+    if(btn){ btn.disabled=true; btn.classList.remove('gold'); btn.textContent=\`Bought: \${ITEMS[id].ic} ×\${g.items[id]} in your pack\${off>0 ? \` · saved 🪙 \${off} on the shop\` : ''}\`; }
+    if(typeof document!=='undefined') document.querySelectorAll('#peddler .pedWare').forEach(b=>{ if(b!==btn){ b.disabled=true; b.classList.remove('gold'); } });
+    const hg=typeof document!=='undefined' && document.getElementById('peddlerHaggle'); if(hg) hg.remove();
     return true;
   }
 };
@@ -19802,6 +19867,7 @@ const Sitting = {
     const beat=typeof Rival!=='undefined' && Rival.beat ? Object.keys(Rival.beat).length : 0;
     if(beat>0) bits.push(\`🛡️ Sir Corvin bested in <b>\${beat}</b> \${beat===1?'realm':'realms'}\${Rival.saluted ? ', 🫡 saluted' : ''}\`);
     if(typeof HiLo!=='undefined' && HiLo.clockBest>0) bits.push(\`⏱️ best <b>\${HiLo.clockBest}</b> against the clock\`);
+    if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
     return bits.map(b=>' · '+b).join('');
   },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare

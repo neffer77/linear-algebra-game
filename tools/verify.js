@@ -6394,7 +6394,7 @@ const peddlerNotes = (() => {
       const had = Game.s.items[id], card = P.html(p);
       const can = gold >= p.cost;
       want(card.includes(`${ITEMS[id].ic} ${ITEMS[id].nm}, half what the shop asks.`) && card.includes('id="peddlerBuy"')
-        && card.includes('disabled') !== can && card.includes(`Buy · 🪙 ${p.cost}`) === can, 'card ' + key + gold, card);
+        && (card.match(/<button[^>]*id="peddlerBuy"[^>]*>[^<]*<\/button>/) || [''])[0].includes('disabled') !== can && card.includes(`Buy · 🪙 ${p.cost}`) === can, 'card ' + key + gold, card);
       const btn = { disabled: false, textContent: '', classList: { remove() {} } };
       const ok = P.buy(btn, id, p.cost, 3);
       want(ok === can && Game.s.gold === (can ? gold - p.cost : gold) && Game.s.items[id] === had + (can ? 1 : 0) && Game.saves === (can ? 1 : 0)
@@ -10540,6 +10540,68 @@ const sittingExtrasNotes = (() => {
   const many = mk({ burned: 3 }, { brought: 0, kind: null }, { dugN: 2 }, { beat: { 0: true, 1: true, 2: true }, saluted: true }, { clockBest: 0 });
   want(many.extras() === ' · 🔥 <b>3</b> slips gone over by the fire · 🗺️ <b>2</b> hoards dug · 🛡️ Sir Corvin bested in <b>3</b> realms, 🫡 saluted', 'many', many.extras());
   want(html.includes("walked past${this.wiseIn()}` : ''}${this.extras()}${this.fortune()} · 🎖️"), 'wired', 'the sitting tally does not carry them');
+  return checks;
+})();
+
+/* The peddler's pack and his patter. He opens his pack on the next fewest
+   ware too, at the same half price, one sale between them; one riddle on the
+   knight's weakest topic, answered right, takes a fifth more of the shop's
+   price off both, and a miss shows the rule and leaves the price; a sale
+   says what it saved, and the sitting's tally keeps the sum. */
+const peddlerHaggleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Peddler = {'), html.indexOf('/* A dicer. On the fourth victory'));
+  const items = html.slice(html.indexOf('const ITEMS = {'), html.indexOf('};', html.indexOf('const ITEMS = {')) + 2);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('peddler haggle', key, msg); };
+  const ITEMS = new Function(items + ';return ITEMS;')();
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', removed: false, appendChild() {}, remove() { this.removed = true; delete els[id]; } });
+  el('pedChoices'); el('pedFig');
+  const doc = { getElementById: id => els[id] || null, querySelectorAll: () => [], createElement: () => ({ dataset: {}, appendChild() {} }) };
+  const Game = { s: { gold: 0, items: {}, maxHp: 100, topicStats: { dot: { seen: 4 }, det2: { seen: 2 }, cross: { seen: 0 } } }, rec: [], save() {}, recordAnswer(k, ok) { this.rec.push([k, ok]); } };
+  const eff = { dot: 0.7, det2: 0.3, cross: 0.1 };
+  const q = { key: 'det2', topic: 'Determinant', q: 'det?', choices: ['5', '6'], a: '6', ex: 'ad − bc.', why: {}, codex: { rule: 'The determinant is ad − bc.' } };
+  const P = new Function('Game', 'ITEMS', 'Sfx', 'Haptic', 'Apothecary', 'Reckon', 'Combat', 'UI', 'GEN', 'Mastery', 'TOPIC_LABEL', 'document', 'buildQuestion', 'Lesson', 'Figure', src + ';return Peddler;')(
+    Game, ITEMS, { coin() {}, good() {}, bad() {} }, { tap() {}, hit() {} }, { draughtMul: () => 1 }, { blow: () => 10 }, { strike: d => d }, { nextFoe: () => null },
+    { dot: 1, det2: 1, cross: 1 }, { eff: k => eff[k], adjustDiff: (k, d) => d }, { dot: 'Dot Product', det2: 'Determinant' }, doc, () => q, { diff: (k, d) => d }, { render() {} });
+  // the next fewest, at the same half price
+  Game.s.items = { potion: 2, insight: 0, rage: 1 }; P.sold = 0;
+  const p = P.meet(3);
+  want(p.id === 'insight' && p.alt === 'rage' && p.altCost === Math.round(ITEMS.rage.cost / 2), 'alt', JSON.stringify(p));
+  Game.s.gold = 500;
+  let card = P.html(p);
+  want(card.includes('id="peddlerAlt"') && card.includes(`Or ${ITEMS.rage.ic} ${ITEMS.rage.nm} · 🪙 ${p.altCost}`) && card.includes(`onclick="Peddler.buy(this,'rage',${p.altCost},3)"`), 'alt card', card);
+  want(!P.html({ id: 'rage', cost: 35, at: 13 }).includes('peddlerAlt'), 'no alt', 'an alt ware with none named');
+  // the haggle offered on the weakest seen topic
+  card = P.html(p);
+  want(card.includes('id="peddlerHaggle" data-k="det2"') && card.includes('his riddle on Determinant, for a fifth more off'), 'haggle btn', card);
+  // a right answer: a fifth of the shop's price off both
+  P.haggled = 0; P.haggleOk = false; el('peddlerAsk'); el('peddlerHaggle'); el('peddlerWares');
+  P.haggle();
+  want(!els.peddlerHaggle && els.peddlerAsk.innerHTML.includes('det?'), 'asked', els.peddlerAsk.innerHTML);
+  el('pedOut');
+  P.answer({ classList: { remove() {}, add() {} } }, '6');
+  const cut = Math.round(ITEMS.insight.cost / 2) - Math.round(ITEMS.insight.cost * 0.2), cut2 = Math.round(ITEMS.rage.cost / 2) - Math.round(ITEMS.rage.cost * 0.2);
+  want(P.haggleOk && P.price('insight', p.cost) === cut && els.peddlerWares.innerHTML.includes(`Buy · 🪙 ${cut}`) && els.peddlerWares.innerHTML.includes(`· 🪙 ${cut2}</button>`), 'right', els.peddlerWares.innerHTML);
+  want(els.pedOut.innerHTML.includes('Well haggled') && Game.rec.length === 1 && Game.rec[0][0] === 'det2' && Game.rec[0][1] === true, 'right said', els.pedOut.innerHTML);
+  P.answer({ classList: { remove() {}, add() {} } }, '5');
+  want(P.haggleOk && Game.rec.length === 1, 'once', 'haggled twice at one meeting');
+  want(P.haggleBtn(p) === '', 'gone', 'the haggle offered again after it');
+  // a wrong one: the price stands, the rule is shown
+  P.haggled = 0; P.haggleOk = false; P.q = null; P.cur = p; el('peddlerAsk'); el('peddlerHaggle'); el('pedOut');
+  P.haggle(); el('pedOut');
+  P.answer({ classList: { remove() {}, add() {} } }, '5');
+  want(!P.haggleOk && P.price('insight', p.cost) === p.cost && els.pedOut.innerHTML.includes('The answer was <b>6</b>') && els.pedOut.innerHTML.includes('The determinant is ad − bc.') && els.pedOut.innerHTML.includes('id="pedRule"'), 'wrong', els.pedOut.innerHTML);
+  // the sale says what it saved, the tally keeps the sum, and no haggle after a sale
+  P.saved = 0; P.sold = 0; Game.s.gold = 500;
+  const btn = { disabled: false, textContent: '', classList: { remove() {} } };
+  P.buy(btn, 'insight', p.cost, 3);
+  want(btn.textContent === `Bought: 🔮 ×1 in your pack · saved 🪙 ${ITEMS.insight.cost - p.cost} on the shop` && P.saved === ITEMS.insight.cost - p.cost, 'saved', btn.textContent);
+  P.haggled = 0;
+  want(P.haggleBtn(p) === '', 'sold', 'a haggle offered after the sale');
+  want(P.buy(btn, 'rage', p.altCost, 3) === false, 'one sale', 'both wares sold at one meeting');
+  want(html.includes("if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(`🧳 <b>🪙 ${Peddler.saved}</b> saved at the peddler`);"), 'tally', 'the tally does not keep it');
   return checks;
 })();
 
@@ -51070,6 +51132,7 @@ console.log(`  against the clock        ${pad(hiloClockNotes.toLocaleString(), 1
 console.log(`  his salute               ${pad(rivalSaluteNotes.toLocaleString(), 10)}  (Sir Corvin bested in three realms in a sitting salutes the knight once, his challenge counts toward it, the map marks each)`);
 console.log(`  your slips in the Tome   ${pad(tomeSlipsNotes.toLocaleString(), 10)}  (the sitting's slips, most first, with their own words, the rule, and drills)`);
 console.log(`  more of the sitting      ${pad(sittingExtrasNotes.toLocaleString(), 10)}  (the sitting's tally counts the fire, the familiar's finds, hoards, Sir Corvin and the clock)`);
+console.log(`  peddler haggle: ${peddlerHaggleNotes} checks on the pack and the haggle`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
