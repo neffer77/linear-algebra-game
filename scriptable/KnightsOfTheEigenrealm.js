@@ -15977,9 +15977,27 @@ const Phase = {
     if(B.phaseJust){ B.phaseJust=false; return false; }   // the blow that rallied it does not count
     if(!ok){ B.phaseRun=0; return false; }
     if(++B.phaseRun<3) return false;
-    B.phaseRun=0; B.charge=0; B.slamNext=false; B.staggered=true;
+    B.phaseRun=0; B.charge=0; B.slamNext=false; B.staggered=true; B.staggers=(B.staggers||0)+1;
     Anim.float(610, H-300, 'STAGGERED', '#ff8f6b', true);
+    if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone();
+    if(typeof Haptic!=='undefined' && Haptic.hit) Haptic.hit();
     return true;
+  },
+  /* The second phase, read on the fight line. It rallied with a banner and
+     then said nothing of where the knight stood: now the fight's line says
+     how many more right in a row stagger it, that the next right answer lands
+     half again as hard once it is staggered, and whether the phase is still
+     flawless for its quarter more gold. A stagger rings and buzzes, and the
+     victory card counts the staggers. Nothing is saved. */
+  tag(B){
+    if(!B || B.phase!==2 || !(B.ehp>0)) return '';
+    const bits=[B.staggered ? '💥 next right ×1.5' : \`🌀 \${3-(B.phaseRun||0)} more to stagger\`];
+    if(this.flawless(B)) bits.push('👑 flawless so far');
+    return bits.map(b=>'  ·  '+b).join('');
+  },
+  staggerLine(B){
+    const n=(B && B.staggers)||0; if(!n) return '';
+    return \`<div class="small" id="phaseStaggers" style="color:#ff8f6b;margin-top:4px">🌀 Staggered it \${n===1 ? 'once' : n+' times'} in its second phase.</div>\`;
   },
   // the next right answer after a stagger lands half again as hard
   bonus(B){ const b=B.staggered?1.5:1; B.staggered=false; return b; },
@@ -20316,7 +20334,7 @@ const Battle = {
     this.recover=0; this.recovered=0;   // half a missed blow, owed to the question like it
     this.chargeMax=Math.max(1, (f.boss?2:3) + (this.mode==='arena'?Arena.mods.charge:0) - (f.elite==='swift'?1:0));
     this.armour = f.elite==='armoured' ? 1 : 0;
-    this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false;
+    this.phase=1; this.phaseFrom=0; this.phaseRun=0; this.phaseJust=false; this.staggered=false; this.staggers=0;
     this.weakHit=false;              // the weak point is told once a fight
     this.weakAsked=false; this.weakHits=0; this.weakMissed=false;   // and asked at least once in it, its hits and misses counted for the victory card
     this.rekindled=[];                // no fading topic brought back yet
@@ -20441,6 +20459,7 @@ const Battle = {
       \`Combo ×\${Combat.comboMul(this.combo).toFixed(2)}\${Combat.nextTag(this.combo)}  ·  \${CritOdds.tag(this)}streak \${this.combo}\`+Bounty.streakTag(this)+Bounty.critTag(this)+Bounty.flawTag(this)+Bounty.winTag(this)+Bounty.eliteTag(this)+Bounty.gradeTag(this)+Parry.tag(this)+Rival.tag(this)+Satchel.tag(this)+WarPath.tag(this)+Comeback.tag(this)+Boon.tag(this)+Revenge.fight(this);
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
+    document.getElementById('comboTxt').textContent += Phase.tag(this);   // a boss's second phase: the stagger to come, and flawless so far
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
@@ -21749,7 +21768,7 @@ const Battle = {
           </div>
           \${LevelBar.html(lvl)}
           <div id="haul" class="haul">
-          \${Phase.flawless(this)?\`<div id="phaseWon" style="color:#ff8f6b;font-weight:800;margin-top:6px">👑 A flawless second phase: a quarter more gold.</div>\`:''}
+          \${Phase.flawless(this)?\`<div id="phaseWon" style="color:#ff8f6b;font-weight:800;margin-top:6px">👑 A flawless second phase: a quarter more gold.</div>\`:''}\${Phase.staggerLine(this)}
           \${WarPath.line()}
           \${Grade.sLine(sGold)}
           \${Overkill.line(over, oGold)}
