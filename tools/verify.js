@@ -4810,7 +4810,7 @@ const warPathNotes = (() => {
   const flee = B.slice(B.indexOf('\n  flee(){'), B.indexOf('\n  }', B.indexOf('\n  flee(){')) + 4);
   const wp = win.indexOf("const wp=this.mode==='campaign' ? WarPath.won() : 1;");
   want(wp > win.indexOf("if(this.mode==='dungeon')") && wp < win.indexOf('const gold='), 'win', 'a victory is not counted once, for the campaign alone, before its gold');
-  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\*Fair\.gold\(this\)\);/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
+  want(/const gold=Math\.round\(this\.foe\.gold\*\(full\?1:Quarry\.REPLAY\)\*\(Phase\.flawless\(this\)\?1\.25:1\)\*wp\*Sky\.gold\(this\)\*Fair\.gold\(this\)\*/.test(win), 'win', 'the gold is not paid at the war path\'s rate');
   want(!/const xp=[^\n]*wp/.test(win), 'win', 'the war path pays experience too, not gold alone');
   want(win.includes('${WarPath.line()}') && win.indexOf('${WarPath.line()}') < win.indexOf('<hr>'), 'win', 'the victory does not say how long the path runs');
   want(win.includes("else if(WarPath.n===WarPath.CAP+1) Celebrate.banner('ON THE WAR PATH'"), 'win', 'six in a row has no banner, or one on top of a level-up');
@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate,outfitter',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7284,7 +7284,7 @@ const wareNotes = (() => {
   const m = Ware.more('w', W.slice(7, 10));
   want(m.includes('＋ 3 dearer blades, up to 🪙 5200') && m.includes("Ware.open['w']=1;UI.renderShop()") && m.includes('role="button"') && m.includes('tabindex="0"') && Ware.more('a', A.slice(7, 9)).includes('dearer coats, up to 🪙 4000') && Ware.more('w', []) === '', 'more', 'the fold does not say how many are behind it and how dear');
   // wired into the Smithy, and the save untouched
-  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>") && html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}") && html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}") && html.includes("ws.slice(0,wn).forEach(w=>{") && html.includes("as.slice(0,an).forEach(a=>{")
     && html.includes("out.push(Ware.more('w',ws.slice(wn)));") && html.includes("out.push(Ware.more('a',as.slice(an)));"), 'wired', 'the Smithy does not use the comparison or the fold');
   want(html.includes('.item .vs.up{color:var(--green)}') && !/Game\.s\.ware|g\.ware/.test(html), 'css', 'a better piece is not green, or the fold is saved');
   return checks;
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-25, -20).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 20].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-26, -21).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 21].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -9701,7 +9701,7 @@ const heroPrizeNotes = (() => {
     want(U.prize(f, 3).includes(`🪙 ${Math.round(f.gold * (fair ? 1.2 : 1))}${fair ? ', with the fair' : ''} ·`), key + ' other realm', 'the moon of another realm raises this fight');
   }
   // the battle pays the same rate the card says
-  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.includes("Sky.KINDS[Sky.of(ri)]") && html.includes("gold:1.25 }"), 'rate', 'the card and the battle read the moon and the fair differently');
+  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this)*') && html.includes("Sky.KINDS[Sky.of(ri)]") && html.includes("gold:1.25 }"), 'rate', 'the card and the battle read the moon and the fair differently');
   Sky.CHANCE = 0.6; Fair.DAYS = [6, 0]; Fair.day = false; Sky.sky = {};
   Game.s = null; want(U.prize(foes[0]) === '', 'no knight', 'a prize with no knight');
   Game.s = { lvl: 1, xp: 0 }; want(U.prize(null) === '', 'no foe', 'a prize with no foe');
@@ -9766,7 +9766,7 @@ const gearNextNotes = (() => {
     else want(!h.includes(' ready"') && h.includes(`>⚒️ Next at the Smithy: ⚔️ Iron Shortsword · 🪙 ${60 - gold} more ▸</button>`), key, h);
   }
   next = null; want(U.gearNext() === '', 'nothing better', 'a line with nothing better on sale');
-  want(/❤️ \+\$\{a\.hp\} health<\/div><\/div><\/div>\n\s*\$\{this\.gearNext\(\)\}\n\s*<hr>/.test(html), 'gear', 'the Gear screen does not show the next upgrade under what is worn');
+  want(/❤️ \+\$\{a\.hp\} health<\/div><\/div><\/div>\n\s*\$\{this\.gearNext\(\)\}\n(\s*\$\{typeof Kit!=='undefined' \? Kit\.gear\(\) : ''\}\n)?\s*<hr>/.test(html), 'gear', 'the Gear screen does not show the next upgrade under what is worn');
   want(html.includes('.gearNext{display:block;width:100%') && html.includes('.gearNext.ready{color:var(--gold)'), 'css', 'the next upgrade is not styled');
   return checks;
 })();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-8, -5).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-8, -5).map(t => t.id).join());
+  want(T.slice(-9, -6).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-9, -6).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -12136,7 +12136,7 @@ const honoursNotes = (() => {
   // a plain exam keeps its own best and title count
   take(undefined, 3); want(g.examBest[0] === 8 && (g.examHon || {})[0] === 8 && g.examClean === 1, 'apart', JSON.stringify(g));
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
-  const la = T[T.length - 1];
+  const la = T.find(t => t.id === 'laureate');
   want(la.id === 'laureate' && la.t({ examLaurel: 1 }) && !la.t({ examClean: 3 }) && html.includes("      case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);"), 'Laureate', 'Laureate is not earned by a perfect honours exam');
   return checks;
 })();
@@ -12186,6 +12186,49 @@ const todayExamNotes = (() => {
   want(M2.title() === '', 'none today', M2.title());
   E.on = false; want(E.title() === '' && E.html() === '', 'switched off', E.title());
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.exam && typeof Exam !== 'undefined') Exam.on = false;"), 'play tests', 'the play tests meet exams unasked');
+  return checks;
+})();
+
+/* A matched kit: a blade and a coat of the same rank, past the first, pay a
+   tenth more gold for each campaign victory; said on the victory card, the
+   gear screen and the shop, and counted for the Outfitter. */
+const kitNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ki = html.indexOf('const Kit = {'), src = html.slice(ki, html.indexOf('\n};\n', ki) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('matched kit', key, msg); };
+  const W = [{ id: 'w0', nm: 'Rusted', ic: 'r', cost: 0 }, { id: 'w2', nm: 'Saber', ic: 's', cost: 150 }, { id: 'w3', nm: 'Cleaver', ic: 'c', cost: 300 }, { id: 'wD', nm: 'Deep', ic: 'd', cost: 0, forge: true }];
+  const A = [{ id: 'a0', nm: 'Tunic', ic: 't', cost: 0 }, { id: 'a2', nm: 'Chain', ic: 'h', cost: 170 }, { id: 'a3', nm: 'Plate', ic: 'p', cost: 340 }, { id: 'aD', nm: 'DPlate', ic: 'e', cost: 0, forge: true }];
+  const g = { weapon: 'w0', armor: 'a0', owned: {} };
+  const Game = { s: g, weapon: () => W.find(x => x.id === g.weapon), armor: () => A.find(x => x.id === g.armor) };
+  const K = new Function('Game', 'WEAPONS', 'ARMORS', src + ';return Kit;')(Game, W, A);
+  const B = { mode: 'campaign' };
+  // the first rank is no kit; same rank past it is; forged with forged is
+  want(K.matched() === null && K.gold(B) === 1 && K.line(B) === '', 'first rank', String(K.matched()));
+  g.weapon = 'w2'; g.armor = 'a3';
+  want(K.matched() === null && K.gold(B) === 1, 'unmatched', String(K.matched()));
+  g.armor = 'a2';
+  want(K.matched() === '2' && K.gold(B) === 1.1 && K.gold({ mode: 'arena' }) === 1 && K.gold(null) === 1, 'matched', String(K.gold(B)));
+  want(K.line(B) === '<div id="kitLine" style="color:#cfe3ff;font-weight:800;margin-top:6px">⚖️ A matched kit: a tenth more gold.</div>' && K.line({ mode: 'dungeon' }) === '', 'on the card', K.line(B));
+  g.weapon = 'wD'; g.armor = 'aD'; want(K.matched() === 'D', 'deepsteel', String(K.matched()));
+  // counted for the title, campaign victories only
+  g.weapon = 'w3'; g.armor = 'a3';
+  want(K.won(B, g) && K.won(B, g) && !K.won({ mode: 'arena' }, g) && g.kitWins === 2, 'counted', String(g.kitWins));
+  want(K.gear() === '<div class="small" id="gearKit" style="color:#cfe3ff;margin:6px 0">⚖️ A matched kit: Cleaver and Plate. Every campaign victory pays a tenth more gold · 2 victories in one.</div>', 'gear matched', K.gear());
+  // unmatched: the gear screen names the piece that would match, the shop marks it
+  g.weapon = 'w2'; g.armor = 'a3'; g.owned = { a2: true };
+  want(K.gear() === '<div class="small" id="gearKitTo" style="color:var(--dim);margin:6px 0">⚖️ Match your kit for a tenth more gold a victory: h Chain (yours: wear it) or c Cleaver (🪙 300) · 2 victories in one.</div>', 'gear unmatched', K.gear());
+  want(K.mark('w', W[2]).includes('⚖️ Matches your armour') && K.mark('a', A[1]).includes('⚖️ Matches your blade') && K.mark('w', W[1]) === '' && K.mark('a', A[2]) === '', 'shop marks', K.mark('w', W[2]));
+  g.weapon = 'w2'; g.armor = 'a0'; g.kitWins = 0; g.owned = {};
+  want(K.mark('w', W[0]) === '' && K.gear().includes('Chain (🪙 170)') && !K.gear().includes('Tunic'), 'never the first rank', K.gear());
+  // wired: the gold, the count, the card, the gear, the shop, the title; off in the play tests
+  want(html.includes("*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));\n    if(this.mode==='campaign' && typeof Kit!=='undefined') Kit.won(this, g);") && html.includes("          ${Honours.line(hon)}\n          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}\n") && html.includes("        ${this.gearNext()}\n        ${typeof Kit!=='undefined' ? Kit.gear() : ''}") && html.includes("Kit.mark('w',w)}</div>") && html.includes("Kit.mark('a',a)}</div>"), 'wired', 'the kit is not wired in');
+  const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
+  const o = T.find(t => t.id === 'outfitter');
+  want(o && T[T.length - 1] === o && o.t({ kitWins: 25 }) && !o.t({ kitWins: 24 }) && html.includes("      case 'outfitter': return n(g.kitWins,25);"), 'Outfitter', 'the Outfitter is not earned by 25 victories in a matched kit');
+  K.on = false; g.weapon = 'w3'; g.armor = 'a3';
+  want(K.matched() === null && K.gear() === '' && K.mark('w', W[2]) === '', 'switched off', K.gear());
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.kit && typeof Kit !== 'undefined') Kit.on = false;"), 'play tests', 'the play tests meet the kit unasked');
   return checks;
 })();
 
@@ -15118,7 +15161,7 @@ const vsBladeNotes = (() => {
   }
   next = null; want(R.vsBlade({ dmg: 99 }) === '', 'no road', 'a count with no next fight');
   Game.s = null; next = { f: { nm: 'F', hp: 50 } }; want(R.vsBlade({ dmg: 99 }) === '', 'no knight', 'a count with no knight');
-  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}</div>"), 'drawn', 'the Smithy does not reckon its blades');
+  want(html.includes("${Ware.line('w',w,wWorn)}${eq?'':Reckon.vsBlade(w)}"), 'drawn', 'the Smithy does not reckon its blades');
   return checks;
 })();
 const vsPlateNotes = (() => {
@@ -15142,7 +15185,7 @@ const vsPlateNotes = (() => {
   }
   next = null; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no road', 'a count with no next fight');
   Game.s = null; next = { f: { nm: 'F', atk: 30 } }; want(R.vsPlate({ id: 'e', def: 24, hp: 90 }) === '', 'no knight', 'a count with no knight');
-  want(html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}</div>"), 'drawn', 'the Smithy does not reckon its plates');
+  want(html.includes("${Ware.line('a',a,aWorn)}${eq?'':Reckon.vsPlate(a)}"), 'drawn', 'the Smithy does not reckon its plates');
   return checks;
 })();
 const bestTopicNotes = (() => {
@@ -19814,7 +19857,7 @@ const skyNotes = (() => {
   Math.random = real;
   // the wiring
   want(html.includes("      : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));\n    Sky.greet(this);"), 'begin', 'a fight under an omen does not say so');
-  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this));'), 'goldwire', 'a gold moon does not pay');
+  want(html.includes('(Phase.flawless(this)?1.25:1)*wp*Sky.gold(this)*Fair.gold(this)*'), 'goldwire', 'a gold moon does not pay');
   want(html.includes('(this.unassisted?2:1) * Sky.deal(this) * (this.finisher||1)') && html.split('Sky.deal(').length === 2, 'blow', 'a fair wind does not carry the blow');
   want(html.includes('Stance.take(this, Sky.take(this, Combat.foeHit(') && html.includes('dmg += this.takeHit(this.foeBlow(') && html.split('Sky.take(').length === 2, 'guard', 'a mist does not lighten the foe\'s blow');
   want(html.includes('${Treasure.tag(ri)}${Sky.tag(ri)}'), 'map', 'the map does not show the sky');
@@ -52755,6 +52798,7 @@ console.log(`  the week's chest: ${weekChestNotes} checks on the week's chest an
 console.log(`  mistake book: ${missBookNotes} checks on misses kept and asked again the next day`);
 console.log(`  honours exams: ${honoursNotes} checks on honours exams at depth 3`);
 console.log(`  today's exam: ${todayExamNotes} checks on today's exam and the mistake book on the title`);
+console.log(`  matched kit: ${kitNotes} checks on a matched kit's gold, its lines and the Outfitter`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
@@ -53766,7 +53810,7 @@ const fairNotes = (() => {
   F.DAYS = []; F.now = () => new Date(2026, 11, 19);
   want(!F.on() && F.until() === null && F.ahead() === '' && F.gold(camp) === 1 && F.line(camp) === '', 'off', 'a fair with no days still pays or speaks');
   // the wiring
-  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this));') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
+  want(html.includes('*wp*Sky.gold(this)*Fair.gold(this)*') && html.split('Fair.gold(').length === 2, 'gold', 'the victory gold is not paid at the fair\'s rate, once');
   want(html.includes('<div class="hd" id="heroReckon">${Reckon.line(nx.f, g)}</div>${Weak.ahead(nx.f)}${Fair.ahead()}${Road.ahead(nx.r)}${Midwinter.ahead()}${Ledger.ahead(g)}`;') && html.split('Fair.ahead(').length === 2, 'hero', 'the hero card does not say the fair under what the fight pays');
   want(html.includes('          ${Sky.line(this)}\n          ${Fair.line(this)}\n') && html.split('Fair.line(').length === 2, 'card', 'the victory card does not say the fair under the moon');
   const hz = fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8');
