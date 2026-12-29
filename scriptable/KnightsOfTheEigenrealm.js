@@ -17215,7 +17215,7 @@ const Deeper = {
 const Ledger = {
   on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
   // the map card's turn of the year: the old year's ledger, then the new year's resolution
-  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.ahead(g)) : ''); },
+  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : ''); },
   ledger(g){
     if(!g || !this.on()) return '';
     const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
@@ -17227,6 +17227,7 @@ const Ledger = {
     if(deep){ const dn=typeof Deeper!=='undefined' ? Deeper.descended(g) : 0; bits.push(\`🌌 \${deep} read deeper\${dn ? \`, \${dn} \${dn===1 ? 'topic' : 'topics'} descended\` : ''}\`); }
     if((g.deepDayBest||0)>1) bits.push(\`🗓️ the deep of the day \${g.deepDayBest} days in a row\`);   // the year's best run of days at the deep
     if(g.deepDrill) bits.push(\`📚 \${g.deepDrill} drill \${g.deepDrill===1 ? 'round' : 'rounds'} at depth 3\`);
+    if(g.hiloRight) bits.push(\`🔼 \${g.hiloRight} \${g.hiloRight===1 ? 'call' : 'calls'} higher or lower\${g.hiloPinned ? \`, \${g.hiloPinned} pinned\` : ''}\`);   // the new drill's calls right, and its pins
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
   }
 };
@@ -17236,13 +17237,34 @@ const Ledger = {
    knight's weakest topics, to be made solid. Kept, it pays 🪙 50 and the title
    Resolute. Each is kept on the save with its year, so one comes a year. */
 const NewYear = {
-  FIRST: 20, PAY: 50, SOLID: 0.85,
+  FIRST: 20, PAY: 50, SOLID: 0.85, GRAPES: 12,
+  /* Twelve grapes. On 1 January each of the year's first twelve riddles read
+     right is a grape, 🪙 1 each, and the twelfth brings 🪙 12 more: a grape
+     for each month, as the custom has it at midnight. Kept with its year. */
+  grape(g, ok){
+    if(!ok || !g || !this.day1()) return 0;
+    const y=this.year(); if(!g.grapes || g.grapes.y!==y) g.grapes={y, n:0};
+    if(g.grapes.n>=this.GRAPES) return 0;
+    const n=++g.grapes.n, all=n===this.GRAPES ? this.GRAPES : 0; g.gold+=1+all;
+    if(typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-560, \`🍇 \${n}/\${this.GRAPES}\`, '#c58bff', true);   // floated, a grape at a time
+    if(all){ if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🍇 Twelve grapes: the year's first twelve riddles read right. 🪙 +\${this.GRAPES}\`);
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🍇 TWELVE GRAPES', \`a grape for each month of the year · 🪙 +\${this.GRAPES}\`, '#c58bff', null, true); }
+    return 1+all;
+  },
+  // the grapes so far, said on the map card on 1 January
+  grapeLine(g){
+    if(!g || !this.day1()) return '';
+    const n=g.grapes && g.grapes.y===this.year() ? g.grapes.n : 0;
+    return \`<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 \${n>=this.GRAPES ? \`All \${this.GRAPES} grapes eaten: a good year to come.\` : \`\${n} of \${this.GRAPES} grapes: each of the year's first \${this.GRAPES} riddles read right pays 🪙 1, and all \${this.GRAPES} pay 🪙 \${this.GRAPES} more.\`}</div>\`;
+  },
   now(){ return new Date(); },
   year(){ return this.now().getFullYear(); },
   day1(){ const d=this.now(); return d.getMonth()===0 && d.getDate()===1; },
   open(){ const d=this.now(); return d.getMonth()===0 && d.getDate()<=7; },
   first(ok){
-    const g=typeof Game!=='undefined' && Game.s; if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;
+    const g=typeof Game!=='undefined' && Game.s;
+    this.grape(g, ok);   // a grape too, of the year's first twelve
+    if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;
     g.yearFirst=this.year(); g.gold+=this.FIRST;
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🎆 The year's first riddle, read right. 🪙 +\${this.FIRST}\`);
     if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 HAPPY NEW YEAR', \`The year's first riddle, read right · 🪙 +\${this.FIRST}\`, '#ffd166', null, true);   // cheered

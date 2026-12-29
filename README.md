@@ -1293,6 +1293,10 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
 - **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **🍇 Twelve grapes.** On 1 January each of the year's first twelve riddles read right pays 🪙 1, and the twelfth 🪙 12 more, cheered.
+- **🍇 A grape at a time.** Each grape floats over the fight as it is eaten.
+- **🍇 The grapes on the map.** On 1 January the map card counts the grapes eaten.
+- **🔼 Higher or lower in the old year's ledger.** The ledger counts the calls right and the pins.
 - **🔍 Closer.** A higher-or-lower call right offers a closer call on the same riddle, the number halfway to the answer.
 - **📌 Pinned it.** Three calls right on one riddle pin it: 🪙 5.
 - **📌 A pin rings.** Pinning a riddle chimes three coins.
