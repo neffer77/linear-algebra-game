@@ -1,34 +1,34 @@
 {
-  "change": "Batch DF: your slips, faced",
+  "change": "Batch DG: today's five on the title, and the road in the tally",
   "mutations": [
     {
-      "name": "tome no squires",
-      "find": "${typeof Squires!=='undefined' ? Squires.faceBtn(ks.length) : ''}",
+      "name": "five not on title",
+      "find": "TitleNudge.html([Rekindle.title(Mastery.fading()), HiLo.title(Game.s), Campfire.title(),",
+      "replace": "TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(),",
+      "run": "verify"
+    },
+    {
+      "name": "run unsaid",
+      "find": "${keep ? `: keep your run of ${g.hiloFiveDays} days` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "slips not asked",
-      "find": "    if(this.own){ const left=this.faceLeft(met), pool=left.length ? left : own; for(let i=0; i<12 && !c; i++) c=this.make(R.pick(pool)); }\n",
+      "name": "wayfarers uncounted",
+      "find": "w.kind.give(w); this.won=(this.won||0)+1;",
+      "replace": "w.kind.give(w);",
+      "run": "verify"
+    },
+    {
+      "name": "forger uncounted",
+      "find": "Sitting.gold+=d.pay; this.earned=(this.earned||0)+d.pay;",
+      "replace": "Sitting.gold+=d.pay;",
+      "run": "verify"
+    },
+    {
+      "name": "sphinx untallied",
+      "find": "    if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(`🦁 <b>${Sphinx.wares}</b> ${Sphinx.wares===1?'ware':'wares'} from the sphinx`);\n",
       "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "count unsaid",
-      "find": "${this.own ? this.faceHead(met) : ''}",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "never faced",
-      "find": "    this.faced[c.k]=true;\n    const all=",
-      "replace": "    const all=",
-      "run": "verify"
-    },
-    {
-      "name": "faced unpaid",
-      "find": "if(all){ this.facePaid=true; Game.s.gold+=this.FACE_PAY; Game.save(); if(Sfx.coin) Sfx.coin(3); }",
-      "replace": "if(all){ this.facePaid=true; }",
       "run": "verify"
     }
   ]
