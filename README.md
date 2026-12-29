@@ -1408,6 +1408,11 @@ The game is built so that losing teaches you as much as winning.
 - **🧭 Wayfarers in the tally.** The sitting's tally counts the wayfarers answered.
 - **🖋️ The forger in the tally.** It counts what the forger has paid.
 - **🦁 The sphinx in the tally.** It counts the wares the sphinx has given.
+- **🏷️ The Smithy's sale of the day.** Each day one of the draughts, insights, runes and feathers is a fifth off, the same for every knight.
+- **🏷️ Marked in the Smithy.** The ware on sale shows the shop's price struck through.
+- **🏷️ Tomorrow's sale.** The Smithy names tomorrow's sale beside today's.
+- **🏷️ What the sale saved.** Buying on sale says what it saved.
+- **🏷️ The sale in the tally.** The sitting's tally keeps the sum saved at the sale.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

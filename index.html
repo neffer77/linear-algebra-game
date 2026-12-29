@@ -20036,6 +20036,7 @@ const Sitting = {
     if(typeof Wayfarer!=='undefined' && Wayfarer.won>0) bits.push(`🧭 <b>${Wayfarer.won}</b> ${Wayfarer.won===1?'wayfarer':'wayfarers'} answered`);
     if(typeof Forger!=='undefined' && Forger.earned>0) bits.push(`🖋️ <b>🪙 ${Forger.earned}</b> from the forger`);
     if(typeof Sphinx!=='undefined' && Sphinx.wares>0) bits.push(`🦁 <b>${Sphinx.wares}</b> ${Sphinx.wares===1?'ware':'wares'} from the sphinx`);
+    if(typeof Sale!=='undefined' && Sale.saved>0) bits.push(`🏷️ <b>🪙 ${Sale.saved}</b> saved at the Smithy's sale`);
     if(typeof Arena!=='undefined' && Arena.sitBest>0) bits.push(`🏟️ best <b>${Arena.sitBest}</b> ${Arena.sitBest===1?'wave':'waves'} in the Arena`);
     const met=typeof RoadLog!=='undefined' ? RoadLog.count() : 0;
     if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);
@@ -29238,9 +29239,9 @@ const UI = {
     Object.entries(ITEMS).forEach(([k,it])=>{
       out.push(`<div class="item">
         <div class="ic">${it.ic}</div>
-        <div style="flex:1"><div class="nm">${it.nm} <span class="tag">held ×${g.items[k]}</span></div>
+        <div style="flex:1"><div class="nm">${it.nm} <span class="tag">held ×${g.items[k]}</span>${Sale.tag(k)}</div>
         <div class="ds">${it.ds}</div>${Shop.forYou(k)}</div>
-        ${Shop.price(`Shop.buyItem('${k}',${it.cost})`, it.cost)}
+        ${Shop.price(`Shop.buyItem('${k}',${Sale.cost(k)})`, Sale.cost(k))}
       </div>`);
     });
     out.push('</div>');
@@ -29755,6 +29756,33 @@ const TomeSlips = {
   }
 };
 
+/* The Smithy's sale of the day. Each day one of the draughts, insights,
+   runes and feathers is a fifth off, the same for every knight on that day,
+   picked from the date alone: a small reason to look in on the Smithy, and
+   tomorrow's sale is named beside today's so it can be waited for. A sale
+   bought says what it saved, and the sitting's tally keeps the sum. It
+   sells only what the shop already sells, so it is help with a fight and
+   never a short cut past a lesson. Nothing is saved. */
+const Sale = {
+  OFF: 0.2, on: true, saved: 0,
+  key(d){ return typeof dayKey!=='undefined' ? dayKey(d||new Date()) : ''; },
+  pick(day){
+    const ks=Object.keys(ITEMS); if(!day || !ks.length) return null;
+    let h=7; for(const ch of String(day)) h=(h*31+ch.charCodeAt(0))>>>0;
+    return ks[h%ks.length];
+  },
+  id(d){ return this.on ? this.pick(this.key(d)) : null; },
+  tomorrow(d){ const t=new Date((d||new Date()).getTime()); t.setDate(t.getDate()+1); return this.on ? this.pick(this.key(t)) : null; },
+  cost(k, d){ const c=ITEMS[k] ? ITEMS[k].cost : 0; return this.id(d)===k ? Math.round(c*(1-this.OFF)) : c; },
+  tag(k, d){
+    if(this.id(d)!==k) return '';
+    const nx=this.tomorrow(d), w=nx && nx!==k && ITEMS[nx];
+    return ` <span class="tag" id="saleTag" style="color:var(--gold);border-color:var(--gold)">🏷️ today's sale: <s>🪙 ${ITEMS[k].cost}</s></span>${w ? `<div class="ds" id="saleNext" style="color:var(--dim)">Tomorrow's sale: ${w.ic} ${w.nm}</div>` : ''}`;
+  },
+  // what a purchase saved on the shop's own price, kept for the sitting's tally
+  note(k, cost){ const off=Math.max(0, ((ITEMS[k]||{}).cost||0)-cost); this.saved+=off; return off; }
+};
+
 const Shop = {
   /* What a draught or a feather comes to for this knight. The Smithy said
      "45% of your maximum health" and left the sum to the knight; the row now
@@ -29802,7 +29830,8 @@ const Shop = {
     const g=Game.s;
     if(g.gold<cost){ UI.toast(`Not enough gold, knight: ${cost-g.gold} short.`); return; }
     g.gold-=cost; g.items[k]++; Sfx.coin(); Game.save(); UI.renderShop();
-    UI.toast(`${ITEMS[k].ic} ${ITEMS[k].nm} acquired.`);
+    const off=typeof Sale!=='undefined' ? Sale.note(k, cost) : 0;
+    UI.toast(`${ITEMS[k].ic} ${ITEMS[k].nm} acquired.${off>0 ? ` 🏷️ The sale saved 🪙 ${off}.` : ''}`);
   }
 };
 

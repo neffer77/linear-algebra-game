@@ -11014,6 +11014,40 @@ const titleFiveNotes = (() => {
   return checks;
 })();
 
+/* The Smithy's sale of the day. One ware a day, picked from the date alone,
+   is a fifth off; over a run of days every ware comes up; the Smithy marks it
+   with the shop's price struck through and names tomorrow's; a purchase on
+   sale says what it saved and the tally keeps the sum; switched off, no sale. */
+const saleNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Sale = {'), html.indexOf('const Shop = {'));
+  const items = html.slice(html.indexOf('const ITEMS = {'), html.indexOf('};', html.indexOf('const ITEMS = {')) + 2);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sale', key, msg); };
+  const ITEMS = new Function(items + ';return ITEMS;')();
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const S = new Function('ITEMS', 'dayKey', src + ';return Sale;')(ITEMS, dayKey);
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(2027, 0, 1 + i), k = S.id(d);
+    want(k && ITEMS[k] && S.id(new Date(2027, 0, 1 + i, 23, 0)) === k, 'day ' + i, String(k));
+    seen.add(k);
+    for (const x of Object.keys(ITEMS)) want(S.cost(x, d) === (x === k ? Math.round(ITEMS[x].cost * 0.8) : ITEMS[x].cost), `cost ${i} ${x}`, String(S.cost(x, d)));
+  }
+  want(seen.size === Object.keys(ITEMS).length, 'all come up', [...seen].join());
+  let d = new Date(2027, 0, 1), k = S.id(d);
+  while (S.tomorrow(d) === k) { d = new Date(d.getTime() + 864e5); k = S.id(d); }
+  const t = S.tag(k, d), nx = ITEMS[S.tomorrow(d)];
+  want(t.includes('id="saleTag"') && t.includes(`🏷️ today's sale: <s>🪙 ${ITEMS[k].cost}</s>`) && t.includes(`Tomorrow's sale: ${nx.ic} ${nx.nm}`), 'tag', t);
+  want(S.tag(Object.keys(ITEMS).find(x => x !== k), d) === '', 'tag only', 'a ware not on sale is marked');
+  want(S.note(k, S.cost(k, d)) === ITEMS[k].cost - S.cost(k, d) && S.saved === ITEMS[k].cost - S.cost(k, d) && S.note(k, ITEMS[k].cost) === 0, 'saved', String(S.saved));
+  S.on = false;
+  want(S.id(d) === null && S.cost(k, d) === ITEMS[k].cost && S.tag(k, d) === '', 'off', 'a sale while off');
+  want(html.includes("${Shop.price(`Shop.buyItem('${k}',${Sale.cost(k)})`, Sale.cost(k))}") && html.includes('held ×${g.items[k]}</span>${Sale.tag(k)}</div>'), 'shop', 'the Smithy does not sell at the sale price');
+  want(html.includes("const off=typeof Sale!=='undefined' ? Sale.note(k, cost) : 0;") && html.includes("if(typeof Sale!=='undefined' && Sale.saved>0) bits.push(`🏷️ <b>🪙 ${Sale.saved}</b> saved at the Smithy's sale`);"), 'said', 'the saving is not said or tallied');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51553,6 +51587,7 @@ console.log(`  brag more: ${bragMoreNotes} checks on more lines worth sharing`);
 console.log(`  arena sitting: ${arenaSittingNotes} checks on the Arena's sitting`);
 console.log(`  slips faced: ${slipsFacedNotes} checks on facing your slips with the squires`);
 console.log(`  title five: ${titleFiveNotes} checks on today's five on the title and the road in the tally`);
+console.log(`  sale: ${saleNotes} checks on the Smithy's sale of the day`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
