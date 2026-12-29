@@ -1488,6 +1488,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔁 One like it, in Higher or lower?.** The same, after a call missed, today's five and the clock aside.
 - **🔁 One like it, in Where does it fall?.** The same, after a stretch missed, the clock aside.
 - **🔁 Said, and never a third.** The Next after a miss reads One like it and the round says so on its heading; a miss on that round goes on as usual, and a mix or leaving the drill drops it.
+- **🏆 Best ever, against the clock.** Each clock (Higher or lower?, Where does it fall? and Mixed drills) keeps its longest run in the save, not just for the sitting, and says it on its button.
+- **🏆 Said at time up.** A run ends with a new best ever and what it passed, a best ever matched, or how many more right would beat it.
+- **⏱️ Quick Hand.** A new title: call 20 right in one higher-or-lower run against the clock, counted on the way.
+- **📍 Surveyor.** A new title: place 12 right in one Where does it fall? run against the clock.
+- **🎲 Tempest.** A new title: get 20 rounds right in one mixed run against the clock.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,46 +1,58 @@
 {
-  "change": "Batch DW: one like it after a miss in the number drills",
+  "change": "Batch DX: best ever against the clock",
   "mutations": [
     {
-      "name": "no one like it",
-      "find": "    const ts=SizeUp.topics(); if(!ts.length) return;\n    let c=null;\n    // one like it: after a miss, the same topic again at the same depth, once\n    const ag=this.again; this.again=null;\n    if(ag) for",
-      "replace": "    const ts=SizeUp.topics(); if(!ts.length) return;\n    let c=null;\n    // one like it: after a miss, the same topic again at the same depth, once\n    const ag=this.again; this.again=null;\n    if(false) for",
+      "name": "ever lowered",
+      "find": "n<=this.ever(g,k)) return false;",
+      "replace": "n<this.ever(g,k)) return false;",
       "run": "verify"
     },
     {
-      "name": "a third go",
-      "find": "d.again=!ok && c && !c.redo && this.can(d) ? {k:c.k, d:c.d} : null;",
-      "replace": "d.again=!ok && c && this.can(d) ? {k:c.k, d:c.d} : null;",
+      "name": "first said as new",
+      "find": "(was ? `🏆 A new best ever: ${n}, past ${was}` : `🏆 Your first best ever: ${n}`)",
+      "replace": "`🏆 A new best ever: ${n}, past ${was}`",
       "run": "verify"
     },
     {
-      "name": "again in a mix",
-      "find": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.clock && !d.five; }",
-      "replace": "can(d){ return !d.clock && !d.five; }",
+      "name": "beats off by one",
+      "find": "${was-n+1} more beats it",
+      "replace": "${was-n} more beats it",
       "run": "verify"
     },
     {
-      "name": "again on the clock",
-      "find": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.clock && !d.five; }",
-      "replace": "can(d){ return !(typeof RuleMix!=='undefined' && RuleMix.on) && !d.five; }",
+      "name": "hilo not kept",
+      "find": " if(cb) cb.keep(g,'hilo',c.right);",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "again after right",
-      "find": "d.again=!ok && c && !c.redo",
-      "replace": "d.again=c && !c.redo",
+      "name": "mix titles unchecked",
+      "find": "    if(g && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}\n",
+      "replace": "\n",
       "run": "verify"
     },
     {
-      "name": "depth lost",
-      "find": "{k:c.k, d:c.d} : null; return d.again; }",
-      "replace": "{k:c.k, d:2} : null; return d.again; }",
+      "name": "quick hand early",
+      "find": "g.clockBest.hilo)|0)>=20}",
+      "replace": "g.clockBest.hilo)|0)>=19}",
       "run": "verify"
     },
     {
-      "name": "kept on leaving",
-      "find": "  close(){ this.cur=null; this.again=null; this.clock=null;",
-      "replace": "  close(){ this.cur=null; this.clock=null;",
+      "name": "surveyor way",
+      "find": "g.clockBest.line,12)",
+      "replace": "g.clockBest.line,10)",
+      "run": "verify"
+    },
+    {
+      "name": "line button silent",
+      "find": "${typeof ClockBest!=='undefined' ? ClockBest.btn('line') : ''}",
+      "replace": "",
+      "run": "verify"
+    },
+    {
+      "name": "mix not said at time up",
+      "find": "${cb ? cb.end('mixClockEver', r, was) : ''}",
+      "replace": "",
       "run": "verify"
     }
   ]
