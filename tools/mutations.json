@@ -1,34 +1,34 @@
 {
- "change": "Batch BM: order and kind at depth 3",
+ "change": "Batch BN: depth-3 drill rounds pay",
  "mutations": [
   {
-   "name": "rank plain",
-   "find": "      const x=SizeUp.one(k, d);",
-   "replace": "      const x=SizeUp.one(k);",
+   "name": "drill any depth",
+   "find": "if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;",
+   "replace": "if(!g || !c) return 0;",
    "run": "verify"
   },
   {
-   "name": "rank d dropped",
-   "find": "picks:[], done:false, d:d||2};",
-   "replace": "picks:[], done:false, d:2};",
+   "name": "drill no deeper slip",
+   "find": "if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;",
+   "replace": "if(!g || !c || !(c.d===3)) return 0;",
    "run": "verify"
   },
   {
-   "name": "rank unsaid",
-   "find": "${TOPIC_LABEL[c.k]||c.xs[0].st.topic}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. Put",
-   "replace": "${TOPIC_LABEL[c.k]||c.xs[0].st.topic}. Put",
+   "name": "drill every round",
+   "find": "    if(g.deepDrill % this.DRILL_EVERY) return 0;\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "kind plain",
-   "find": "    try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }\n    const kd=st && st.q ? this.kind(st.a) : null;",
-   "replace": "    try{ st=buildQuestion(k, 2); }catch(e){ st=null; }\n    const kd=st && st.q ? this.kind(st.a) : null;",
+   "name": "scholar at 24",
+   "find": "    t:g=>(g.deepDrill||0)>=25}",
+   "replace": "    t:g=>(g.deepDrill||0)>=24}",
    "run": "verify"
   },
   {
-   "name": "kind unsaid",
-   "find": "${TOPIC_LABEL[c.k]||c.st.topic}${c.d===3 ? ' <span style=\"color:#a9c8ff\">· depth 3</span>' : ''}. What kind",
-   "replace": "${TOPIC_LABEL[c.k]||c.st.topic}. What kind",
+   "name": "one drill uncounted",
+   "find": "    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title\n    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('rank'",
+   "replace": "    this.n++; if(ok) this.right++;\n    this.run=ok ? (this.run||0)+1 : 0;\n    if(ok) Bounty.bump('rules',1);\n    const purse=RuleRun.pay('rank'",
    "run": "verify"
   }
  ]

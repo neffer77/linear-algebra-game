@@ -3193,6 +3193,12 @@ for (const [k, trap, name] of [['ratioTest', /^L = 1, so the test says nothing$/
         if (!tm.includes('<b style="color:#ffb3a7">Missed lately</b>, to read again:') || !tm.includes(`<li><b>mag</b>, in space. Square, add, root. ${D2.drill('mag')} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['mag'], true)"`) || !tm.includes(`SlipName.from(['mag'], true)}">Name its slip ▸</span></li>`) || tm.includes('nosuch') || t0.includes('Missed lately') || !D2.drill('mag').includes("Train.startPool('deeper:mag')}\">Drill ▸</span>")) fail('deeper', 'missed', `the Tome does not list the deeper turns missed lately: ${tm.slice(tm.indexOf('Missed'), tm.indexOf('Missed') + 300)}`);
         Game.s = g0; }
       if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.miss(this.cur, ok);") || !script.includes('    if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);')) fail('deeper', 'missed', 'a missed deeper turn is not kept in a fight and in the yard');
+      { Game.s = { gold: 0 }; const s0 = said.length, pays = [];   // rule-drill rounds at depth 3: counted, and every tenth pays
+        for (let i = 0; i < 9; i++) pays.push(D2.drillRight({ d: 3 })); const plain = D2.drillRight({ d: 2 }) + D2.drillRight(null) + D2.drillRight({ st: {} });
+        const tenth = D2.drillRight({ st: { deeper: 'x' } }), at10 = Game.s.deepDrill;
+        if (pays.some(p => p) || plain || tenth !== 5 || at10 !== 10 || Game.s.gold !== 5 || !said.slice(s0).includes('📚 10 rule-drill rounds right at depth 3. 🪙 +5')) fail('deeper', 'drills', `depth-3 rule-drill rounds are not counted and paid: ${at10} ${tenth} ${Game.s.gold}`);
+        Game.s = g0; }
+      if ((script.match(/    if\(ok && typeof Deeper!=='undefined'\) Deeper\.drillRight\(this\.cur\);/g) || []).length !== 14) fail('deeper', 'drills', 'a rule drill does not count its depth-3 rounds');
       Game.s = g0; }
     if (!script.includes("    if('deeperFor' in this && this.deeperFor===this.cur) Deeper.daily(this, ok);") || !script.includes('    if(ok && this.cur && this.cur.deeper){ const dp=Deeper.daily(this, ok); if(dp) this.dayPaid=dp; }')) fail('deeper', 'daily', 'the deep of the day is not paid in a fight and in the yard');
     if (!script.includes(' this.deeperMissed=[]; this.deeperDescents=0; this.deeperPaid=0;')) fail('deeper', 'paid reset', 'a new fight does not start with nothing paid for deeper riddles');
@@ -5129,7 +5135,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -5138,6 +5144,8 @@ const gradeTitleNotes = (() => {
     want(dr && dr.t({ deepBest: 10 }) && !dr.t({ deepBest: 9 }) && !dr.t({}), 'deeprun', 'Unbroken Deep is not earned at a best run of 10');
     const dd = T.find(t => t.id === 'daydiver');
     want(dd && dd.t({ deepDayBest: 7 }) && !dd.t({ deepDayBest: 6 }) && !dd.t({}), 'daydiver', 'Daily Diver is not earned at 7 days of the deep of the day in a row');
+    const ds = T.find(t => t.id === 'deepschol');
+    want(ds && ds.t({ deepDrill: 25 }) && !ds.t({ deepDrill: 24 }) && !ds.t({}), 'deepschol', 'Deep Scholar is not earned at 25 rule-drill rounds right at depth 3');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7725,7 +7733,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-10, -5).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 5].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-11, -6).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 6].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();

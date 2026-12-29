@@ -17049,6 +17049,17 @@ const Deeper = {
   // what today's deep pays if read now, with the run so far; and whether a topic is today's deep, still unread
   dayPay(g){ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; return this.DAY_PAY+5*Math.min(g && g.deepDay===this.prevDay(t) ? (g.deepDays||0) : 0, 4); },
   isDay(key){ const g=typeof Game!=='undefined' && Game.s; return !!(g && key && typeof dayKey!=='undefined' && g.deepDay!==dayKey(new Date()) && key===this.dayTopic()); },
+  /* Rule-drill rounds at depth 3, read right: every tenth pays 🪙 5, and 25
+     make a Deep Scholar. A deeper turn's slip named counts as one. Saved. */
+  DRILL_EVERY: 10, DRILL_PAY: 5,
+  drillRight(c){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || !c || !(c.d===3 || (c.st && c.st.deeper))) return 0;
+    g.deepDrill=(g.deepDrill||0)+1;
+    if(g.deepDrill % this.DRILL_EVERY) return 0;
+    g.gold+=this.DRILL_PAY;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`📚 ${g.deepDrill} rule-drill rounds right at depth 3. 🪙 +${this.DRILL_PAY}`);
+    return this.DRILL_PAY;
+  },
   /* The deeper turns missed lately: the last five topics whose deeper riddle
      was missed, newest first, each struck off once read right again. The Tome
      lists them with their rule and a drill, so a miss is learned from. */
@@ -21427,7 +21438,9 @@ const TITLES = [
   {id:'deeprun',  ic:'🌊', nm:'Unbroken Deep',   ds:'Read 10 deeper riddles right in a row',
     t:g=>(g.deepBest||0)>=10},
   {id:'daydiver', ic:'🗓️', nm:'Daily Diver',     ds:'Read the deep of the day 7 days in a row',
-    t:g=>(g.deepDayBest||0)>=7}
+    t:g=>(g.deepDayBest||0)>=7},
+  {id:'deepschol', ic:'📚', nm:'Deep Scholar',    ds:'Get 25 rule-drill rounds right at depth 3',
+    t:g=>(g.deepDrill||0)>=25}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -21464,6 +21477,7 @@ const TitleWay = {
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
       case 'daydiver': return n(g.deepDayBest,7);
+      case 'deepschol': return n(g.deepDrill,25);
       case 'abyss':    return typeof Deeper!=='undefined' ? n(Deeper.descended(g),Deeper.KEYS.length) : null;
       case 'arms25':   return n(this.skills().got,25);
       case 'season10': return n(this.skills().sea,10);
@@ -62879,6 +62893,7 @@ const NameRule = {
     const c=this.cur; if(!c || c.done || !c.opts[i]) return;
     c.done=true;
     const ok=c.opts[i].k===c.k;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -62949,6 +62964,7 @@ const FindQ = {
     const c=this.cur; if(!c || c.done || !c.qs[i]) return;
     c.done=true;
     const ok=c.qs[i].k===c.k;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63039,6 +63055,7 @@ const CheckWork = {
     const c=this.cur; if(!c || c.done) return;
     c.done=true;
     const ok=saysRight===(c.slip===null);
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63120,6 +63137,7 @@ const SlipName = {
     const c=this.cur; if(!c || c.done) return;
     c.done=true;
     const ok=c.opts[i]===c.w;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63228,6 +63246,7 @@ const SizeUp = {
     const c=this.cur; if(!c || c.done || (i!==0 && i!==1)) return;
     c.done=true;
     const ok=i===c.big;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63296,6 +63315,7 @@ const SignUp = {
     const c=this.cur; if(!c || c.done || this.SIGNS.indexOf(s)<0) return;
     c.done=true;
     const ok=s===c.sign;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63398,6 +63418,7 @@ const RankUp = {
   judge(c){
     c.done=true;
     const p=c.picks, ok=this.ok(c, p);
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63472,6 +63493,7 @@ const MagUp = {
     const c=this.cur; if(!c || c.done || this.BANDS.indexOf(b)<0) return;
     c.done=true;
     const ok=b===c.band;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63590,6 +63612,7 @@ const KindUp = {
     const c=this.cur; if(!c || c.done || this.KINDS.indexOf(s)<0) return;
     c.done=true;
     const ok=s===c.kind;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63673,6 +63696,7 @@ const OddOne = {
     const c=this.cur; if(!c || c.done || !c.qs[i]) return;
     c.done=true;
     const ok=c.qs[i].k===c.j;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63781,6 +63805,7 @@ const MatchUp = {
     const c=this.cur; if(!c || c.done) return;
     c.done=true;
     const hit=this.hits(c), r=hit.filter(Boolean).length, ok=r===3;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63864,6 +63889,7 @@ const SameRule = {
     const c=this.cur; if(!c || c.done) return;
     c.done=true;
     const ok=!!yes===c.same;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -63961,6 +63987,7 @@ const OrderWork = {
   judge(c){
     c.done=true;
     const ok=c.slip<0;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
@@ -64052,6 +64079,7 @@ const GapStep = {
     const c=this.cur; if(!c || c.done || !(i in c.opts)) return;
     c.done=true;
     const ok=c.opts[i].ok;
+    if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
