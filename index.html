@@ -63535,11 +63535,35 @@ const HiLo = {
     this.cur={k:c.k, a:c.a, m, hi:c.a.v>m, done:false, d:c.d, rung:(c.rung||1)+1};
     this.render(this.cur);
   },
+  /* Today's five. Once a day, five calls in a row, each its own riddle, no
+     closer calls between: the score is kept, paid 🪙 2 a call right, and its
+     row of marks is said at the end. Played on days in a row, the run of
+     days is kept too, and its best. */
+  FIVE: 5, FIVE_PAY: 2, CLEAN: 5, five: null,
+  today(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
+  played(g){ const d=this.today(); return !!(g && d && g.hiloFive && g.hiloFive.d===d); },
+  fiveBtn(g){
+    if(!g || this.five || !this.today()) return '';
+    if(this.played(g)) return `<div class="small" id="hiloFiveDone" style="margin-top:6px;color:var(--dim)">🗓️ Today's five: ${g.hiloFive.n} of ${this.FIVE}${(g.hiloFiveDays||0)>1 ? `, ${g.hiloFiveDays} days in a row` : ''}. Back tomorrow for the next.</div>`;
+    return `<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today's five: five calls in a row, once a day</button>`;
+  },
+  startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[]}; this.ask(); },
+  // the day's five done: kept, paid, and its run of days counted
+  endFive(g){
+    const f=this.five; this.five=null; if(!f || !g) return '';
+    const n=f.marks.filter(Boolean).length, d=this.today(), clean=n===this.FIVE, pay=n*this.FIVE_PAY+(clean ? this.CLEAN : 0);   // all five right: a clean five, paid more
+    const prev=typeof Deeper!=='undefined' && Deeper.prevDay ? Deeper.prevDay(d) : '';
+    g.hiloFiveDays=g.hiloFive && g.hiloFive.d===prev ? (g.hiloFiveDays||0)+1 : 1;
+    g.hiloFiveBest=Math.max(g.hiloFiveBest||0, g.hiloFiveDays);
+    g.hiloFive={d, n}; g.gold+=pay;
+    if(typeof Game.save==='function') Game.save();
+    return `<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: ${n} of ${this.FIVE} · 🪙 ${pay}${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>${g.hiloFiveDays>1 ? ` · ${g.hiloFiveDays} days in a row` : ''}</div>`;
+  },
   render(c){
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
-    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?</h2>
+    el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?${this.five ? ` <span id="hiloFiveAt" style="font-size:13px">· today's five, ${this.five.i+1} of ${this.FIVE}</span>` : ''}</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
@@ -63547,7 +63571,7 @@ const HiLo = {
           <button class="btn choice hiloOpt" data-h="0"${c.hi?'':' data-correct="1"'} onclick="HiLo.pick(false)">🔽 Lower than ${m}</button>
         </div>
         <div id="hiloOut"></div>
-        <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>${this.ahead(Game.s)}
+        <div class="small" id="hiloTally" style="margin-top:8px;color:var(--dim)">${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}
       </div>
       <button class="btn ghost" id="hiloBack" onclick="RuleMix.stop(); HiLo.close()">← Other drills</button>`;
   },
@@ -63588,7 +63612,11 @@ const HiLo = {
     // the third call right on one riddle pins it: paid, kept, and counted this sitting
     const pinned=ok && (c.rung||1)>=this.RUNGS;
     if(pinned){ this.pinned=(this.pinned||0)+1; if(Game.s){ Game.s.gold+=this.PIN_PAY; Game.s.hiloPinned=(Game.s.hiloPinned||0)+1; } }
-    const nextM=ok ? this.closerMark(c) : null;
+    // today's five: the call marked, and the fifth ends it; no closer calls between
+    let fiveEnd='';
+    if(this.five){ this.five.marks.push(ok); this.five.i++; if(this.five.i>=this.FIVE) fiveEnd=this.endFive(Game.s); }
+    const inFive=!!this.five;
+    const nextM=ok && !inFive && !fiveEnd ? this.closerMark(c) : null;
     document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -63603,11 +63631,11 @@ const HiLo = {
 ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>${rule.rule}</div>` : ''}
       <details class="small" id="hiloWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
       ${nextM!==null ? `<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than ${this.show(nextM)}?</button>` : ''}
-      <button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="RuleMix.next(HiLo)">Next riddle</button>
+      ${fiveEnd}<button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="${inFive ? 'HiLo.ask()' : 'RuleMix.next(HiLo)'}">${inFive ? `Call ${this.five.i+1} of ${this.FIVE}` : 'Next riddle'}</button>
       ${ok ? '' : `<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('hiloTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; this.five=null; Train.renderPick(); }   // leaving mid-five drops it, to be played whole another time today
 };
 
 /* Smallest first. Three riddles of one met topic, and one task: put them in
