@@ -1,33 +1,33 @@
 {
-  "change": "Batch CY: met on the road",
+  "change": "Batch CZ: grown this sitting",
   "mutations": [
     {
-      "name": "no road log",
-      "find": "const now=(seen||[]).filter(x=>x && x[1]).map(x=>x[0]).filter(id=>this.KINDS.some(k=>k[0]===id));\n    if(!now.length) return '';",
-      "replace": "const now=[];\n    if(!now.length) return '';",
+      "name": "title silent",
+      "find": "    const top=up[0], s=this.solid().length;\n    return `<div class=\"small\" id=\"titleGrown\"",
+      "replace": "    const top=up[0], s=this.solid().length; return '';\n    return `<div class=\"small\" id=\"titleGrown\"",
       "run": "verify"
     },
     {
-      "name": "still to meet unsaid",
-      "find": "${left.length ? `, still to meet: ${left.join(', ')}` : ''}",
+      "name": "start moves",
+      "find": "if(!this.on || !k || (k in this.from) || !Game.s) return;",
+      "replace": "if(!this.on || !k || !Game.s) return;",
+      "run": "verify"
+    },
+    {
+      "name": "no shore up",
+      "find": "${down.length ? `<div class=\"small\" style=\"margin-top:8px;color:#ffb36b\">Slipped this sitting, to shore up:</div>${down.map(x=>row(x, 'grownDown')).join('')}` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "new unmarked",
-      "find": "if(fresh.length){ Sfx.coin(pay ? 3 : 1); if(pay) Haptic.win(); }",
-      "replace": "",
+      "name": "solid uncounted",
+      "find": "solid(){ return this.all().filter(x=>x.a<this.SOLID && x.b>=this.SOLID); },",
+      "replace": "solid(){ return []; },",
       "run": "verify"
     },
     {
-      "name": "full road unpaid",
-      "find": "if(n===all && !this.paid && Game.s){",
-      "replace": "if(false){",
-      "run": "verify"
-    },
-    {
-      "name": "road not tallied",
-      "find": "if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);",
+      "name": "tally drops grown",
+      "find": "const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);",
       "replace": "",
       "run": "verify"
     }

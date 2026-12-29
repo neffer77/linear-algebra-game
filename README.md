@@ -1368,6 +1368,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔔 A new stranger.** The first meeting of each kind is tagged new and chimes.
 - **🛤️ A full road.** Meeting all six strangers in one sitting pays 🪙 30, once.
 - **🛤️ The road in the tally.** The sitting's tally counts the strangers met.
+- **📈 Grown this sitting.** The title says how many topics this sitting has raised by five points or more, and the most raised, from and to.
+- **⭐ Made solid.** The same line counts the topics this sitting made solid.
+- **📖 Grown, in the Tome.** The Tome lists every topic raised this sitting, from and to.
+- **🎯 Shore it up.** The Tome also lists the topics that slipped this sitting, each with a drill.
+- **📈 Grown, in the tally.** The sitting's tally counts the topics raised and made solid.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

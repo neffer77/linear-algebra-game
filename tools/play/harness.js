@@ -213,7 +213,9 @@ async function runSuite(browser, suite) {
     if (!opts.hooded && typeof Elite !== 'undefined') Elite.HOOD = false;
     // the road's log of strangers met says a line, chimes and pays a full road; suites that count lines or gold keep theirs
     if (!opts.roadlog && typeof RoadLog !== 'undefined') RoadLog.on = false;
-  }), { roadlog: !!suite.roadlog, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
+    // what the sitting has grown is said on the title, the Tome and the tally; suites that read those keep theirs
+    if (!opts.grown && typeof Grown !== 'undefined') Grown.on = false;
+  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper });
   let crash = null;
   try {
     await page.goto(URL);

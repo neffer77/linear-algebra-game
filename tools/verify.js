@@ -8990,7 +8990,7 @@ const titleNextNotes = (() => {
   for (const x of [foe('Slime'), null]) want((N.title(x).match(/id="titleNext"/g) || []).length === 1, 'one id', 'the line is written twice');
   // shown under the level on the title, from the same next foe the map uses
   const rt = html.slice(html.indexOf('\n  refreshTitle(){'), html.indexOf('\n  glint(){'));
-  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
+  want(rt.includes(" gold</div>${NextFight.title(this.nextFoe())}${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;"), 'shown', 'the title panel does not carry the next foe');
   want(!rt.slice(0, rt.indexOf('} else {')).includes('NextFight.title'), 'descent', 'an unfinished descent also names a foe');
   return checks;
 })();
@@ -10463,7 +10463,7 @@ const titleNudgeNotes = (() => {
   F.n = 25; F.kind = F.KINDS[2]; F.name = 'Quill'; F.brought = 0;
   want(F.title().includes('🐉 Quill the drakeling is with you this sitting</div>'), 'with you', F.title());
   F.brought = 4; want(F.title().includes('is with you this sitting, 🪙 4 brought</div>'), 'brought', F.title());
-  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
+  want(html.includes('${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}${Familiar.title()}${Grown.title()}</div>`;'), 'wired', 'the title does not carry its nudges');
   return checks;
 })();
 
@@ -10725,6 +10725,42 @@ const roadLogNotes = (() => {
   want(L.html([['peddler', 1]]) === '' && L.count() === 0, 'off', 'a road log said while off');
   want(html.includes("Sphinx.html(sx), Juggler.html(jg)])}${RoadLog.html([['wayfarer', way], ['peddler', pd], ['dicer', dc], ['forger', fg], ['sphinx', sx], ['juggler', jg]])}"), 'wired', 'the victory card does not keep the road log');
   want(html.includes("if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);"), 'tally', 'the tally does not count the road');
+  return checks;
+})();
+
+/* Grown this sitting. Where each topic stood when the sitting first answered
+   it is kept, before the answer moves it; the title says how many were raised
+   by five points or more, the most raised from and to, and how many made
+   solid; the Tome lists them and the topics that slipped, each with a drill
+   to shore it up; the tally counts them; and switched off, nothing is said. */
+const grownNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Grown = {'), html.indexOf('/* Honours. The knight wears'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('grown', key, msg); };
+  const eff = { dot: 0.4, det2: 0.8, mag: 0.7, cross: 0 };
+  const Game = { s: { topicStats: { dot: { seen: 3 }, det2: { seen: 5 }, mag: { seen: 4 } } } };
+  const L = { dot: 'Dot Product', det2: '2×2 Determinant', mag: 'Vector Length', cross: 'Cross Product' };
+  const G = new Function('Game', 'Mastery', 'TOPIC_LABEL', src + ';return Grown;')(Game, { eff: k => eff[k] || 0 }, L);
+  want(G.title() === '' && G.tome() === '' && G.tally() === '', 'none', 'something said before any answer');
+  ['dot', 'det2', 'mag', 'cross'].forEach(k => G.see(k));
+  want(G.from.dot === 0.4 && G.from.det2 === 0.8 && G.from.cross === 0, 'kept', JSON.stringify(G.from));
+  eff.dot = 0.62; G.see('dot');
+  want(G.from.dot === 0.4, 'first only', 'the start moved by a later answer');
+  eff.det2 = 0.9; eff.mag = 0.6; eff.cross = 0.03;
+  let t = G.title().replace(/<[^>]+>/g, '');
+  want(t === '📈 This sitting you have raised 2 topics, most Dot Product: 40% → 62%, and made one solid ⭐', 'title', t);
+  const tome = G.tome();
+  want(tome.includes('id="tomeGrown"') && tome.indexOf('data-key="dot"') < tome.indexOf('data-key="det2"') && tome.includes('80% → 90% ⭐ solid now') && !tome.includes('data-key="cross"'), 'tome up', tome);
+  want(tome.includes('Slipped this sitting, to shore up:') && tome.includes('<b>Vector Length</b> 70% → 60%') && tome.includes(`onclick="UI.go('s-train');Train.startPool('mag')">🎯 Shore it up ▸</button>`) && (tome.match(/grownGo/g) || []).length === 1, 'tome down', tome);
+  want(G.tally() === '📈 <b>2</b> topics raised, ⭐ <b>1</b> made solid', 'tally', G.tally());
+  eff.det2 = 0.8; eff.mag = 0.7;
+  t = G.title().replace(/<[^>]+>/g, '');
+  want(t === '📈 This sitting you have raised one topic, Dot Product: 40% → 62%' && G.tally() === '📈 <b>1</b> topic raised', 'one', t + ' / ' + G.tally());
+  G.on = false;
+  want(G.title() === '' && G.tome() === '' && G.tally() === '', 'off', 'said while off');
+  want(html.includes("  recordAnswer(topic, ok, weight){\n    if(typeof Grown!=='undefined') Grown.see(topic);"), 'before', 'the start is not kept before the answer moves it');
+  want(html.includes("const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);"), 'tally wired', 'the sitting tally does not count it');
   return checks;
 })();
 
@@ -14107,7 +14143,7 @@ const wsRoadNotes = (() => {
     want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
     want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
   }
-  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
 })();
 /* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
@@ -51259,6 +51295,7 @@ console.log(`  peddler haggle: ${peddlerHaggleNotes} checks on the pack and the 
 console.log(`  dicer ride: ${dicerRideNotes} checks on letting it ride`);
 console.log(`  fading said: ${fadingSaidNotes} checks on the fading purse, the Tome and the count`);
 console.log(`  road log: ${roadLogNotes} checks on the strangers met on the road`);
+console.log(`  grown: ${grownNotes} checks on what the sitting has grown`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

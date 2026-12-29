@@ -9597,6 +9597,7 @@ const Game = {
   // \`weight\` is forwarded to the mastery model: a ladder step counts for a
   // fraction of a full answer. Dropping it here silently inflates mastery.
   recordAnswer(topic, ok, weight){
+    if(typeof Grown!=='undefined') Grown.see(topic);   // where the topic stood before the sitting first moved it
     if(ok) this.s.stats.correct++; else this.s.stats.wrong++;
     const res=Mastery.update(topic, ok, weight);
     this.s.qCount++;
@@ -17923,6 +17924,51 @@ const TitleNudge = {
   }
 };
 
+/* Grown this sitting. The game kept each topic's standing and never said what
+   a sitting of play had done to it. Where every topic answered stood the
+   first time it was answered this sitting is kept, and read against now:
+   the title says how many topics the sitting has raised by five points or
+   more, the most raised with its from and to, and how many it made solid;
+   the Tome lists them all, and the topics that slipped this sitting, to
+   shore up with a drill; and the sitting's tally counts them. Nothing is
+   saved. */
+const Grown = {
+  STEP: 0.05, SOLID: 0.85, on: true, from: {},
+  see(k){
+    if(!this.on || !k || (k in this.from) || !Game.s) return;
+    const r=Game.s.topicStats && Game.s.topicStats[k];
+    this.from[k]=r && r.seen ? Mastery.eff(k) : 0;
+  },
+  all(){ return Object.keys(this.from).filter(k=>TOPIC_LABEL[k]).map(k=>({k, a:this.from[k], b:Mastery.eff(k)})); },
+  up(){ return this.all().filter(x=>x.b-x.a>=this.STEP).sort((x,y)=>(y.b-y.a)-(x.b-x.a)); },
+  down(){ return this.all().filter(x=>x.a-x.b>=this.STEP).sort((x,y)=>(y.a-y.b)-(x.a-x.b)); },
+  solid(){ return this.all().filter(x=>x.a<this.SOLID && x.b>=this.SOLID); },
+  pct(x){ return Math.round(x*100); },
+  fromTo(x){ return \`\${this.pct(x.a)}% → \${this.pct(x.b)}%\`; },
+  title(){
+    if(!this.on) return '';
+    const up=this.up(); if(!up.length) return '';
+    const top=up[0], s=this.solid().length;
+    return \`<div class="small" id="titleGrown" style="margin-top:8px;color:#7ff0a8">📈 This sitting you have raised \${up.length===1 ? 'one topic' : \`\${up.length} topics\`}, \${up.length===1 ? '' : 'most '}\${TOPIC_LABEL[top.k]}: \${this.fromTo(top)}\${s ? \`, and made \${s===1 ? 'one' : s} solid ⭐\` : ''}</div>\`;
+  },
+  tome(){
+    if(!this.on) return '';
+    const up=this.up(), down=this.down(); if(!up.length && !down.length) return '';
+    const row=(x, cls)=>\`<div class="small \${cls}" data-key="\${x.k}" style="margin-top:4px"><b>\${TOPIC_LABEL[x.k]}</b> \${this.fromTo(x)}\${cls==='grownUp' && x.a<this.SOLID && x.b>=this.SOLID ? ' ⭐ solid now' : ''}\${cls==='grownDown' ? \` <button class="btn sm grownGo" style="width:auto;margin:2px 0 0 6px;display:inline-block" onclick="UI.go('s-train');Train.startPool('\${x.k}')">🎯 Shore it up ▸</button>\` : ''}</div>\`;
+    return \`<div class="panel" id="tomeGrown" style="border-color:#7ff0a8">
+        <h2 style="font-size:16px;color:#7ff0a8">📈 Grown this sitting</h2>
+        <div class="sub" style="margin-top:6px;font-size:14px">Where each topic stood when you first met it this sitting, and where it stands now.</div>
+        \${up.map(x=>row(x, 'grownUp')).join('')}
+        \${down.length ? \`<div class="small" style="margin-top:8px;color:#ffb36b">Slipped this sitting, to shore up:</div>\${down.map(x=>row(x, 'grownDown')).join('')}\` : ''}
+      </div>\`;
+  },
+  tally(){
+    if(!this.on) return '';
+    const n=this.up().length, s=this.solid().length;
+    return n ? \`📈 <b>\${n}</b> \${n===1?'topic':'topics'} raised\${s ? \`, ⭐ <b>\${s}</b> made solid\` : ''}\` : '';
+  }
+};
+
 /* Honours. The knight wears what they have done, worked out from the foes
    already beaten, so nothing new is saved. Every realm whose boss has fallen
    sets a gold star in the ring around the lambda on the shield; a realm with
@@ -19971,6 +20017,7 @@ const Sitting = {
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(\`🧳 <b>🪙 \${Peddler.saved}</b> saved at the peddler\`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(\`🎲 <b>\${Dicer.rides}</b> \${Dicer.rides===1?'ride':'rides'} won off the dicer\`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(\`⟳ <b>\${Rekindle.back}</b> fading \${Rekindle.back===1?'topic':'topics'} brought back\`);
+    const gr=typeof Grown!=='undefined' ? Grown.tally() : ''; if(gr) bits.push(gr);
     const met=typeof RoadLog!=='undefined' ? RoadLog.count() : 0;
     if(met>0) bits.push(\`🛤️ <b>\${met}</b> of \${RoadLog.KINDS.length} met on the road\`);
     return bits.map(b=>' · '+b).join('');
@@ -28600,7 +28647,7 @@ const UI = {
       cont.innerHTML=\`🏰 Continue as \${Knights.esc(k.nm)}\`;
       cont.setAttribute('onclick',"UI.go('s-map')");
       line.innerHTML=\`<div class="panel center" style="padding:9px">
-        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}</div>\`;
+        <div class="small">Level \${Game.s.lvl} · 🪙 \${Game.s.gold} gold</div>\${NextFight.title(this.nextFoe())}\${TitleNudge.html([Rekindle.title(Mastery.fading()), Campfire.title(), Treasure.title(), Gauntlet.title(), Rival.title(), March.title()])}\${Familiar.title()}\${Grown.title()}</div>\`;
     }
   },
   glint(){
@@ -29330,7 +29377,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() + WorkshopIndex.road() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
+      WorkshopIndex.html() + WorkshopIndex.road() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
