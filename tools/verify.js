@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -5251,6 +5251,8 @@ const gradeTitleNotes = (() => {
     want(rs && rs.t({ resolveKept: 1 }) && !rs.t({}), 'resolute', 'Resolute is not earned on a kept resolution');
     const se = T.find(t => t.id === 'sharpeye');
     want(se && se.t({ hiloRight: 25 }) && !se.t({ hiloRight: 24 }) && !se.t({}), 'sharpeye', 'Sharp Eye is not earned at 25 higher-or-lower calls right');
+    const dc = T.find(t => t.id === 'daycaller'), pp = T.find(t => t.id === 'pinpoint');
+    want(dc && dc.t({ hiloFiveBest: 7 }) && !dc.t({ hiloFiveBest: 6 }) && !dc.t({}) && pp && pp.t({ hiloPinned: 10 }) && !pp.t({ hiloPinned: 9 }) && !pp.t({}), 'five titles', 'Daily Caller is not earned at 7 days of today\'s five, or Pinpoint at 10 pins');
     want(dv && ab && dv.t({ deepRead: 25 }) && !dv.t({ deepRead: 24 }) && !dv.t({}) && ab.t({ deepFirst: { a: 1, b: 1 } }) && !ab.t({ deepFirst: { a: 1 } }), 'deeper', 'the deeper titles are not earned at 25 read and every topic descended');
     delete globalThis.Deeper; }
   const by = id => T.find(t => t.id === id);
@@ -7838,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-13, -8).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 8].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-15, -10).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 10].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -15513,7 +15515,7 @@ const hiloNotes = (() => {
   const env = {
     SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
     Game: { s: {} }, NameRule: { met: () => ['dot'], rule: k => (k === 'dot' ? { rule: 'Multiply and add.' } : null) }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
-    Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c), prevDay: d => ({ '2026-12-29': '2026-12-28', '2027-1-1': '2026-12-31', '2027-1-2': '2027-1-1' })[d] || '' },
+    Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c), prevDay: d => ({ '2026-12-29': '2026-12-28', '2026-12-30': '2026-12-29', '2027-1-1': '2026-12-31', '2027-1-2': '2027-1-1' })[d] || '' },
     document: doc, Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {}, win() { coins.push('win'); } }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
   };
   const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
@@ -15583,9 +15585,11 @@ const hiloNotes = (() => {
     want(off0 === '<button class="btn sm" id="hiloFive" style="margin-top:6px" onclick="HiLo.startFive()">🗓️ Today\'s five: five calls in a row, once a day</button>' && H.fiveBtn(null) === '' && r1.p0.includes('<span id="hiloFiveAt" style="font-size:13px">· today\'s five, 1 of 5</span>') && r1.outs[0].includes('onclick="HiLo.ask()">Call 2 of 5</button>') && !r1.outs[0].includes('hiloCloser') && !r1.outs[0].includes('hiloFiveEnd'), 'five dealt', r1.outs[0]);
     want(r1.outs[4].includes('<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today\'s five: 4 of 5 · 🪙 8<br><span id="hiloFiveRow" style="letter-spacing:2px">🟩🟩🟥🟩🟩</span></div>') && r1.outs[4].includes('onclick="RuleMix.next(HiLo)">Next riddle</button>') && g1 === 13 && f1 === '{"d":"2026-12-28","n":4}' && env.Game.s.hiloFiveDays === 1 && !H.five && again === null && done.includes("🗓️ Today's five: 4 of 5. Back tomorrow for the next.") && !done.includes('in a row'), 'five kept', `${g1} ${f1} ${done}`);
     day = '2026-12-29'; const gb = env.Game.s.gold; const r2 = play([true, true, true, true, true]);
-    want(env.Game.s.gold - gb === 20 && r2.outs[4].includes("🗓️ Today's five: 5 of 5 · 🪙 15, a clean five<br>") && r2.outs[4].includes('🟩🟩🟩🟩🟩</span> · 2 days in a row</div>') && env.Game.s.hiloFiveDays === 2 && env.Game.s.hiloFiveBest === 2 && H.fiveBtn(env.Game.s).includes('5 of 5, 2 days in a row. Back tomorrow'), 'five days', r2.outs[4]);
+    want(env.Game.s.gold - gb === 20 && r2.outs[4].includes("🗓️ Today's five: 5 of 5 · 🪙 15, a clean five<br>") && r2.outs[4].includes('🟩🟩🟩🟩🟩</span> · 2 days in a row</div>') && env.Game.s.hiloFiveDays === 2 && env.Game.s.hiloFiveBest === 2 && H.fiveBtn(env.Game.s).includes("🗓️ Today's five: 5 of 5, 2 days in a row · 1 clean five in all. Back tomorrow"), 'five days', r2.outs[4] + H.fiveBtn(env.Game.s));
+    day = '2026-12-30'; const gc = env.Game.s.gold; const r3 = play([true, true, true, true, true]);
+    want(env.Game.s.gold - gc === 30 && r3.outs[4].includes('🟩🟩🟩🟩🟩</span> · 3 days in a row, 🪙 10 for the run</div>') && env.Game.s.hiloClean === 2 && H.dayPay(7) === 25 && H.dayPay(4) === 0, 'five run paid', `${env.Game.s.gold - gc} ${r3.outs[4]}`);
     day = '2027-1-1'; play([false, false, false, false, false]);
-    want(env.Game.s.hiloFiveDays === 1 && env.Game.s.hiloFiveBest === 2 && (env.Game.s.hiloFive || {}).n === 0, 'five days broken', JSON.stringify(env.Game.s.hiloFive));
+    want(env.Game.s.hiloFiveDays === 1 && env.Game.s.hiloFiveBest === 3 && (env.Game.s.hiloFive || {}).n === 0 && H.fiveBtn(env.Game.s).includes("🗓️ Today's five: 0 of 5 (best 3) · 2 clean fives in all. Back tomorrow"), 'five days broken', JSON.stringify(env.Game.s.hiloFive));
     day = '2027-1-2'; H.startFive(); H.pick(H.cur.hi); H.close();
     want(H.five === null && (env.Game.s.hiloFive || {}).d === '2027-1-1' && H.fiveBtn(env.Game.s).includes('id="hiloFive"'), 'five dropped', 'leaving mid-five keeps it, or bars it for the day');
     delete globalThis.dayKey; one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 }; }
@@ -15600,6 +15604,7 @@ const hiloNotes = (() => {
     want(!x0 && up && d1 && H.n === n0 + 3 && !again && en && cl && clicked.join() === 'next,closer' && lo && wrongCall && hi && rightCall && pressed.length === 5, 'keys', `${x0} ${up} ${again} ${en} ${cl} ${clicked} ${lo} ${hi} ${pressed.length}`);
     H.cur = null; want(H.key('arrowup', ev()) === false, 'keys idle', 'a key calls with no riddle'); }
   want(html.includes("    if(on.id==='s-train' && typeof HiLo!=='undefined' && HiLo.key(k, e)) return;\n    if(on.id==='s-battle' && PadKeys.take(e, document.getElementById('pad'))) return;"), 'keys wired', 'the keyboard does not reach the drill');
+  want(src.includes("    g.hiloFive={d, n}; g.gold+=pay;\n    if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'five titles checked', 'today\'s five does not look for Daily Caller');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}${this.fiveBtn(Game.s)}'), 'five wired', 'the drill does not offer today\'s five');
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
   want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
