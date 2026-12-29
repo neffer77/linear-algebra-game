@@ -1,34 +1,34 @@
 {
-  "change": "Batch CX: fading, said plainly",
+  "change": "Batch CY: met on the road",
   "mutations": [
     {
-      "name": "purse as a price",
-      "find": "and 🪙 ${this.LOT} more on the last, 🪙 ${this.all(n)} in all`;",
-      "replace": "🪙 ${this.all(n)} for all of them`;",
+      "name": "no road log",
+      "find": "const now=(seen||[]).filter(x=>x && x[1]).map(x=>x[0]).filter(id=>this.KINDS.some(k=>k[0]===id));\n    if(!now.length) return '';",
+      "replace": "const now=[];\n    if(!now.length) return '';",
       "run": "verify"
     },
     {
-      "name": "most slipped unnamed",
-      "find": "`${n} topics are fading, ${TOPIC_LABEL[list[0]]||list[0]} most · earn",
-      "replace": "`${n} topics are fading · earn",
+      "name": "still to meet unsaid",
+      "find": "${left.length ? `, still to meet: ${left.join(', ')}` : ''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "last unsaid",
-      "find": "${Mastery.fading().length ? '' : '. Nothing is fading now.'}`);",
-      "replace": "`);",
+      "name": "new unmarked",
+      "find": "if(fresh.length){ Sfx.coin(pay ? 3 : 1); if(pay) Haptic.win(); }",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "tome no fading",
-      "find": "const ks=list||[]; if(!ks.length) return '';\n    const shown=ks.slice(0, this.TOME)",
-      "replace": "const ks=[]; if(!ks.length) return '';\n    const shown=ks.slice(0, this.TOME)",
+      "name": "full road unpaid",
+      "find": "if(n===all && !this.paid && Game.s){",
+      "replace": "if(false){",
       "run": "verify"
     },
     {
-      "name": "fight not counted",
-      "find": "Game.s.gold+=this.EACH; Sfx.coin(2); this.back=(this.back||0)+1;",
-      "replace": "Game.s.gold+=this.EACH; Sfx.coin(2);",
+      "name": "road not tallied",
+      "find": "if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);",
+      "replace": "",
       "run": "verify"
     }
   ]
