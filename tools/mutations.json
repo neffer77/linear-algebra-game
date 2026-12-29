@@ -1,58 +1,58 @@
 {
-  "change": "Batch EE: the week's chest",
+  "change": "Batch EF: the mistake book",
   "mutations": [
     {
-      "name": "chest on four days",
-      "find": "next && was.days>=this.CHEST_DAYS ? this.chestPay(row) : 0",
-      "replace": "next && was.days>=4 ? this.chestPay(row) : 0",
+      "name": "kept twice",
+      "find": "const b=this.list(g).filter(e=>e.q!==st.q);",
+      "replace": "const b=this.list(g).slice();",
       "run": "verify"
     },
     {
-      "name": "row on two days",
-      "find": "const row=next && was.days>=this.ROW_DAYS ?",
-      "replace": "const row=next && was.days>=2 ?",
+      "name": "kept forever",
+      "find": "g.missBook=b.slice(0, this.KEEP);",
+      "replace": "g.missBook=b;",
       "run": "verify"
     },
     {
-      "name": "row across a gap",
-      "find": "const row=next && was.days",
-      "replace": "const row=was && was.days",
+      "name": "back the same day",
+      "find": "ready(g){ const t=this.today(); return this.list(g).filter(e=>e.d!==t); },",
+      "replace": "ready(g){ return this.list(g); },",
       "run": "verify"
     },
     {
-      "name": "chest never grows",
-      "find": "return Math.min(this.CHEST_MAX, this.CHEST+this.CHEST_UP*Math.max(0, (row|0)-1));",
-      "replace": "return this.CHEST;",
+      "name": "kept from a rite",
+      "find": "if(ok || !B || B.rite || !B.cur",
+      "replace": "if(ok || !B || !B.cur",
       "run": "verify"
     },
     {
-      "name": "chest unopened lost",
-      "find": "chest: ((L && L.chest)|0)+(next",
-      "replace": "chest: (next",
+      "name": "mended on a miss",
+      "find": "g.missBook=b.filter(x=>x!==e); g.gold+=this.PAY;",
+      "replace": "g.gold+=this.PAY;",
       "run": "verify"
     },
     {
-      "name": "opened twice",
-      "find": "if(!L || !(L.chest>0)) return 0;\n    const pay=L.chest; L.chest=0;",
-      "replace": "if(!L) return 0;\n    const pay=L.chest;",
+      "name": "missed again waits not",
+      "find": "} else e.d=this.today();",
+      "replace": "}",
       "run": "verify"
     },
     {
-      "name": "chest never offered",
-      "find": "const chest=L.chest>0 ?",
-      "replace": "const chest=false ?",
+      "name": "why unsaid",
+      "find": "${why ? `<div class=\"small\" style=\"margin-top:4px;color:#ffb36b\">Why not ${pick}: ${why}</div>` : ''}",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "best row kept low",
-      "find": "if(row>(g.weekRowBest|0)) g.weekRowBest=row;",
-      "replace": "g.weekRowBest=row;",
+      "name": "not from exams",
+      "find": "    if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);   // each miss kept for the mistake book\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "steady early",
-      "find": "t:g=>(g.weekRowBest||0)>=4}",
-      "replace": "t:g=>(g.weekRowBest||0)>=3}",
+      "name": "mender early",
+      "find": "t:g=>(g.mended||0)>=20}",
+      "replace": "t:g=>(g.mended||0)>=19}",
       "run": "verify"
     }
   ]
