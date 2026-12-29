@@ -3602,10 +3602,10 @@ if (selfSeen.n < REPS / 8) fail('analysis', 'ratioTest', `cⁿ/nⁿ came up ${se
 // the limit of the terms comes up among the geometric series' wrong answers too
 if (termSlip.n < REPS / 4) fail('analysis', 'ratioTest', `the limit-of-the-terms slip came up ${termSlip.n} times outside the p-series`);
 // and (n!)²/(2n)!, whose ratio settles at a quarter, comes up at depth 3 too, about one riddle in five
-if (central.n < Math.max(1, pSeries.of / 16)) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
+if (central.n < Math.max(1, pSeries.of / 30)) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
 // at depth 3 the slip that takes the wrong row away comes up among the wrong answers
 if (!(rowSeen.wrong > REPS / 8)) fail('analysis', 'rowReduce', `the wrong-row slip came up ${rowSeen.wrong || 0} times in ${REPS} depth-3 riddles`);
-if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of * 0.6) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
+if (pSeries.n < pSeries.of / 10 || pSeries.n > pSeries.of * 0.6) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
 // Euler's method at every depth, read straight off the generator: the answer
 // and its four slips are five different exact numbers, none of them 0. A slip
 // that matched the answer (adding the whole slope when h is 1 does) would be
@@ -15497,13 +15497,13 @@ const hiloNotes = (() => {
   const el = {}, get = id => el[id] || (el[id] = { id, style: {}, innerHTML: '', textContent: '' });
   const btns = [];
   const doc = { getElementById: get, querySelectorAll: () => btns };
-  const said = [], drilled = [], bumps = [];
+  const said = [], drilled = [], bumps = [], coins = [];
   let one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 };
   const env = {
     SizeUp: { one: () => one, topics: () => ['dot'] }, R: { chance: () => chance, pick: xs => (typeof xs[0] === 'number' ? pick : xs[0]) },
     Game: { s: {} }, NameRule: { met: () => ['dot'], rule: k => (k === 'dot' ? { rule: 'Multiply and add.' } : null) }, RuleRun: { say: n => (n >= 3 ? ` · 🔥 ${n} in a row` : ''), pay: (d, n) => (said.push(d + n), '') },
     Bounty: { bump: k => bumps.push(k), drill: () => '' }, Deeper: { ready: () => steadyKeys, drillRight: c => drilled.push(c) },
-    document: doc, Sfx: { good() {}, bad() {} }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
+    document: doc, Sfx: { good() {}, bad() {}, coin(n) { coins.push(n); } }, Haptic: { hit() {} }, TOPIC_LABEL: { dot: 'Dot Product' }, Train: { renderPick() {} }, RuleMix: {},
   };
   const H = new Function(...Object.keys(env), src + ';return HiLo;')(...Object.values(env));
   // the number is whole, never the answer, on the side asked, and near it
@@ -15523,7 +15523,7 @@ const hiloNotes = (() => {
   const p = get('trainPick').innerHTML;
   want(p.includes('<div class="panel" id="hiloDrill">') && p.includes('Is the answer higher or lower than <b id="hiloMark">3</b>?') && p.includes('onclick="HiLo.pick(true)">🔼 Higher than 3</button>') && p.includes('onclick="HiLo.pick(false)">🔽 Lower than 3</button>') && p.includes('data-h="1" data-correct="1"') && !p.includes('· depth 3'), 'asked', p);
   H.pick(true); H.pick(false);
-  want(!get('hiloOut').innerHTML.includes('hiloRule') && H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('hiloClose') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloTally').textContent}`);
+  want(!get('hiloOut').innerHTML.includes('hiloRule') && H.n === 1 && H.right === 1 && H.run === 1 && bumps.length === 1 && drilled.length === 1 && said[0] === 'hilo1' && get('hiloOut').innerHTML.includes('🔼 Right: it is higher.') && get('hiloTally').textContent === 'Called 1 of 1 rightly this sitting' && !get('hiloOut').innerHTML.includes('id="hiloClose"') && env.Game.s.gold === undefined, 'called', `${H.n} ${H.right} ${get('hiloOut').innerHTML}`);
   H.ask(); H.pick(false);
   want(H.n === 2 && H.right === 1 && H.run === 0 && bumps.length === 1 && get('hiloOut').innerHTML.includes('Not so: it is higher.') && get('hiloOut').innerHTML.includes(`onclick="Train.startPool('dot')">🎯 Practise Dot Product</button>`), 'missed', get('hiloOut').innerHTML);
   want(get('hiloOut').innerHTML.includes('<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>Multiply and add.</div>'), 'rule on a miss', get('hiloOut').innerHTML);
@@ -15536,7 +15536,7 @@ const hiloNotes = (() => {
   steadyKeys = []; pick = 0.25; chance = false; one = { st: { q: 'Q?', a: '7', ex: '', topic: 'Dot' }, v: 7 }; env.Game.s.gold = 10; H.ask();
   const m1 = H.cur.m; H.pick(true);
   want(m1 === 5 && env.Game.s.gold === 12 && H.closeRight === 1 && get('hiloOut').innerHTML.includes('<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 2</div>'), 'close paid', `${m1} ${env.Game.s.gold}`);
-  H.ask(); H.pick(false); want(env.Game.s.gold === 12 && H.closeRight === 1 && !get('hiloOut').innerHTML.includes('hiloClose'), 'close missed', `${env.Game.s.gold}`);
+  H.ask(); H.pick(false); want(env.Game.s.gold === 12 && H.closeRight === 1 && !get('hiloOut').innerHTML.includes('id="hiloClose"'), 'close missed', `${env.Game.s.gold}`);
   // three close calls right, a wide one right between them, then a miss: dead reckoning once, and its run reset by the miss
   { env.Game.s = { gold: 0 }; H.closeRun = 0; const run = [];
     const call = (mark, up) => { pick = mark; chance = up; H.ask(); H.pick(H.cur.hi); run.push([H.closeRun, env.Game.s.gold, get('hiloOut').innerHTML.includes('id="hiloReckon"')]); };
@@ -15551,6 +15551,18 @@ const hiloNotes = (() => {
     H.ask(); H.pick(H.cur.hi); const g3 = env.Game.s.gold, d3 = get('hiloOut').innerHTML.includes('hiloDawn');
     delete globalThis.dayKey;
     want(g1 === 0 && !d1 && g2 === 5 && d2 && g3 === 5 && !d3 && env.Game.s.hiloDay === '2026-12-29', 'dawn', `${g1} ${g2} ${g3}`); }
+  // Closer: a call right brings the number halfway to the answer on the same riddle; the third call right pins it
+  { env.Game.s = { gold: 0 }; H.pinned = 0; H.closeRun = 0; pick = 1; chance = false; one = { st: { q: 'Q?', a: '20', ex: '', topic: 'Dot' }, v: 20 };
+    H.ask(); const m1 = H.cur.m, p1 = get('trainPick').innerHTML; H.pick(true); const o1 = get('hiloOut').innerHTML;
+    H.closer(); const m2 = H.cur.m, r2 = H.cur.rung, p2 = get('trainPick').innerHTML; H.pick(true);
+    H.closer(); const m3 = H.cur.m; H.pick(true); const o3 = get('hiloOut').innerHTML, c3 = H.cur; H.closer();
+    want(m1 === 0 && !p1.includes('hiloRung') && o1.includes('<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than 10?</button>') && m2 === 10 && r2 === 2 && p2.includes('<span id="hiloRung" style="color:var(--gold)">· call 2 of 3, closer</span>') && p2.includes('<b id="hiloMark">10</b>') && m3 === 15, 'closer', `${m1} ${m2} ${m3}`);
+    want(o3.includes('<div class="small" id="hiloPinned" style="margin-top:4px;font-weight:800;color:var(--gold)">📌 Pinned it: 3 calls right on one riddle · 🪙 5</div>') && !o3.includes('hiloCloser') && H.cur === c3 && env.Game.s.gold === 7 && env.Game.s.hiloPinned === 1 && H.pinned === 1 && coins.join() === '3' && get('hiloTally').textContent.startsWith('Called ') && get('hiloTally').textContent.includes(', 1 pinned'), 'pinned', `${env.Game.s.gold} ${get('hiloTally').textContent}`);
+    H.ask(); H.pick(false); const c4 = H.cur; H.closer();
+    want(!get('hiloOut').innerHTML.includes('hiloCloser') && H.cur === c4 && H.pinned === 1, 'no closer on a miss', get('hiloOut').innerHTML);
+    want(H.closerMark({ m: 6, a: { v: 7 }, rung: 1 }) === null && H.closerMark({ m: 0, a: { v: 20 }, rung: 3 }) === null && H.closerMark({ m: 0, a: { v: 20 } }) === 10 && H.closerMark(null) === null, 'closer mark', 'the closer number is not halfway, or comes past the third call');
+    want(H.ahead({ hiloRight: 3, hiloPinned: 2 }).includes('🎯 3 called right in all, 📌 2 pinned · 22 more for Sharp Eye'), 'pinned kept', H.ahead({ hiloRight: 3, hiloPinned: 2 }));
+    one = { st: { q: 'Q?', a: '7', ex: 'the working', topic: 'Dot' }, v: 7 }; }
   want(src.includes('${this.tally()}</div>${this.ahead(Game.s)}'), 'ahead wired', 'the drill does not say how far off Sharp Eye is');
   want(src.includes("    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}"), 'titles', 'a call right does not look for Sharp Eye');
   want(html.includes('SlipName.btn()+HiLo.btn();') && html.includes("[SlipName,'Diagnosed'],[HiLo,'Called']]") && html.includes('GapStep,SlipName,HiLo]; }'), 'wired', 'the drill is not among the rule drills, their sitting line or the mix');

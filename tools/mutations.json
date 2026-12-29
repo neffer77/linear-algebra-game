@@ -1,57 +1,63 @@
 {
- "change": "Batch CE: Sharp Eye, dead reckoning, the day's first call, the rule on a miss",
+ "change": "Batch CF: Closer, a three-call ladder in Higher or lower",
  "mutations": [
   {
-   "name": "reckon unpaid",
-   "find": "if(reck){ this.closeRun=0; if(Game.s) Game.s.gold+=this.RECKON_PAY; }",
-   "replace": "if(reck){ this.closeRun=0; }",
+   "name": "closer not halfway",
+   "find": "const m=Math.round((c.m+c.a.v)/2);",
+   "replace": "const m=Math.round((c.m+c.a.v*3)/4);",
    "run": "verify"
   },
   {
-   "name": "miss keeps reckon run",
-   "find": ": ok ? (this.closeRun||0) : 0;",
-   "replace": ": (this.closeRun||0);",
+   "name": "closer past three",
+   "find": "if(!c || (c.rung||1)>=this.RUNGS) return null;",
+   "replace": "if(!c) return null;",
    "run": "verify"
   },
   {
-   "name": "wide breaks reckon",
-   "find": ": ok ? (this.closeRun||0) : 0;",
-   "replace": ": 0;",
+   "name": "closer on a miss",
+   "find": "const nextM=ok ? this.closerMark(c) : null;",
+   "replace": "const nextM=this.closerMark(c);",
    "run": "verify"
   },
   {
-   "name": "dawn every call",
-   "find": "if(day && Game.s.hiloDay!==day){",
-   "replace": "if(day){",
+   "name": "closer unguarded",
+   "find": "if(!c || !c.done || !c.ok || m===null) return;",
+   "replace": "if(!c || m===null) return;",
    "run": "verify"
   },
   {
-   "name": "calls not kept",
-   "find": "Game.s.hiloRight=(Game.s.hiloRight||0)+1; if(day",
-   "replace": "if(day",
+   "name": "pin unpaid",
+   "find": "Game.s.gold+=this.PIN_PAY;",
+   "replace": "Game.s.gold+=0;",
    "run": "verify"
   },
   {
-   "name": "sharp eye early",
-   "find": "t:g=>(g.hiloRight||0)>=25}",
-   "replace": "t:g=>(g.hiloRight||0)>=24}",
+   "name": "pin early",
+   "find": "const pinned=ok && (c.rung||1)>=this.RUNGS;",
+   "replace": "const pinned=ok && (c.rung||1)>=2;",
    "run": "verify"
   },
   {
-   "name": "ahead gone",
-   "find": "${this.tally()}</div>${this.ahead(Game.s)}",
-   "replace": "${this.tally()}</div>",
+   "name": "rung unsaid",
+   "find": "${(c.rung||1)>1 ? `",
+   "replace": "${false ? `",
    "run": "verify"
   },
   {
-   "name": "rule on hit",
-   "find": "const rule=!ok && NameRule.rule ?",
-   "replace": "const rule=NameRule.rule ?",
+   "name": "pins untallied",
+   "find": "${this.pinned ? `, ${this.pinned} pinned` : ''}",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "titles unchecked",
-   "find": "    if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}",
+   "name": "pins not kept",
+   "find": "Game.s.hiloPinned=(Game.s.hiloPinned||0)+1;",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "pin silent",
+   "find": "    if(pinned && Sfx.coin) Sfx.coin(3);   // a pin rings: three coins\n",
    "replace": "",
    "run": "verify"
   }
