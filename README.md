@@ -1388,6 +1388,11 @@ The game is built so that losing teaches you as much as winning.
 - **🆕 Marked new.** Two squires is marked new until you first play it.
 - **⌨️ Keys for the squires.** 1 or A picks the first squire, 2 or B the second, and Enter goes on.
 - **📜 The rule on a miss.** A wrong pick shows the topic's rule under the working.
+- **📣 Share today's five.** Today's five offers its score and row of 🟩🟥 marks to share.
+- **📣 Share the run.** Time up against the clock offers the score to share, and says when it is a new best.
+- **📣 Share the gauntlet.** A gauntlet run to its end offers a line to share.
+- **📣 Share the salute.** Sir Corvin's salute offers a line to share.
+- **📣 Share the road.** Meeting all six strangers on the road offers a line to share.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

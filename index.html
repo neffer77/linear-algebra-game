@@ -16403,6 +16403,21 @@ const Brag = {
     if(!(score>0)) return '';
     return `<button class="btn sm ghost" id="dBrag" style="width:auto;margin-top:8px" data-say="${this.esc(this.dailyText(score, clean, len))}" onclick="Brag.share(this)">📣 Share today's score</button>`;
   },
+  /* More worth telling. Today's five with its row of marks, a run against
+     the clock, a gauntlet run, Sir Corvin's salute and a full road each offer
+     a line to share, as a boss felled does, through the share sheet or
+     copied. The game sends nothing itself and nothing is saved. */
+  btn(id, say, label){ return `<button class="btn sm ghost brag" id="${id}" style="width:auto;margin-top:6px" data-say="${this.esc(say)}" onclick="Brag.share(this)">📣 ${label}</button>`; },
+  fiveText(n, marks, days){ return `🗓️ Today's five in Knights of the Eigenrealm: ${n} of 5 ${(marks||[]).map(x=>x ? '🟩' : '🟥').join('')}${days>1 ? ` · ${days} days in a row` : ''}`; },
+  clockText(right, best){ return `⏱️ ${right} called right in sixty seconds against the clock in Knights of the Eigenrealm${best ? ', a new best' : ''}`; },
+  gauntletText(t){ return `⚔️ I ran the gauntlet of ${REALMS[t.ri].nm} in Knights of the Eigenrealm: all ${t.n} foes back to back`; },
+  saluteText(){ return '🫡 Sir Corvin saluted me in Knights of the Eigenrealm: bested in three realms in one sitting'; },
+  roadText(){ return '🛤️ I met all six strangers on the road in one sitting in Knights of the Eigenrealm'; },
+  // the victory card's: a gauntlet run, and Sir Corvin's salute
+  feats(gnt, rival){
+    return (gnt && gnt.done && REALMS[gnt.ri] ? this.btn('gauntletBrag', this.gauntletText(gnt), 'Share the gauntlet') : '')
+      + (rival && typeof Rival!=='undefined' && Rival.saluteNow ? this.btn('saluteBrag', this.saluteText(), 'Share the salute') : '');
+  },
   share(btn){
     const t=btn.dataset.say;
     if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return 'shared'; }
@@ -16986,7 +17001,7 @@ const RoadLog = {
     const icons=this.KINDS.filter(([id])=>this.met[id]).map(([,ic])=>ic).join(' ');
     const left=this.KINDS.filter(([id])=>!this.met[id]).map(([,,nm])=>nm);
     const newly=fresh.length ? ` <span class="tag" id="roadNew" style="color:var(--gold);border-color:var(--gold)">new: ${fresh.map(id=>this.KINDS.find(k=>k[0]===id)[2]).join(', ')}</span>` : '';
-    return `<div class="small" id="roadMet" style="margin:4px 0;color:var(--dim)">🛤️ Met on the road this sitting: ${icons} · <b>${n}</b> of ${all}${left.length ? `, still to meet: ${left.join(', ')}` : ''}${pay ? ` · <b style="color:var(--gold)">all six met, +🪙 ${pay}</b>` : ''}${newly}</div>`;
+    return `<div class="small" id="roadMet" style="margin:4px 0;color:var(--dim)">🛤️ Met on the road this sitting: ${icons} · <b>${n}</b> of ${all}${left.length ? `, still to meet: ${left.join(', ')}` : ''}${pay ? ` · <b style="color:var(--gold)">all six met, +🪙 ${pay}</b>` : ''}${newly}</div>${pay && typeof Brag!=='undefined' ? Brag.btn('roadBrag', Brag.roadText(), 'Share the road') : ''}`;
   }
 };
 
@@ -21836,7 +21851,7 @@ const Battle = {
           ${this.learnedHtml()}
           ${SkillBook.wonHtml(this.learned)}
           ${this.slipsNamedHtml()}
-          ${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}
+          ${this.mode==='campaign'?Brag.button(this.foe, Grade.of(marks), g.lvl):''}${Brag.feats(gnt, rival)}
         </div>
         ${this.foe.boss&&first?Saga.card(this.ri):''}
         ${Letters.card(letter)}
@@ -64154,8 +64169,9 @@ const HiLo = {
     if(g && typeof Game.save==='function') Game.save();
     if(typeof Sfx!=='undefined' && Sfx.coin && c.right) Sfx.coin(best ? 3 : 2);
     if(best && c.right && typeof Haptic!=='undefined' && Haptic.win) Haptic.win();   // a new best rings and is felt
+    const share=c.right>0 && typeof Brag!=='undefined' ? Brag.btn('clockBrag', Brag.clockText(c.right, best), 'Share the run') : '';
     const miss=(c.miss||[]).map(k=>`<button class="btn sm hiloClockMiss" style="width:auto;margin:2px" onclick="HiLo.close();Train.startPool('${k}')">🎯 ${TOPIC_LABEL[k]||k}</button>`).join('');
-    return `<div class="small" id="hiloClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! ${c.right} called right of ${c.n} · 🪙 ${c.right*this.CLOCK_PAY}${best && c.right ? ', a new best this sitting' : this.clockBest ? ` · your best ${this.clockBest}` : ''}</div>${miss ? `<div class="small" id="hiloClockMissed" style="margin-top:4px">Missed in the run, to drill: ${miss}</div>` : ''}<button class="btn sm" id="hiloClockAgain" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Go again</button>`;
+    return `<div class="small" id="hiloClockEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">⏱️ Time! ${c.right} called right of ${c.n} · 🪙 ${c.right*this.CLOCK_PAY}${best && c.right ? ', a new best this sitting' : this.clockBest ? ` · your best ${this.clockBest}` : ''}</div>${miss ? `<div class="small" id="hiloClockMissed" style="margin-top:4px">Missed in the run, to drill: ${miss}</div>` : ''}${share}<button class="btn sm" id="hiloClockAgain" style="margin-top:6px" onclick="HiLo.startClock()">⏱️ Go again</button>`;
   },
   startFive(){ if(!Game.s || this.played(Game.s)) return; if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop(); this.five={i:0, marks:[], keys:this.fiveKeys(), miss:[]}; this.ask(); },
   // the day's five done: kept, paid, and its run of days counted
@@ -64171,7 +64187,7 @@ const HiLo = {
     g.hiloFive={d, n}; g.gold+=pay;
     if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     if(typeof Game.save==='function') Game.save();
-    return `<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: ${n} of ${this.FIVE} · 🪙 ${pay}${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>${g.hiloFiveDays>1 ? ` · ${g.hiloFiveDays} days in a row${run ? `, 🪙 ${run} for the run` : ''}` : ''}${f.miss && f.miss.length ? `<br><span id="hiloFiveMissed" style="font-weight:400">Missed: ${f.miss.map(k=>`<span class="hiloFiveMiss" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" onclick="Train.startPool('${k}')">${TOPIC_LABEL[k]||k} ▸</span>`).join(' · ')}</span>` : ''}</div>`;
+    return `<div class="small" id="hiloFiveEnd" style="margin-top:6px;font-weight:800;color:var(--gold)">🗓️ Today's five: ${n} of ${this.FIVE} · 🪙 ${pay}${clean ? ', a clean five' : ''}<br><span id="hiloFiveRow" style="letter-spacing:2px">${f.marks.map(x=>x ? '🟩' : '🟥').join('')}</span>${typeof Brag!=='undefined' ? '<br>'+Brag.btn('fiveBrag', Brag.fiveText(n, f.marks, g.hiloFiveDays), "Share today's five") : ''}${g.hiloFiveDays>1 ? ` · ${g.hiloFiveDays} days in a row${run ? `, 🪙 ${run} for the run` : ''}` : ''}${f.miss && f.miss.length ? `<br><span id="hiloFiveMissed" style="font-weight:400">Missed: ${f.miss.map(k=>`<span class="hiloFiveMiss" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" onclick="Train.startPool('${k}')">${TOPIC_LABEL[k]||k} ▸</span>`).join(' · ')}</span>` : ''}</div>`;
   },
   render(c){
     document.getElementById('trainRun').style.display='none';
