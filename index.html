@@ -16962,6 +16962,11 @@ const Deeper = {
     const f=(Game.s && Game.s.deepFirst) || {};
     return this.KEYS.filter(k=>st[k] && Mastery.eff(k)>=0.5).sort((x,y)=>(f[x]?1:0)-(f[y]?1:0));
   },
+  // the topics close to steady, nearest first: a little more practice opens their deeper turns
+  nearly(){
+    const st=Game.s && Game.s.topicStats; if(!st || typeof Mastery==='undefined') return [];
+    return this.KEYS.filter(k=>st[k]).map(k=>[k, Mastery.eff(k)]).filter(([,e])=>e>=0.35 && e<0.5).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  },
   /* The Tome's page of deeper turns: each topic read deeper, with the turn it
      takes at depth 3 and its rule, written in once its first descent is made. */
   lore: {},
@@ -16982,7 +16987,7 @@ const Deeper = {
     const ways2=`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: ${tt.deeprun ? 'earned' : `best ${Math.min(10, g.deepBest||0)}/10`} · 🗓️ Daily Diver: ${tt.daydiver ? 'earned' : `best ${Math.min(7, g.deepDayBest||0)}/7 days`} · 📚 Deep Scholar: ${tt.deepschol ? 'earned' : `${Math.min(25, g.deepDrill||0)}/25 drill rounds`}</div>`;
     const ways=`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: ${tt.diver ? 'earned' : `${rd}/25 read`} · 🌠 Abyss Walker: ${tt.abyss ? 'earned' : `${ks.length}/${this.KEYS.length} topics`}</div>`;
     return `<div class="panel" id="tomeDeeper" style="border-color:#a9c8ff"><h2 style="font-size:16px;color:#a9c8ff">🌌 The deeper turns</h2>${bar}${ways}${ways2}${dayLine}${missLine}
-      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
+      <div class="sub" style="margin-top:6px;font-size:14px">${ks.length} of ${this.KEYS.length} topics read deeper${(g.deepBest||0)>1 ? `, best unbroken run ${g.deepBest}` : ''}. At depth 3 each topic can take a harder turn; read one right and its rule is written here.${(()=>{ const nx=(g===Game.s ? this.ready() : []).filter(k=>!f[k]).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nx.length ? ` Ready to go deeper next: ${nx.join(', ')}.` : ''; })()}${(()=>{ const nr=(g===Game.s ? this.nearly() : []).slice(0,3).map(k=>TOPIC_LABEL[k]||k); return nr.length ? ` Nearly steady, a few right answers from their deeper turns: ${nr.join(', ')}.` : ''; })()}</div>${rows ? `<ul class="small" style="margin:8px 0 0 18px;padding:0">${rows}</ul>` : ''}</div>`;
   },
   // how many topics have had a first descent, of all those with a deeper turn
   descended(g){ const f=(g && g.deepFirst) || {}; return this.KEYS.filter(k=>f[k]).length; },
