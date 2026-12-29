@@ -1363,6 +1363,11 @@ The game is built so that losing teaches you as much as winning.
 - **⟳ Nothing fading now.** A fight that brings back the last fading topic says so.
 - **📖 Fading, in the Tome.** The Tome lists what is fading, most slipped first, with a drill to bring them back.
 - **⟳ Brought back, in the tally.** The sitting's tally counts the fading topics brought back, in the yard or a fight.
+- **🛤️ Met on the road.** A victory that meets a stranger says which of the six roadside strangers you have met this sitting.
+- **🛤️ Still to meet.** The same line names the strangers you have yet to meet.
+- **🔔 A new stranger.** The first meeting of each kind is tagged new and chimes.
+- **🛤️ A full road.** Meeting all six strangers in one sitting pays 🪙 30, once.
+- **🛤️ The road in the tally.** The sitting's tally counts the strangers met.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

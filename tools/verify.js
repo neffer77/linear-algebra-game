@@ -10698,6 +10698,36 @@ const fadingSaidNotes = (() => {
   return checks;
 })();
 
+/* Met on the road. A victory that meets a stranger says which of the six
+   the sitting has met and which are still to meet, tags and chimes the first
+   of each kind, pays 🪙 30 once when all six are met, says nothing when none
+   waits, and the tally keeps the count. Off, it says and pays nothing. */
+const roadLogNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const RoadLog = {'), html.indexOf('/* Midwinter. From the twentieth'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('road log', key, msg); };
+  const rang = [], Game = { s: { gold: 0 }, saves: 0, save() { this.saves++; } }, Sitting = { gold: 0 };
+  const L = new Function('Game', 'Sitting', 'Sfx', 'Haptic', src + ';return RoadLog;')(Game, Sitting, { coin(n) { rang.push('coin' + n); } }, { win() { rang.push('win'); } });
+  want(L.html([['peddler', null], ['dicer', false]]) === '' && L.count() === 0, 'none', 'a line with no stranger met');
+  let h = L.html([['peddler', { at: 3 }], ['dicer', null]]);
+  want(h.includes('id="roadMet"') && h.includes('🛤️ Met on the road this sitting: 🧳 · <b>1</b> of 6, still to meet: a wayfarer, a dicer, a forger, a sphinx, a juggler') && h.includes('new: a peddler'), 'first', h);
+  want(rang.join() === 'coin1', 'chime', rang.join());
+  h = L.html([['peddler', { at: 8 }]]);
+  want(!h.includes('roadNew') && h.includes('<b>1</b> of 6') && rang.length === 1, 'again', h);
+  ['dicer', 'forger', 'sphinx', 'wayfarer'].forEach(k => L.html([[k, 1]]));
+  want(L.count() === 5 && Game.s.gold === 0, 'five', String(L.count()));
+  h = L.html([['juggler', 1], ['bogus', 1]]);
+  want(h.includes('🧭 🧳 🎲 🖋️ 🦁 🤹 · <b>6</b> of 6') && !h.includes('still to meet') && h.includes('all six met, +🪙 30') && Game.s.gold === 30 && Sitting.gold === 30 && Game.saves === 1 && rang.slice(-2).join() === 'coin3,win', 'all', h + rang.join());
+  h = L.html([['juggler', 1]]);
+  want(Game.s.gold === 30 && !h.includes('+🪙'), 'once', 'a full road paid twice');
+  L.on = false; L.met = {}; L.paid = false;
+  want(L.html([['peddler', 1]]) === '' && L.count() === 0, 'off', 'a road log said while off');
+  want(html.includes("Sphinx.html(sx), Juggler.html(jg)])}${RoadLog.html([['wayfarer', way], ['peddler', pd], ['dicer', dc], ['forger', fg], ['sphinx', sx], ['juggler', jg]])}"), 'wired', 'the victory card does not keep the road log');
+  want(html.includes("if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);"), 'tally', 'the tally does not count the road');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51228,6 +51258,7 @@ console.log(`  more of the sitting      ${pad(sittingExtrasNotes.toLocaleString(
 console.log(`  peddler haggle: ${peddlerHaggleNotes} checks on the pack and the haggle`);
 console.log(`  dicer ride: ${dicerRideNotes} checks on letting it ride`);
 console.log(`  fading said: ${fadingSaidNotes} checks on the fading purse, the Tome and the count`);
+console.log(`  road log: ${roadLogNotes} checks on the strangers met on the road`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

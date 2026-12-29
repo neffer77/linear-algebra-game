@@ -16945,6 +16945,32 @@ const Road = {
   }
 };
 
+/* Met on the road. Six strangers wait at the roadside on their own victories
+   of a sitting: a wayfarer now and then, a peddler, a dicer, a forger, a
+   sphinx and a juggler. A victory that meets any of them says which the
+   sitting has met so far and which are still to meet; the first meeting of
+   each kind is greeted with a chime, and meeting all six in one sitting pays
+   🪙 30, once. The sitting's tally keeps the count. Nothing is saved. */
+const RoadLog = {
+  KINDS: [['wayfarer', '🧭', 'a wayfarer'], ['peddler', '🧳', 'a peddler'], ['dicer', '🎲', 'a dicer'], ['forger', '🖋️', 'a forger'], ['sphinx', '🦁', 'a sphinx'], ['juggler', '🤹', 'a juggler']],
+  PAY: 30, on: true, met: {}, paid: false,
+  count(){ return this.KINDS.filter(([id])=>this.met[id]).length; },
+  html(seen){
+    if(!this.on) return '';
+    const now=(seen||[]).filter(x=>x && x[1]).map(x=>x[0]).filter(id=>this.KINDS.some(k=>k[0]===id));
+    if(!now.length) return '';
+    const fresh=now.filter(id=>!this.met[id]); fresh.forEach(id=>{ this.met[id]=true; });
+    const n=this.count(), all=this.KINDS.length;
+    let pay=0;
+    if(n===all && !this.paid && Game.s){ this.paid=true; pay=this.PAY; Game.s.gold+=pay; Sitting.gold+=pay; Game.save(); }
+    if(fresh.length){ Sfx.coin(pay ? 3 : 1); if(pay) Haptic.win(); }
+    const icons=this.KINDS.filter(([id])=>this.met[id]).map(([,ic])=>ic).join(' ');
+    const left=this.KINDS.filter(([id])=>!this.met[id]).map(([,,nm])=>nm);
+    const newly=fresh.length ? ` <span class="tag" id="roadNew" style="color:var(--gold);border-color:var(--gold)">new: ${fresh.map(id=>this.KINDS.find(k=>k[0]===id)[2]).join(', ')}</span>` : '';
+    return `<div class="small" id="roadMet" style="margin:4px 0;color:var(--dim)">🛤️ Met on the road this sitting: ${icons} · <b>${n}</b> of ${all}${left.length ? `, still to meet: ${left.join(', ')}` : ''}${pay ? ` · <b style="color:var(--gold)">all six met, +🪙 ${pay}</b>` : ''}${newly}</div>`;
+  }
+};
+
 /* Midwinter. From the twentieth of December to the first of January, by the
    knight's own clock, the realms keep the midwinter feast: the first victory
    of each sitting brings a gift, a Healing Draught from the feast table, and
@@ -19926,6 +19952,8 @@ const Sitting = {
     if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(`🧳 <b>🪙 ${Peddler.saved}</b> saved at the peddler`);
     if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);
     if(typeof Rekindle!=='undefined' && Rekindle.back>0) bits.push(`⟳ <b>${Rekindle.back}</b> fading ${Rekindle.back===1?'topic':'topics'} brought back`);
+    const met=typeof RoadLog!=='undefined' ? RoadLog.count() : 0;
+    if(met>0) bits.push(`🛤️ <b>${met}</b> of ${RoadLog.KINDS.length} met on the road`);
     return bits.map(b=>' · '+b).join('');
   },
   // fortune, in the tally: how often three plain finds in a row turned the next chest rare
@@ -21748,7 +21776,7 @@ const Battle = {
         ${Letters.card(letter)}
         ${Gauntlet.button(gnt)}
         ${NextFight.html(nx)}
-        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}
+        ${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}${RoadLog.html([['wayfarer', way], ['peddler', pd], ['dicer', dc], ['forger', fg], ['sphinx', sx], ['juggler', jg]])}
         ${nx?'':`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>`}
         ${Newcomer.line(this, g, first)}
         ${Newcomer.ready(g) ? Heroic.button(this) : ''}
