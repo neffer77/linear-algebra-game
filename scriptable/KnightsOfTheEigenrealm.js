@@ -16972,7 +16972,7 @@ const Deeper = {
     if(!q || !q.deeper) return '';
     // the unbroken run so far, so the fifth in a row is seen coming
     const run=((typeof Game!=='undefined' && Game.s && Game.s.deepRun) || 0) % this.RUN;
-    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}\${run ? \` · run \${run}/\${this.RUN}\` : ''}\${this.isDay(q.key) ? \` · today 🪙 \${this.dayPay(Game.s)}\` : ''}\${q.champ ? " · 👑 the champion's turn" : ''}</span>\`;
+    return \` <span class="rev deeper" style="border-color:#a9c8ff;color:#a9c8ff" title="\${q.deeper}">🌌 deeper\${q.key && !((typeof Game!=='undefined' && Game.s && Game.s.deepFirst) || {})[q.key] ? ' · new' : ''}\${run ? \` · run \${run}/\${this.RUN}\` : ''}\${this.isDay(q.key) ? \` · today 🪙 \${this.dayPay(Game.s)}\` : ''}\${q.champ ? " · 👑 the champion's turn" : ''}\${q.redo ? ' · again, the trap you just met' : ''}</span>\`;
   },
   /* The topics with a turn at depth 3, and those of them a knight is ready
      for: met, and at least steady, so the yard can offer their deeper turns. */
@@ -17000,6 +17000,11 @@ const Deeper = {
     const k=((B && B.deeperMissed) || [])[0], r=k && this.ruleOf(k); if(!r) return '';
     return \`<details class="fellRule" id="fellDeep"><summary>🌌 The deeper turn that got past you: \${TOPIC_LABEL[k]||k}, \${r.turn}</summary><div class="cxrule">\${r.rule}</div>\${r.eg ? \`<div class="cxeg">\${r.eg}</div>\` : ''}<div style="margin-top:6px">\${this.drill(k)} <span class="fellSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['\${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['\${k}'], true)}">Name its slip ▸</span></div></details>\`;
   },
+  // on the map, a realm's champion: the steady topics of its realm whose deeper turn it may ask
+  champLine(ri){
+    const pool=(typeof REALMS!=='undefined' && REALMS[ri] && REALMS[ri].pool) || [], r=this.ready().filter(k=>pool.includes(k)).slice(0,3);
+    return r.length ? \`<span class="champDeep" style="display:block;color:#a9c8ff">👑 Goes deeper on a steady topic: \${r.map(k=>TOPIC_LABEL[k]||k).join(', ')}</span>\` : '';
+  },
   // the topics close to steady, nearest first: a little more practice opens their deeper turns
   nearly(){
     const st=Game.s && Game.s.topicStats; if(!st || typeof Mastery==='undefined') return [];
@@ -17021,7 +17026,7 @@ const Deeper = {
     // the two deeper titles, and how far off each is
     const tt=(g.titles)||{}, rd=Math.min(25, g.deepRead||0);
     const day=g===Game.s ? this.dayTopic() : null, dayLine=day ? \`<div class="small" id="tomeDeepDay" style="margin-top:4px;color:#a9c8ff">🌌 Today's deep: \${TOPIC_LABEL[day]||day}\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? ', read' : \`, 🪙 \${this.dayPay(g)} for its first deeper read\`}\${(()=>{ const t=typeof dayKey!=='undefined' ? dayKey(new Date()) : '', n=(g.deepDay===t || g.deepDay===this.prevDay(t)) ? (g.deepDays||0) : 0; return n>1 ? \`, \${n} days in a row\` : ''; })()}.\${typeof dayKey!=='undefined' && g.deepDay===dayKey(new Date()) ? '' : \` <span class="tomeDayDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:\${day}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:\${day}')}">Dive ▸</span>\`}</div>\` : '';
-    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? \`<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">\${missed.map(k=>{ const r=this.ruleOf(k); return \`<li><b>\${TOPIC_LABEL[k]||k}</b>\${r ? \`, \${r.turn}. \${r.rule}\${r.eg ? \` <span style="color:var(--dim)">For example: \${r.eg.replace(/[.!?]+$/,'')}.</span>\` : ''}\` : '.'} \${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['\${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['\${k}'], true)}">Name its slip ▸</span></li>\`; }).join('')}</ul></div>\` : '';
+    const missed=(g.deepMiss||[]).filter(k=>this.KEYS.includes(k)), missLine=missed.length ? \`<div class="small" id="tomeDeepMiss" style="margin-top:6px"><b style="color:#ffb3a7">Missed lately</b>, to read again:<ul style="margin:4px 0 0 18px;padding:0">\${missed.map(k=>{ const r=this.ruleOf(k); const times=((g.deepMissN||{})[k])||0; return \`<li><b>\${TOPIC_LABEL[k]||k}</b>\${times>1 ? \` <span style="color:#ffb3a7">(missed \${times} times)</span>\` : ''}\${r ? \`, \${r.turn}. \${r.rule}\${r.eg ? \` <span style="color:var(--dim)">For example: \${r.eg.replace(/[.!?]+$/,'')}.</span>\` : ''}\` : '.'} \${this.drill(k)} <span class="tomeSlip" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="SlipName.from(['\${k}'], true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SlipName.from(['\${k}'], true)}">Name its slip ▸</span></li>\`; }).join('')}</ul></div>\` : '';
     const crowns=(g.champDeep||0)>0 ? \`<div class="small" id="tomeDeepCrowns" style="margin-top:2px;color:#ffd166">👑 \${g.champDeep} \${g.champDeep===1 ? "champion's deeper turn" : "champions' deeper turns"} read right.</div>\` : '';
     const ways2=\`<div class="small" id="tomeDeepTitles2" style="margin-top:2px;color:#a9c8ff">🌊 Unbroken Deep: \${tt.deeprun ? 'earned' : \`best \${Math.min(10, g.deepBest||0)}/10\`} · 🗓️ Daily Diver: \${tt.daydiver ? 'earned' : \`best \${Math.min(7, g.deepDayBest||0)}/7 days\`} · 📚 Deep Scholar: \${tt.deepschol ? 'earned' : \`\${Math.min(25, g.deepDrill||0)}/25 drill rounds\`}</div>\`;
     const ways=\`<div class="small" id="tomeDeepTitles" style="margin-top:6px;color:#a9c8ff">🌌 Diver of the Deep: \${tt.diver ? 'earned' : \`\${rd}/25 read\`} · 🌠 Abyss Walker: \${tt.abyss ? 'earned' : \`\${ks.length}/\${this.KEYS.length} topics\`}</div>\`;
@@ -17120,8 +17125,9 @@ const Deeper = {
   miss(q, ok){
     const g=typeof Game!=='undefined' && Game.s; if(!g || !q || !q.deeper || !q.key) return;
     const m=g.deepMiss || [];
-    if(ok){ if(m.includes(q.key)) g.deepMiss=m.filter(k=>k!==q.key); return; }
+    if(ok){ if(m.includes(q.key)){ g.deepMiss=m.filter(k=>k!==q.key); if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌌 Struck off: \${TOPIC_LABEL[q.key]||q.key}'s deeper turn, read right after a miss.\`); } return; }
     g.deepMiss=[q.key, ...m.filter(k=>k!==q.key)].slice(0, this.MISS_MAX);
+    const n=g.deepMissN||(g.deepMissN={}); n[q.key]=(n[q.key]||0)+1;   // how often each turn has got past, for the Tome
   },
   drill(k, word){ return \`<span class="tomeDrill" role="button" tabindex="0" style="color:var(--gold);font-weight:700;cursor:pointer" onclick="UI.go('s-train');Train.startPool('deeper:\${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UI.go('s-train');Train.startPool('deeper:\${k}')}">\${word||'Drill'} ▸</span>\`; },
   prevDay(k){ const [y,m,d]=String(k).split('-').map(Number); const p=new Date(y, m-1, d-1); return p.getFullYear()+'-'+(p.getMonth()+1)+'-'+p.getDate(); },
@@ -20190,10 +20196,12 @@ const Battle = {
         clamp(1 + Math.floor(this.fi/2) + (this.foe.boss?1:0), 1, 3) + (this.mode==='dungeon' ? Dungeon.stacks() : 0)));
       if(this.redo){ key=this.redo.key; diff=this.redo.diff; }
     }
-    const again = !!this.redo && this.mode!=='daily';
+    const again = !!this.redo && this.mode!=='daily', againDeep = again && !!this.redo.deep;
     this.redo = null;
     this.curDiff = diff;
     this.cur = buildQuestion(key, diff);
+    // one like it, after a deeper turn missed: the same deeper turn, so the trap just met is met again
+    if(againDeep) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
     // a realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight
     if(Deeper.champ(this, key, diff, again)){ for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
       if(this.cur.deeper) this.cur.champ=true;   // marked, for its chip and its crown
@@ -20640,7 +20648,7 @@ const Battle = {
     this.lastRiposte=false; this.lastCoup=false; this.parried=false; this.corvinTook=false;
     this.lastStand=SecondWind.take(this);
     this.redo = (!ok && !this.cur.redo && !this.lessonIs('meet'))
-      ? {key:this.cur.key, diff:this.curDiff} : null;
+      ? {key:this.cur.key, diff:this.curDiff, deep:!!this.cur.deeper} : null;   // a deeper turn missed comes back as its deeper turn
     if(!ok) Campfire.note(this);   // a slip to go over at the next camp
     if(!ok) this.flourish=false;   // a miss before it lands loses the flourish
     if(OldRiddle.note(this, ok) && ok) Bounty.bump('old',1);   // an old riddle, remembered or not, and a hunt for them counts it
@@ -28561,7 +28569,7 @@ const UI = {
           <div class="ico" style="font-size:24px">\${f.boss?'👑':'👾'}</div>
           <div style="flex:1">
             <div class="nm">\${f.nm} \${f.boss?'<span class="tag r">boss</span>':''}\${Quarry.tag(quarry===ri+':'+fi)}\${Revenge.tag(Revenge.of(ri+':'+fi))}</div>
-            <div class="dt">❤️ \${f.hp} · ⚔️ \${f.atk} · 🪙 \${f.gold}\${Quarry.dt(quarry===ri+':'+fi)}</div>
+            <div class="dt">❤️ \${f.hp} · ⚔️ \${f.atk} · 🪙 \${f.gold}\${Quarry.dt(quarry===ri+':'+fi)}\${open && f.boss ? Deeper.champLine(ri) : ''}</div>
             \${open?Reckon.line(f, g):''}
           </div>
           <div style="font-size:20px;color:var(--dim)">\${open?'▶':'🔒'}</div>
@@ -64550,6 +64558,7 @@ const Train = {
     this.cur=buildQuestion(key, diff);
     // the deeper drill asks each topic's depth-3 turn, not its plainer form
     if(this.mode==='deeper' && !again) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, 3);
+    if(again && again.deep) for(let g=0; g<30 && !this.cur.deeper; g++) this.cur=buildQuestion(key, diff);   // one like it, after a deeper turn missed: the same turn again
     if(again) this.cur.redo=true;
     /* The yard teaches the way a fight does — the same ladder, read off the
        same mastery — so drilling a topic here walks it up the same rungs, and
@@ -64653,7 +64662,7 @@ const Train = {
      already the second go or a first meeting, where nothing is tested. */
   redoOf(ok){
     return (!ok && this.cur && !this.cur.redo && !(this.lesson && this.lesson.format==='meet'))
-      ? {key:this.cur.key, diff:this.curDiff} : null;
+      ? {key:this.cur.key, diff:this.curDiff, deep:!!this.cur.deeper} : null;
   },
   /* The rule, in the yard. A miss restates the topic's rule, as a fight does,
      and the second miss on one topic in a drill brings its worked example,
