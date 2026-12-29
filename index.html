@@ -63491,7 +63491,7 @@ const HiLo = {
     return `<button class="btn sm" id="trainHiLo" onclick="HiLo.ask()">🔼 Higher or lower?
         <span class="small" style="font-weight:400"><br>One riddle and a number: call its answer higher or lower before you work it</span></button>`;
   },
-  tally(){ return this.n ? `Called ${this.right} of ${this.n} rightly this sitting${RuleRun.say(this.run)}` : ''; },
+  tally(){ return this.n ? `Called ${this.right} of ${this.n} rightly this sitting${this.pinned ? `, ${this.pinned} pinned` : ''}${RuleRun.say(this.run)}` : ''; },
   ask(){
     const ts=this.topics(); if(!ts.length) return;
     let c=null;
@@ -63501,11 +63501,24 @@ const HiLo = {
     for(let i=0; i<12 && !c; i++) c=this.make(R.pick(ts));
     if(!c) return;
     this.cur=c;
+    this.render(c);
+  },
+  /* Closer. A call right brings the number halfway to the answer, on the
+     same riddle, for a second call and a third: each a finer reading of
+     where the answer lies. The third right pins it. */
+  RUNGS: 3, PIN_PAY: 5,
+  closerMark(c){ if(!c || (c.rung||1)>=this.RUNGS) return null; const m=Math.round((c.m+c.a.v)/2); return m===c.m || m===c.a.v ? null : m; },
+  closer(){
+    const c=this.cur, m=this.closerMark(c); if(!c || !c.done || !c.ok || m===null) return;
+    this.cur={k:c.k, a:c.a, m, hi:c.a.v>m, done:false, d:c.d, rung:(c.rung||1)+1};
+    this.render(this.cur);
+  },
+  render(c){
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
     const m=this.show(c.m);
     el.innerHTML=`<div class="panel" id="hiloDrill"><h2 style="font-size:15px;color:var(--gold)">🔼 Higher or lower?</h2>
-        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[c.k]||c.a.st.topic}${c.d===3 ? ' <span style="color:#a9c8ff">· depth 3</span>' : ''}${(c.rung||1)>1 ? ` <span id="hiloRung" style="color:var(--gold)">· call ${c.rung} of ${this.RUNGS}, closer</span>` : ''}. Is the answer higher or lower than <b id="hiloMark">${m}</b>? Call it from the question; you need not work it.</div>
         <div class="cxeg hiloQ" style="text-align:center;line-height:1.5;overflow-x:auto">${c.a.st.q}</div>
         <div id="hiloOpts" style="margin-top:8px;display:flex;gap:8px">
           <button class="btn choice hiloOpt" data-h="1"${c.hi?' data-correct="1"':''} onclick="HiLo.pick(true)">🔼 Higher than ${m}</button>
@@ -63526,13 +63539,14 @@ const HiLo = {
   ahead(g){
     const n=(g && g.hiloRight)||0; if(!n) return '';
     const got=!!(g.titles && g.titles.sharpeye);
-    return `<div class="small" id="hiloAll" style="margin-top:2px;color:var(--dim)">🎯 ${n} called right in all${got ? ' · Sharp Eye earned' : ` · ${Math.max(0, this.SHARP-n)} more for Sharp Eye`}</div>`;
+    const p=g.hiloPinned||0;
+    return `<div class="small" id="hiloAll" style="margin-top:2px;color:var(--dim)">🎯 ${n} called right in all${p ? `, 📌 ${p} pinned` : ''}${got ? ' · Sharp Eye earned' : ` · ${Math.max(0, this.SHARP-n)} more for Sharp Eye`}</div>`;
   },
   near(c){ return !!c && Math.abs(c.a.v-c.m)<=Math.max(1, Math.round(Math.abs(c.a.v)*0.25)); },
   pick(h){
     const c=this.cur; if(!c || c.done || typeof h!=='boolean') return;
     c.done=true;
-    const ok=h===c.hi;
+    const ok=h===c.hi; c.ok=ok;
     if(ok && typeof Deeper!=='undefined') Deeper.drillRight(this.cur);   // a round at depth 3 counts toward the deep drills' purse and title
     this.n++; if(ok) this.right++;
     this.run=ok ? (this.run||0)+1 : 0;
@@ -63549,18 +63563,24 @@ const HiLo = {
     let dawn=false;
     if(ok && Game.s){ Game.s.hiloRight=(Game.s.hiloRight||0)+1; if(day && Game.s.hiloDay!==day){ Game.s.hiloDay=day; Game.s.gold+=this.DAY_PAY; dawn=true; } }
     if(ok && typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
+    // the third call right on one riddle pins it: paid, kept, and counted this sitting
+    const pinned=ok && (c.rung||1)>=this.RUNGS;
+    if(pinned){ this.pinned=(this.pinned||0)+1; if(Game.s){ Game.s.gold+=this.PIN_PAY; Game.s.hiloPinned=(Game.s.hiloPinned||0)+1; } }
+    const nextM=ok ? this.closerMark(c) : null;
     document.querySelectorAll('#hiloOpts .hiloOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
       if(b.dataset.h===(h ? '1' : '0') && !ok){ b.classList.remove('faded'); b.classList.add('wrong'); }
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
+    if(pinned && Sfx.coin) Sfx.coin(3);   // a pin rings: three coins
     const nm=TOPIC_LABEL[c.k]||c.k;
     // a call missed restates the topic's rule, so the reading that went wrong can be put right
     const rule=!ok && NameRule.rule ? NameRule.rule(c.k) : null;
-    document.getElementById('hiloOut').innerHTML=`<div id="hiloSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, h)}</div>${nigh ? `<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 ${this.CLOSE}</div>` : ''}${reck ? `<div class="small" id="hiloReckon" style="margin-top:4px;font-weight:800;color:var(--gold)">🧭 Dead reckoning: ${this.RECKON} close calls in a row · 🪙 ${this.RECKON_PAY}</div>` : ''}${dawn ? `<div class="small" id="hiloDawn" style="margin-top:4px;font-weight:800;color:var(--gold)">🌅 The day's first call right · 🪙 ${this.DAY_PAY}</div>` : ''}${purse}${Bounty.drill(ok)}
+    document.getElementById('hiloOut').innerHTML=`<div id="hiloSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${this.verdict(c, h)}</div>${nigh ? `<div class="small" id="hiloClose" style="margin-top:4px;font-weight:800;color:var(--gold)">🎯 A close call, read right · 🪙 ${this.CLOSE}</div>` : ''}${reck ? `<div class="small" id="hiloReckon" style="margin-top:4px;font-weight:800;color:var(--gold)">🧭 Dead reckoning: ${this.RECKON} close calls in a row · 🪙 ${this.RECKON_PAY}</div>` : ''}${dawn ? `<div class="small" id="hiloDawn" style="margin-top:4px;font-weight:800;color:var(--gold)">🌅 The day's first call right · 🪙 ${this.DAY_PAY}</div>` : ''}${pinned ? `<div class="small" id="hiloPinned" style="margin-top:4px;font-weight:800;color:var(--gold)">📌 Pinned it: ${this.RUNGS} calls right on one riddle · 🪙 ${this.PIN_PAY}</div>` : ''}${purse}${Bounty.drill(ok)}
 ${rule ? `<div class="cxinline" id="hiloRule" style="margin-top:6px"><b>The rule</b><br>${rule.rule}</div>` : ''}
       <details class="small" id="hiloWhy" style="margin-top:6px;text-align:left"><summary>See the working</summary><div style="margin-top:4px">${c.a.st.ex||''}</div></details>
+      ${nextM!==null ? `<button class="btn sm" id="hiloCloser" style="margin-top:8px" onclick="HiLo.closer()">🔍 Closer: higher or lower than ${this.show(nextM)}?</button>` : ''}
       <button class="btn gold" id="hiloNext" style="margin-top:8px" onclick="RuleMix.next(HiLo)">Next riddle</button>
       ${ok ? '' : `<button class="btn sm" id="hiloDrillIt" onclick="Train.startPool('${c.k}')">🎯 Practise ${nm}</button>`}`;
     document.getElementById('hiloTally').textContent=this.tally();

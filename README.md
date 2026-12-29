@@ -1293,6 +1293,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌌 A free first peek at the deeper rule.** Peeking at the rule on a deeper turn not yet read right is free, and says so.
 - **🌌 The peek names the turn.** The rule peeked on a deeper riddle names its deeper turn.
 - **🔼 Higher or lower?** A new rule drill, the fifteenth: one riddle and a whole number near its answer; call the answer higher or lower before working it. Five right in a row pays 🪙 20 once a sitting.
+- **🔍 Closer.** A higher-or-lower call right offers a closer call on the same riddle, the number halfway to the answer.
+- **📌 Pinned it.** Three calls right on one riddle pin it: 🪙 5.
+- **📌 A pin rings.** Pinning a riddle chimes three coins.
+- **🔍 The call counted.** A closer call says which of the three it is.
+- **📌 Pins kept.** Pins count in the sitting's tally and in all, beside Sharp Eye's count.
 - **🔼 The rule on a miss.** A higher-or-lower call missed restates the topic's rule.
 - **🧭 Dead reckoning.** Three close calls read right with no miss between pay 🪙 10.
 - **🌅 The day's first call.** The first higher-or-lower call right each day pays 🪙 5.
