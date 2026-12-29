@@ -9544,6 +9544,7 @@ const Game = {
     const today=dayKey(new Date());
     if(st.last===today) return null;
     const yest=dayKey(new Date(Date.now()-864e5));
+    this.lastRun = (st.last && st.last!==yest && st.days>1) ? st.days : 0;   // a fire that went out, said as the new one is lit
     st.days = (st.last===yest) ? st.days+1 : 1;
     st.last = today;
     this.save();
@@ -20223,9 +20224,21 @@ const March = {
    coming back pays seven tenths more. The victory card says what it paid and
    counts it in, and the title says what tomorrow's would pay. It reads the
    streak the game already keeps, so nothing new is saved, and it pays only
-   gold. */
+   gold. The card lights an ember for each day of the week's fire, and says
+   how far off the next week kept is: every seventh day in a row pays 🪙 50
+   as the knight arrives, said on the banner. A fire that went out says, as
+   the new one is lit, how long the last one ran. */
 const Hearth = {
-  STEP: 0.1, CAP: 7,
+  STEP: 0.1, CAP: 7, WEEK: 7, WEEK_PAY: 50,
+  // the week's fire: an ember lit for each day in a row, up to seven
+  embers(days){ const d=days|0, n=Math.min(this.CAP, Math.max(0, d));
+    return d>0 ? `<div class="small" id="hearthEmbers" aria-label="${n} of ${this.CAP} embers lit" style="letter-spacing:2px;margin-top:2px">${'🔥'.repeat(n)}${'○'.repeat(this.CAP-n)}</div>` : ''; },
+  // every seventh day in a row, on arrival
+  week(days){ const d=days|0; return d>0 && d%this.WEEK===0 ? this.WEEK_PAY : 0; },
+  toWeek(days){ const d=days|0; if(d<=0) return '';
+    const left=this.WEEK-(d%this.WEEK);
+    return `<div class="small" id="hearthWeek" style="color:var(--dim)">${d%this.WEEK===0 ? `🏠 Day ${d}: a week kept, 🪙 ${this.WEEK_PAY}` : `🏠 ${left} more day${left===1?'':'s'} to a week kept: 🪙 ${this.WEEK_PAY}`}</div>`; },
+  newFire(last){ const n=last|0; return n>1 ? `🕯️ A new fire is lit. Your last one ran ${n} days.` : ''; },
   days(g){ const d=(g && g.streak && g.streak.days)|0; return Math.max(0, Math.min(this.CAP, d)); },
   pct(d){ return Math.round(this.STEP*Math.max(0, Math.min(this.CAP, d|0))*100); },
   // the first campaign victory of a sitting, read before the sitting counts it
@@ -20244,7 +20257,7 @@ const Hearth = {
   box(st){ const d=(st&&st.days)|0;
     return d>0 ? `<div class="streakbox"><div class="n">${d}</div>
          <div><div style="font-weight:800;font-size:14px">day${d===1?'':'s'} in a row</div>
-         ${this.sub(d)}<div class="small" id="hearthTip" style="color:#ff9c3d">${this.tip(d)}</div></div></div>` : ''; },
+         ${this.sub(d)}<div class="small" id="hearthTip" style="color:#ff9c3d">${this.tip(d)}</div>${this.embers(d)}${this.toWeek(d)}</div></div>` : ''; },
   /* The title's line under the streak's count. Where the tip below it already
      says to come back tomorrow, it says nothing, so the card does not say it twice. */
   sub(days){ const d=days|0;
@@ -22122,7 +22135,9 @@ const TITLES = [
   {id:'daycaller', ic:'🗓️', nm:'Daily Caller',    ds:'Play today\'s five on 7 days in a row',
     t:g=>(g.hiloFiveBest||0)>=7},
   {id:'pinpoint', ic:'📌', nm:'Pinpoint',        ds:'Pin 10 higher-or-lower riddles',
-    t:g=>(g.hiloPinned||0)>=10}
+    t:g=>(g.hiloPinned||0)>=10},
+  {id:'hearthkeep', ic:'🏠', nm:'Hearthkeeper',   ds:'Keep the fire lit 30 days in a row',
+    t:g=>((g.streak&&g.streak.days)|0)>=30}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22155,6 +22170,7 @@ const TitleWay = {
       case 'poly':     return n(this.mastered(),10);
       case 'magister': return n(this.mastered(),Object.keys(TOPIC_LABEL).length);
       case 'devoted':  return n(g.streak&&g.streak.days,7);
+      case 'hearthkeep': return n(g.streak&&g.streak.days,30);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
@@ -66879,8 +66895,10 @@ const Cheats = {
     const days=Game.touchStreak();
     const st=Game.s.streak||{days:0};
     document.getElementById('streakRow').innerHTML = Hearth.box(st);
-    if(days && days>1) setTimeout(()=>Celebrate.banner('🔥 '+days+' DAY STREAK','welcome back','#ff9c3d',
+    const wk=Hearth.week(days); if(wk){ Game.s.gold+=wk; Game.save(); }   // a week kept pays as the knight arrives
+    if(days && days>1) setTimeout(()=>Celebrate.banner('🔥 '+days+' DAY STREAK',wk ? `a week kept · 🪙 +${wk}` : 'welcome back','#ff9c3d',
       ()=>{Sfx.milestone(); Haptic.win();}), 400);
+    else if(days===1 && Game.lastRun>1) setTimeout(()=>UI.toast(Hearth.newFire(Game.lastRun)), 400);
     Titles.check();
   }
   UI.refreshTitle();
