@@ -1,64 +1,64 @@
 {
-  "change": "Batch EK: the grand exam",
+  "change": "Batch EL: fight times",
   "mutations": [
     {
-      "name": "grand with one strand",
-      "find": "  GRAND: -1, GRAND_AT: 2,",
-      "replace": "  GRAND: -1, GRAND_AT: 1,",
+      "name": "first time paid",
+      "find": "      if(was){ r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
+      "replace": "      { r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
       "run": "verify"
     },
     {
-      "name": "grand pays single",
-      "find": "*(r.deep || r.grand ? 2 : 1);",
-      "replace": "*(r.deep ? 2 : 1);",
+      "name": "slower kept as best",
+      "find": "const r={secs, was, best:!was || secs<was, pay:0};",
+      "replace": "const r={secs, was, best:true, pay:0};",
       "run": "verify"
     },
     {
-      "name": "grand dealt from one strand",
-      "find": "const x=order[n%order.length], k=R.pick(x.ks);",
-      "replace": "const x=order[0], k=R.pick(x.ks);",
+      "name": "best paid unpaid",
+      "find": "r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
+      "replace": "r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); }",
       "run": "verify"
     },
     {
-      "name": "grand unoffered",
-      "find": "${ss.length>=this.GRAND_AT ? (()=>{",
-      "replace": "${false ? (()=>{",
+      "name": "clock never stopped",
+      "find": "    this.t0=0;\n    return r;",
+      "replace": "    return r;",
       "run": "verify"
     },
     {
-      "name": "grand unscored",
-      "find": "<div class=\"small\" id=\"examStrands\" style=\"margin-top:4px\">📊 ${b.es.map(e=>`${e.nm} ${e.ok}/${e.n}`).join(' · ')}</div>",
-      "replace": "<div class=\"small\" id=\"examStrands\" style=\"margin-top:4px\">📊</div>",
+      "name": "timed in every mode",
+      "find": "if(!this.on || !B || B.mode!=='campaign' || !g || !this.t0) return null;",
+      "replace": "if(!this.on || !B || !g || !this.t0) return null;",
       "run": "verify"
     },
     {
-      "name": "weakest offered at full marks",
-      "find": "const es=[...m.values()], weak=es.filter(e=>e.ok<e.n)",
-      "replace": "const es=[...m.values()], weak=es",
+      "name": "clock never started",
+      "find": "    if(typeof Swift!=='undefined') Swift.start(this);   // the fight's clock starts\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "weakest is the strongest",
-      "find": "sort((a,b)=>a.ok/a.n-b.ok/b.n || b.n-a.n)[0]",
-      "replace": "sort((a,b)=>b.ok/b.n-a.ok/a.n || b.n-a.n)[0]",
+      "name": "card unsaid",
+      "find": "          ${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "perfect grand counted as strand",
-      "find": "else if(r.grand) g.examGrand=(g.examGrand||0)+1; else",
-      "replace": "else",
+      "name": "minutes said wrong",
+      "find": "return m ? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`;",
+      "replace": "return `${s}s`;",
       "run": "verify"
     },
     {
-      "name": "grand best not kept",
-      "find": "      this.run={i, nm:'Grand', items, at:0, deep:false, grand:true};",
-      "replace": "      this.run={i:-2, nm:'Grand', items, at:0, deep:false, grand:true};",
+      "name": "inside a minute counts a minute",
+      "find": "return this.on && g && g.foeTime ? Object.values(g.foeTime).filter(t=>t>0 && t<this.UNDER).length : 0;",
+      "replace": "return this.on && g && g.foeTime ? Object.values(g.foeTime).filter(t=>t>0 && t<=this.UNDER).length : 0;",
       "run": "verify"
     },
     {
-      "name": "valedictorian free",
-      "find": "    t:g=>(g.examGrand||0)>=1}",
-      "replace": "    t:g=>(g.examGrand||0)>=0}",
+      "name": "swift blade early",
+      "find": "    t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=10}",
+      "replace": "    t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=9}",
       "run": "verify"
     }
   ]

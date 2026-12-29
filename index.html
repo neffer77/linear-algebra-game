@@ -16308,6 +16308,7 @@ const Bestiary = {
              ${Weak.readMark(f)}
              ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              ${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}
+             ${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(${ri},${fi})" aria-label="Fight ${f.nm} again">⚔️ Fight again</button>
              ${this.scoutHtml(f, ri, fi)}
           </div></div>`;
@@ -18519,6 +18520,42 @@ const Fair = {
   line(B){ return this.gold(B)>1 ? `<div id="fairLine" style="color:#ffb3d9;font-weight:800;margin-top:6px">🎪 The weekend fair: a fifth more gold.</div>` : ''; }
 };
 
+/* Fight times. Every campaign fight is timed from its start to the foe's
+   fall, and the best time against each foe is kept (g.foeTime, in seconds).
+   A new best against a foe already timed pays a quarter of its gold; the
+   victory card says the time, and how far off the best it was; the Bestiary
+   says each foe's best; ten foes beaten inside a minute earn Swift Blade. */
+const Swift = {
+  on: true, PAY: 0.25, UNDER: 60, TITLE: 10, t0: 0,
+  start(B){ this.t0=Date.now(); return this.t0; },
+  best(g, key){ const t=g && g.foeTime && g.foeTime[key]; return t>0 ? t : 0; },
+  under(g){ return this.on && g && g.foeTime ? Object.values(g.foeTime).filter(t=>t>0 && t<this.UNDER).length : 0; },
+  // a campaign victory timed; a new best kept, and paid where there was one to beat
+  win(B, g, key, now){
+    if(!this.on || !B || B.mode!=='campaign' || !g || !this.t0) return null;
+    const secs=Math.max(1, Math.round(((now||Date.now())-this.t0)/1000)), was=this.best(g, key);
+    const r={secs, was, best:!was || secs<was, pay:0};
+    if(r.best){
+      g.foeTime=Object.assign({}, g.foeTime, {[key]: secs});
+      if(was){ r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }
+    }
+    this.t0=0;
+    return r;
+  },
+  say(s){ const m=Math.floor(s/60), x=s%60; return m ? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`; },
+  line(nm, r){
+    if(!r) return '';
+    const t=this.say(r.secs);
+    const what=!r.was ? `your first time against ${nm}` : r.best ? `a new best against ${nm}, past ${this.say(r.was)} · 🪙 ${r.pay}` : `${this.say(r.secs-r.was)} off your best of ${this.say(r.was)}`;
+    return `<div id="swiftLine" style="color:#9fe7ff;font-weight:800;margin-top:6px">⏱️ ${t}: ${what}.</div>`;
+  },
+  bestLine(g, key){
+    if(!this.on) return '';
+    const t=this.best(g, key);
+    return t ? `<div class="small swiftBest" style="margin-top:3px;color:#9fe7ff">⏱️ Best time ${this.say(t)}${t<this.UNDER ? ', inside a minute' : ''}</div>` : '';
+  }
+};
+
 /* A foe's bane. Every campaign victory over a foe is counted, and the
    Bestiary says how many beside it. The fifth makes the knight that foe's
    bane: a 🎖️ on its row in the Bestiary and on the map, and a purse of
@@ -20714,6 +20751,7 @@ const Battle = {
     this.mode='campaign';
     this.realm=REALMS[ri]; this.ri=ri; this.fi=fi;
     Gauntlet.meet(ri, fi, heroic || rival);   // any other fight breaks off a gauntlet run
+    if(typeof Swift!=='undefined') Swift.start(this);   // the fight's clock starts
     // A foe already beaten here may come back as an elite with one twist.
     // ...or, not an elite, as a greedy foe with a fat purse that flees.
     // ...or, asked for, as a heroic rematch: the hardest riddles for double gold.
@@ -22102,7 +22140,8 @@ const Battle = {
     const lift=Mastery.lifted(this.learned); if(lift) Bounty.bump('lift', lift);   // a hunt for topics lifted counts each one this fight carried up a band
     if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
     if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
-    const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;   // a foe's victories counted; the fifth makes its bane
+    const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;
+    const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;   // the fight's time, and a new best paid   // a foe's victories counted; the fifth makes its bane
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
     // A second phase got through without a miss pays a quarter more gold.
@@ -22219,6 +22258,7 @@ const Battle = {
           ${Overkill.line(over, oGold)}
           ${Revenge.line(this.foe.nm, rGold)}
           ${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}
+          ${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}
           ${Quarry.line(quarry && !this.foe.elite)}
           ${Sweep.line(sweep)}
           ${SkillBook.findLine(seaFind)}
@@ -22509,7 +22549,9 @@ const TITLES = [
   {id:'bane',     ic:'🎖️', nm:'Bane of Many',    ds:'Become the bane of 10 foes: 5 victories over each',
     t:g=>Object.values(g.foeWins||{}).filter(n=>n>=5).length>=10},
   {id:'valedict', ic:'🎓', nm:'Valedictorian',   ds:'Get every riddle of a grand exam right',
-    t:g=>(g.examGrand||0)>=1}
+    t:g=>(g.examGrand||0)>=1},
+  {id:'swift',    ic:'⏱️', nm:'Swift Blade',     ds:'Beat 10 foes each inside a minute',
+    t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=10}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22554,6 +22596,7 @@ const TitleWay = {
       case 'outfitter': return n(g.kitWins,25);
       case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);
       case 'valedict': return n(g.examGrand,1);
+      case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);

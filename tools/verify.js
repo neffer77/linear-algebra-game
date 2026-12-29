@@ -4573,7 +4573,7 @@ const weakNotes = (() => {
   want(Weak.hit(on) === true && Weak.hit(on) === true, 'hit', 'a weak point hit is not reported');
   want(env.floats.join() === 'WEAK POINT,WEAK POINT', 'float', `the scene says ${JSON.stringify(env.floats)}`);
   want(env.toasts.length === 1 && env.toasts[0] === `🎯 Weak point! ${foe.nm} cannot stand ${TOPIC_LABEL[k]}.`, 'told', `the fight says ${JSON.stringify(env.toasts)}`);
-  const battle = html.slice(html.indexOf('const Battle = {'), html.indexOf('const Battle = {') + 60000);
+  const battle = html.slice(html.indexOf('const Battle = {'), html.indexOf('const Battle = {') + 80000);
   want(/\* Phase\.bonus\(this\) \* Weak\.bonus\(this\)[ ;]/.test(battle), 'damage', 'the weak point is not folded into the strike');
   want(/this\.weakHit=false;/.test(battle.slice(battle.indexOf('_start(f){'), battle.indexOf('wStats(){'))), 'reset', 'the weak point is not told afresh each fight');
   want(/Weak\.chip\(this\)/.test(battle), 'shown', 'the question never shows the weak point chip');
@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate,outfitter,bane,valedict',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate,outfitter,bane,valedict,swift',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-28, -23).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 23].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-29, -24).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 24].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-11, -8).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-11, -8).map(t => t.id).join());
+  want(T.slice(-12, -9).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-12, -9).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -12225,7 +12225,7 @@ const kitNotes = (() => {
   want(html.includes("*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));\n    if(this.mode==='campaign' && typeof Kit!=='undefined') Kit.won(this, g);") && html.includes("          ${Honours.line(hon)}\n          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}\n") && html.includes("        ${this.gearNext()}\n        ${typeof Kit!=='undefined' ? Kit.gear() : ''}") && html.includes("Kit.mark('w',w)}</div>") && html.includes("Kit.mark('a',a)}</div>"), 'wired', 'the kit is not wired in');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const o = T.find(t => t.id === 'outfitter');
-  want(o && T[T.length - 3] === o && o.t({ kitWins: 25 }) && !o.t({ kitWins: 24 }) && html.includes("      case 'outfitter': return n(g.kitWins,25);"), 'Outfitter', 'the Outfitter is not earned by 25 victories in a matched kit');
+  want(o && T[T.length - 4] === o && o.t({ kitWins: 25 }) && !o.t({ kitWins: 24 }) && html.includes("      case 'outfitter': return n(g.kitWins,25);"), 'Outfitter', 'the Outfitter is not earned by 25 victories in a matched kit');
   K.on = false; g.weapon = 'w3'; g.armor = 'a3';
   want(K.matched() === null && K.gear() === '' && K.mark('w', W[2]) === '', 'switched off', K.gear());
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.kit && typeof Kit !== 'undefined') Kit.on = false;"), 'play tests', 'the play tests meet the kit unasked');
@@ -12254,7 +12254,7 @@ const baneNotes = (() => {
   want(html.includes("    const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;") && html.includes("${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}") && html.split("Bane.tag(g, ri+':'+fi)").length === 3 && html.includes("${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}") && html.includes("${f.nm}${typeof Bane!=='undefined' ? Bane.tag(Game.s, ri+':'+fi) : ''}</div>"), 'wired', 'the bane is not wired in');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const t = T.find(x => x.id === 'bane'), ten = {}; for (let i = 0; i < 10; i++) ten['0:' + i] = 5;
-  want(t && T[T.length - 2] === t && t.t({ foeWins: ten }) && !t.t({ foeWins: Object.assign({}, ten, { '0:9': 4 }) }) && html.includes("      case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);"), 'Bane of Many', 'Bane of Many is not earned by ten banes');
+  want(t && T[T.length - 3] === t && t.t({ foeWins: ten }) && !t.t({ foeWins: Object.assign({}, ten, { '0:9': 4 }) }) && html.includes("      case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);"), 'Bane of Many', 'Bane of Many is not earned by ten banes');
   Bn.on = false;
   want(Bn.win(B, g, '0:3') === 0 && Bn.tag(g, '0:1') === '' && Bn.best(g, '0:1', f) === '', 'switched off', Bn.tag(g, '0:1'));
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.bane && typeof Bane !== 'undefined') Bane.on = false;"), 'play tests', 'the play tests meet the bane unasked');
@@ -12298,7 +12298,43 @@ const grandNotes = (() => {
   want(E.byStrand([{ s: 0, sn: 'A', ok: true }, { s: 1, sn: 'B', ok: false }, { s: 1, sn: 'B', ok: true }, { s: 2, sn: 'C', ok: false }]).weak.nm === 'C', 'weakest', 'the weakest strand is not the lowest share right');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const v = T.find(x => x.id === 'valedict');
-  want(v && T[T.length - 1] === v && v.t({ examGrand: 1 }) && !v.t({ examClean: 5, examLaurel: 2 }) && html.includes("      case 'valedict': return n(g.examGrand,1);"), 'Valedictorian', 'Valedictorian is not earned by a perfect grand exam');
+  want(v && T[T.length - 2] === v && v.t({ examGrand: 1 }) && !v.t({ examClean: 5, examLaurel: 2 }) && html.includes("      case 'valedict': return n(g.examGrand,1);"), 'Valedictorian', 'Valedictorian is not earned by a perfect grand exam');
+  return checks;
+})();
+
+/* Fight times: each campaign fight timed, the best per foe kept, a new
+   best paid a quarter of the foe's gold, said on the card and the Bestiary. */
+const swiftNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const si = html.indexOf('const Swift = {'), src = html.slice(si, html.indexOf('\n};\n', si) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('fight times', key, msg); };
+  const S = new Function(src + ';return Swift;')();
+  const g = { gold: 0 }, B = { mode: 'campaign', foe: { gold: 40 } };
+  // no clock started: nothing timed
+  want(S.win(B, g, '0:1', 1000) === null && !g.foeTime, 'no clock', JSON.stringify(g));
+  S.t0 = 0; S.start(B); S.t0 = 10000;
+  let r = S.win(B, g, '0:1', 52400);
+  want(r.secs === 42 && r.best && !r.was && r.pay === 0 && g.foeTime['0:1'] === 42 && g.gold === 0 && S.t0 === 0, 'first time', JSON.stringify(r));
+  want(S.line('Meadow Slime', r) === '<div id="swiftLine" style="color:#9fe7ff;font-weight:800;margin-top:6px">⏱️ 42s: your first time against Meadow Slime.</div>', 'first said', S.line('Meadow Slime', r));
+  S.t0 = 0; r = S.win(B, g, '0:1', 99999);
+  want(r === null, 'one win a clock', JSON.stringify(r));
+  S.t0 = 1000; r = S.win(B, g, '0:1', 31000);
+  want(r.secs === 30 && r.best && r.was === 42 && r.pay === 10 && g.gold === 10 && g.foeTime['0:1'] === 30, 'a new best paid', JSON.stringify(r));
+  want(S.line('Meadow Slime', r).includes('⏱️ 30s: a new best against Meadow Slime, past 42s · 🪙 10.'), 'best said', S.line('Meadow Slime', r));
+  S.t0 = 1000; r = S.win(B, g, '0:1', 96000);
+  want(!r.best && r.pay === 0 && g.gold === 10 && g.foeTime['0:1'] === 30 && S.line('x', r).includes('⏱️ 1m 35s: 1m 05s off your best of 30s.'), 'slower', S.line('x', r));
+  S.t0 = 1000; want(S.win({ mode: 'arena', foe: { gold: 40 } }, g, '0:2', 5000) === null && !g.foeTime['0:2'], 'campaign only', JSON.stringify(g.foeTime));
+  want(S.bestLine(g, '0:1') === '<div class="small swiftBest" style="margin-top:3px;color:#9fe7ff">⏱️ Best time 30s, inside a minute</div>' && S.bestLine(g, '0:9') === '', 'in the Bestiary', S.bestLine(g, '0:1'));
+  want(S.under({ foeTime: { a: 59, b: 60, c: 12 } }) === 2, 'inside a minute', 'the count inside a minute is wrong');
+  // wired: started with a campaign fight, timed on the win, said on the card and in the Bestiary
+  want(html.includes("    Gauntlet.meet(ri, fi, heroic || rival);   // any other fight breaks off a gauntlet run\n    if(typeof Swift!=='undefined') Swift.start(this);") && html.includes("    const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;") && html.includes("${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}") && html.includes("${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}"), 'wired', 'fight times are not wired in');
+  const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
+  const t = T.find(x => x.id === 'swift'), ten = {}; for (let i = 0; i < 10; i++) ten['0:' + i] = 59;
+  want(t && T[T.length - 1] === t && t.t({ foeTime: ten }) && !t.t({ foeTime: Object.assign({}, ten, { '0:9': 60 }) }) && html.includes("      case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);"), 'Swift Blade', 'Swift Blade is not earned by ten foes inside a minute');
+  S.on = false; S.t0 = 1000;
+  want(S.win(B, g, '0:3', 5000) === null && S.bestLine(g, '0:1') === '', 'switched off', 'fight times still run when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.swift && typeof Swift !== 'undefined') Swift.on = false;"), 'play tests', 'the play tests meet fight times unasked');
   return checks;
 })();
 
@@ -52871,6 +52907,7 @@ console.log(`  today's exam: ${todayExamNotes} checks on today's exam and the mi
 console.log(`  matched kit: ${kitNotes} checks on a matched kit's gold, its lines and the Outfitter`);
 console.log(`  bane: ${baneNotes} checks on a foe's victories counted and its bane`);
 console.log(`  grand exam: ${grandNotes} checks on the grand exam across strands`);
+console.log(`  fight times: ${swiftNotes} checks on each foe's best time`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
