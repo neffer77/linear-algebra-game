@@ -1313,6 +1313,11 @@ The game is built so that losing teaches you as much as winning.
 - **⌨️ Keys at camp.** 1 to 4, or A to D, picks an answer at camp.
 - **🔥 Slips on the title.** The title says how many slips wait by the fire and drills the latest with one press.
 - **📜 The rest, said either way.** The read-first button says what the smaller rest would mend.
+- **🗺️ The hoard on the mark.** The map's ❌ treasure mark names what the hoard pays.
+- **🗺️ X on the title.** The title says which realm X marks and what its hoard pays, and opens the map.
+- **🧩 The pieces found.** A scrap of the map shows the pieces found and the pieces still missing.
+- **🗺️ Hoards tallied.** A second hoard dug in a sitting says how many have been dug and what they paid in all.
+- **🔔 A hoard, heard and felt.** Digging up a hoard chinks and buzzes.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
