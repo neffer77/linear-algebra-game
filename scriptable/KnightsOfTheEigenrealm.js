@@ -16986,6 +16986,13 @@ const Deeper = {
     if(again || diff!==3 || !B || B.mode!=='campaign' || !B.foe || !B.foe.boss || B.champDeep || !this.KEYS.includes(key) || !this.ready().includes(key)) return false;
     return B.champDeep=true;
   },
+  // the best run of deeper turns read right in a row in the yard's deeper drill: a new best past three is said and pays 🪙 5
+  yardRun(run, ok){
+    const g=typeof Game!=='undefined' && Game.s; if(!g || !ok || run<=(g.deepYardBest||0)) return 0;
+    g.deepYardBest=run; if(run<4) return 0;
+    g.gold+=5; if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🌊 A new best deeper run in the yard: \${run} in a row. 🪙 +5\`);
+    return 5;
+  },
   // the topics close to steady, nearest first: a little more practice opens their deeper turns
   nearly(){
     const st=Game.s && Game.s.topicStats; if(!st || typeof Mastery==='undefined') return [];
@@ -20171,7 +20178,8 @@ const Battle = {
     this.curDiff = diff;
     this.cur = buildQuestion(key, diff);
     // a realm's champion asks its first depth-3 riddle on a steady topic as that topic's deeper turn, once a fight
-    if(Deeper.champ(this, key, diff, again)) for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
+    if(Deeper.champ(this, key, diff, again)){ for(let i=0; i<20 && !this.cur.deeper; i++) this.cur=buildQuestion(key, diff);
+      if(this.cur.deeper && typeof Anim!=='undefined' && Anim.float && typeof H!=='undefined') Anim.float(220, H-500, '👑 THE CHAMPION GOES DEEPER', '#a9c8ff', true); }   // said over the fight as the riddle comes
     if(again) this.cur.redo = true;
     else if(moved) this.cur.shifted = true;   // a topic a shifting elite moved to, read back on the card
     if(typeof Deeper!=='undefined') Deeper.note(this.cur, key);   // a topic's new twist at depth 3, said once a sitting
@@ -64259,7 +64267,7 @@ const Train = {
     const ks=Game.s && typeof Deeper!=='undefined' ? Deeper.ready() : [];
     if(!ks.length) return '';
     return \`<button class="btn sm" id="trainDeeper" onclick="Train.startPool('deeper')">🌌 Go deeper: the depth-3 turns
-        <span class="small" style="font-weight:400"><br>\${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}\${ks.length>4?' …':''}\${Deeper.descended(Game.s) ? \` · \${Deeper.descended(Game.s)} of \${Deeper.KEYS.length} descended\` : ''}</span></button>\`;
+        <span class="small" style="font-weight:400"><br>\${ks.slice(0,4).map(k=>TOPIC_LABEL[k]||k).join(' · ')}\${ks.length>4?' …':''}\${Deeper.descended(Game.s) ? \` · \${Deeper.descended(Game.s)} of \${Deeper.KEYS.length} descended\` : ''}\${Deeper.isDay(Deeper.dayTopic()) ? \` · first, today's deep: \${TOPIC_LABEL[Deeper.dayTopic()]||Deeper.dayTopic()}\` : ''}</span></button>\`;
   },
   slipsBtn(){
     const ks=Game.s ? this.slipKeys() : [];
@@ -64579,6 +64587,7 @@ const Train = {
     if(this.cur && this.cur.deeper) Deeper.miss(this.cur, ok);   // a deeper turn missed in the yard is kept for the Tome too
     if(ok){ this.c++; this.run++; this.best=Math.max(this.best, this.run); Sfx.good(); }
     else { this.w++; this.run=0; const by=this.missBy=this.missBy||{}; if(this.cur) by[this.cur.key]=(by[this.cur.key]||0)+1; Sfx.bad(); }
+    if(this.mode==='deeper' && Game.s) Deeper.yardRun(this.run, ok);   // the yard's best run of deeper turns, kept and cheered past three
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
     if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
