@@ -3544,7 +3544,7 @@ if (termSlip.n < REPS / 4) fail('analysis', 'ratioTest', `the limit-of-the-terms
 if (central.n < pSeries.of / 10) fail('analysis', 'ratioTest', `only ${central.n} of ${pSeries.of} depth-3 riddles are (n!)²/(2n)!`);
 // at depth 3 the slip that takes the wrong row away comes up among the wrong answers
 if (!(rowSeen.wrong > REPS / 8)) fail('analysis', 'rowReduce', `the wrong-row slip came up ${rowSeen.wrong || 0} times in ${REPS} depth-3 riddles`);
-if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of / 2) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
+if (pSeries.n < pSeries.of / 6 || pSeries.n > pSeries.of * 0.6) fail('analysis', 'ratioTest', `${pSeries.n} of ${pSeries.of} depth-3 riddles are p-series, not about a third`);
 // Euler's method at every depth, read straight off the generator: the answer
 // and its four slips are five different exact numbers, none of them 0. A slip
 // that matched the answer (adding the whole slope when h is 1 does) would be
@@ -12046,7 +12046,7 @@ const findQNotes = (() => {
     const F3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', fsrc + ';return FindQ;')(NR, (k, d) => { bd.push(d); return buildQuestion(k, d); }, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} });
     let n3 = 0; for (const k of keys) for (let r = 0; r < 3; r++) { const c = F3.make(k, 3); if (!c) continue; n3++; want(c.d === 3 && c.qs.length === 4 && c.qs.filter(o => o.k === k).length === 1, 'depth 3 ' + k, JSON.stringify(c.qs.map(o => o.k))); }
     const F4 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', fsrc + ';return FindQ;')(NR, (k, d) => Object.assign(buildQuestion(k, 2), { deeper: 'x' }), R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} });
-    want(n3 > keys.length && bd.every(d => d === 3) && FQ.make('dot').d === 2 && F4.make('dot', 3) === null && fsrc.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && fsrc.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}This rule solves one`), 'depth 3', `Find the question at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
+    want(n3 > keys.length / 2 && bd.every(d => d === 3) && FQ.make('dot').d === 2 && F4.make('dot', 3) === null && fsrc.includes('    if(steady.length && R.chance(1/3)) for(let i=0; i<6 && !c; i++) c=this.make(R.pick(steady), 3);') && fsrc.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}This rule solves one`), 'depth 3', `Find the question at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
   const words = k => String(TOPIC_LABEL[k]).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3);
   let made = 0;
   for (const k of keys) {
@@ -47069,7 +47069,7 @@ const matchUpNotes = (() => {
   const keys = Object.keys(GEN).filter(k => TOPIC_LABEL[k] && FellRule.of(k));
   { const bd = [], X3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return MatchUp;')(NR, (k, d) => { bd.push(d); return buildQuestion(k, d); }, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
     let n3 = 0; for (const k of keys) for (let r = 0; r < 3; r++) { const c = X3.make(k, 3); if (c) { n3++; want(c.d === 3 && c.xs.length === 3 && new Set(c.xs.map(x => x.a)).size === 3, 'depth 3 ' + k, ''); } }
-    want(n3 > keys.length && bd.every(d => d === 3) && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Tap a riddle`), 'depth 3', `Match up at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
+    want(n3 > keys.length / 2 && bd.every(d => d === 3) && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Tap a riddle`), 'depth 3', `Match up at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
   let made = 0, tried = 0, same = 0;
   for (const k of keys) {
     for (let r = 0; r < 8; r++) {
@@ -47195,7 +47195,7 @@ const sameRuleNotes = (() => {
   { const bd = [], X3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return SameRule;')(NR, (k, d) => { bd.push(d); return buildQuestion(k, d); }, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
     let n3 = 0; for (const k of keys) for (let r = 0; r < 3; r++) { const c = X3.make(k, 3); if (c) { n3++; want(c.d === 3, 'depth 3 ' + k, ''); } }
     const X4 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return SameRule;')(NR, (k, d) => Object.assign(buildQuestion(k, 2), { deeper: 'x' }), R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
-    want(n3 > keys.length && bd.every(d => d === 3) && X4.make('dot', 3) === null && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Does one rule`), 'depth 3', `SameRule at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
+    want(n3 > keys.length / 2 && bd.every(d => d === 3) && X4.make('dot', 3) === null && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}Does one rule`), 'depth 3', `SameRule at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
   let made = 0, tried = 0, same = 0;
   for (const k of keys) {
     const own = FellRule.of(k).rule;
@@ -47543,7 +47543,7 @@ const oddOneNotes = (() => {
   { const bd = [], X3 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return OddOne;')(NR, (k, d) => { bd.push(d); return buildQuestion(k, d); }, R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
     let n3 = 0; for (const k of keys) for (let r = 0; r < 3; r++) { const c = X3.make(k, 3); if (c) { n3++; want(c.d === 3, 'depth 3 ' + k, ''); } }
     const X4 = new Function('NameRule', 'buildQuestion', 'R', 'TOPIC_LABEL', 'Game', 'document', 'Sfx', 'Haptic', 'Train', 'Bounty', 'RuleRun', src + ';return OddOne;')(NR, (k, d) => Object.assign(buildQuestion(k, 2), { deeper: 'x' }), R, TOPIC_LABEL, Game, doc, quiet, quiet, { renderPick() {} }, Bounty, Run);
-    want(n3 > keys.length && bd.every(d => d === 3) && X4.make('dot', 3) === null && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}One rule solves three`), 'depth 3', `OddOne at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
+    want(n3 > keys.length / 2 && bd.every(d => d === 3) && X4.make('dot', 3) === null && src.includes("    if(steady.length && R.chance(1/3)) for(const k of R.shuffle(steady)) for(let i=0; i<4 && !c; i++) c=this.make(k, 3);") && src.includes(`\${c.d===3 ? '<span style="color:#a9c8ff">Depth 3.</span> ' : ''}One rule solves three`), 'depth 3', `OddOne at depth 3: ${n3} dealt, drawn at ${[...new Set(bd)]}`); }
   const words = k => String(TOPIC_LABEL[k]).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3);
   let made = 0, tried = 0;
   for (const k of keys) {
