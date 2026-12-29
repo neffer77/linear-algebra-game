@@ -10919,6 +10919,34 @@ const bragMoreNotes = (() => {
   return checks;
 })();
 
+/* The Arena, this sitting. Each run is counted; from the second run on, the
+   end card says the run's number and the sitting's best wave, or that this
+   run is a new best for the sitting; the tally carries the best wave; a new
+   record rings; and a run of a wave or more offers a line to share. */
+const arenaSittingNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('  runs: 0, sitBest: 0,'), src = html.slice(a, html.indexOf('\n  },', html.indexOf('  sitting(got){', a)) + 4);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('arena sitting', key, msg); };
+  const A = new Function('return {' + src + '};')();
+  A.runs = 1; want(A.sitting(4) === '' && A.sitBest === 4, 'first run', String(A.sitBest));
+  A.runs = 2; let l = A.sitting(2);
+  want(l.includes('id="arenaSitting"') && l.includes("🏟️ Run 2 this sitting · the sitting's best: 4 waves") && A.sitBest === 4, 'second', l);
+  A.runs = 3; l = A.sitting(7);
+  want(l.includes('🏟️ Run 3 this sitting · a new best this sitting, wave 7') && A.sitBest === 7, 'new best', l);
+  A.runs = 4; A.sitBest = 1; l = A.sitting(0);
+  want(l.includes("the sitting's best: 1 wave<"), 'one wave', l);
+  const b = html.slice(html.indexOf('const Brag = {'), html.indexOf('const LevelBar = {'));
+  const B = new Function('REALMS', 'Rival', 'UI', b + ';return Brag;')([], {}, {});
+  want(B.arenaText(5, true) === '🏟️ I survived 5 waves in the Arena in Knights of the Eigenrealm, a new record' && B.arenaText(1, false) === '🏟️ I survived 1 wave in the Arena in Knights of the Eigenrealm', 'share', B.arenaText(5, true));
+  want(html.includes('    this.runs=(this.runs||0)+1;        // the runs of this sitting, counted'), 'counted', 'a run is not counted');
+  want(html.includes("const sat=this.sitting(this.wave-1);") && html.includes("        ${sat}\n        ${ArenaBoon.endHtml(this.taken, this.streak)}"), 'card', 'the end card does not say the sitting');
+  want(html.includes("if(v.record){ if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone();"), 'rings', 'a new record is silent');
+  want(html.includes("${this.wave>1 && typeof Brag!=='undefined' ? Brag.btn('arenaBrag', Brag.arenaText(this.wave-1, v.record), 'Share the run') : ''}"), 'share wired', 'the end card offers no share');
+  want(html.includes("if(typeof Arena!=='undefined' && Arena.sitBest>0) bits.push(`🏟️ best <b>${Arena.sitBest}</b> ${Arena.sitBest===1?'wave':'waves'} in the Arena`);"), 'tally', 'the tally does not carry it');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51455,6 +51483,7 @@ console.log(`  phase read: ${phaseReadNotes} checks on a boss's second phase, re
 console.log(`  two squires: ${squiresNotes} checks on the sixteenth rule drill`);
 console.log(`  squires at home: ${squiresHomeNotes} checks on the squires in the mix, keys and rule`);
 console.log(`  brag more: ${bragMoreNotes} checks on more lines worth sharing`);
+console.log(`  arena sitting: ${arenaSittingNotes} checks on the Arena's sitting`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
