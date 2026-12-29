@@ -10605,6 +10605,64 @@ const peddlerHaggleNotes = (() => {
   return checks;
 })();
 
+/* The dicer lets it ride. A right throw is offered one more, once a
+   meeting, on the same topic a step harder, for the stake again: right pays
+   it a second time with a ring, wrong takes it back and shows the answer,
+   the rule and a drill. The offer says what it pays and takes, a miss never
+   offers it, and the sitting's tally counts the rides won. */
+const dicerRideNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Dicer = {'), html.indexOf('/* A forger at the roadside.'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('dicer ride', key, msg); };
+  const els = {};
+  const el = id => els[id] || (els[id] = { id, innerHTML: '', appendChild() {}, remove() { delete els[id]; } });
+  const doc = { getElementById: id => els[id] || null, querySelectorAll: () => [], createElement: () => ({ dataset: {}, classList: { add() {}, remove() {} } }) };
+  const Game = { s: { gold: 100 }, rec: [], save() {}, recordAnswer(k, ok) { this.rec.push([k, ok]); } };
+  const Sitting = { gold: 50 }, rang = [], asked = [];
+  const q = { key: 'dot', topic: 'Dot Product', q: 'a·b?', choices: ['3', '4'], a: '4', ex: 'Multiply and add.', why: {}, codex: { rule: 'Multiply matching parts, then add.' } };
+  const RoadRule = { html: (qq, id) => `<div id="${id}Rule">${qq.codex.rule}</div>` };
+  const D = new Function('Game', 'Sitting', 'Mastery', 'Lesson', 'buildQuestion', 'document', 'Sfx', 'Haptic', 'TOPIC_LABEL', 'RoadRule', 'Figure', src + ';return Dicer;')(
+    Game, Sitting, { adjustDiff: (k, d) => d, eff: () => 0.5, label: () => 'steady' }, { diff: (k, d) => d }, (k, d) => { asked.push([k, d]); return q; }, doc,
+    { coin(n) { rang.push('coin' + n); }, bad() { rang.push('bad'); } }, { hit() {}, win() { rang.push('win'); } }, { dot: 'Dot Product' }, RoadRule, { render() {} });
+  // a right throw offers the ride, with what it pays and takes
+  D.cur = { key: 'dot', stake: 30, at: 4 }; D.q = q; el('dicerOut');
+  D.answer({ classList: { add() {}, remove() {} } }, '4');
+  const out = els.dicerOut.innerHTML;
+  want(D.ride && D.ride.stake === 30 && out.includes('id="dicerRide"') && out.includes('🎲 Let it ride: one more, a step harder, for 🪙 30')
+    && out.includes('a right answer pays 🪙 30 more; a miss takes back 🪙 30.'), 'offer', out);
+  // a step harder, at most depth 3
+  want(D.rideDiff('dot') === 3, 'harder', String(D.rideDiff('dot')));
+  // the ride right: paid again, with a ring
+  el('dicerRideAsk'); el('dicerRide'); el('dicerRideChoices'); el('dicerRideFig');
+  D.rideAsk();
+  want(!els.dicerRide && asked.length === 1 && asked[0][1] === 3 && els.dicerRideAsk.innerHTML.includes('a·b?'), 'asked', JSON.stringify(asked));
+  el('dicerRideOut');
+  let g = Game.s.gold, tally = Sitting.gold;
+  D.rideAnswer({ classList: { add() {}, remove() {} } }, '4');
+  want(Game.s.gold === g + 30 && Sitting.gold === tally + 30 && D.rides === 1 && rang.includes('coin3') && rang.includes('win') && els.dicerRideOut.innerHTML.includes('+🪙 30, 🪙 60 from his purse this meeting'), 'right', els.dicerRideOut.innerHTML);
+  // once
+  g = Game.s.gold; D.rideAnswer({ classList: { add() {}, remove() {} } }, '4'); D.rideAsk();
+  want(Game.s.gold === g && D.rides === 1 && asked.length === 1, 'once', 'the ride ridden twice');
+  // a ride missed: taken back, the answer, the rule and a drill
+  D.cur = { key: 'dot', stake: 30, at: 9 }; D.q = q; D.answer({ classList: { add() {}, remove() {} } }, '4');
+  el('dicerRideAsk'); el('dicerRideChoices'); el('dicerRideFig'); D.rideAsk(); el('dicerRideOut');
+  g = Game.s.gold; tally = Sitting.gold;
+  D.rideAnswer({ classList: { add() {}, remove() {} } }, '3');
+  const miss = els.dicerRideOut.innerHTML;
+  want(Game.s.gold === g - 30 && Sitting.gold === tally - 30 && D.rides === 1 && miss.includes('He takes it back, −🪙 30') && miss.includes('The answer was <b>4</b>') && miss.includes('id="dicerRideRule"')
+    && miss.includes(`onclick="UI.go('s-train');Train.startPool('dot')">🎯 Drill Dot Product ▸</button>`), 'miss', miss);
+  // a miss on the throw never offers it
+  D.cur = { key: 'dot', stake: 30, at: 14 }; D.q = q; el('dicerOut');
+  D.answer({ classList: { add() {}, remove() {} } }, '3');
+  want(D.ride === null && !els.dicerOut.innerHTML.includes('dicerRide'), 'no ride on a miss', els.dicerOut.innerHTML);
+  // a new card clears it
+  D.ride = { key: 'dot', stake: 5 }; D.html(null);
+  want(D.ride === null, 'cleared', 'a ride kept past its card');
+  want(html.includes("if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);"), 'tally', 'the tally does not count rides');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -51133,6 +51191,7 @@ console.log(`  his salute               ${pad(rivalSaluteNotes.toLocaleString(),
 console.log(`  your slips in the Tome   ${pad(tomeSlipsNotes.toLocaleString(), 10)}  (the sitting's slips, most first, with their own words, the rule, and drills)`);
 console.log(`  more of the sitting      ${pad(sittingExtrasNotes.toLocaleString(), 10)}  (the sitting's tally counts the fire, the familiar's finds, hoards, Sir Corvin and the clock)`);
 console.log(`  peddler haggle: ${peddlerHaggleNotes} checks on the pack and the haggle`);
+console.log(`  dicer ride: ${dicerRideNotes} checks on letting it ride`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

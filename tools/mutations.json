@@ -1,33 +1,33 @@
 {
-  "change": "Batch CV: the peddler's pack",
+  "change": "Batch CW: the dicer lets it ride",
   "mutations": [
     {
-      "name": "no alt ware",
-      "find": "wares(p){ return this.ware(p.id, p.cost, p.at, true) + (p.alt && ITEMS[p.alt] ? this.ware(p.alt, p.altCost, p.at, false) : ''); },",
-      "replace": "wares(p){ return this.ware(p.id, p.cost, p.at, true); },",
+      "name": "no ride offered",
+      "find": "${ok ? this.rideHtml(this.ride) : ''}`;",
+      "replace": "`;",
       "run": "verify"
     },
     {
-      "name": "haggle takes nothing",
-      "find": "price(id, cost){ return this.haggleOk && this.cur && this.haggled===this.cur.at ? Math.max(1, cost-Math.round(ITEMS[id].cost*this.HAGGLE)) : cost; },",
-      "replace": "price(id, cost){ return cost; },",
+      "name": "ride not harder",
+      "find": "rideDiff(k){ return Math.min(3, Lesson.diff(k, Mastery.adjustDiff(k, 2))+1); },",
+      "replace": "rideDiff(k){ return Math.min(3, Lesson.diff(k, Mastery.adjustDiff(k, 2))); },",
       "run": "verify"
     },
     {
-      "name": "miss no rule",
-      "find": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}${RoadRule.html(q, 'ped')}",
-      "replace": "${q.why[c] ? `<div style=\"margin-top:4px\">${q.why[c]}</div>` : ''}",
+      "name": "ride silent",
+      "find": "      this.rides++;\n      Sfx.coin(3); Haptic.win();",
+      "replace": "      this.rides++;",
       "run": "verify"
     },
     {
-      "name": "saving unsaid",
-      "find": "in your pack${off>0 ? ` · saved 🪙 ${off} on the shop` : ''}`; }",
-      "replace": "in your pack`; }",
+      "name": "odds unsaid",
+      "find": "        <div class=\"small\" id=\"dicerRideOdds\">🎲 Ride it: a right answer pays 🪙 ${r.stake} more; a miss takes back 🪙 ${cost}.</div>\n",
+      "replace": "",
       "run": "verify"
     },
     {
-      "name": "tally drops saving",
-      "find": "if(typeof Peddler!=='undefined' && Peddler.saved>0) bits.push(`🧳 <b>🪙 ${Peddler.saved}</b> saved at the peddler`);",
+      "name": "rides not tallied",
+      "find": "if(typeof Dicer!=='undefined' && Dicer.rides>0) bits.push(`🎲 <b>${Dicer.rides}</b> ${Dicer.rides===1?'ride':'rides'} won off the dicer`);",
       "replace": "",
       "run": "verify"
     }
