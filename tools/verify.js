@@ -10498,6 +10498,32 @@ const rivalSaluteNotes = (() => {
   return checks;
 })();
 
+/* Your slips, in the Tome: the topics a slip caught the knight on this
+   sitting, most first and five at most, each with its count, its worst slip
+   in its own words, its rule and a drill; and a drill for them all. */
+const tomeSlipsNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const TomeSlips = {'), html.indexOf('const Shop = {'));
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('tome slips', key, msg); };
+  let keys = [];
+  const Slips = { log: { _: { dot: { a: 1, b: 3 }, det2: { c: 1 } } }, said: { '_|dot|b': 'You added the lengths, not the products.', '_|det2|c': 'ad + bc, not ad − bc.' }, who: () => '_' };
+  const Train = { slipKeys: () => keys };
+  const NameRule = { rule: k => (k === 'dot' ? { rule: 'Multiply matching parts, then add.' } : null) };
+  const T = new Function('Slips', 'Train', 'NameRule', 'TOPIC_LABEL', src + ';return TomeSlips;')(Slips, Train, NameRule, { dot: 'Dot Product', det2: '2×2 Determinant' });
+  want(T.html() === '', 'none', T.html());
+  keys = [['dot', 4], ['det2', 1]];
+  const h = T.html();
+  want(h.includes('<div class="panel" id="tomeSlips"') && h.indexOf('data-key="dot"') < h.indexOf('data-key="det2"'), 'panel', h.slice(0, 200));
+  want(h.includes('<b>Dot Product</b> <span class="small" style="color:var(--dim)">· caught 4 times</span>') && h.includes('· caught 1 time</span>'), 'counts', h);
+  want(h.includes('⚠️ You added the lengths, not the products. <span style="color:var(--dim)">(3×)</span>') && h.includes('⚠️ ad + bc, not ad − bc.</div>'), 'worst', h);
+  want(h.includes('📜 Multiply matching parts, then add.') && h.split('tomeSlipRule').length === 2, 'rule', h);
+  want(h.includes(`onclick="UI.go('s-train');Train.startPool('dot')">🎯 Drill Dot Product ▸</button>`) && h.includes(`onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill them all ▸</button>`), 'drills', h);
+  keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((k, i) => [k, 7 - i]);
+  want(T.html().split('class="tomeSlip"').length === 6, 'five', 'more than five slips listed');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -13877,7 +13903,7 @@ const wsRoadNotes = (() => {
     want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
     want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
   }
-  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
+  want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
 })();
 /* The duel, reckoned. Sir Corvin's challenge on the victory card carries the
@@ -51009,6 +51035,7 @@ console.log(`  the treasure hunt said   ${pad(huntNotes.toLocaleString(), 10)}  
 console.log(`  the title's nudges       ${pad(titleNudgeNotes.toLocaleString(), 10)}  (a gauntlet, a duel owed, a march and the familiar on the title, three offers at most)`);
 console.log(`  against the clock        ${pad(hiloClockNotes.toLocaleString(), 10)}  (sixty seconds of higher-or-lower calls, each paid, dealt by itself, the score and best said)`);
 console.log(`  his salute               ${pad(rivalSaluteNotes.toLocaleString(), 10)}  (Sir Corvin bested in three realms in a sitting salutes the knight once, his challenge counts toward it, the map marks each)`);
+console.log(`  your slips in the Tome   ${pad(tomeSlipsNotes.toLocaleString(), 10)}  (the sitting's slips, most first, with their own words, the rule, and drills)`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

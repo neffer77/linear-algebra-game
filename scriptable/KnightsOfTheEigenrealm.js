@@ -29146,7 +29146,7 @@ const UI = {
          <button class="btn sm" style="width:auto;margin-top:8px" onclick="Opening.reread()">Read it again</button>
          <button class="btn sm ghost" style="width:auto" onclick="UI.go('s-saga')">📜 The saga so far</button>
        </div>\` +
-      WorkshopIndex.html() + WorkshopIndex.road() +
+      WorkshopIndex.html() + WorkshopIndex.road() + TomeSlips.html() +
       \`<div class="panel" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🎲 Turn It Round, Mixed</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">\${MixPick.LIST.length} workshops can each be turned round. Here they come mixed: one question from a different workshop each time, its rule stated first, and every workshop once before any comes back.</div>
@@ -29451,6 +29451,37 @@ const UI = {
       TOME.map(p=>\`<div class="panel"><h2 style="font-size:16px;color:var(--gold)">\${p.t}</h2>
         <div class="sub" style="margin-top:6px;font-size:14px">\${p.b}</div></div>\`).join('') +
       (typeof Deeper!=='undefined' ? Deeper.tome(Game.s) : '');
+  }
+};
+
+/* Your slips, in the Tome. The topics a slip caught the knight on this
+   sitting, most first, each with how many times, the slip that caught them
+   most in its own words from last time, the topic's rule beneath it, and a
+   drill for it; and a drill for them all. Nothing is saved. */
+const TomeSlips = {
+  MAX: 5,
+  worst(k){
+    if(typeof Slips==='undefined') return null;
+    const who=Slips.who(), b=(Slips.log[who]||{})[k]||{};
+    let top=null; Object.keys(b).forEach(g=>{ if(!top || b[g]>b[top]) top=g; });
+    return top ? {n:b[top], said:Slips.said[who+'|'+k+'|'+top]||''} : null;
+  },
+  html(){
+    const ks=typeof Train!=='undefined' && Train.slipKeys ? Train.slipKeys().slice(0, this.MAX) : []; if(!ks.length) return '';
+    const rows=ks.map(([k, n])=>{
+      const nm=TOPIC_LABEL[k]||k, w=this.worst(k), r=typeof NameRule!=='undefined' && NameRule.rule ? NameRule.rule(k) : null;
+      return \`<div class="tomeSlip" data-key="\${k}" style="margin-top:8px;text-align:left">
+          <b>\${nm}</b> <span class="small" style="color:var(--dim)">· caught \${n} \${n===1?'time':'times'}</span>
+          \${w && w.said ? \`<div class="small tomeSlipSaid" style="margin-top:2px;color:#ffb36b">⚠️ \${w.said}\${w.n>1 ? \` <span style="color:var(--dim)">(\${w.n}×)</span>\` : ''}</div>\` : ''}
+          \${r ? \`<div class="small tomeSlipRule" style="margin-top:2px">📜 \${r.rule}</div>\` : ''}
+          <button class="btn sm tomeSlipGo" style="width:auto;margin-top:4px" onclick="UI.go('s-train');Train.startPool('\${k}')">🎯 Drill \${nm} ▸</button>
+        </div>\`;
+    }).join('');
+    return \`<div class="panel" id="tomeSlips" style="border-color:#ffb36b">
+        <h2 style="font-size:16px;color:#ffb36b">🔁 Your slips this sitting</h2>
+        <div class="sub" style="margin-top:6px;font-size:14px">The topics a slip caught you on, most first, with the slip in its own words and the rule that mends it.</div>\${rows}
+        <button class="btn sm" id="tomeSlipsAll" style="width:auto;margin-top:10px" onclick="UI.go('s-train');Train.startPool('slips')">🔁 Drill them all ▸</button>
+      </div>\`;
   }
 };
 

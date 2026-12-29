@@ -1333,6 +1333,11 @@ The game is built so that losing teaches you as much as winning.
 - **🫡 On the victory card.** The win that earns it says so on the card.
 - **⚔️ Counted toward it.** His challenge says how many realms you have bested him in this sitting, and how many more for his salute.
 - **🛡️ Marked on the map.** Each realm where he yielded this sitting is marked on its heading.
+- **🔁 Your slips, in the Tome.** The Tome lists the topics a slip caught you on this sitting, most first, five at most.
+- **🔁 How often.** Each says how many times a slip caught you there.
+- **⚠️ The slip, in its own words.** Each shows the slip that caught you most, in its own words from last time.
+- **📜 The rule that mends it.** Each shows its topic's rule beneath the slip.
+- **🎯 Drill it, or all of them.** Each has its own drill, and one button drills them all.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
