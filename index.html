@@ -22426,7 +22426,9 @@ const TITLES = [
   {id:'steady',   ic:'🗓️', nm:'Steady Knight',   ds:'Play three days or more a week, four weeks in a row',
     t:g=>(g.weekRowBest||0)>=4},
   {id:'mender',   ic:'📓', nm:'Mender',          ds:'Mend 20 riddles from your mistake book',
-    t:g=>(g.mended||0)>=20}
+    t:g=>(g.mended||0)>=20},
+  {id:'laureate', ic:'🏛️', nm:'Laureate',        ds:'Get every riddle of an honours exam right, at depth 3',
+    t:g=>(g.examLaurel||0)>=1}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22468,6 +22470,7 @@ const TitleWay = {
       case 'graduate': return n(Math.max(0, ...Object.values(g.examBest||{}).map(Number)), 8);
       case 'steady':   return n(g.weekRowBest,4);
       case 'mender':   return n(g.mended,20);
+      case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
       case 'deeprun':  return n(g.deepBest,10);
@@ -66203,6 +66206,12 @@ const MissBook = {
 
 const Exam = {
   N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
+  /* Honours exams. A strand's exam passed perfectly opens its honours exam:
+     the same eight, at depth 3, paying double, with a best of its own; both
+     perfect crown the strand's button, and a perfect honours exam earns
+     Laureate. */
+  HON: 3,
+  hon(g, i){ return Math.max(0, (g && g.examHon && g.examHon[i])|0); },
   // the strands with three met topics or more, by their place in STRANDS
   strands(){
     const met=typeof NameRule!=='undefined' ? NameRule.met() : [];
@@ -66215,23 +66224,24 @@ const Exam = {
     const ss=this.strands(); if(!ss.length) return '';
     return `<div class="panel" id="examPanel"><h2 style="font-size:15px;color:var(--gold)">🎓 Strand exams</h2>
       <div class="sub" style="margin-bottom:2px">${this.N} riddles of one strand, and no verdict until the last. 🪙 ${this.PAY} for each right, ${this.CLEAN} more for all ${this.N}.</div>
-      ${ss.map(x=>{ const b=this.best(g, x.i); return `<button class="btn sm examGo" data-i="${x.i}" onclick="Exam.start(${x.i})">🎓 ${x.nm}<span class="small" style="font-weight:400"><br>${x.ks.length} topics met${b ? ` · best ${b} of ${this.N}, ${this.grade(b)}` : ''}</span></button>`; }).join('')}</div>`;
+      ${ss.map(x=>{ const b=this.best(g, x.i), hb=this.hon(g, x.i), crown=b===this.N && hb===this.N ? '👑 ' : ''; return `<button class="btn sm examGo" data-i="${x.i}" onclick="Exam.start(${x.i})">🎓 ${crown}${x.nm}<span class="small" style="font-weight:400"><br>${x.ks.length} topics met${b ? ` · best ${b} of ${this.N}, ${this.grade(b)}` : ''}</span></button>${b===this.N ? `<button class="btn sm examHon" data-i="${x.i}" onclick="Exam.start(${x.i}, 3)">🏛️ ${x.nm}, honours<span class="small" style="font-weight:400"><br>at depth 3, paying double${hb ? ` · best ${hb} of ${this.N}, ${this.grade(hb)}` : ''}</span></button>` : ''}`; }).join('')}</div>`;
   },
   // eight riddles round the strand's met topics, shuffled; a riddle's figure is drawn with it
-  deal(ks){
+  deal(ks, d){
     const out=[], order=R.shuffle(ks.slice());
     for(let n=0; out.length<this.N && n<this.N*6; n++){
       const k=order[n%order.length];
-      let st=null; try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
+      let st=null; try{ st=buildQuestion(k, d||2); }catch(e){ st=null; }
       if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
     }
     return out;
   },
-  start(i){
+  start(i, d){
     const x=this.strands().find(s=>s.i===i); if(!x || !Game.s) return false;
-    const items=this.deal(x.ks); if(items.length<this.N) return false;
+    const deep=d===this.HON; if(deep && this.best(Game.s, i)<this.N) return false;   // honours only once the exam is passed perfectly
+    const items=this.deal(x.ks, deep ? this.HON : 2); if(items.length<this.N) return false;
     if(typeof RuleMix!=='undefined' && RuleMix.stop) RuleMix.stop();
-    this.run={i, nm:x.nm, items, at:0};
+    this.run={i, nm:x.nm, items, at:0, deep};
     this.ask();
     return true;
   },
@@ -66240,7 +66250,7 @@ const Exam = {
     const it=r.items[r.at];
     document.getElementById('trainRun').style.display='none';
     const el=document.getElementById('trainPick'); el.style.display='';
-    el.innerHTML=`<div class="panel" id="examDrill"><h2 style="font-size:15px;color:var(--gold)">🎓 ${r.nm} exam <span id="examAt" style="font-size:13px">· ${r.at+1} of ${this.N}</span></h2>
+    el.innerHTML=`<div class="panel" id="examDrill"><h2 style="font-size:15px;color:var(--gold)">${r.deep ? `🏛️ ${r.nm} honours exam` : `🎓 ${r.nm} exam`} <span id="examAt" style="font-size:13px">· ${r.at+1} of ${this.N}</span></h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[it.k]||it.st.topic}. No verdict until the end: pick and go on.</div>
         <div class="cxeg examQ" style="text-align:center;line-height:1.5;overflow-x:auto">${it.st.q}</div><div id="examFig"></div>
         <div id="examOpts" style="margin-top:8px">${it.st.choices.map((c,j)=>`<button class="btn choice examOpt" data-j="${j}" onclick="Exam.pick(${j})">${c}</button>`).join('')}</div>
@@ -66264,11 +66274,11 @@ const Exam = {
     const r=this.run; if(!r) return '';
     this.run=null;
     const g=Game.s, n=r.items.filter(it=>it.ok).length, clean=n===this.N;
-    const was=this.best(g, r.i), pay=n*this.PAY+(clean ? this.CLEAN : 0);
+    const was=r.deep ? this.hon(g, r.i) : this.best(g, r.i), pay=(n*this.PAY+(clean ? this.CLEAN : 0))*(r.deep ? 2 : 1);
     if(g){
       g.gold+=pay;
-      if(n>was){ g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
-      if(clean) g.examClean=(g.examClean||0)+1;
+      if(n>was){ if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
+      if(clean){ if(r.deep) g.examLaurel=(g.examLaurel||0)+1; else g.examClean=(g.examClean||0)+1; }
       if(typeof Game.save==='function') Game.save();
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     }
@@ -66280,12 +66290,12 @@ const Exam = {
       return `<details class="small examMiss" style="margin-top:6px;text-align:left"><summary>${TOPIC_LABEL[it.k]||it.k}: you picked <b>${it.pick}</b>; it is <b>${it.st.a}</b></summary>
         <div class="cxeg" style="margin-top:4px">${it.st.q}</div>${why ? `<div style="margin-top:4px;color:#ffb36b">Why not ${it.pick}: ${why}</div>` : ''}<div style="margin-top:4px">${it.st.ex||''}</div></details>`;
     }).join('');
-    const html=`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">🎓 ${r.nm} exam: ${n} of ${this.N}, grade ${this.grade(n)}</h2>
+    const html=`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">${r.deep ? `🏛️ ${r.nm} honours exam` : `🎓 ${r.nm} exam`}: ${n} of ${this.N}, grade ${this.grade(n)}</h2>
         <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 ${pay}${clean ? `, with ${this.CLEAN} for all ${this.N} right` : ''}${n>was ? (was ? ` · a new best, past ${was}` : ' · your first best') : ` · best ${was}`}</div>
         <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>
         ${miss.length ? `<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>${rows}
         <div id="examDrills" style="margin-top:6px">${topics.map(k=>`<button class="btn sm examDrillIt" style="width:auto;margin:2px" onclick="Train.startPool('${k}')">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}</div>` : '<div class="sub" style="margin-top:6px">Not one slip.</div>'}
-        <button class="btn gold" id="examAgain" style="margin-top:8px" onclick="Exam.start(${r.i})">🎓 Another ${r.nm} exam</button>
+        <button class="btn gold" id="examAgain" style="margin-top:8px" onclick="Exam.start(${r.i}${r.deep ? ', 3' : ''})">${r.deep ? `🏛️ Another ${r.nm} honours exam` : `🎓 Another ${r.nm} exam`}</button>
       </div>
       <button class="btn ghost" id="examDone" onclick="Train.renderPick()">← Training Grounds</button>`;
     const el=typeof document!=='undefined' && document.getElementById('trainPick'); if(el) el.innerHTML=html;

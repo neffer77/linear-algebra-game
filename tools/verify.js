@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-24, -19).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 19].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-25, -20).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 20].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-7, -4).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-7, -4).map(t => t.id).join());
+  want(T.slice(-8, -5).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-8, -5).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -12092,9 +12092,52 @@ const missBookNotes = (() => {
   // wired: from fights and exams, in the yard, a title, off in the play tests
   want(html.includes("    if(typeof MissBook!=='undefined') MissBook.fight(this, ok, choice);") && html.includes("if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);") && html.includes("+(typeof MissBook!=='undefined' ? MissBook.html() : '');"), 'wired', 'misses are not kept from fights and exams, or the yard does not offer them');
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
-  const me = T[T.length - 1];
+  const me = T.find(t => t.id === 'mender');
   want(me.id === 'mender' && me.t({ mended: 20 }) && !me.t({ mended: 19 }) && html.includes("      case 'mender':   return n(g.mended,20);"), 'Mender', 'Mender is not earned at twenty mended');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.missbook && typeof MissBook !== 'undefined') MissBook.on = false;"), 'play tests', 'the play tests keep misses unasked');
+  return checks;
+})();
+
+/* Honours exams: a strand's exam passed perfectly opens its honours exam at
+   depth 3, paying double with a best of its own; both perfect crown the
+   strand, and a perfect honours exam earns Laureate. */
+const honoursNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ei = html.indexOf('const Exam = {'), src = html.slice(ei, html.indexOf('\n};\n', ei) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('honours exams', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  let n = 0; const depths = [];
+  const env = {
+    document: { getElementById: el }, STRANDS: [['Alpha', ['a1', 'a2', 'a3']]], NameRule: { met: () => ['a1', 'a2', 'a3'] }, R: { shuffle: a => a },
+    buildQuestion: (k, d) => { n++; depths.push(d); return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'W' + n, why: {}, choices: ['W' + n, 'R' + n] }; },
+    Game: { s: { gold: 0 }, save() {} }, TOPIC_LABEL: { a1: 'A one' }, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} },
+  };
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const g = env.Game.s;
+  const take = (d, right) => { E.start(0, d); for (let i = 0; i < 8; i++) E.pick(i < right ? 1 : 0); return els.trainPick.innerHTML; };
+  // not before a perfect exam
+  want(!E.html().includes('examHon') && !E.start(0, 3) && !E.run, 'locked', E.html());
+  take(undefined, 7); want(!E.html().includes('examHon') && depths.every(d => d === 2), 'still locked', E.html());
+  take(undefined, 8);
+  let h = E.html();
+  want(h.includes(`<button class="btn sm examHon" data-i="0" onclick="Exam.start(0, 3)">🏛️ Alpha, honours<span class="small" style="font-weight:400"><br>at depth 3, paying double</span></button>`) && !h.includes('👑'), 'opened', h);
+  // dealt at depth 3, said so, paid double, kept apart
+  depths.length = 0; const gold0 = g.gold;
+  E.start(0, 3);
+  want(depths.length === 8 && depths.every(d => d === 3) && els.trainPick.innerHTML.includes('🏛️ Alpha honours exam <span id="examAt"'), 'at depth 3', depths.join());
+  for (let i = 0; i < 8; i++) E.pick(i < 6 ? 1 : 0);
+  let end = els.trainPick.innerHTML;
+  want(end.includes('🏛️ Alpha honours exam: 6 of 8, grade A</h2>') && end.includes('🪙 24 · your first best') && g.gold - gold0 === 24 && (g.examHon || {})[0] === 6 && g.examBest[0] === 8 && !g.examLaurel && end.includes('onclick="Exam.start(0, 3)">🏛️ Another Alpha honours exam</button>'), 'scored', end.slice(0, 500));
+  want(E.html().includes('at depth 3, paying double · best 6 of 8, A</span>'), 'best said', E.html());
+  // perfect: double with its bonus, Laureate's count, a crown on the strand
+  const gold1 = g.gold; end = take(3, 8);
+  want(end.includes('🪙 52, with 10 for all 8 right · a new best, past 6') && g.gold - gold1 === 52 && g.examLaurel === 1 && g.examClean === 1 && E.html().includes('onclick="Exam.start(0)">🎓 👑 Alpha<span'), 'perfect', end.slice(0, 500));
+  // a plain exam keeps its own best and title count
+  take(undefined, 3); want(g.examBest[0] === 8 && (g.examHon || {})[0] === 8 && g.examClean === 1, 'apart', JSON.stringify(g));
+  const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
+  const la = T[T.length - 1];
+  want(la.id === 'laureate' && la.t({ examLaurel: 1 }) && !la.t({ examClean: 3 }) && html.includes("      case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);"), 'Laureate', 'Laureate is not earned by a perfect honours exam');
   return checks;
 })();
 
@@ -52662,6 +52705,7 @@ console.log(`  hunches of three kinds: ${hunchKindsNotes} checks on the sign, wh
 console.log(`  strand exams: ${examNotes} checks on exams with no verdict until the report`);
 console.log(`  the week's chest: ${weekChestNotes} checks on the week's chest and Steady Knight`);
 console.log(`  mistake book: ${missBookNotes} checks on misses kept and asked again the next day`);
+console.log(`  honours exams: ${honoursNotes} checks on honours exams at depth 3`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

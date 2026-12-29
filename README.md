@@ -1533,6 +1533,11 @@ The game is built so that losing teaches you as much as winning.
 - **📓 Mended.** Asked again as it was, its choices shuffled: right mends it and pays 🪙 3.
 - **🔁 Missed again.** It stays, with its answer, why that pick is wrong and its working open, and waits another day.
 - **📓 Mender.** A new title for twenty riddles mended, counted on the way.
+- **🏛️ Honours exams.** A strand's exam passed perfectly opens its honours exam: eight riddles of the strand at depth 3.
+- **🪙 Paying double.** An honours exam pays twice what a plain one does, its bonus too.
+- **🏅 A best of its own.** An honours exam keeps its own best and grade, said on its button, apart from the plain exam's.
+- **👑 Crowned.** A strand whose exam and honours exam are both perfect wears a crown on its button.
+- **🏛️ Laureate.** A new title for a perfect honours exam, counted on the way by the best honours score.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
