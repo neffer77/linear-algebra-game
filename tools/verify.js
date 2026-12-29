@@ -11941,7 +11941,7 @@ const examNotes = (() => {
   const env = {
     document: { getElementById: el }, STRANDS: [['Alpha', ['a1', 'a2', 'a3', 'a4']], ['Beta', ['b1', 'b2', 'b3']]],
     NameRule: { met: () => met }, R: { shuffle: a => a },
-    buildQuestion: k => { n++; if (figs > 0) { figs--; return { q: 'fig', a: '1', choices: ['1', '2'], fig: {}, figAnswer: true }; } return { key: k, topic: k, q: 'Q' + n + ' ' + k, a: 'R' + n, ex: 'Work ' + n, why: { ['W' + n]: 'slip ' + n }, choices: ['W' + n, 'R' + n, 'X' + n] }; },
+    buildQuestion: k => { n++; if (figs > 0) { figs--; return { q: 'fig', a: '1', choices: ['1'], fig: {} }; } return { key: k, topic: k, q: 'Q' + n + ' ' + k, a: 'R' + n, ex: 'Work ' + n, why: { ['W' + n]: 'slip ' + n }, choices: ['W' + n, 'R' + n, 'X' + n] }; },
     Game: { s: { gold: 0 }, save: () => saves++ }, TOPIC_LABEL: { a1: 'A one', a2: 'A two', a3: 'A three', b1: 'B one' },
     Train: { renderPick() {} }, Titles: { check: () => titled++ }, Sfx: { tap() {}, coin() {} },
   };
@@ -11953,9 +11953,9 @@ const examNotes = (() => {
   env.Game.s.examBest = { 0: 5 }; want(E.html().includes('3 topics met · best 5 of 8, B'), 'best said', E.html()); env.Game.s.examBest = undefined;
   met = ['a1']; want(E.html() === '', 'too few', E.html()); met = ['a1', 'a2', 'a3', 'b1', 'b2'];
   want(E.grade(8) === 'S' && E.grade(6) === 'A' && E.grade(4) === 'B' && E.grade(2) === 'C' && E.grade(1) === 'D', 'grades', [8, 6, 4, 2, 1].map(x => E.grade(x)).join());
-  // dealt round the strand's met topics, a riddle answered on a figure passed over
+  // dealt round the strand's met topics, a riddle with too few choices passed over
   figs = 2; const d = E.deal(['a1', 'a2', 'a3']);
-  want(d.length === 8 && d.map(x => x.k).join() === 'a3,a1,a2,a3,a1,a2,a3,a1' && d.every(x => !x.st.figAnswer) && html.includes("if(it.st.fig && typeof Figure!=='undefined') Figure.render(it.st.fig, document.getElementById('examFig'));"), 'dealt', d.map(x => x.k).join());
+  want(d.length === 8 && d.map(x => x.k).join() === 'a3,a1,a2,a3,a1,a2,a3,a1' && d.every(x => x.st.choices.length >= 2) && html.includes("if(it.st.fig && typeof Figure!=='undefined') Figure.render(it.st.fig, document.getElementById('examFig'));"), 'dealt', d.map(x => x.k).join());
   want(!E.start(5) && !E.run, 'no such strand', 'an exam begun on a strand not offered');
   // asked one at a time, no verdict, and none twice
   n = 0; want(E.start(0) && E.run.items.length === 8, 'begun', JSON.stringify(E.run));

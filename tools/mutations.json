@@ -20,9 +20,9 @@
       "run": "verify"
     },
     {
-      "name": "answered on a figure dealt",
-      "find": "if(st && st.q && !st.figAnswer && !st.input && Array.isArray(st.choices)",
-      "replace": "if(st && st.q && Array.isArray(st.choices)",
+      "name": "too few choices dealt",
+      "find": "if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2)",
+      "replace": "if(st && st.q)",
       "run": "verify"
     },
     {

@@ -66140,13 +66140,13 @@ const Exam = {
       <div class="sub" style="margin-bottom:2px">\${this.N} riddles of one strand, and no verdict until the last. 🪙 \${this.PAY} for each right, \${this.CLEAN} more for all \${this.N}.</div>
       \${ss.map(x=>{ const b=this.best(g, x.i); return \`<button class="btn sm examGo" data-i="\${x.i}" onclick="Exam.start(\${x.i})">🎓 \${x.nm}<span class="small" style="font-weight:400"><br>\${x.ks.length} topics met\${b ? \` · best \${b} of \${this.N}, \${this.grade(b)}\` : ''}</span></button>\`; }).join('')}</div>\`;
   },
-  // eight riddles round the strand's met topics, shuffled; a figure is drawn, but none answered on one
+  // eight riddles round the strand's met topics, shuffled; a riddle's figure is drawn with it
   deal(ks){
     const out=[], order=R.shuffle(ks.slice());
     for(let n=0; out.length<this.N && n<this.N*6; n++){
       const k=order[n%order.length];
       let st=null; try{ st=buildQuestion(k, 2); }catch(e){ st=null; }
-      if(st && st.q && !st.figAnswer && !st.input && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
+      if(st && st.q && Array.isArray(st.choices) && st.choices.length>=2) out.push({k, st});
     }
     return out;
   },
