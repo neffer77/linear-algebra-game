@@ -12695,6 +12695,53 @@ const spacedNotes = (() => {
   return checks;
 })();
 
+/* A nemesis: falls counted against each campaign foe; the one with most,
+   three at least, is the nemesis; slaying it pays three times its gold and
+   clears its falls; on the map, both cards and in the Bestiary. */
+const nemesisNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ni = html.indexOf('const Nemesis = {'), src = html.slice(ni, html.indexOf('\n};\n', ni) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('nemesis', key, msg); };
+  const foes = [{ nm: 'Slime', gold: 10, hp: 30, atk: 4 }, { nm: 'Wolf', gold: 20, hp: 40, atk: 6 }];
+  const RE = [{ nm: 'Vale', foes }], G = { s: null };
+  const N = new Function('REALMS', 'Game', 'Reckon', src + ';return Nemesis;')(RE, G, { line: () => '<b>even odds</b>' });
+  const g = { gold: 0 }, B = fi => ({ mode: 'campaign', ri: 0, fi, foe: foes[fi] });
+  let r = N.fell(B(1), g);
+  want(r && r.n === 1 && !r.is && r.left === 2 && N.fellLine(r, 'Wolf') === '' && N.of(g) === null, 'one fall', JSON.stringify(r));
+  r = N.fell(B(1), g);
+  want(r.n === 2 && N.fellLine(r, 'Wolf').includes('One more and it is your nemesis.'), 'one away', N.fellLine(r, 'Wolf'));
+  r = N.fell(B(1), g);
+  want(r.became && N.of(g) === '0:1' && N.fellLine(r, 'Wolf').includes('😈 Wolf has felled you 3 times: it is your nemesis now.'), 'a nemesis', N.fellLine(r, 'Wolf'));
+  r = N.fell(B(1), g);
+  want(!r.became && r.is && N.fellLine(r, 'Wolf').includes('Your nemesis has felled you 4 times.'), 'still the nemesis', N.fellLine(r, 'Wolf'));
+  for (let i = 0; i < 5; i++) N.fell(B(0), g);
+  want(N.of(g) === '0:0', 'the most falls', N.of(g));
+  want(N.fell({ mode: 'arena', ri: 0, fi: 0, foe: foes[0] }, g) === null && N.fell(Object.assign(B(0), { foe: { rival: true } }), g) === null && g.foeFalls['0:0'] === 5, 'campaign only', JSON.stringify(g.foeFalls));
+  // slain: three times its gold, its falls cleared, the next named
+  want(N.win(B(1), g) === null && g.gold === 0, 'only the nemesis', JSON.stringify(g));
+  r = N.win(B(0), g);
+  want(r && r.pay === 30 && r.n === 5 && g.gold === 30 && !g.foeFalls['0:0'] && r.next === '0:1' && g.nemesisSlain === 1, 'slain', JSON.stringify(r));
+  want(N.line(r, 'Slime').includes('😈 Your nemesis is slain: Slime, who felled you 5 times · 🪙 30.') && !N.line(r, 'Slime').includes('nemeses'), 'said', N.line(r, 'Slime'));
+  r = N.win(B(1), g) || {};
+  want(r.pay === 60 && r.slain === 2 && N.line(r, 'Wolf').includes('2 nemeses slain.') && N.of(g) === null, 'the next', JSON.stringify(r));
+  // the map and the Bestiary
+  G.s = { foeFalls: { '0:1': 3, '0:0': 2 } };
+  const n = N.node();
+  want(n.includes('id="nemesisNode"') && n.includes('Your nemesis: Wolf') && n.includes('felled you 3 times') && n.includes('slay it for 🪙 60') && n.includes('Battle.begin(0,1)') && n.includes('even odds'), 'on the map', n);
+  want(N.bestLine(G.s, '0:1').includes('💀 Felled you 3 times · 😈 your nemesis') && N.bestLine(G.s, '0:0').includes('Felled you 2 times') && !N.bestLine(G.s, '0:0').includes('your nemesis') && N.bestLine(G.s, '0:5') === '', 'in the Bestiary', N.bestLine(G.s, '0:1'));
+  G.s = { foeFalls: { '0:0': 2 } }; want(N.node() === '', 'none yet', N.node());
+  // wired
+  const lose = html.slice(html.indexOf('  lose(){'), html.indexOf('  lose(){') + 6000);
+  want(lose.includes("const nem=typeof Nemesis!=='undefined' ? Nemesis.fell(this, g) : null;") && lose.includes("${typeof Nemesis!=='undefined' ? Nemesis.fellLine(nem, this.foe.nm) : ''}"), 'on the fall', 'a fall is not counted against its foe');
+  want(html.includes("const nemesis=typeof Nemesis!=='undefined' ? Nemesis.win(this, g) : null;") && html.includes("${typeof Nemesis!=='undefined' ? Nemesis.line(nemesis, this.foe.nm) : ''}"), 'on the win', 'the nemesis is not paid on the card');
+  want(html.includes("    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;") && html.includes("${typeof Nemesis!=='undefined' ? Nemesis.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the nemesis is not on the map or the Bestiary');
+  N.on = false;
+  want(N.fell(B(0), { gold: 0 }) === null && N.win(B(1), { foeFalls: { '0:1': 9 } }) === null && N.node() === '' && N.bestLine({ foeFalls: { '0:0': 4 } }, '0:0') === '', 'switched off', 'the nemesis still counts when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;"), 'play tests', 'the play tests meet the nemesis unasked');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -53271,6 +53318,7 @@ console.log(`  ambush: ${ambushNotes} checks on ambushes on the road and Brush-W
 console.log(`  sure: ${sureNotes} checks on sure calls and blind spots`);
 console.log(`  wanted: ${wantedNotes} checks on the week's wanted poster and its bounty`);
 console.log(`  spaced: ${spacedNotes} checks on spaced practice`);
+console.log(`  nemesis: ${nemesisNotes} checks on the nemesis`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

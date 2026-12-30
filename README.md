@@ -1603,6 +1603,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚔️ Fights count too.** A right answer in a fight keeps the day as well, and a fight that spaces a topic says so in a toast.
 - **🗺️ Spaced on the map.** The Competency Map lists the topics spaced this week and those one day short, with a drill of each.
 - **🗓️ Counted on the way in.** The map's way in counts the topics spaced this week.
+- **😈 A nemesis.** The campaign foe that has felled you most, three times at the least, is your nemesis.
+- **💀 Falls counted.** Every fall in the campaign is counted against the foe that dealt it, and the Bestiary shows each foe's count.
+- **😈 On the fall card.** A fall says when its foe becomes your nemesis, or is one fall away.
+- **🗺️ On the map.** The map names your nemesis, its falls, its bounty and the odds, and opens the fight.
+- **⚔️ Slain.** Slaying your nemesis pays three times its gold, once, clears the falls it was owed, counts the nemeses slain, and names the next if one is waiting.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
