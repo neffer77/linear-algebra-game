@@ -1,63 +1,63 @@
 {
- "change": "Batch EP: sure of it",
+ "change": "Batch EQ: wanted",
  "mutations": [
   {
-   "name": "a guess can be sure",
-   "find": "  can(){ return this.on && typeof Train!=='undefined' && Train.canGuess() && !Train.guess; },",
-   "replace": "  can(){ return this.on && typeof Train!=='undefined' && Train.canGuess(); },",
+   "name": "any grade will do",
+   "find": "    if(!this.NEED.includes(grade)) return {short:true, grade};\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "sure calls unpaid",
-   "find": "      g.sureRight=(g.sureRight||0)+1; g.gold=(g.gold||0)+this.PAY;",
-   "replace": "      g.sureRight=(g.sureRight||0)+1;",
+   "name": "twice a week",
+   "find": "    if(this.taken(g, wk)) return null;\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "misses forgiven",
-   "find": "    } else b[key]={miss:((b[key] && b[key].miss)||0)+1, ok:0};",
-   "replace": "    }",
+   "name": "the plain gold",
+   "find": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*Math.min(run, this.CAP))); },",
+   "replace": "  bounty(f, run){ return Math.round(f.gold*(1+this.STEP*Math.min(run, this.CAP))); },",
    "run": "verify"
   },
   {
-   "name": "cleared at once",
-   "find": "if(b[key].ok>=this.CLEAR){ delete b[key]; cleared=true; }",
-   "replace": "if(b[key].ok>=1){ delete b[key]; cleared=true; }",
+   "name": "no end to the run",
+   "find": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*Math.min(run, this.CAP))); },",
+   "replace": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*run)); },",
    "run": "verify"
   },
   {
-   "name": "mark kept",
-   "find": "    const m=this.mark && able; this.mark=false;",
-   "replace": "    const m=this.mark && able;",
+   "name": "a gap kept",
+   "find": "return w && (w.wk===wk || w.wk===this.prev(wk)) ? (w.run||0) : 0;",
+   "replace": "return w ? (w.run||0) : 0;",
    "run": "verify"
   },
   {
-   "name": "guesses counted sure",
-   "find": "    const m=this.mark && able; this.mark=false;",
-   "replace": "    const m=this.mark; this.mark=false;",
+   "name": "a boss wanted",
+   "find": "      if(f.boss || !cleared[key]) return;\n      const d=this.draw(wk, key);",
+   "replace": "      if(!cleared[key]) return;\n      const d=this.draw(wk, key);",
    "run": "verify"
   },
   {
-   "name": "too kind a judge",
-   "find": "k>=0.9 ? 'well judged' : k>=0.7 ? 'mostly well judged' : 'more sure than right'",
-   "replace": "k>=0.5 ? 'well judged' : k>=0.3 ? 'mostly well judged' : 'more sure than right'",
+   "name": "weeks from Sunday",
+   "find": "x.setDate(x.getDate()-((x.getDay()+6)%7)); return dayKey(x); },",
+   "replace": "x.setDate(x.getDate()-x.getDay()); return dayKey(x); },",
    "run": "verify"
   },
   {
-   "name": "least missed first",
-   "find": "return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[y].miss||0)-(b[x].miss||0));",
-   "replace": "return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[x].miss||0)-(b[y].miss||0));",
+   "name": "uncounted in the Bestiary",
+   "find": "    const by=g.wantedBy=g.wantedBy||{}; by[key]=(by[key]||0)+1;\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "never asked on the answer",
-   "find": "const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;",
-   "replace": "const sure=null;",
+   "name": "read after the win",
+   "find": "const wanted=typeof Wanted!=='undefined' && this.mode==='campaign' && !first && Wanted.of(g.cleared, Wanted.week(new Date()))===key;   // this week's poster, read from the clears before this win too\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "sure calls met unasked in play tests",
-   "find": "    if (!opts.sure && typeof Sure !== 'undefined') Sure.on = false;\n",
+   "name": "the poster met unasked in play tests",
+   "find": "    if (!opts.wanted && typeof Wanted !== 'undefined') Wanted.on = false;\n",
    "replace": "\n",
    "run": "verify",
    "file": "tools/play/harness.js"
