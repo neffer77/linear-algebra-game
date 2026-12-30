@@ -1598,6 +1598,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗡️ Ambushes in the Bestiary.** The Bestiary counts how often each foe has been beaten off from ambush.
 - **📜 Wanted in the Bestiary.** The week's wanted foe is marked in the Bestiary until its bounty is taken.
 - **📜 Wanted on the fight line.** Fighting the week's wanted foe, the fight's line says the bounty an A or better would pay.
+- **🗓️ Spaced practice.** A topic answered right on three different days within a week is spaced and pays 🪙 5, once a week a topic: practice spread over days holds longer than one long sitting.
+- **🗓️ Days counted in the yard.** The first right answer of a day on a topic in the Training Grounds says how many days it has this week and how many more space it.
+- **⚔️ Fights count too.** A right answer in a fight keeps the day as well, and a fight that spaces a topic says so in a toast.
+- **🗺️ Spaced on the map.** The Competency Map lists the topics spaced this week and those one day short, with a drill of each.
+- **🗓️ Counted on the way in.** The map's way in counts the topics spaced this week.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

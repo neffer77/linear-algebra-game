@@ -9584,6 +9584,7 @@ const Game = {
     if(ok) this.s.stats.correct++; else this.s.stats.wrong++;
     if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}   // this week's ledger: today's dot, and a best week passed
     const res=Mastery.update(topic, ok, weight);
+    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;   // the day kept for spaced practice
     this.s.qCount++;
     return res;
   }
@@ -29179,6 +29180,65 @@ const Dungeon = {
  * Nothing here is stored. It is all derived from the mastery records the save
  * already has, so a knight from before the map existed is placed on it the
  * moment it opens, and a knight code carries it for free. */
+/* Spaced practice. A topic answered right on three different days within a
+   week is spaced: practice spread over days holds far longer than the same
+   practice in one long sitting, so the game rewards the spreading. The first
+   right answer of a day on a topic, in a fight or the Training Grounds, keeps
+   that day; the third day within the week pays 🪙 5, once a week a topic.
+   The Training Grounds say how many days a topic has this week, the
+   Competency Map lists the topics spaced this week and those one day short,
+   and its way in counts them. A fight that spaces a topic says so in a toast. */
+const Spaced = {
+  on: true, DAYS: 3, WITHIN: 7, PAY: 5, SHOW: 6,
+  day(now){ return dayKey(now||new Date()); },
+  ord(dk){ const [y,m,d]=String(dk).split('-').map(Number); return Math.round(new Date(y, m-1, d).getTime()/864e5); },
+  // the days kept for a topic that still fall within the week
+  days(g, key, now){ const td=this.ord(this.day(now)); return (((g && g.topicDays)||{})[key]||[]).filter(x=>td-this.ord(x)<this.WITHIN); },
+  mark(g, key, ok, now){
+    if(!this.on || !g || !key || !ok) return null;
+    const t=this.day(now), td=this.ord(t);
+    let ds=this.days(g, key, now);
+    if(ds.includes(t)) return null;
+    ds.push(t); ds=ds.slice(-this.DAYS);
+    (g.topicDays=g.topicDays||{})[key]=ds;
+    if(ds.length<this.DAYS) return {spaced:false, n:ds.length, need:this.DAYS-ds.length};
+    const paid=g.spacedPaid=g.spacedPaid||{};
+    if(paid[key] && td-this.ord(paid[key])<this.WITHIN) return {spaced:true, pay:0};
+    paid[key]=t; g.gold=(g.gold||0)+this.PAY;
+    const r={spaced:true, pay:this.PAY};
+    const fight=typeof document!=='undefined' && document.getElementById && document.getElementById('s-battle');
+    if(fight && fight.classList.contains('on') && typeof UI!=='undefined' && UI.toast) UI.toast(`🗓️ ${TOPIC_LABEL[key]||key} spaced: right on three days this week · 🪙 ${this.PAY}`);
+    return r;
+  },
+  say(r, nm){
+    if(!this.on || !r) return '';
+    if(r.spaced) return r.pay ? `<div class="miss" id="spacedSay">🗓️ ${nm} spaced: right on three days this week · 🪙 ${r.pay}. Practice spread over days holds longer than one long sitting.</div>` : '';
+    return `<div class="small" id="spacedDays" style="margin-top:4px;color:var(--dim)">🗓️ ${nm}: right on ${r.n} ${r.n===1 ? 'day' : 'days'} this week; ${r.need} more ${r.need===1 ? 'day spaces' : 'days space'} it.</div>`;
+  },
+  // the topics spaced this week, and those a day short
+  week(g, now){
+    const ks=Object.keys((g && g.topicDays)||{}).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]);
+    const n=k=>this.days(g, k, now).length;
+    return {done:ks.filter(k=>n(k)>=this.DAYS), near:ks.filter(k=>n(k)===this.DAYS-1)};
+  },
+  mapHtml(now){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const w=this.week(g, now); if(!w.done.length && !w.near.length) return '';
+    const nm=k=>TOPIC_LABEL[k]||k, list=ks=>ks.slice(0, this.SHOW).map(nm).join(', ')+(ks.length>this.SHOW ? ` and ${ks.length-this.SHOW} more` : '');
+    return `<div class="panel" id="spacedPanel"><h2 style="font-size:15px;color:var(--gold)">🗓️ Spaced this week</h2>
+      <div class="sub">A topic right on three different days in a week is spaced, and holds longer for it.</div>
+      ${w.done.length ? `<div class="small" id="spacedDone" style="margin-top:6px">✅ Spaced: ${list(w.done)}</div>` : ''}
+      ${w.near.length ? `<div class="small" id="spacedNear" style="margin-top:4px">One more day spaces ${list(w.near)}.</div>
+        ${w.near.slice(0, 2).map(k=>`<button class="btn sm spacedGo" data-key="${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('${k}')">🗓️ ${nm(k)}</button>`).join('')}` : ''}
+    </div>`;
+  },
+  nodeLine(now){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const n=this.week(g, now).done.length;
+    return n ? ` · 🗓️ ${n} spaced this week` : '';
+  }
+};
+
 /* Sure of it. Beside "I'm guessing this one" in the Training Grounds, a
    knight can mark a riddle "I'm sure of this one" before answering. A sure
    call right pays 🪙 1; a sure call missed makes the topic a blind spot,
@@ -29472,6 +29532,7 @@ const Competency = {
       </div>
       ${typeof Roots!=='undefined' ? Roots.html() : ''}
       ${typeof Sure!=='undefined' ? Sure.mapHtml() : ''}
+      ${typeof Spaced!=='undefined' ? Spaced.mapHtml() : ''}
       ${this.TRACKS.map(([t,names])=>`<div class="ctrack">${t}</div>${
         names.map((nm,i)=>this.link(names[i-1], nm)+this.strand(nm, heres.has(nm))).join('')}`).join('')}`;
   },
@@ -29491,7 +29552,7 @@ const Competency = {
         <div class="ico" style="font-size:24px">🧭</div>
         <div style="flex:1">
           <div class="nm">Competency Map <span class="tag">${n.fluent} of ${all.length} fluent</span></div>
-          <div class="dt">${n.learning} learning · ${n.unmet} not met yet · overall ${Math.round(sc*100)}%${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}</div>
+          <div class="dt">${n.learning} learning · ${n.unmet} not met yet · overall ${Math.round(sc*100)}%${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}</div>
           <div class="track thin" style="margin-top:5px"><div class="fill" style="width:${Math.round(sc*100)}%;background:${Mastery.colour(sc)}"></div></div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -67287,7 +67348,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
-      ${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
+      ${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;

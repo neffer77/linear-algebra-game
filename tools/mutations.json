@@ -1,65 +1,66 @@
 {
- "change": "Batch ES: the brush stirs",
+ "change": "Batch ET: spaced practice",
  "mutations": [
   {
-   "name": "never sure",
-   "find": "    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){ this.dry++; return null; }\n",
-   "replace": "    if(!(x < 1/this.EVERY)){ this.dry++; return null; }\n",
+   "name": "twice a day",
+   "find": "    if(ds.includes(t)) return null;\n    ds.push(t);",
+   "replace": "    ds.push(t);",
    "run": "verify"
   },
   {
-   "name": "dry kept after a spring",
-   "find": "    this.dry=0;\n    this.pending=",
-   "replace": "    this.pending=",
+   "name": "two days enough",
+   "find": "  on: true, DAYS: 3, WITHIN: 7, PAY: 5, SHOW: 6,",
+   "replace": "  on: true, DAYS: 2, WITHIN: 7, PAY: 5, SHOW: 6,",
    "run": "verify"
   },
   {
-   "name": "stirs from the start",
-   "find": "    if(!this.on || this.dry<this.SURE-3) return '';\n",
-   "replace": "    if(!this.on) return '';\n",
+   "name": "old days kept",
+   "find": "return (((g && g.topicDays)||{})[key]||[]).filter(x=>td-this.ord(x)<this.WITHIN); },",
+   "replace": "return (((g && g.topicDays)||{})[key]||[]); },",
    "run": "verify"
   },
   {
-   "name": "ambushes uncounted by foe",
-   "find": "    const by=g.ambushBy=g.ambushBy||{}, key=B.ri+':'+B.fi; by[key]=(by[key]||0)+1;",
-   "replace": "    const by=g.ambushBy=g.ambushBy||{};",
-   "run": "verify"
-  },
-  {
-   "name": "no stir on the map",
-   "find": "    if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;   // and the brush, when it stirs\n",
+   "name": "paid every time",
+   "find": "    if(paid[key] && td-this.ord(paid[key])<this.WITHIN) return {spaced:true, pay:0};\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "wanted though taken",
-   "find": "    if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
-   "replace": "    if(!f || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
+   "name": "unpaid",
+   "find": "    paid[key]=t; g.gold=(g.gold||0)+this.PAY;",
+   "replace": "    paid[key]=t;",
    "run": "verify"
   },
   {
-   "name": "every foe wanted",
-   "find": "    if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
-   "replace": "    if(!f || this.taken(g, wk)) return '';\n",
+   "name": "misses kept",
+   "find": "    if(!this.on || !g || !key || !ok) return null;\n    const t=this.day(now)",
+   "replace": "    if(!this.on || !g || !key) return null;\n    const t=this.day(now)",
    "run": "verify"
   },
   {
-   "name": "the plain gold on the line",
-   "find": "    return `  ·  📜 wanted: 🪙 ${this.bounty(f, this.run(g, wk))} at A or better`;",
-   "replace": "    return `  ·  📜 wanted: 🪙 ${f.gold} at A or better`;",
+   "name": "no toast in a fight",
+   "find": "    if(fight && fight.classList.contains('on') && typeof UI!=='undefined' && UI.toast) UI.toast(",
+   "replace": "    if(false) UI.toast(",
    "run": "verify"
   },
   {
-   "name": "wanted unsaid in the Bestiary",
-   "find": "here=!this.taken(g, wk) && this.of(g.cleared||{}, wk)===key;",
-   "replace": "here=false;",
+   "name": "near and done swapped",
+   "find": "return {done:ks.filter(k=>n(k)>=this.DAYS), near:ks.filter(k=>n(k)===this.DAYS-1)};",
+   "replace": "return {done:ks.filter(k=>n(k)>=this.DAYS-1), near:ks.filter(k=>n(k)===this.DAYS-1)};",
    "run": "verify"
   },
   {
-   "name": "the fight line silent",
-   "find": "    if(typeof Wanted!=='undefined') document.getElementById('comboTxt').textContent += Wanted.tag(this);   // the week's wanted foe: its bounty, at A or better\n",
+   "name": "days not kept",
+   "find": "    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;   // the day kept for spaced practice\n",
+   "replace": "    this.spaced=null;\n",
+   "run": "verify"
+  },
+  {
+   "name": "spacing met unasked in play tests",
+   "find": "    if (!opts.spaced && typeof Spaced !== 'undefined') Spaced.on = false;\n",
    "replace": "\n",
-   "run": "verify"
+   "run": "verify",
+   "file": "tools/play/harness.js"
   }
  ]
 }

@@ -12574,7 +12574,7 @@ const sureNotes = (() => {
   const m = S.mapHtml();
   want(m.includes('id="blindSpots"') && m.includes("onclick=\"Competency.practise('dot')\"") && m.includes('🙈 Dot Product · missed sure 2 times') && m.indexOf("'dot'") < m.indexOf("'det2'"), 'on the map', m);
   G.s = { blindSpots: {} }; want(S.mapHtml() === '', 'none on the map', S.mapHtml());
-  want((G.s = g, /^ · 🙈 2 blind spots$/.test(S.nodeLine())) && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}</div>"), 'on the way in', S.nodeLine());
+  want((G.s = g, /^ · 🙈 2 blind spots$/.test(S.nodeLine())) && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}"), 'on the way in', S.nodeLine());
   // wired: the button under the answers, read on the answer, said, summed and mapped
   want(html.includes(`onclick="Train.markGuess()" hidden>🤔 I'm guessing this one</button>\n        <button class="btn sm ghost" id="tSure" aria-pressed="false" onclick="Sure.toggle()" hidden>🎯 I'm sure of this one</button>\n`), 'button', 'the yard does not offer the sure button');
   want(html.includes("const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;") && html.includes("${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'answered', 'an answer does not read the sure mark');
@@ -12644,6 +12644,54 @@ const wantedNotes = (() => {
   W.on = false;
   want(W.win(B, { gold: 0 }, true, 'S', new Date(2027, 5, 1)) === null && W.node(now) === '' && W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1') === '', 'switched off', 'the poster still shows when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.wanted && typeof Wanted !== 'undefined') Wanted.on = false;"), 'play tests', 'the play tests meet the poster unasked');
+  return checks;
+})();
+
+/* Spaced practice: a topic right on three different days within a week is
+   spaced and pays 🪙 5, once a week a topic; fights and the Training Grounds
+   both keep the day; the yard says the days, the map lists and counts them. */
+const spacedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const si = html.indexOf('const Spaced = {'), src = html.slice(si, html.indexOf('\n};\n', si) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('spaced', key, msg); };
+  const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const TL = { chainRule: 'Chain Rule', dot: 'Dot Product', det2: '2×2 Determinant' };
+  const G = { s: null }, toasts = [];
+  const S = new Function('dayKey', 'TOPIC_LABEL', 'Game', 'UI', 'document', src + ';return Spaced;')(dk, TL, G, { toast: t => toasts.push(t) }, { getElementById: () => ({ classList: { contains: () => true } }) });
+  const D = n => new Date(2026, 11, n, 12);
+  const g = { gold: 0 };
+  want(S.mark(g, 'chainRule', false, D(28)) === null && !g.topicDays, 'a miss keeps no day', JSON.stringify(g));
+  let r = S.mark(g, 'chainRule', true, D(28));
+  want(r && !r.spaced && r.n === 1 && r.need === 2 && S.say(r, 'Chain Rule').includes('right on 1 day this week; 2 more days space it'), 'first day', S.say(r, 'Chain Rule'));
+  want(S.mark(g, 'chainRule', true, D(28)) === null && g.topicDays.chainRule.length === 1, 'once a day', JSON.stringify(g.topicDays));
+  r = S.mark(g, 'chainRule', true, D(30));
+  want(r.n === 2 && r.need === 1 && S.say(r, 'x').includes('1 more day spaces it'), 'second day', JSON.stringify(r));
+  r = S.mark(g, 'chainRule', true, D(31));
+  want(r.spaced && r.pay === 5 && g.gold === 5 && S.say(r, 'Chain Rule').includes('🗓️ Chain Rule spaced: right on three days this week · 🪙 5') && toasts.length === 1, 'spaced', JSON.stringify(g));
+  r = S.mark(g, 'chainRule', true, new Date(2027, 0, 1, 12));
+  want(r.spaced && r.pay === 0 && g.gold === 5 && S.say(r, 'x') === '', 'once a week', JSON.stringify(r));
+  r = S.mark(g, 'chainRule', true, new Date(2027, 0, 8, 12));
+  want(r.spaced === false && g.topicDays.chainRule.length === 1, 'the week moves on', JSON.stringify(g.topicDays.chainRule));
+  S.mark(g, 'chainRule', true, new Date(2027, 0, 9, 12)); r = S.mark(g, 'chainRule', true, new Date(2027, 0, 10, 12));
+  want(r.spaced && r.pay === 5 && g.gold === 10, 'paid again a week on', JSON.stringify(r));
+  // days that fall out of the week do not count
+  const h = { gold: 0, topicDays: { dot: ['2026-12-1', '2026-12-2'] } };
+  r = S.mark(h, 'dot', true, D(20));
+  want(!r.spaced && r.n === 1 && h.topicDays.dot.length === 1, 'within a week', JSON.stringify(h));
+  // the map: spaced, and a day short
+  G.s = { topicDays: { chainRule: ['2026-12-28', '2026-12-29', '2026-12-30'], dot: ['2026-12-29', '2026-12-30'], det2: ['2026-12-1'] } };
+  const w = S.week(G.s, D(30));
+  want(JSON.stringify(w) === '{"done":["chainRule"],"near":["dot"]}', 'the week', JSON.stringify(w));
+  const m = S.mapHtml(D(30));
+  want(m.includes('id="spacedPanel"') && m.includes('✅ Spaced: Chain Rule') && m.includes('One more day spaces Dot Product.') && m.includes("Competency.practise('dot')"), 'on the map', m);
+  want(S.nodeLine(D(30)) === ' · 🗓️ 1 spaced this week' && S.nodeLine(new Date(2027, 0, 20)) === '', 'on the way in', S.nodeLine(D(30)));
+  // wired
+  want(html.includes("    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;") && html.includes("${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'kept on every answer', 'the day is not kept, or not said in the yard');
+  want(html.includes("      ${typeof Spaced!=='undefined' ? Spaced.mapHtml() : ''}\n") && html.includes("${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}</div>"), 'drawn', 'spaced topics are not on the map');
+  S.on = false;
+  want(S.mark({ gold: 0 }, 'dot', true, D(30)) === null && S.mapHtml(D(30)) === '' && S.nodeLine(D(30)) === '' && S.say({ spaced: true, pay: 5 }, 'x') === '', 'switched off', 'spacing still counts when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.spaced && typeof Spaced !== 'undefined') Spaced.on = false;"), 'play tests', 'the play tests meet spacing unasked');
   return checks;
 })();
 
@@ -53222,6 +53270,7 @@ console.log(`  roots: ${rootNotes} checks on what each topic builds on and Pathf
 console.log(`  ambush: ${ambushNotes} checks on ambushes on the road and Brush-Wise`);
 console.log(`  sure: ${sureNotes} checks on sure calls and blind spots`);
 console.log(`  wanted: ${wantedNotes} checks on the week's wanted poster and its bounty`);
+console.log(`  spaced: ${spacedNotes} checks on spaced practice`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

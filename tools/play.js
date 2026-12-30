@@ -655,6 +655,7 @@ const SUITES = [
   require('./play/ambush'),      // an ambush on the road
   require('./play/sure'),        // sure of it: sure calls and blind spots
   require('./play/wanted'),      // wanted: a foe a week, a bounty at A or better
+  require('./play/spaced'),      // spaced practice: three days in a week
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
