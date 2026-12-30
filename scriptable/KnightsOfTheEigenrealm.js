@@ -20346,6 +20346,61 @@ const Sweep = {
    The defeat says what is owed, the map marks the foe, and the victory card
    says it was won back. Falls to one foe add up; each foe holds its own. It
    lasts the sitting: nothing is saved. */
+/* An ambush on the road. After a campaign victory over a plain foe, about
+   one win in six, a foe of the same realm already beaten springs from the
+   brush, still wounded from the last meeting: seven tenths of its health,
+   and twice its gold. The victory card offers to fight it off, or to slip
+   away at no cost. Beaten without a single miss, it pays 🪙 10 more, and the
+   fight's line says so while it holds. The ambushes beaten are counted, and
+   ten of them earn Brush-Wise. An ambush never springs from an ambush, a
+   boss, a duel or a heroic rematch. */
+const Ambush = {
+  on: true, EVERY: 6, HP: 0.7, GOLD: 2, CLEAN: 10, WISE: 10, pending: null,
+  // the realm's beaten plain foes, other than the one just fought
+  from(B){
+    const c=(typeof Game!=='undefined' && Game.s && Game.s.cleared) || {}, fs=(B.realm && B.realm.foes) || [];
+    return fs.map((f,i)=>i).filter(i=>i!==B.fi && !fs[i].boss && c[B.ri+':'+i]);
+  },
+  roll(B, r){
+    this.pending=null;
+    if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.boss || B.foe.rival || B.foe.ambush || B.foe.heroic) return null;
+    const can=this.from(B); if(!can.length) return null;
+    const x = r===undefined ? Math.random() : r;
+    if(!(x < 1/this.EVERY)) return null;
+    this.pending={ri:B.ri, fi:can[Math.floor(x*this.EVERY*can.length) % can.length]};
+    return this.pending;
+  },
+  make(f){ return Object.assign({}, f, {hp:Math.max(1, Math.round(f.hp*this.HP)), gold:Math.round(f.gold*this.GOLD), ambush:true}); },
+  is(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.ambush); },
+  // the offer's button: the next fight begun is the ambush, and only that one
+  next: false,
+  go(ri, fi){ this.pending=null; this.next=true; Battle.begin(ri, fi); },
+  take(){ const n=this.next; this.next=false; return n && this.on; },
+  offer(){
+    const p=this.pending; if(!this.on || !p || !REALMS[p.ri]) return '';
+    const f=REALMS[p.ri].foes[p.fi]; if(!f) return '';
+    const foe=this.make(f);
+    return \`<div class="panel" id="ambush" style="text-align:left;margin:6px 0">
+        <div class="small">🗡️ <b>Ambush!</b> \${f.nm} springs from the brush, still wounded from your last meeting: \${foe.hp} health of \${f.hp}.</div>
+        <button class="btn" id="ambushGo" style="margin-top:6px" onclick="Ambush.go(\${p.ri},\${p.fi})">🗡️ Fight it off: 🪙 \${foe.gold}, double gold</button>
+        <button class="btn ghost sm" id="ambushSlip" style="margin-top:4px" onclick="Ambush.pending=null; const a=document.getElementById('ambush'); if(a) a.remove();">Slip away</button>
+      </div>\`;
+  },
+  // on the fight's line, while no miss has been made
+  tag(B){ return this.on && this.is(B) && !B.over && (B.missed||0)===0 ? \`  ·  🗡️ no miss yet: 🪙 +\${this.CLEAN}\` : ''; },
+  win(B, g){
+    if(!this.on || !this.is(B) || !g) return null;
+    g.ambushWins=(g.ambushWins||0)+1;
+    const clean=(B.missed||0)===0;
+    if(clean) g.gold=(g.gold||0)+this.CLEAN;
+    return {n:g.ambushWins, clean, pay:clean ? this.CLEAN : 0};
+  },
+  line(r){
+    if(!r) return '';
+    return \`<div id="ambushWon" style="color:#ffb37f;font-weight:800;margin-top:6px">🗡️ The ambush is beaten off: double gold\${r.clean ? \`, and not one miss · 🪙 \${this.CLEAN}\` : ''}. \${r.n===1 ? 'Your first ambush beaten.' : \`\${r.n} ambushes beaten.\`}</div>\`;
+  }
+};
+
 const Revenge = {
   owed:{},
   mark(key, gold){ if(gold>0) this.owed[key]=(this.owed[key]||0)+gold; return this.owed[key]||0; },
@@ -20775,6 +20830,7 @@ const Battle = {
     // ...or, not an elite, as a greedy foe with a fat purse that flees.
     // ...or, asked for, as a heroic rematch: the hardest riddles for double gold.
     const beaten=!!(Game.s && Game.s.cleared[ri+':'+fi]);
+    if(typeof Ambush!=='undefined' && Ambush.take()){ this._start(Ambush.make(this.realm.foes[fi])); return; }   // sprung on the road: wounded, with twice the gold
     if(rival){ this._start(Rival.make(ri)); return; }   // asked for: a duel with the rival
     this._start(heroic && beaten ? Heroic.make(this.realm.foes[fi])
       : Greedy.roll(Elite.roll(this.realm.foes[fi], beaten), beaten));
@@ -20948,7 +21004,7 @@ const Battle = {
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
       ? '🎯 '+(Daily.chase||Daily.goal()).label+' <span class="pips">'+this.emax+'</span>'
-      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
+      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+(this.foe.ambush?'🗡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
     document.getElementById('comboTxt').textContent =
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
@@ -20957,6 +21013,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Sitting.runTag(this);   // a run of wins at S, on the line
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('comboTxt').textContent += Phase.tag(this);   // a boss's second phase: the stagger to come, and flawless so far
+    if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);   // an ambush: a clean one pays more
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
@@ -22160,6 +22217,8 @@ const Battle = {
     if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
     if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
     const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;
+    const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;   // an ambush beaten off, counted; a clean one paid
+    if(typeof Ambush!=='undefined') Ambush.roll(this);   // and now and then another beaten foe springs
     const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;   // the fight's time, and a new best paid   // a foe's victories counted; the fifth makes its bane
     // An elite pays like a first clear, and always drops a chest; so does today's quarry, without the chest.
     const full=first || !!this.foe.elite || quarry;
@@ -22278,6 +22337,7 @@ const Battle = {
           \${Revenge.line(this.foe.nm, rGold)}
           \${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}
           \${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}
+          \${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}
           \${Quarry.line(quarry && !this.foe.elite)}
           \${Sweep.line(sweep)}
           \${SkillBook.findLine(seaFind)}
@@ -22369,7 +22429,7 @@ const Battle = {
         \${Letters.card(letter)}
         \${Gauntlet.button(gnt)}
         \${NextFight.html(nx)}
-        \${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}\${RoadLog.html([['wayfarer', way], ['peddler', pd], ['dicer', dc], ['forger', fg], ['sphinx', sx], ['juggler', jg]])}
+        \${typeof Ambush!=='undefined' ? Ambush.offer() : ''}\${Road.group([Rival.offer(this), Elite.callHtml(this, counted), Scout.html(nx), Wayfarer.html(way), Campfire.html(this), Peddler.html(pd), Dicer.html(dc), Forger.html(fg), Sphinx.html(sx), Juggler.html(jg)])}\${RoadLog.html([['wayfarer', way], ['peddler', pd], ['dicer', dc], ['forger', fg], ['sphinx', sx], ['juggler', jg]])}
         \${nx?'':\`<button class="btn gold" onclick="UI.go('s-map')">🗺️ Onward</button>\`}
         \${Newcomer.line(this, g, first)}
         \${Newcomer.ready(g) ? Heroic.button(this) : ''}
@@ -22574,7 +22634,9 @@ const TITLES = [
   {id:'honroll',  ic:'🎗️', nm:'Honour Roll',     ds:'Hold A or better on every strand exam on offer, three strands at least',
     t:g=>(g.honRoll||0)>=1},
   {id:'pathfinder', ic:'🧭', nm:'Pathfinder',     ds:'Hold 15 topics along with every topic each builds on',
-    t:g=>typeof Roots!=='undefined' && Roots.paths(g)>=Roots.PATH}
+    t:g=>typeof Roots!=='undefined' && Roots.paths(g)>=Roots.PATH},
+  {id:'brushwise', ic:'🗡️', nm:'Brush-Wise',     ds:'Beat off 10 ambushes on the road',
+    t:g=>(g.ambushWins||0)>=10}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22622,6 +22684,7 @@ const TitleWay = {
       case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);
       case 'honroll':  return n(g.honRoll,1);
       case 'pathfinder': return n(typeof Roots!=='undefined' ? Roots.paths(g) : 0, 15);
+      case 'brushwise': return n(g.ambushWins,10);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
