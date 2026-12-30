@@ -29128,7 +29128,7 @@ const Sure = {
   sumLine(){
     const t=this.tally; if(!this.on || !t || !t.n) return '';
     const k=t.r/t.n, word=k>=0.9 ? 'well judged' : k>=0.7 ? 'mostly well judged' : 'more sure than right';
-    return `<span id="trainSure" style="white-space:nowrap">🎯 sure ${t.n} ${t.n===1 ? 'time' : 'times'} this sitting, right ${t.r}: ${word}</span>`;
+    return `<span id="trainSure">🎯 sure ${t.n} ${t.n===1 ? 'time' : 'times'} this sitting, right ${t.r}: ${word}</span>`;
   },
   spots(g){ const b=(g && g.blindSpots)||{}; return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[y].miss||0)-(b[x].miss||0)); },
   // the map's way in: how many blind spots there are
