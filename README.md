@@ -1558,6 +1558,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 Your weakest here.** The report offers the exam of the strand that fared worst.
 - **🏅 Its own best.** The grand exam keeps its own best and grade, said on its button.
 - **🎓 Valedictorian.** A new title for a perfect grand exam.
+- **⏱️ Fight times.** Every campaign fight is timed from its start to the foe's fall, and the best time against each foe is kept.
+- **🪙 A new best.** Beating your best time against a foe pays a quarter of its gold.
+- **🏆 Said on the card.** The victory card says the fight's time: a first time, a new best and what it passed, or how far off your best it was.
+- **👹 In the Bestiary.** Each foe's best time is shown on its row.
+- **⏱️ Swift Blade.** A new title: beat 10 foes each inside a minute.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

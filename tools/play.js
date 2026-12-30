@@ -650,6 +650,7 @@ const SUITES = [
   require('./play/exam'),        // strand exams: eight riddles, no verdict until the report
   require('./play/kit'),         // a matched kit: the gear screen, the Smithy's marks
   require('./play/bane'),        // a foe's bane: victories counted in the Bestiary
+  require('./play/swift'),       // fight times: each foe's best time kept
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
