@@ -1,64 +1,64 @@
 {
-  "change": "Batch EL: fight times",
+  "change": "Batch EM: the report card",
   "mutations": [
     {
-      "name": "first time paid",
-      "find": "      if(was){ r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
-      "replace": "      { r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
+      "name": "roll for any grades",
+      "find": "return {rows, taken, open, avg, weak, roll: !open.length && rows.every(r=>r.b>=6)};",
+      "replace": "return {rows, taken, open, avg, weak, roll: !open.length};",
       "run": "verify"
     },
     {
-      "name": "slower kept as best",
-      "find": "const r={secs, was, best:!was || secs<was, pay:0};",
-      "replace": "const r={secs, was, best:true, pay:0};",
+      "name": "roll with a strand untaken",
+      "find": "return {rows, taken, open, avg, weak, roll: !open.length && rows.every(r=>r.b>=6)};",
+      "replace": "return {rows, taken, open, avg, weak, roll: rows.some(r=>r.b>=6)};",
       "run": "verify"
     },
     {
-      "name": "best paid unpaid",
-      "find": "r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); g.gold+=r.pay; }",
-      "replace": "r.pay=Math.max(1, Math.round((B.foe && B.foe.gold || 0)*this.PAY)); }",
+      "name": "roll on two strands",
+      "find": "if(c && c.roll && c.rows.length>=3) g.honRoll=1;",
+      "replace": "if(c && c.roll) g.honRoll=1;",
       "run": "verify"
     },
     {
-      "name": "clock never stopped",
-      "find": "    this.t0=0;\n    return r;",
-      "replace": "    return r;",
+      "name": "weakest is the best",
+      "find": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>a.b-b.b)[0]||null;",
+      "replace": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>b.b-a.b)[0]||null;",
       "run": "verify"
     },
     {
-      "name": "timed in every mode",
-      "find": "if(!this.on || !B || B.mode!=='campaign' || !g || !this.t0) return null;",
-      "replace": "if(!this.on || !B || !g || !this.t0) return null;",
+      "name": "perfect offered to retake",
+      "find": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>a.b-b.b)[0]||null;",
+      "replace": "const weak=taken.sort((a,b)=>a.b-b.b)[0]||null;",
       "run": "verify"
     },
     {
-      "name": "clock never started",
-      "find": "    if(typeof Swift!=='undefined') Swift.start(this);   // the fight's clock starts\n",
+      "name": "standing too kind",
+      "find": "standing(avg){ return avg>=3.5 ? 'S' : avg>=2.5 ? 'A'",
+      "replace": "standing(avg){ return avg>=3.5 ? 'S' : avg>=1.5 ? 'A'",
+      "run": "verify"
+    },
+    {
+      "name": "honours unsaid",
+      "find": "${r.hg ? ` · 🏛️ <b>${r.hg}</b>` : ''}",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "card unsaid",
-      "find": "          ${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}\n",
+      "name": "card not in the panel",
+      "find": "      ${this.cardHtml(g)}\n",
       "replace": "",
       "run": "verify"
     },
     {
-      "name": "minutes said wrong",
-      "find": "return m ? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`;",
-      "replace": "return `${s}s`;",
+      "name": "untaken never offered",
+      "find": "${next ? `<button class=\"btn sm\" id=\"examCardNext\"",
+      "replace": "${false ? `<button class=\"btn sm\" id=\"examCardNext\"",
       "run": "verify"
     },
     {
-      "name": "inside a minute counts a minute",
-      "find": "return this.on && g && g.foeTime ? Object.values(g.foeTime).filter(t=>t>0 && t<this.UNDER).length : 0;",
-      "replace": "return this.on && g && g.foeTime ? Object.values(g.foeTime).filter(t=>t>0 && t<=this.UNDER).length : 0;",
-      "run": "verify"
-    },
-    {
-      "name": "swift blade early",
-      "find": "    t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=10}",
-      "replace": "    t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=9}",
+      "name": "honour roll free",
+      "find": "    t:g=>(g.honRoll||0)>=1}",
+      "replace": "    t:g=>(g.honRoll||0)>=0}",
       "run": "verify"
     }
   ]
