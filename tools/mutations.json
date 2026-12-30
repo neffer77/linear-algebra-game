@@ -1,63 +1,63 @@
 {
- "change": "Batch EO: an ambush on the road",
+ "change": "Batch EP: sure of it",
  "mutations": [
   {
-   "name": "springs every win",
-   "find": "    if(!(x < 1/this.EVERY)) return null;\n",
-   "replace": "\n",
+   "name": "a guess can be sure",
+   "find": "  can(){ return this.on && typeof Train!=='undefined' && Train.canGuess() && !Train.guess; },",
+   "replace": "  can(){ return this.on && typeof Train!=='undefined' && Train.canGuess(); },",
    "run": "verify"
   },
   {
-   "name": "springs from a boss",
-   "find": "    if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.boss || B.foe.rival",
-   "replace": "    if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.rival",
+   "name": "sure calls unpaid",
+   "find": "      g.sureRight=(g.sureRight||0)+1; g.gold=(g.gold||0)+this.PAY;",
+   "replace": "      g.sureRight=(g.sureRight||0)+1;",
    "run": "verify"
   },
   {
-   "name": "springs from itself",
-   "find": "B.foe.rival || B.foe.ambush || B.foe.heroic) return null;",
-   "replace": "B.foe.rival || B.foe.heroic) return null;",
+   "name": "misses forgiven",
+   "find": "    } else b[key]={miss:((b[key] && b[key].miss)||0)+1, ok:0};",
+   "replace": "    }",
    "run": "verify"
   },
   {
-   "name": "unbeaten foes spring",
-   "find": "return fs.map((f,i)=>i).filter(i=>i!==B.fi && !fs[i].boss && c[B.ri+':'+i]);",
-   "replace": "return fs.map((f,i)=>i).filter(i=>i!==B.fi && !fs[i].boss);",
+   "name": "cleared at once",
+   "find": "if(b[key].ok>=this.CLEAR){ delete b[key]; cleared=true; }",
+   "replace": "if(b[key].ok>=1){ delete b[key]; cleared=true; }",
    "run": "verify"
   },
   {
-   "name": "full health",
-   "find": "hp:Math.max(1, Math.round(f.hp*this.HP))",
-   "replace": "hp:f.hp",
+   "name": "mark kept",
+   "find": "    const m=this.mark && able; this.mark=false;",
+   "replace": "    const m=this.mark && able;",
    "run": "verify"
   },
   {
-   "name": "plain gold",
-   "find": "gold:Math.round(f.gold*this.GOLD), ambush:true",
-   "replace": "gold:f.gold, ambush:true",
+   "name": "guesses counted sure",
+   "find": "    const m=this.mark && able; this.mark=false;",
+   "replace": "    const m=this.mark; this.mark=false;",
    "run": "verify"
   },
   {
-   "name": "misses still clean",
-   "find": "    const clean=(B.missed||0)===0;\n",
-   "replace": "    const clean=true;\n",
+   "name": "too kind a judge",
+   "find": "k>=0.9 ? 'well judged' : k>=0.7 ? 'mostly well judged' : 'more sure than right'",
+   "replace": "k>=0.5 ? 'well judged' : k>=0.3 ? 'mostly well judged' : 'more sure than right'",
    "run": "verify"
   },
   {
-   "name": "uncounted",
-   "find": "    g.ambushWins=(g.ambushWins||0)+1;\n",
-   "replace": "\n",
+   "name": "least missed first",
+   "find": "return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[y].miss||0)-(b[x].miss||0));",
+   "replace": "return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[x].miss||0)-(b[y].miss||0));",
    "run": "verify"
   },
   {
-   "name": "never fought",
-   "find": "  take(){ const n=this.next; this.next=false; return n && this.on; },",
-   "replace": "  take(){ this.next=false; return false; },",
+   "name": "never asked on the answer",
+   "find": "const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;",
+   "replace": "const sure=null;",
    "run": "verify"
   },
   {
-   "name": "ambushes met unasked in play tests",
-   "find": "    if (!opts.ambush && typeof Ambush !== 'undefined') Ambush.on = false;\n",
+   "name": "sure calls met unasked in play tests",
+   "find": "    if (!opts.sure && typeof Sure !== 'undefined') Sure.on = false;\n",
    "replace": "\n",
    "run": "verify",
    "file": "tools/play/harness.js"

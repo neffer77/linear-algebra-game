@@ -1232,6 +1232,7 @@ sub + sup{display:inline-block;min-width:2.4ch;margin-right:.15em}   /* room for
         <div class="slate"></div>
         <div id="tChoices"></div>
         <button class="btn sm ghost" id="tGuess" aria-pressed="false" onclick="Train.markGuess()" hidden>🤔 I'm guessing this one</button>
+        <button class="btn sm ghost" id="tSure" aria-pressed="false" onclick="Sure.toggle()" hidden>🎯 I'm sure of this one</button>
       </div>
       <div class="panel" id="tExplain" style="display:none;border-left:4px solid var(--gold);font-size:15px;line-height:1.6"></div>
       <div class="center small" id="tScore"></div>
@@ -29080,6 +29081,74 @@ const Dungeon = {
  * Nothing here is stored. It is all derived from the mastery records the save
  * already has, so a knight from before the map existed is placed on it the
  * moment it opens, and a knight code carries it for free. */
+/* Sure of it. Beside "I'm guessing this one" in the Training Grounds, a
+   knight can mark a riddle "I'm sure of this one" before answering. A sure
+   call right pays 🪙 1; a sure call missed makes the topic a blind spot,
+   kept in the save, since knowing you do not know a thing is half of
+   learning it, and feeling sure of what you have wrong is the harder kind
+   to find. Three sure calls right on a blind spot clear it. The Competency
+   Map lists the blind spots with a drill of each, each sure call says how
+   well the sitting's sure calls have been judged, and the map's way in
+   counts the blind spots. A riddle cannot be both a guess and sure. */
+const Sure = {
+  on: true, PAY: 1, CLEAR: 3, SHOW: 4, mark: false, tally: null,
+  can(){ return this.on && typeof Train!=='undefined' && Train.canGuess() && !Train.guess; },
+  show(){
+    const b=typeof document!=='undefined' && document.getElementById('tSure'); if(!b) return;
+    b.hidden=!(this.can() || this.mark);
+    b.textContent=this.mark ? '🎯 Marked as sure' : '🎯 I\'m sure of this one';
+    b.setAttribute('aria-pressed', this.mark ? 'true' : 'false');
+  },
+  toggle(){
+    if(!this.mark && !this.can()) return false;
+    this.mark=!this.mark; this.show();
+    const g=document.getElementById('tGuess'); if(g) g.hidden=this.mark || !Train.canGuess();
+    return this.mark;
+  },
+  // answered: a sure call right pays, one missed is a blind spot; a guess is never sure
+  take(g, key, ok, able){
+    const m=this.mark && able; this.mark=false;
+    if(!this.on || !m || !g || !key) return null;
+    const t=this.tally=this.tally||{n:0, r:0}; t.n++; if(ok) t.r++;
+    const b=g.blindSpots=g.blindSpots||{};
+    let cleared=false;
+    if(ok){
+      g.sureRight=(g.sureRight||0)+1; g.gold=(g.gold||0)+this.PAY;
+      if(b[key]){ b[key].ok=(b[key].ok||0)+1; if(b[key].ok>=this.CLEAR){ delete b[key]; cleared=true; } }
+    } else b[key]={miss:((b[key] && b[key].miss)||0)+1, ok:0};
+    return {ok, pay:ok ? this.PAY : 0, cleared, left:!ok ? this.CLEAR : (b[key] ? this.CLEAR-b[key].ok : 0)};
+  },
+  say(r, nm){
+    if(!r) return '';
+    return `<div class="miss" id="tSureSay">${r.ok
+      ? `🎯 Sure, and right · 🪙 ${r.pay}.${r.cleared ? ` ${nm} is no longer a blind spot.` : r.left ? ` ${r.left} more sure and right to clear ${nm} as a blind spot.` : ''}`
+      : `🙈 Sure, and missed: ${nm} is a blind spot now. ${this.CLEAR} sure answers right clear it.`}${this.sumLine() ? `<div class="small" style="margin-top:3px">${this.sumLine()}</div>` : ''}</div>`;
+  },
+  // how well the sitting's sure calls were judged, said under each sure call
+  sumLine(){
+    const t=this.tally; if(!this.on || !t || !t.n) return '';
+    const k=t.r/t.n, word=k>=0.9 ? 'well judged' : k>=0.7 ? 'mostly well judged' : 'more sure than right';
+    return `<span id="trainSure">🎯 sure ${t.n} ${t.n===1 ? 'time' : 'times'} this sitting, right ${t.r}: ${word}</span>`;
+  },
+  spots(g){ const b=(g && g.blindSpots)||{}; return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[y].miss||0)-(b[x].miss||0)); },
+  // the map's way in: how many blind spots there are
+  nodeLine(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const n=this.spots(g).length;
+    return n ? ` · 🙈 ${n} blind ${n===1 ? 'spot' : 'spots'}` : '';
+  },
+  mapHtml(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const ks=this.spots(g); if(!ks.length) return '';
+    const b=g.blindSpots;
+    return `<div class="panel" id="blindSpots"><h2 style="font-size:15px;color:#ff8a80">🙈 Blind spots</h2>
+      <div class="sub">Topics you were sure of in the Training Grounds, and missed. ${this.CLEAR} sure answers right clear each.</div>
+      ${ks.slice(0, this.SHOW).map(k=>`<button class="btn sm blindGo" data-key="${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('${k}')">🙈 ${TOPIC_LABEL[k]} · missed sure ${b[k].miss} ${b[k].miss===1 ? 'time' : 'times'}${b[k].ok ? ` · ${b[k].ok} of ${this.CLEAR} cleared` : ''}</button>`).join('')}
+      ${ks.length>this.SHOW ? `<div class="small" style="margin-top:4px;color:var(--dim)">and ${ks.length-this.SHOW} more</div>` : ''}
+    </div>`;
+  }
+};
+
 /* What each topic builds on. The Competency Map has always drawn which strand
    needs which; a learner stuck on the chain rule is more often short on the
    power rule than on the chain rule itself, so the map now knows the same at
@@ -29278,6 +29347,7 @@ const Competency = {
         <div class="clegend">${[0,1,2,3,4].map(i=>`<span>${this.ICON(i)} ${this.NAME(i)}</span>`).join('<span>→</span>')}</div>
       </div>
       ${typeof Roots!=='undefined' ? Roots.html() : ''}
+      ${typeof Sure!=='undefined' ? Sure.mapHtml() : ''}
       ${this.TRACKS.map(([t,names])=>`<div class="ctrack">${t}</div>${
         names.map((nm,i)=>this.link(names[i-1], nm)+this.strand(nm, heres.has(nm))).join('')}`).join('')}`;
   },
@@ -29297,7 +29367,7 @@ const Competency = {
         <div class="ico" style="font-size:24px">🧭</div>
         <div style="flex:1">
           <div class="nm">Competency Map <span class="tag">${n.fluent} of ${all.length} fluent</span></div>
-          <div class="dt">${n.learning} learning · ${n.unmet} not met yet · overall ${Math.round(sc*100)}%${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}</div>
+          <div class="dt">${n.learning} learning · ${n.unmet} not met yet · overall ${Math.round(sc*100)}%${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}</div>
           <div class="track thin" style="margin-top:5px"><div class="fill" style="width:${Math.round(sc*100)}%;background:${Mastery.colour(sc)}"></div></div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -66937,6 +67007,7 @@ const Train = {
     b.hidden=!this.canGuess();
     b.textContent=this.guess ? '🤔 Marked as a guess' : '🤔 I\'m guessing this one';
     b.setAttribute('aria-pressed', this.guess ? 'true' : 'false');
+    if(typeof Sure!=='undefined'){ if(this.guess) Sure.mark=false; Sure.show(); }   // a guess is never sure
   },
   markGuess(){ if(!this.canGuess()) return false; this.guess=!this.guess; this.showGuess(); return this.guess; },
   guessHtml(ok, g){
@@ -67023,6 +67094,7 @@ const Train = {
       if(this.canHood()) Elite.cover(box);   // hooded practice keeps the answers hooded until asked
     }
     this.showHood();
+    if(typeof Sure!=='undefined') Sure.mark=false;
     this.guess=false; this.showGuess();   // a fresh riddle starts unmarked
     this.showBuild();
     document.getElementById('tScore').textContent=this.score();
@@ -67052,6 +67124,7 @@ const Train = {
     if(this.cur && this.cur.redo){ const r=this.redos=this.redos||{n:0, l:0}; r.n++; if(ok) r.l++; }
     const guessed=this.guess && this.canGuess(); this.guess=false;   // said before answering, or not at all
     if(guessed){ const g=this.guesses=this.guesses||{n:0, r:0}; g.n++; if(ok) g.r++; }
+    const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;   // a sure call paid, or a blind spot kept
     this.redo=this.redoOf(ok);
     let was=null, now=null, res=null, c0=null;
     if(Game.s){
@@ -67084,7 +67157,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
-      ${this.guessHtml(ok, guessed)}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
+      ${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;
