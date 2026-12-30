@@ -1,65 +1,66 @@
 {
-  "change": "Batch EM: the report card",
-  "mutations": [
-    {
-      "name": "roll for any grades",
-      "find": "return {rows, taken, open, avg, weak, roll: !open.length && rows.every(r=>r.b>=6)};",
-      "replace": "return {rows, taken, open, avg, weak, roll: !open.length};",
-      "run": "verify"
-    },
-    {
-      "name": "roll with a strand untaken",
-      "find": "return {rows, taken, open, avg, weak, roll: !open.length && rows.every(r=>r.b>=6)};",
-      "replace": "return {rows, taken, open, avg, weak, roll: rows.some(r=>r.b>=6)};",
-      "run": "verify"
-    },
-    {
-      "name": "roll on two strands",
-      "find": "if(c && c.roll && c.rows.length>=3) g.honRoll=1;",
-      "replace": "if(c && c.roll) g.honRoll=1;",
-      "run": "verify"
-    },
-    {
-      "name": "weakest is the best",
-      "find": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>a.b-b.b)[0]||null;",
-      "replace": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>b.b-a.b)[0]||null;",
-      "run": "verify"
-    },
-    {
-      "name": "perfect offered to retake",
-      "find": "const weak=taken.filter(r=>r.gr!=='S').sort((a,b)=>a.b-b.b)[0]||null;",
-      "replace": "const weak=taken.sort((a,b)=>a.b-b.b)[0]||null;",
-      "run": "verify"
-    },
-    {
-      "name": "standing too kind",
-      "find": "standing(avg){ return avg>=3.5 ? 'S' : avg>=2.5 ? 'A'",
-      "replace": "standing(avg){ return avg>=3.5 ? 'S' : avg>=1.5 ? 'A'",
-      "run": "verify"
-    },
-    {
-      "name": "honours unsaid",
-      "find": "${r.hg ? ` · 🏛️ <b>${r.hg}</b>` : ''}",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "card not in the panel",
-      "find": "      ${this.cardHtml(g)}\n",
-      "replace": "",
-      "run": "verify"
-    },
-    {
-      "name": "untaken never offered",
-      "find": "${next ? `<button class=\"btn sm\" id=\"examCardNext\"",
-      "replace": "${false ? `<button class=\"btn sm\" id=\"examCardNext\"",
-      "run": "verify"
-    },
-    {
-      "name": "honour roll free",
-      "find": "    t:g=>(g.honRoll||0)>=1}",
-      "replace": "    t:g=>(g.honRoll||0)>=0}",
-      "run": "verify"
-    }
-  ]
+ "change": "Batch EN: what each topic builds on",
+ "mutations": [
+  {
+   "name": "ready though a root is loose",
+   "find": "return Competency.all().filter(k=>!this.held(k) && this.needs(k).every(p=>this.held(p)))",
+   "replace": "return Competency.all().filter(k=>!this.held(k))",
+   "run": "verify"
+  },
+  {
+   "name": "ready though held",
+   "find": "return Competency.all().filter(k=>!this.held(k) && this.needs(k).every(p=>this.held(p)))",
+   "replace": "return Competency.all().filter(k=>this.needs(k).every(p=>this.held(p)))",
+   "run": "verify"
+  },
+  {
+   "name": "roots before the topics they unlock",
+   "find": ".sort((a,b)=>(b.has>0)-(a.has>0) || b.e-a.e)",
+   "replace": ".sort((a,b)=>(a.has>0)-(b.has>0) || b.e-a.e)",
+   "run": "verify"
+  },
+  {
+   "name": "strongest root offered",
+   "find": "const loose=this.needs(k).filter(p=>!this.held(p)).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));",
+   "replace": "const loose=this.needs(k).filter(p=>!this.held(p)).sort((a,b)=>Mastery.eff(b)-Mastery.eff(a));",
+   "run": "verify"
+  },
+  {
+   "name": "held roots shored up",
+   "find": "const loose=this.needs(k).filter(p=>!this.held(p))",
+   "replace": "const loose=this.needs(k).filter(p=>p)",
+   "run": "verify"
+  },
+  {
+   "name": "strongest topics first",
+   "find": ".sort((a,b)=>Mastery.eff(a)-Mastery.eff(b)).slice(0, this.LOOSE)",
+   "replace": ".sort((a,b)=>Mastery.eff(b)-Mastery.eff(a)).slice(0, this.LOOSE)",
+   "run": "verify"
+  },
+  {
+   "name": "paths without their roots",
+   "find": "return Object.keys(this.NEED).filter(k=>this.held(k) && this.needs(k).every(p=>this.held(p))).length;",
+   "replace": "return Object.keys(this.NEED).filter(k=>this.held(k)).length;",
+   "run": "verify"
+  },
+  {
+   "name": "mistake book silent",
+   "find": "    const r=this.rootOf(k); if(!r) return '';\n    return `<div class=\"small\" id=\"missRoot\"",
+   "replace": "    const r=null; if(!r) return '';\n    return `<div class=\"small\" id=\"missRoot\"",
+   "run": "verify"
+  },
+  {
+   "name": "not on the map",
+   "find": "      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n",
+   "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "roots met unasked in play tests",
+   "find": "    if (!opts.roots && typeof Roots !== 'undefined') Roots.on = false;\n",
+   "replace": "\n",
+   "run": "verify",
+   "file": "tools/play/harness.js"
+  }
+ ]
 }

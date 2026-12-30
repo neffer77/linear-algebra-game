@@ -5236,7 +5236,7 @@ const gradeTitleNotes = (() => {
   const ids = T.map(t => t.id);
   want(new Set(ids).size === ids.length, 'ids', 'two titles share an id');
   // a save code stores titles as bits in this order, so the titles before them never move
-  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate,outfitter,bane,valedict,swift,honroll',
+  want(ids.join() === 'first,squire,errant,scholar,form,realm,dragon,ascend,arena10,arena20,poly,magister,devoted,exemplar,crowned,paragon,arms25,season10,arms,warden,trial,unbroken,diver,abyss,deeprun,daydiver,deepschol,resolute,sharpeye,daycaller,pinpoint,hearthkeep,rulekeeper,quickhand,surveyor,tempest,seer,graduate,steady,mender,laureate,outfitter,bane,valedict,swift,honroll,pathfinder',
     'order', `the titles moved, which would scramble a save code's titles: ${ids}`);
   want(T.length <= 255, 'codec', 'more titles than the code\'s 8-bit count');
   { const dv = T.find(t => t.id === 'diver'), ab = T.find(t => t.id === 'abyss');   // the deeper titles
@@ -7840,7 +7840,7 @@ const skillTitleNotes = (() => {
     [{ foes: [1], bg: { key: 'citadel' } }], { all: () => [] }, { countS: () => 0, sOf: () => 0 }, {}, GEN, STRANDS, { KINDS }, Game, {});
   const [T, W, B] = mk(true);
   const by = id => T.find(t => t.id === id);
-  want(T.slice(-30, -25).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 25].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
+  want(T.slice(-31, -26).map(t => t.id).join() === 'arms25,season10,arms,warden,trial' && T[T.length - 26].id === 'unbroken', 'end', 'the skill titles are not the five before Unbroken, so a save code would read them wrong');
   const keys = Object.keys(GEN), R = (() => { let x = 5; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
   for (let round = 0; round < 400; round++) {
     const ts = {}, p = [0.05, 0.3, 0.6, 0.97, 1.01][round % 5], q = R();
@@ -11656,7 +11656,7 @@ const clockEverNotes = (() => {
   // three titles, at the end of the list, and their way counted
   const ti = html.indexOf('const TITLES = ['), T = new Function('REALMS', 'Mastery', 'TOPIC_LABEL', html.slice(ti, html.indexOf('\n];', ti) + 3) + ';return TITLES;')([], { all: () => [] }, {});
   const at = (id, k, n) => { const t = T.find(x => x.id === id); return t && t.t({ clockBest: { [k]: n } }) && !t.t({ clockBest: { [k]: n - 1 } }) && !t.t({}) && !t.t({ clockBest: { hilo: 99, line: 99, mix: 99, [k]: n - 1 } }); };
-  want(T.slice(-13, -10).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-13, -10).map(t => t.id).join());
+  want(T.slice(-14, -11).map(t => t.id).join() === 'quickhand,surveyor,tempest', 'at the end', T.slice(-14, -11).map(t => t.id).join());
   want(at('quickhand', 'hilo', 20), 'Quick Hand', 'Quick Hand is not earned at a best ever of 20 higher-or-lower calls');
   want(at('surveyor', 'line', 12), 'Surveyor', 'Surveyor is not earned at a best ever of 12 placings');
   want(at('tempest', 'mix', 20), 'Tempest', 'Tempest is not earned at a best ever of 20 mixed rounds');
@@ -12225,7 +12225,7 @@ const kitNotes = (() => {
   want(html.includes("*Fair.gold(this)*(typeof Kit!=='undefined' ? Kit.gold(this) : 1));\n    if(this.mode==='campaign' && typeof Kit!=='undefined') Kit.won(this, g);") && html.includes("          ${Honours.line(hon)}\n          ${typeof Kit!=='undefined' ? Kit.line(this) : ''}\n") && html.includes("        ${this.gearNext()}\n        ${typeof Kit!=='undefined' ? Kit.gear() : ''}") && html.includes("Kit.mark('w',w)}</div>") && html.includes("Kit.mark('a',a)}</div>"), 'wired', 'the kit is not wired in');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const o = T.find(t => t.id === 'outfitter');
-  want(o && T[T.length - 5] === o && o.t({ kitWins: 25 }) && !o.t({ kitWins: 24 }) && html.includes("      case 'outfitter': return n(g.kitWins,25);"), 'Outfitter', 'the Outfitter is not earned by 25 victories in a matched kit');
+  want(o && T[T.length - 6] === o && o.t({ kitWins: 25 }) && !o.t({ kitWins: 24 }) && html.includes("      case 'outfitter': return n(g.kitWins,25);"), 'Outfitter', 'the Outfitter is not earned by 25 victories in a matched kit');
   K.on = false; g.weapon = 'w3'; g.armor = 'a3';
   want(K.matched() === null && K.gear() === '' && K.mark('w', W[2]) === '', 'switched off', K.gear());
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.kit && typeof Kit !== 'undefined') Kit.on = false;"), 'play tests', 'the play tests meet the kit unasked');
@@ -12254,7 +12254,7 @@ const baneNotes = (() => {
   want(html.includes("    const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;") && html.includes("${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}") && html.split("Bane.tag(g, ri+':'+fi)").length === 3 && html.includes("${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}") && html.includes("${f.nm}${typeof Bane!=='undefined' ? Bane.tag(Game.s, ri+':'+fi) : ''}</div>"), 'wired', 'the bane is not wired in');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const t = T.find(x => x.id === 'bane'), ten = {}; for (let i = 0; i < 10; i++) ten['0:' + i] = 5;
-  want(t && T[T.length - 4] === t && t.t({ foeWins: ten }) && !t.t({ foeWins: Object.assign({}, ten, { '0:9': 4 }) }) && html.includes("      case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);"), 'Bane of Many', 'Bane of Many is not earned by ten banes');
+  want(t && T[T.length - 5] === t && t.t({ foeWins: ten }) && !t.t({ foeWins: Object.assign({}, ten, { '0:9': 4 }) }) && html.includes("      case 'bane':     return n(Object.values(g.foeWins||{}).filter(x=>x>=5).length,10);"), 'Bane of Many', 'Bane of Many is not earned by ten banes');
   Bn.on = false;
   want(Bn.win(B, g, '0:3') === 0 && Bn.tag(g, '0:1') === '' && Bn.best(g, '0:1', f) === '', 'switched off', Bn.tag(g, '0:1'));
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.bane && typeof Bane !== 'undefined') Bane.on = false;"), 'play tests', 'the play tests meet the bane unasked');
@@ -12298,7 +12298,7 @@ const grandNotes = (() => {
   want(E.byStrand([{ s: 0, sn: 'A', ok: true }, { s: 1, sn: 'B', ok: false }, { s: 1, sn: 'B', ok: true }, { s: 2, sn: 'C', ok: false }]).weak.nm === 'C', 'weakest', 'the weakest strand is not the lowest share right');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const v = T.find(x => x.id === 'valedict');
-  want(v && T[T.length - 3] === v && v.t({ examGrand: 1 }) && !v.t({ examClean: 5, examLaurel: 2 }) && html.includes("      case 'valedict': return n(g.examGrand,1);"), 'Valedictorian', 'Valedictorian is not earned by a perfect grand exam');
+  want(v && T[T.length - 4] === v && v.t({ examGrand: 1 }) && !v.t({ examClean: 5, examLaurel: 2 }) && html.includes("      case 'valedict': return n(g.examGrand,1);"), 'Valedictorian', 'Valedictorian is not earned by a perfect grand exam');
   return checks;
 })();
 
@@ -12331,7 +12331,7 @@ const swiftNotes = (() => {
   want(html.includes("    Gauntlet.meet(ri, fi, heroic || rival);   // any other fight breaks off a gauntlet run\n    if(typeof Swift!=='undefined') Swift.start(this);") && html.includes("    const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;") && html.includes("${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}") && html.includes("${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}"), 'wired', 'fight times are not wired in');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const t = T.find(x => x.id === 'swift'), ten = {}; for (let i = 0; i < 10; i++) ten['0:' + i] = 59;
-  want(t && T[T.length - 2] === t && t.t({ foeTime: ten }) && !t.t({ foeTime: Object.assign({}, ten, { '0:9': 60 }) }) && html.includes("      case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);"), 'Swift Blade', 'Swift Blade is not earned by ten foes inside a minute');
+  want(t && T[T.length - 3] === t && t.t({ foeTime: ten }) && !t.t({ foeTime: Object.assign({}, ten, { '0:9': 60 }) }) && html.includes("      case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);"), 'Swift Blade', 'Swift Blade is not earned by ten foes inside a minute');
   S.on = false; S.t0 = 1000;
   want(S.win(B, g, '0:3', 5000) === null && S.bestLine(g, '0:1') === '', 'switched off', 'fight times still run when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.swift && typeof Swift !== 'undefined') Swift.on = false;"), 'play tests', 'the play tests meet fight times unasked');
@@ -12381,7 +12381,68 @@ const cardNotes = (() => {
   want(E2.card(g2).roll === true && html.includes("if(c && c.roll && c.rows.length>=3) g.honRoll=1;"), 'three at least', 'the Honour Roll is not held to three strands');
   const T = new Function(html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')();
   const t = T.find(x => x.id === 'honroll');
-  want(t && T[T.length - 1] === t && t.t({ honRoll: 1 }) && !t.t({ examClean: 3 }) && html.includes("      case 'honroll':  return n(g.honRoll,1);"), 'Honour Roll', 'Honour Roll is not earned by the roll');
+  want(t && T[T.length - 2] === t && t.t({ honRoll: 1 }) && !t.t({ examClean: 3 }) && html.includes("      case 'honroll':  return n(g.honRoll,1);"), 'Honour Roll', 'Honour Roll is not earned by the roll');
+  return checks;
+})();
+
+/* What each topic builds on: the topics ready to learn, the root to shore up
+   first, a loose root named in the mistake book, the map's count of topics
+   ready, and Pathfinder for fifteen topics held with all they build on. */
+const rootNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ri = html.indexOf('const Roots = {'), src = html.slice(ri, html.indexOf('\n};\n', ri) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('roots', key, msg); };
+  const li = html.indexOf('const TOPIC_LABEL = {'), TL = new Function(html.slice(li, html.indexOf('\n};', li) + 3) + ';return TOPIC_LABEL;')();
+  const E = {};   // effective mastery by topic; a rung from it, as the map reads one: 0.75 and up held
+  const Comp = { all: () => Object.keys(TL), rung: k => E[k] === undefined ? -1 : E[k] >= 0.9 ? 4 : E[k] >= 0.75 ? 3 : E[k] >= 0.5 ? 2 : 0, practise() {} };
+  const Mast = { eff: k => E[k] || 0 };
+  const G = { s: { topicStats: {} } };
+  const R = new Function('Competency', 'Mastery', 'Game', 'TOPIC_LABEL', src + ';return Roots;')(Comp, Mast, G, TL);
+  want(Object.entries(R.NEED).every(([k, v]) => TL[k] && v.length && v.every(p => TL[p] && p !== k)), 'real topics', 'a topic builds on one the game has not got');
+  // no topic builds, however far back, on itself
+  const loops = Object.keys(R.NEED).filter(k => { const seen = new Set(), go = x => R.needs(x).some(p => p === k || (!seen.has(p) && (seen.add(p), go(p)))); return go(k); });
+  want(!loops.length, 'no loops', loops.join());
+  // a new knight: the roots themselves are ready, the topics with roots are not
+  let r = R.ready();
+  want(r.length === 3 && r.every(k => !R.needs(k).length), 'roots first', r.join());
+  E.powerRule = 0.8; E.chainRule = 0.3; E.limPoly = 0.95;
+  r = R.ready();
+  want(r.includes('chainRule') && r.includes('evalDeriv') && !r.includes('powerRule') && R.needs(r[0]).length, 'ready to learn', r.join());
+  want(r.indexOf('chainRule') < r.indexOf('evalDeriv') || !r.includes('evalDeriv'), 'nearest first', r.join());
+  E.evalDeriv = 0.8;
+  want(!R.ready().includes('evalDeriv') && R.ready().every(k => !R.held(k)), 'not once held', R.ready().join());
+  delete E.evalDeriv;
+  // learning the chain rule while the power rule is loose: the power rule first
+  E.powerRule = 0.4;
+  let l = R.loose();
+  want(l.length === 1 && l[0].k === 'chainRule' && l[0].r === 'powerRule' && !R.ready().includes('chainRule'), 'shore up the root', JSON.stringify(l));
+  E.limRational = 0.3;
+  want(R.rootOf('limRational') === null && !R.loose().some(x => x.k === 'limRational'), 'roots held', JSON.stringify(R.loose()));
+  delete E.limRational;
+  E.byParts = 0.2; E.productRule = 0.1; E.indefPower = 0.6;
+  l = R.loose();
+  want(l.length === 2 && l[0].k === 'productRule' && l[1].k === 'byParts' && l[1].r === 'productRule', 'weakest root', JSON.stringify(l));
+  const h = R.html();
+  want(h.includes('id="rootsPanel"') && h.includes('🪨 ' + TL.powerRule) && h.includes("onclick=\"Competency.practise('powerRule')\"") && h.includes('builds on it'), 'on the map', h.slice(0, 300));
+  want(R.missLine('chainRule').includes('builds on ' + TL.powerRule + ', at 40%') && R.missLine('limPoly') === '', 'in the mistake book', R.missLine('chainRule'));
+  want(/ · 🌱 \d ready to learn$/.test(R.nodeLine()), 'on the way in', R.nodeLine());
+  // Pathfinder: held, and every root held
+  for (const k of Object.keys(E)) delete E[k];
+  want(R.paths(G.s) === 0, 'none held', String(R.paths(G.s)));
+  E.powerRule = 0.8; E.chainRule = 0.8; E.evalDeriv = 0.8; E.implicitDiff = 0.8; E.quotient = 0.8;
+  want(R.paths(G.s) === 3, 'with its roots', String(R.paths(G.s)));
+  const T = new Function('Roots', html.slice(html.indexOf('const TITLES = ['), html.indexOf('\n];', html.indexOf('const TITLES = [')) + 3) + ';return TITLES;')(R);
+  const t = T.find(x => x.id === 'pathfinder');
+  Object.keys(R.NEED).slice(0, 15).forEach(k => { E[k] = 0.8; R.needs(k).forEach(p => { E[p] = 0.8; }); });
+  want(t && T[T.length - 1] === t && t.t(G.s) && html.includes("      case 'pathfinder': return n(typeof Roots!=='undefined' ? Roots.paths(g) : 0, 15);"), 'Pathfinder', 'Pathfinder is not earned by fifteen paths');
+  E[Object.keys(R.NEED)[0]] = 0.5;
+  want(!t.t(G.s) || R.paths(G.s) >= 15, 'fifteen at least', String(R.paths(G.s)));
+  // wired: on the map, on its way in and in the mistake book
+  want(html.includes("      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n") && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}</div>") && html.includes("${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}"), 'wired', 'the roots are not drawn');
+  R.on = false;
+  want(R.html() === '' && R.nodeLine() === '' && R.missLine('byParts') === '', 'switched off', 'the roots still show when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.roots && typeof Roots !== 'undefined') Roots.on = false;"), 'play tests', 'the play tests meet the roots unasked');
   return checks;
 })();
 
@@ -52956,6 +53017,7 @@ console.log(`  bane: ${baneNotes} checks on a foe's victories counted and its ba
 console.log(`  grand exam: ${grandNotes} checks on the grand exam across strands`);
 console.log(`  fight times: ${swiftNotes} checks on each foe's best time`);
 console.log(`  report card: ${cardNotes} checks on the exams' report card and the Honour Roll`);
+console.log(`  roots: ${rootNotes} checks on what each topic builds on and Pathfinder`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
