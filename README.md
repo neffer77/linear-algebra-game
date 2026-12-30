@@ -1568,6 +1568,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎓 Not yet taken.** It offers the exam of a strand not yet taken, one tap away.
 - **🎯 Lowest grade.** It names your lowest grade short of S, with a button to retake that exam.
 - **🎗️ Honour Roll.** A new title: hold A or better on every strand exam on offer, three strands at least.
+- **🌱 What to learn next.** The Competency Map knows what each topic builds on, and lists up to three topics ready to learn: every topic each builds on, you already hold.
+- **🪨 Shore up the root.** For a topic you are learning while one it builds on is still loose, the map offers that root to work first, the weakest root of the weakest topics.
+- **📓 A root in the mistake book.** A miss retried and missed again names the topic it builds on when that one is loose, with a button to work it first.
+- **🧭 Ready on the way in.** The map's way in counts the topics ready to learn.
+- **🧭 Pathfinder.** A new title: hold 15 topics along with every topic each builds on.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

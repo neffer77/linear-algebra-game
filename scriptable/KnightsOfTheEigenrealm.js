@@ -22572,7 +22572,9 @@ const TITLES = [
   {id:'swift',    ic:'⏱️', nm:'Swift Blade',     ds:'Beat 10 foes each inside a minute',
     t:g=>Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length>=10},
   {id:'honroll',  ic:'🎗️', nm:'Honour Roll',     ds:'Hold A or better on every strand exam on offer, three strands at least',
-    t:g=>(g.honRoll||0)>=1}
+    t:g=>(g.honRoll||0)>=1},
+  {id:'pathfinder', ic:'🧭', nm:'Pathfinder',     ds:'Hold 15 topics along with every topic each builds on',
+    t:g=>typeof Roots!=='undefined' && Roots.paths(g)>=Roots.PATH}
 ];
 
 /* Title way. A locked title said what it asked for and nothing about how far
@@ -22619,6 +22621,7 @@ const TitleWay = {
       case 'valedict': return n(g.examGrand,1);
       case 'swift':    return n(Object.values(g.foeTime||{}).filter(t=>t>0 && t<60).length,10);
       case 'honroll':  return n(g.honRoll,1);
+      case 'pathfinder': return n(typeof Roots!=='undefined' ? Roots.paths(g) : 0, 15);
       case 'laureate': return n(Math.max(0, ...Object.values(g.examHon||{}).map(Number)), 8);
       case 'exemplar': return n(Grade.countS(g.cleared),10);
       case 'diver':    return n(g.deepRead,25);
@@ -29033,6 +29036,100 @@ const Dungeon = {
  * Nothing here is stored. It is all derived from the mastery records the save
  * already has, so a knight from before the map existed is placed on it the
  * moment it opens, and a knight code carries it for free. */
+/* What each topic builds on. The Competency Map has always drawn which strand
+   needs which; a learner stuck on the chain rule is more often short on the
+   power rule than on the chain rule itself, so the map now knows the same at
+   the scale of topics. From that it offers the topics ready to learn, every
+   one they build on already held, and, for a topic you are learning while one
+   of its roots is still loose, the root to shore up first. A miss in the
+   mistake book names a loose root too. Held means the build rung or past it,
+   the same band the strands use. Pathfinder is earned by fifteen topics held
+   along with everything each builds on. */
+const Roots = {
+  on: true, SHOW: 3, LOOSE: 2, PATH: 15,
+  NEED: {
+    vecCombo:['vecAdd','vecScale'], unitVec:['mag'], angleVec:['dot','mag'], orth:['dot'],
+    vecProj:['dot','mag'], proj:['dot'],
+    matVec:['vecCombo'], matMul:['matVec'], solve2:['matVec'], inv2:['det2'], det3:['det2'],
+    matPow:['matMul'], cramer:['det2'], rank:['rowReduce'], detRules:['det2'], transMatrix:['matVec'],
+    quadForm:['matVec','dot'],
+    eigen2:['det2','trace'], charPoly:['det2'], eigenvec:['eigen2'], diagonalisable:['eigenvec'],
+    nullSpace:['rowReduce'], colSpace:['rank'], rankNullity:['rank','nullSpace'], gramSchmidt:['proj'],
+    leastSq:['transpose','matMul'], changeBasis:['inv2','matMul'],
+    limRational:['limPoly'], limInf:['limRational'], lhopital:['limRational','powerRule'],
+    evalDeriv:['powerRule'], productRule:['powerRule'], quotient:['productRule'], chainRule:['powerRule'],
+    tangent:['evalDeriv'], implicitDiff:['chainRule'], invTrigDeriv:['chainRule'],
+    logDiff:['expLog','productRule'], paramDeriv:['chainRule'],
+    defPoly:['indefPower'], uSub:['indefPower','chainRule'], intTrig:['trigDeriv'], intExp:['expLog'],
+    area:['defPoly'], byParts:['productRule','indefPower'], partialFrac:['indefPower'],
+    improper:['defPoly','limInf'], avgValue:['defPoly'], volRev:['defPoly'], riemannToInt:['defPoly'],
+    doubleInt:['defPoly'], trapezoid:['defPoly'], simpson:['trapezoid'],
+    secondDeriv:['powerRule'], critical:['evalDeriv'], inflection:['secondDeriv'], relatedRates:['chainRule'],
+    optimisation:['critical'], euler:['evalDeriv'], growth:['expLog'], meanValue:['evalDeriv'],
+    linApprox:['tangent'], arcLength:['defPoly','evalDeriv'], logistic:['growth'], newton:['tangent'],
+    linODE:['intExp'], separable:['indefPower'],
+    partial:['powerRule'], gradient:['partial'], dirDeriv:['gradient','unitVec'], chainMulti:['partial','chainRule'],
+    tangentPlane:['partial'], geoSeries:['limInf'], taylor:['evalDeriv'], radiusConv:['ratioTest'],
+    ratioTest:['limInf'], lagrange:['gradient']
+  },
+  needs(k){ return this.NEED[k] || []; },
+  rung(k){ return typeof Competency!=='undefined' && Game.s ? Competency.rung(k) : -1; },
+  held(k){ return this.rung(k)>=3; },
+  pct(k){ return Math.round(Mastery.eff(k)*100); },
+  /* Not yet held, and everything it builds on held: a topic with roots comes
+     before a root itself, and among them the one nearest to held first. */
+  ready(){
+    if(!Game.s) return [];
+    return Competency.all().filter(k=>!this.held(k) && this.needs(k).every(p=>this.held(p)))
+      .map(k=>({k, has:this.needs(k).length, e:Mastery.eff(k)}))
+      .sort((a,b)=>(b.has>0)-(a.has>0) || b.e-a.e)
+      .slice(0, this.SHOW).map(x=>x.k);
+  },
+  /* A topic met and not yet held whose weakest root is not held either: that
+     root, to shore up first. The weakest such topics come first. */
+  rootOf(k){
+    const loose=this.needs(k).filter(p=>!this.held(p)).sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));
+    return loose[0] || null;
+  },
+  loose(){
+    if(!Game.s) return [];
+    return Competency.all().filter(k=>this.rung(k)>=0 && !this.held(k) && this.rootOf(k))
+      .sort((a,b)=>Mastery.eff(a)-Mastery.eff(b)).slice(0, this.LOOSE)
+      .map(k=>({k, r:this.rootOf(k)}));
+  },
+  // held, with every topic it builds on held: the topics Pathfinder counts
+  paths(g){
+    const s=g && g.topicStats; if(!s) return 0;
+    return Object.keys(this.NEED).filter(k=>this.held(k) && this.needs(k).every(p=>this.held(p))).length;
+  },
+  html(){
+    if(!this.on || !Game.s) return '';
+    const r=this.ready(), l=this.loose();
+    if(!r.length && !l.length) return '';
+    const on=ks=>ks.length ? \` <span class="small" style="color:var(--dim)">builds on \${ks.map(p=>TOPIC_LABEL[p]).join(' and ')}</span>\` : '';
+    return \`<div class="panel" id="rootsPanel"><h2 style="font-size:15px;color:var(--gold)">🌱 What to learn next</h2>
+      <div class="sub">Every topic builds on others. These are ready, or need their roots first.</div>
+      \${r.length ? \`<div class="small" style="margin-top:6px;font-weight:800">Ready to learn: what each builds on, you hold</div>
+        \${r.map(k=>\`<button class="btn sm rootsGo" data-key="\${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${k}')">🌱 \${TOPIC_LABEL[k]}\${this.rung(k)>=0 ? \` · \${this.pct(k)}%\` : ' · not met yet'}\${on(this.needs(k))}</button>\`).join('')}\` : ''}
+      \${l.length ? \`<div class="small" style="margin-top:8px;font-weight:800">Shore up the root first</div>
+        \${l.map(x=>\`<button class="btn sm rootsFix" data-key="\${x.r}" data-for="\${x.k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${x.r}')">🪨 \${TOPIC_LABEL[x.r]} · \${this.pct(x.r)}%<span class="small" style="font-weight:400"><br>\${TOPIC_LABEL[x.k]}, at \${this.pct(x.k)}%, builds on it</span></button>\`).join('')}\` : ''}
+    </div>\`;
+  },
+  // the map's way in: how many topics are ready to learn
+  nodeLine(){
+    if(!this.on || !Game.s) return '';
+    const n=this.ready().length;
+    return n ? \` · 🌱 \${n} ready to learn\` : '';
+  },
+  // a miss retried and missed again: the root it builds on, if that is loose
+  missLine(k){
+    if(!this.on || !Game.s) return '';
+    const r=this.rootOf(k); if(!r) return '';
+    return \`<div class="small" id="missRoot" style="margin-top:6px">🪨 \${TOPIC_LABEL[k]||k} builds on \${TOPIC_LABEL[r]}, at \${this.pct(r)}%.
+      <button class="btn sm" id="missRootGo" style="width:auto;margin-left:6px" onclick="MissBook.cur=null; Competency.practise('\${r}')">Work \${TOPIC_LABEL[r]} first</button></div>\`;
+  }
+};
+
 const Competency = {
   TRACKS:[
     ['Linear algebra', ['Vectors','Matrices','Eigen & Subspaces']],
@@ -29136,6 +29233,7 @@ const Competency = {
         <div class="track thin"><div class="fill" style="width:\${pct}%;background:\${Mastery.colour(sc)}"></div></div>
         <div class="clegend">\${[0,1,2,3,4].map(i=>\`<span>\${this.ICON(i)} \${this.NAME(i)}</span>\`).join('<span>→</span>')}</div>
       </div>
+      \${typeof Roots!=='undefined' ? Roots.html() : ''}
       \${this.TRACKS.map(([t,names])=>\`<div class="ctrack">\${t}</div>\${
         names.map((nm,i)=>this.link(names[i-1], nm)+this.strand(nm, heres.has(nm))).join('')}\`).join('')}\`;
   },
@@ -29155,7 +29253,7 @@ const Competency = {
         <div class="ico" style="font-size:24px">🧭</div>
         <div style="flex:1">
           <div class="nm">Competency Map <span class="tag">\${n.fluent} of \${all.length} fluent</span></div>
-          <div class="dt">\${n.learning} learning · \${n.unmet} not met yet · overall \${Math.round(sc*100)}%</div>
+          <div class="dt">\${n.learning} learning · \${n.unmet} not met yet · overall \${Math.round(sc*100)}%\${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}</div>
           <div class="track thin" style="margin-top:5px"><div class="fill" style="width:\${Math.round(sc*100)}%;background:\${Mastery.colour(sc)}"></div></div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -66355,6 +66453,7 @@ const MissBook = {
     const more=this.ready(g).length, why=!ok && e.why && e.why[pick];
     const out=document.getElementById('missOut');
     if(out) out.innerHTML=\`<div id="missSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${ok ? \`📓 Mended · 🪙 \${this.PAY}\` : \`Missed again: it is <b>\${e.a}</b>. It waits another day.\`}</div>\${why ? \`<div class="small" style="margin-top:4px;color:#ffb36b">Why not \${pick}: \${why}</div>\` : ''}
+      \${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}
       <details class="small" id="missWhy" style="margin-top:6px;text-align:left"\${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">\${e.ex}</div></details>
       <button class="btn gold" id="missNext" style="margin-top:8px" onclick="\${more ? 'MissBook.ask()' : 'MissBook.cur=null; Train.renderPick()'}">\${more ? \`📓 Next miss · \${more} left\` : 'Done for today'}</button>\`;
   }
