@@ -1,66 +1,65 @@
 {
- "change": "Batch EQ: wanted",
+ "change": "Batch ER: what each topic opens",
  "mutations": [
   {
-   "name": "any grade will do",
-   "find": "    if(!this.NEED.includes(grade)) return {short:true, grade};\n",
+   "name": "warmed every riddle",
+   "find": "    const seen=T.warmed||(T.warmed={}); if(seen[k]) return ''; seen[k]=1;\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "twice a week",
-   "find": "    if(this.taken(g, wk)) return null;\n",
+   "name": "warm-up with the root in the drill",
+   "find": "    const r=this.rootOf(k); if(!r || (T.pool||[]).includes(r)) return '';\n    const seen=T.warmed",
+   "replace": "    const r=this.rootOf(k); if(!r) return '';\n    const seen=T.warmed",
+   "run": "verify"
+  },
+  {
+   "name": "opened every answer",
+   "find": "    if(!this.on || !Game.s || was || !this.held(k)) return '';\n",
+   "replace": "    if(!this.on || !Game.s || !this.held(k)) return '';\n",
+   "run": "verify"
+  },
+  {
+   "name": "opens what waits on more",
+   "find": "  opens(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k) && !this.held(x) && this.needs(x).every(p=>this.held(p))); },",
+   "replace": "  opens(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k) && !this.held(x)); },",
+   "run": "verify"
+  },
+  {
+   "name": "ready though loose",
+   "find": "    if(!this.on || !Game.s || !this.needs(k).length || this.held(k) || !this.needs(k).every(p=>this.held(p))) return '';\n    return `<span class=\"mtag rootsReady\"",
+   "replace": "    if(!this.on || !Game.s || !this.needs(k).length || this.held(k)) return '';\n    return `<span class=\"mtag rootsReady\"",
+   "run": "verify"
+  },
+  {
+   "name": "leads miscounted",
+   "find": "  leads(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k)).length; },",
+   "replace": "  leads(k){ return this.needs(k).length; },",
+   "run": "verify"
+  },
+  {
+   "name": "held read after",
+   "find": "      heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;   // held before this answer, to say what it opens\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "the plain gold",
-   "find": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*Math.min(run, this.CAP))); },",
-   "replace": "  bounty(f, run){ return Math.round(f.gold*(1+this.STEP*Math.min(run, this.CAP))); },",
-   "run": "verify"
-  },
-  {
-   "name": "no end to the run",
-   "find": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*Math.min(run, this.CAP))); },",
-   "replace": "  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*run)); },",
-   "run": "verify"
-  },
-  {
-   "name": "a gap kept",
-   "find": "return w && (w.wk===wk || w.wk===this.prev(wk)) ? (w.run||0) : 0;",
-   "replace": "return w ? (w.run||0) : 0;",
-   "run": "verify"
-  },
-  {
-   "name": "a boss wanted",
-   "find": "      if(f.boss || !cleared[key]) return;\n      const d=this.draw(wk, key);",
-   "replace": "      if(!cleared[key]) return;\n      const d=this.draw(wk, key);",
-   "run": "verify"
-  },
-  {
-   "name": "weeks from Sunday",
-   "find": "x.setDate(x.getDate()-((x.getDay()+6)%7)); return dayKey(x); },",
-   "replace": "x.setDate(x.getDate()-x.getDay()); return dayKey(x); },",
-   "run": "verify"
-  },
-  {
-   "name": "uncounted in the Bestiary",
-   "find": "    const by=g.wantedBy=g.wantedBy||{}; by[key]=(by[key]||0)+1;\n",
+   "name": "no warm-up in the yard",
+   "find": "    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));   // a loose root, offered once to warm up on\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "read after the win",
-   "find": "const wanted=typeof Wanted!=='undefined' && this.mode==='campaign' && !first && Wanted.of(g.cleared, Wanted.week(new Date()))===key;   // this week's poster, read from the clears before this win too\n",
-   "replace": "\n",
+   "name": "ready unmarked in the yard",
+   "find": "    const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';   // ready to learn, marked\n",
+   "replace": "    const rt='';\n",
    "run": "verify"
   },
   {
-   "name": "the poster met unasked in play tests",
-   "find": "    if (!opts.wanted && typeof Wanted !== 'undefined') Wanted.on = false;\n",
-   "replace": "\n",
-   "run": "verify",
-   "file": "tools/play/harness.js"
+   "name": "ready offered though loose",
+   "find": "return Competency.all().filter(k=>!this.held(k) && this.needs(k).every(p=>this.held(p)))",
+   "replace": "return Competency.all().filter(k=>!this.held(k))",
+   "run": "verify"
   }
  ]
 }

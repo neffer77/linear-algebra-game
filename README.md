@@ -1588,6 +1588,11 @@ The game is built so that losing teaches you as much as winning.
 - **🥉 Short of an A.** A win over the wanted foe below A says the bounty is paid only at A or better, and what grade it was.
 - **🔁 Weeks running.** Each week claimed one after another adds a quarter to the next week's bounty, up to double, and the card counts the weeks.
 - **📕 Bounties in the Bestiary.** The Bestiary counts the bounties taken on each foe.
+- **🌱 What a topic opens.** An answer in the Training Grounds that carries a topic to held names the topics it has made ready to learn, with a drill of each a tap away.
+- **🪨 Warm up on the root.** A drill of a topic still loose on one it builds on offers, once, to warm up on that root first.
+- **🌱 Ready, marked.** The Training Grounds' topic list marks each topic ready to learn, everything it builds on held.
+- **🔗 Leads on.** On the Competency Map's ready list, each topic says how many topics build on it in turn.
+- **🧭 Only what waits on nothing else.** A topic held opens only the topics whose every root is now held, so the list never offers one still waiting on another.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -41,5 +41,8 @@ module.exports = {
     await sleep(200);
     const node = await t.ev(() => (document.querySelector('#compNode .dt') || {}).textContent || '');
     t.ok('the map\'s way in counts the topics ready to learn', /🌱 \d ready to learn/.test(node), node);
+    await set('powerRule', 0.95);
+    const yard = await t.ev(() => { UI.go('s-train'); Train.renderPick(); return document.querySelectorAll('#trainPick .rootsReady').length; });
+    t.ok('the Training Grounds mark the topics ready to learn', yard > 0, String(yard));
   },
 };
