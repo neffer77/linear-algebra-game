@@ -29293,11 +29293,37 @@ const Roots = {
     return `<div class="panel" id="rootsPanel"><h2 style="font-size:15px;color:var(--gold)">🌱 What to learn next</h2>
       <div class="sub">Every topic builds on others. These are ready, or need their roots first.</div>
       ${r.length ? `<div class="small" style="margin-top:6px;font-weight:800">Ready to learn: what each builds on, you hold</div>
-        ${r.map(k=>`<button class="btn sm rootsGo" data-key="${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('${k}')">🌱 ${TOPIC_LABEL[k]}${this.rung(k)>=0 ? ` · ${this.pct(k)}%` : ' · not met yet'}${on(this.needs(k))}</button>`).join('')}` : ''}
+        ${r.map(k=>`<button class="btn sm rootsGo" data-key="${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('${k}')">🌱 ${TOPIC_LABEL[k]}${this.rung(k)>=0 ? ` · ${this.pct(k)}%` : ' · not met yet'}${on(this.needs(k))}${this.leads(k) ? `<span class="small rootsLeads" style="font-weight:400"><br>and ${this.leads(k)} ${this.leads(k)===1 ? 'topic builds' : 'topics build'} on it in turn</span>` : ''}</button>`).join('')}` : ''}
       ${l.length ? `<div class="small" style="margin-top:8px;font-weight:800">Shore up the root first</div>
         ${l.map(x=>`<button class="btn sm rootsFix" data-key="${x.r}" data-for="${x.k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('${x.r}')">🪨 ${TOPIC_LABEL[x.r]} · ${this.pct(x.r)}%<span class="small" style="font-weight:400"><br>${TOPIC_LABEL[x.k]}, at ${this.pct(x.k)}%, builds on it</span></button>`).join('')}` : ''}
     </div>`;
   },
+  /* In the Training Grounds. A drill of a topic still loose on one it builds
+     on offers, once, to warm up on that root first; an answer that carries a
+     topic to held names the topics it has made ready, a drill of each a tap
+     away; and the topic list marks the topics ready to learn. */
+  warm(T, k){
+    if(!this.on || !Game.s || !T || !k || this.held(k)) return '';
+    const r=this.rootOf(k); if(!r || (T.pool||[]).includes(r)) return '';
+    const seen=T.warmed||(T.warmed={}); if(seen[k]) return ''; seen[k]=1;
+    return `<div class="small" id="rootsWarm" style="margin:0 0 8px;text-align:left">🪨 ${TOPIC_LABEL[k]} builds on ${TOPIC_LABEL[r]}, at ${this.pct(r)}%.
+      <button class="btn sm" id="rootsWarmGo" style="width:auto;margin-left:6px" onclick="Train.startPool('${r}')">Warm up on ${TOPIC_LABEL[r]} first</button></div>`;
+  },
+  // the topics that build on k and wait on nothing else, once k is held
+  opens(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k) && !this.held(x) && this.needs(x).every(p=>this.held(p))); },
+  opened(k, was){
+    if(!this.on || !Game.s || was || !this.held(k)) return '';
+    const o=this.opens(k); if(!o.length) return '';
+    return `<div class="miss" id="rootsOpened">🌱 ${TOPIC_LABEL[k]} is held now. Ready to learn: ${o.map(x=>TOPIC_LABEL[x]).join(', ')}.
+      ${o.slice(0, 2).map(x=>`<button class="btn sm rootsOpen" data-key="${x}" style="width:auto;margin:6px 6px 0 0" onclick="Train.startPool('${x}')">🌱 ${TOPIC_LABEL[x]}</button>`).join('')}</div>`;
+  },
+  // in the Training Grounds' topic list: a topic ready to learn, everything it builds on held
+  readyTag(k){
+    if(!this.on || !Game.s || !this.needs(k).length || this.held(k) || !this.needs(k).every(p=>this.held(p))) return '';
+    return `<span class="mtag rootsReady" data-tag="ready" title="Everything it builds on, you hold" style="color:var(--green);margin-right:4px">🌱</span>`;
+  },
+  // how many topics wait on this one, on the map's ready list
+  leads(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k)).length; },
   // the map's way in: how many topics are ready to learn
   nodeLine(){
     if(!this.on || !Game.s) return '';
@@ -66941,9 +66967,10 @@ const Train = {
   },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];
-    if(!r || !r.seen) return `<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>`;
+    const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';   // ready to learn, marked
+    if(!r || !r.seen) return rt+`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>`;
     const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
-    return `<span class="mtag" data-tag="${Mastery.label(m)}" style="color:${Mastery.colour(m)}"${down?' title="It has slipped while you were away"':''}>${Mastery.label(m)}${down?' ↓':''}</span>`;
+    return rt+`<span class="mtag" data-tag="${Mastery.label(m)}" style="color:${Mastery.colour(m)}"${down?' title="It has slipped while you were away"':''}>${Mastery.label(m)}${down?' ↓':''}</span>`;
   },
   /* A strand mixed. Practice that switches between topics makes each answer
      start by working out which rule it needs, the step a fight asks for and a
@@ -67147,6 +67174,7 @@ const Train = {
       (this.cur.redo ? ' <span class="rev again">↺ one like it</span>' : '') +
       (Game.s&&Mastery.isReview(key) ? ' <span class="rev">⟳ review</span>' : '') + Deeper.chip(this.cur);
     document.getElementById('tCard').innerHTML = ((this.lesson && this.lesson.card) || '') + Slips.watch(this.cur.key, true) + this.recallHtml(key);
+    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));   // a loose root, offered once to warm up on
     document.getElementById('tQ').innerHTML=st.q;
     const box=document.getElementById('tChoices'); box.innerHTML='';
     box.classList.remove('tiles','grid2');
@@ -67198,8 +67226,10 @@ const Train = {
     const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;   // a sure call paid, or a blind spot kept
     this.redo=this.redoOf(ok);
     let was=null, now=null, res=null, c0=null;
+    let heldWas=true;   // whether the topic was held before, read with was
     if(Game.s){
       was=Mastery.eff(this.cur.key);
+      heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;   // held before this answer, to say what it opens
       c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // its true strikes before, to see its skill seasoned here
       res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));   // a right guess counts as half an answer
       now=Mastery.eff(this.cur.key);
@@ -67228,7 +67258,7 @@ const Train = {
         ${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       ${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}${this.ladderHtml(ok, res)}${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
-      ${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
+      ${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}${miss?`<div class="miss">You chose <b>${choice}</b>: ${miss}.</div>`:''}${slipNote}${ok ? '' : KindUp.note(choice, st.a)}${backNote}${this.ruleHtml(ok)}${this.redoHtml(ok)}${this.nameHtml(ok, st)}
       <div>${st.ex}</div>
       ${done ? `<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>`
              : `<button class="btn gold" style="margin-top:10px" onclick="Train.next()">${this.redo?'One like it ▶':'Next riddle ▶'}</button>`}`;

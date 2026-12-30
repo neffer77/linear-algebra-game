@@ -12427,6 +12427,25 @@ const rootNotes = (() => {
   want(h.includes('id="rootsPanel"') && h.includes('🪨 ' + TL.powerRule) && h.includes("onclick=\"Competency.practise('powerRule')\"") && h.includes('builds on it'), 'on the map', h.slice(0, 300));
   want(R.missLine('chainRule').includes('builds on ' + TL.powerRule + ', at 40%') && R.missLine('limPoly') === '', 'in the mistake book', R.missLine('chainRule'));
   want(/ · 🌱 \d ready to learn$/.test(R.nodeLine()), 'on the way in', R.nodeLine());
+  // in the Training Grounds: a warm-up on a loose root, once a drill; what a topic held opens; ready topics marked
+  for (const k of Object.keys(E)) delete E[k];
+  E.chainRule = 0.3; E.powerRule = 0.4;
+  const TR = { pool: ['chainRule'] };
+  let w = R.warm(TR, 'chainRule');
+  want(w.includes('id="rootsWarm"') && w.includes(TL.chainRule + ' builds on ' + TL.powerRule + ', at 40%') && w.includes("Train.startPool('powerRule')") && R.warm(TR, 'chainRule') === '', 'warm up once', w);
+  want(R.warm({ pool: ['chainRule', 'powerRule'] }, 'chainRule') === '' && R.warm({ pool: ['limPoly'] }, 'limPoly') === '', 'warm up only on a loose root', 'a warm-up was offered with the root in the drill, or with no root');
+  E.powerRule = 0.8;
+  const op = R.opened('powerRule', false);
+  want(op.includes('id="rootsOpened"') && op.includes(TL.powerRule + ' is held now. Ready to learn:') && op.includes(TL.evalDeriv) && (op.match(/class="btn sm rootsOpen"/g) || []).length === 2 && R.opened('powerRule', true) === '', 'opened', op);
+  E.chainRule = 0.8; E.productRule = 0.8;
+  want(!R.opens('powerRule').includes('chainRule') && R.opens('chainRule').includes('implicitDiff') && !R.opens('productRule').includes('logDiff'), 'only what waits on nothing else', JSON.stringify(R.opens('productRule')));
+  E.expLog = 0.8;
+  want(R.opens('productRule').includes('logDiff') && R.opened('limPoly', false) === '', 'opened once held', JSON.stringify(R.opens('productRule')));
+  want(R.readyTag('implicitDiff').includes('rootsReady') && R.readyTag('chainRule') === '' && R.readyTag('limPoly') === '' && R.readyTag('lagrange') === '', 'ready marked', R.readyTag('implicitDiff'));
+  want(R.leads('powerRule') === 6 && R.leads('lagrange') === 0 && R.html().includes('rootsLeads'), 'leads on', String(R.leads('powerRule')));
+  want(html.includes("    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));") && html.includes("heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;") && html.includes("${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}") && html.includes("const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';"), 'in the yard', 'the roots are not in the Training Grounds');
+  const an = html.slice(html.indexOf('  answer(btn,choice){'), html.indexOf('  redoOf(ok){'));
+  want(an.indexOf('heldWas=typeof Roots') > 0 && an.indexOf('heldWas=typeof Roots') < an.indexOf('res=Game.recordAnswer('), 'held before', 'whether a topic was held is read after the answer moves it');
   // Pathfinder: held, and every root held
   for (const k of Object.keys(E)) delete E[k];
   want(R.paths(G.s) === 0, 'none held', String(R.paths(G.s)));
@@ -12441,7 +12460,7 @@ const rootNotes = (() => {
   // wired: on the map, on its way in and in the mistake book
   want(html.includes("      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n") && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}") && html.includes("${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}"), 'wired', 'the roots are not drawn');
   R.on = false;
-  want(R.html() === '' && R.nodeLine() === '' && R.missLine('byParts') === '', 'switched off', 'the roots still show when off');
+  want(R.html() === '' && R.nodeLine() === '' && R.missLine('byParts') === '' && R.warm({ pool: [] }, 'byParts') === '' && R.opened('chainRule', false) === '' && R.readyTag('implicitDiff') === '', 'switched off', 'the roots still show when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.roots && typeof Roots !== 'undefined') Roots.on = false;"), 'play tests', 'the play tests meet the roots unasked');
   return checks;
 })();
