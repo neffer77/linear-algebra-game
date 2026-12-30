@@ -1563,6 +1563,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏆 Said on the card.** The victory card says the fight's time: a first time, a new best and what it passed, or how far off your best it was.
 - **👹 In the Bestiary.** Each foe's best time is shown on its row.
 - **⏱️ Swift Blade.** A new title: beat 10 foes each inside a minute.
+- **📜 The report card.** Under the exams, a fold lists every strand on offer with its exam's best grade, and its honours grade once taken.
+- **📊 Standing.** The report card gives your standing across the strands examined, the grade of their average.
+- **🎓 Not yet taken.** It offers the exam of a strand not yet taken, one tap away.
+- **🎯 Lowest grade.** It names your lowest grade short of S, with a button to retake that exam.
+- **🎗️ Honour Roll.** A new title: hold A or better on every strand exam on offer, three strands at least.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
