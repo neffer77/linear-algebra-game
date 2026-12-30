@@ -16330,6 +16330,7 @@ const Bestiary = {
              \${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}
              \${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}
              \${typeof Wanted!=='undefined' ? Wanted.bestLine(Game.s, ri+':'+fi) : ''}
+             \${typeof Ambush!=='undefined' ? Ambush.bestLine(Game.s, ri+':'+fi) : ''}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(\${ri},\${fi})" aria-label="Fight \${f.nm} again">⚔️ Fight again</button>
              \${this.scoutHtml(f, ri, fi)}
           </div></div>\`;
@@ -17664,8 +17665,20 @@ const Wanted = {
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
   },
-  // in the Bestiary: the bounties taken on a foe
-  bestLine(g, key){ const n=g && g.wantedBy && g.wantedBy[key]; return this.on && n ? \`<div class="small wantedBest" style="margin-top:3px;color:#d9b26b">📜 Bounty taken \${n===1 ? 'once' : n+' times'}</div>\` : ''; }
+  // in the Bestiary: wanted this week, and the bounties taken on a foe
+  bestLine(g, key, now){
+    if(!this.on || !g) return '';
+    const n=g.wantedBy && g.wantedBy[key], wk=this.week(now||new Date()), here=!this.taken(g, wk) && this.of(g.cleared||{}, wk)===key;
+    return (here ? \`<div class="small wantedNow" style="margin-top:3px;color:#d9b26b;font-weight:800">📜 Wanted this week: A or better pays its bounty</div>\` : '')
+      + (n ? \`<div class="small wantedBest" style="margin-top:3px;color:#d9b26b">📜 Bounty taken \${n===1 ? 'once' : n+' times'}</div>\` : '');
+  },
+  // on the fight's line, while the wanted foe is fought and the week's bounty stands
+  tag(B, now){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !B || B.mode!=='campaign' || B.over) return '';
+    const wk=this.week(now||new Date()), f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi];
+    if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';
+    return \`  ·  📜 wanted: 🪙 \${this.bounty(f, this.run(g, wk))} at A or better\`;
+  }
 };
 
 /* Today's quarry. Each day one foe already beaten, never a boss, is marked on
@@ -20424,6 +20437,10 @@ const Sweep = {
    boss, a duel or a heroic rematch. */
 const Ambush = {
   on: true, EVERY: 6, HP: 0.7, GOLD: 2, CLEAN: 10, WISE: 10, pending: null,
+  /* The brush stirs. Wins that could have sprung an ambush and did not are
+     counted through the sitting; the eighth such win springs one for sure,
+     and the map says so as it nears. Nothing is saved. */
+  SURE: 8, dry: 0,
   // the realm's beaten plain foes, other than the one just fought
   from(B){
     const c=(typeof Game!=='undefined' && Game.s && Game.s.cleared) || {}, fs=(B.realm && B.realm.foes) || [];
@@ -20434,11 +20451,20 @@ const Ambush = {
     if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.boss || B.foe.rival || B.foe.ambush || B.foe.heroic) return null;
     const can=this.from(B); if(!can.length) return null;
     const x = r===undefined ? Math.random() : r;
-    if(!(x < 1/this.EVERY)) return null;
+    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){ this.dry++; return null; }
+    this.dry=0;
     this.pending={ri:B.ri, fi:can[Math.floor(x*this.EVERY*can.length) % can.length]};
     return this.pending;
   },
   make(f){ return Object.assign({}, f, {hp:Math.max(1, Math.round(f.hp*this.HP)), gold:Math.round(f.gold*this.GOLD), ambush:true}); },
+  // on the map, as the sure ambush nears
+  stir(){
+    if(!this.on || this.dry<this.SURE-3) return '';
+    const n=this.SURE-this.dry;
+    return \`<div class="small" id="ambushStir" style="margin:0 0 8px;color:#ffb37f">🗡️ The brush stirs: an ambush springs \${n===1 ? 'after your next win' : \`within \${n} wins\`}, if a beaten foe is near.</div>\`;
+  },
+  // in the Bestiary: the ambushes a foe has sprung and been beaten off in
+  bestLine(g, key){ const n=g && g.ambushBy && g.ambushBy[key]; return this.on && n ? \`<div class="small ambushBest" style="margin-top:3px;color:#ffb37f">🗡️ Beaten off \${n===1 ? 'once' : n+' times'} from ambush</div>\` : ''; },
   is(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.ambush); },
   // the offer's button: the next fight begun is the ambush, and only that one
   next: false,
@@ -20459,6 +20485,7 @@ const Ambush = {
   win(B, g){
     if(!this.on || !this.is(B) || !g) return null;
     g.ambushWins=(g.ambushWins||0)+1;
+    const by=g.ambushBy=g.ambushBy||{}, key=B.ri+':'+B.fi; by[key]=(by[key]||0)+1;   // and each foe's ambushes beaten off, for the Bestiary
     const clean=(B.missed||0)===0;
     if(clean) g.gold=(g.gold||0)+this.CLEAN;
     return {n:g.ambushWins, clean, pay:clean ? this.CLEAN : 0};
@@ -21082,6 +21109,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Familiar.tag(this);   // the egg, or the familiar
     document.getElementById('comboTxt').textContent += Phase.tag(this);   // a boss's second phase: the stagger to come, and flawless so far
     if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);   // an ambush: a clean one pays more
+    if(typeof Wanted!=='undefined') document.getElementById('comboTxt').textContent += Wanted.tag(this);   // the week's wanted foe: its bounty, at A or better
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands
@@ -30040,6 +30068,7 @@ const UI = {
     // today's quarry heads the campaign, above the road
     let realms=Sitting.html()+Quarry.node(quarry)+Tale.html()+this.realmPath(cur);
     if(typeof Wanted!=='undefined') realms=Wanted.node()+realms;   // and this week's poster heads it all
+    if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;   // and the brush, when it stirs
     // the realms past the next one to open are folded together below the rest
     const sealedAt=REALMS.map((r,ri)=>ri>0 && !g.cleared[(ri-1)+':'+(REALMS[ri-1].foes.length-1)]);
     const firstSealed=sealedAt.indexOf(true), far=[], farNames=[];
