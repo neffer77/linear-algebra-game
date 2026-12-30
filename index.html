@@ -16310,6 +16310,7 @@ const Bestiary = {
              ${this.gradeLine(Game.s&&Game.s.cleared&&Game.s.cleared[ri+':'+fi], f)}
              ${typeof Bane!=='undefined' ? Bane.best(Game.s, ri+':'+fi, f) : ''}
              ${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}
+             ${typeof Wanted!=='undefined' ? Wanted.bestLine(Game.s, ri+':'+fi) : ''}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(${ri},${fi})" aria-label="Fight ${f.nm} again">⚔️ Fight again</button>
              ${this.scoutHtml(f, ri, fi)}
           </div></div>`;
@@ -17582,6 +17583,72 @@ const Saga = {
    falls. Three marks is an S, two an A, one a B and none a C. Nothing is
    saved: the grade is this fight's alone, and the line under it names the
    first mark still open, so the next try has one plain thing to aim at. */
+/* Wanted. Each week, Monday to Sunday, one plain foe already beaten is
+   posted wanted, the same for every knight, drawn as the day's quarry is but
+   by the week. Beaten at A or better that week, it pays a bounty of three
+   times its gold, once a week; a lesser grade is told what was needed. Weeks
+   claimed one after another add a quarter each to the bounty, up to double.
+   The map heads the campaign with the poster and the days left, the victory
+   card says the bounty taken, and the Bestiary counts the bounties taken on
+   each foe. */
+const Wanted = {
+  on: true, MUL: 3, STEP: 0.25, CAP: 4, NEED: ['A','S'],
+  // the Monday of a date's week, as a day key
+  week(d){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return dayKey(x); },
+  prev(wk){ const [y,m,d]=wk.split('-').map(Number); return dayKey(new Date(y, m-1, d-7)); },
+  left(now){ const d=now||new Date(); return 7-((d.getDay()+6)%7); },
+  draw(wk, key){ let h=2166136261; for(const c of 'wanted '+wk+' '+key){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; },
+  of(cleared, wk, realms=REALMS){
+    let best=null, low=Infinity;
+    realms.forEach((r,ri)=>r.foes.forEach((f,fi)=>{
+      const key=ri+':'+fi;
+      if(f.boss || !cleared[key]) return;
+      const d=this.draw(wk, key);
+      if(d<low){ low=d; best=key; }
+    }));
+    return best;
+  },
+  // the weeks claimed in a row up to the last one, carried into this week's bounty
+  run(g, wk){ const w=g && g.wanted; return w && (w.wk===wk || w.wk===this.prev(wk)) ? (w.run||0) : 0; },
+  taken(g, wk){ return !!(g && g.wanted && g.wanted.wk===wk); },
+  bounty(f, run){ return Math.round(f.gold*this.MUL*(1+this.STEP*Math.min(run, this.CAP))); },
+  win(B, g, is, grade, now){
+    if(!this.on || !is || !B || B.mode!=='campaign' || !g || !B.foe) return null;
+    const wk=this.week(now||new Date());
+    if(this.taken(g, wk)) return null;
+    if(!this.NEED.includes(grade)) return {short:true, grade};
+    const run=this.run(g, wk), pay=this.bounty(B.foe, run), key=B.ri+':'+B.fi;
+    g.gold=(g.gold||0)+pay;
+    g.wanted={wk, run:run+1};
+    const by=g.wantedBy=g.wantedBy||{}; by[key]=(by[key]||0)+1;
+    return {pay, run:run+1};
+  },
+  line(r, nm){
+    if(!r) return '';
+    if(r.short) return `<div id="wantedShort" style="color:#d9b26b;font-weight:800;margin-top:6px">📜 ${nm} is wanted this week, but its bounty is paid only at A or better: this was ${Grade.AN[r.grade]||r.grade}.</div>`;
+    return `<div id="wantedWon" style="color:#d9b26b;font-weight:800;margin-top:6px">📜 Wanted, and taken: ${nm}'s bounty of 🪙 ${r.pay}${r.run>=2 ? `, ${r.run} weeks running` : ''}.</div>`;
+  },
+  // heading the campaign on the map: this week's poster, or that it is taken
+  node(now){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const d=now||new Date(), wk=this.week(d), key=this.of(g.cleared, wk); if(!key) return '';
+    const [ri, fi]=key.split(':').map(Number), r=REALMS[ri], f=r && r.foes[fi]; if(!f) return '';
+    const left=this.left(d), days=`${left} ${left===1 ? 'day' : 'days'} left`;
+    if(this.taken(g, wk)) return `<div class="small" id="wantedTaken" style="margin:0 0 8px;color:var(--dim)">📜 This week's bounty, on ${f.nm}, is taken. A new poster goes up on Monday.</div>`;
+    const run=this.run(g, wk);
+    return `<div class="node" id="wantedNode" style="margin:0 0 8px" onclick="Battle.begin(${ri},${fi})">
+        <div class="ico" style="font-size:24px">📜</div>
+        <div style="flex:1">
+          <div class="nm">Wanted: ${f.nm} <span class="tag">${days}</span></div>
+          <div class="dt">${r.nm} · beat it at A or better for a bounty of 🪙 ${this.bounty(f, run)}${run ? ` · ${run} ${run===1 ? 'week' : 'weeks'} claimed running` : ''}</div>
+        </div>
+        <div style="font-size:20px;color:var(--dim)">▶</div>
+      </div>`;
+  },
+  // in the Bestiary: the bounties taken on a foe
+  bestLine(g, key){ const n=g && g.wantedBy && g.wantedBy[key]; return this.on && n ? `<div class="small wantedBest" style="margin-top:3px;color:#d9b26b">📜 Bounty taken ${n===1 ? 'once' : n+' times'}</div>` : ''; }
+};
+
 /* Today's quarry. Each day one foe already beaten, never a boss, is marked on
    the map, and a win over it today pays its full gold, as the first win did,
    where a foe beaten before pays a little under half. It is a reason to go back
@@ -22188,6 +22255,7 @@ const Battle = {
     const had=g.cleared[key], first=!had;
     // today's quarry is read from the clears before this win
     const quarry=this.mode==='campaign' && !first && Quarry.of(g.cleared, dayKey(new Date()))===key;
+    const wanted=typeof Wanted!=='undefined' && this.mode==='campaign' && !first && Wanted.of(g.cleared, Wanted.week(new Date()))===key;   // this week's poster, read from the clears before this win too
     // whether the realm was crowned is read before this win marks its clear
     const nfoes=this.realm.foes.length, wasCrowned=Grade.crowned(g.cleared, this.ri, nfoes);
     const hon0=Honours.of(g);   // the honours worn before this win, read before it is marked
@@ -22217,6 +22285,7 @@ const Battle = {
     g.cleared[key]=Grade.keep(had, Grade.of(marks));
     if(Grade.of(marks)==='S') Bounty.bump('grade',1);
     this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S
+    const want=typeof Wanted!=='undefined' ? Wanted.win(this, g, wanted, Grade.of(marks)) : null;   // the week's bounty, at A or better
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
@@ -22320,6 +22389,7 @@ const Battle = {
           ${typeof Bane!=='undefined' ? Bane.line(this.foe.nm, baneGold) : ''}
           ${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}
           ${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}
+          ${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}
           ${Quarry.line(quarry && !this.foe.elite)}
           ${Sweep.line(sweep)}
           ${SkillBook.findLine(seaFind)}
@@ -29924,6 +29994,7 @@ const UI = {
     const quarry=Quarry.today();
     // today's quarry heads the campaign, above the road
     let realms=Sitting.html()+Quarry.node(quarry)+Tale.html()+this.realmPath(cur);
+    if(typeof Wanted!=='undefined') realms=Wanted.node()+realms;   // and this week's poster heads it all
     // the realms past the next one to open are folded together below the rest
     const sealedAt=REALMS.map((r,ri)=>ri>0 && !g.cleared[(ri-1)+':'+(REALMS[ri-1].foes.length-1)]);
     const firstSealed=sealedAt.indexOf(true), far=[], farNames=[];

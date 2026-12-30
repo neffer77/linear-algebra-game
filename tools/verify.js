@@ -12554,6 +12554,60 @@ const sureNotes = (() => {
   return checks;
 })();
 
+/* Wanted: one beaten plain foe a week, the same for every knight; beaten at A
+   or better that week it pays three times its gold, once; weeks in a row add a
+   quarter each, up to double; on the map, the card and in the Bestiary. */
+const wantedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const wi = html.indexOf('const Wanted = {'), src = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('wanted', key, msg); };
+  const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }, { nm: 'Bat', gold: 8 }, { nm: 'King', gold: 90, boss: true }];
+  const RE = [{ nm: 'Vale', foes }], G = { s: null };
+  const W = new Function('dayKey', 'REALMS', 'Game', 'Grade', 'Battle', src + ';return Wanted;')(dk, RE, G, { AN: { S: 'an S', A: 'an A', B: 'a B', C: 'a C' } }, {});
+  // the week runs Monday to Sunday
+  want(W.week(new Date(2026, 11, 30)) === '2026-12-28' && W.week(new Date(2026, 11, 28)) === '2026-12-28' && W.week(new Date(2027, 0, 3)) === '2026-12-28' && W.week(new Date(2027, 0, 4)) === '2027-1-4', 'the week', W.week(new Date(2027, 0, 3)));
+  want(W.prev('2027-1-4') === '2026-12-28' && W.left(new Date(2026, 11, 28)) === 7 && W.left(new Date(2027, 0, 3)) === 1, 'weeks and days left', W.prev('2027-1-4'));
+  const cl = { '0:0': 1, '0:1': 1, '0:2': 1, '0:3': 1 };
+  const k = W.of(cl, '2026-12-28');
+  want(['0:0', '0:1', '0:2'].includes(k) && W.of(cl, '2026-12-28') === k && W.of({ '0:3': 1 }, '2026-12-28') === null, 'beaten plain foes only', k);
+  const seen = new Set(); for (let i = 0; i < 40; i++) seen.add(W.of(cl, W.week(new Date(2026, 0, 5 + 7 * i))));
+  want(seen.size === 3, 'turns by the week', [...seen].join());
+  // a bounty at A or better, once a week; weeks running add a quarter each, up to double
+  const g = { gold: 0 }, now = new Date(2026, 11, 30), B = { mode: 'campaign', ri: 0, fi: 1, foe: foes[1] };
+  want(W.win(B, g, false, 'S', now) === null && g.gold === 0, 'only the wanted foe', JSON.stringify(g));
+  let r = W.win(B, g, true, 'B', now);
+  want(r && r.short && g.gold === 0 && !g.wanted && W.line(r, 'Wolf').includes('only at A or better: this was a B.'), 'A or better', W.line(r, 'Wolf'));
+  r = W.win(B, g, true, 'A', now);
+  want(r && r.pay === 60 && r.run === 1 && g.gold === 60 && (g.wanted || {}).wk === '2026-12-28' && (g.wantedBy || {})['0:1'] === 1 && W.line(r, 'Wolf').includes("Wanted, and taken: Wolf's bounty of 🪙 60.") && !W.line(r, 'Wolf').includes('running'), 'taken', JSON.stringify(g));
+  want(W.win(B, g, true, 'S', now) === null && g.gold === 60, 'once a week', JSON.stringify(g));
+  r = W.win(B, g, true, 'S', new Date(2027, 0, 5));
+  want(r.pay === 75 && r.run === 2 && W.line(r, 'Wolf').includes('2 weeks running'), 'weeks running', JSON.stringify(r));
+  g.wanted = { wk: '2027-2-1', run: 9 };
+  want(W.bounty(foes[1], W.run(g, '2027-2-8')) === 120 && W.run(g, '2027-2-22') === 0, 'up to double', String(W.run(g, '2027-2-22')));
+  want(W.win(Object.assign({}, B, { mode: 'arena' }), { gold: 0 }, true, 'S', now) === null, 'campaign only', 'a bounty was paid outside the campaign');
+  // on the map and in the Bestiary
+  G.s = { cleared: cl, wanted: null };
+  const kk = W.of(cl, '2026-12-28'), f = foes[+kk.split(':')[1]];
+  let n = W.node(now);
+  want(n.includes('id="wantedNode"') && n.includes(`Wanted: ${f.nm}`) && n.includes('5 days left') && n.includes(`bounty of 🪙 ${f.gold * 3}`) && n.includes(`Battle.begin(0,${kk.split(':')[1]})`), 'on the map', n);
+  G.s.wanted = { wk: '2026-12-28', run: 1 };
+  n = W.node(now);
+  want(n.includes("This week's bounty, on " + f.nm + ', is taken.') && !n.includes('Battle.begin'), 'taken on the map', n);
+  want(W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1').includes('📜 Bounty taken 2 times') && W.bestLine({ wantedBy: { '0:1': 1 } }, '0:1').includes('Bounty taken once') && W.bestLine({}, '0:1') === '', 'in the Bestiary', W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1'));
+  // wired
+  const at = html.indexOf("this.over='win'"), win = html.slice(at, html.indexOf('Anim.stop();\n    },1200);', at));
+  const rd = win.indexOf("const wanted=typeof Wanted!=='undefined' && this.mode==='campaign' && !first && Wanted.of(g.cleared, Wanted.week(new Date()))===key;");
+  want(rd > 0 && rd < win.indexOf('g.cleared[key]=true;'), 'read before', 'the poster is not read from the clears before the win');
+  want(win.includes("const want=typeof Wanted!=='undefined' ? Wanted.win(this, g, wanted, Grade.of(marks)) : null;") && html.includes("${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}"), 'on the card', 'the bounty is not paid or said on the card');
+  want(html.includes("    if(typeof Wanted!=='undefined') realms=Wanted.node()+realms;") && html.includes("${typeof Wanted!=='undefined' ? Wanted.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the poster is not on the map or the Bestiary');
+  W.on = false;
+  want(W.win(B, { gold: 0 }, true, 'S', new Date(2027, 5, 1)) === null && W.node(now) === '' && W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1') === '', 'switched off', 'the poster still shows when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.wanted && typeof Wanted !== 'undefined') Wanted.on = false;"), 'play tests', 'the play tests meet the poster unasked');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -53128,6 +53182,7 @@ console.log(`  report card: ${cardNotes} checks on the exams' report card and th
 console.log(`  roots: ${rootNotes} checks on what each topic builds on and Pathfinder`);
 console.log(`  ambush: ${ambushNotes} checks on ambushes on the road and Brush-Wise`);
 console.log(`  sure: ${sureNotes} checks on sure calls and blind spots`);
+console.log(`  wanted: ${wantedNotes} checks on the week's wanted poster and its bounty`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

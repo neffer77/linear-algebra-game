@@ -1583,6 +1583,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗺️ Blind spots on the map.** The Competency Map lists the blind spots, the most missed first, each with a drill.
 - **📏 Sure calls judged.** Each sure call says how many the sitting has made, how many were right, and whether they were well judged.
 - **🙈 Counted on the way in.** The Competency Map's way in counts the blind spots.
+- **📜 Wanted.** Each week, Monday to Sunday, one plain foe already beaten is posted wanted, the same for every knight. Beaten at A or better that week, it pays a bounty of three times its gold, once a week.
+- **📜 The poster on the map.** The week's poster heads the campaign with the days left and the bounty, and opens the fight; once the bounty is taken it says so until Monday.
+- **🥉 Short of an A.** A win over the wanted foe below A says the bounty is paid only at A or better, and what grade it was.
+- **🔁 Weeks running.** Each week claimed one after another adds a quarter to the next week's bounty, up to double, and the card counts the weeks.
+- **📕 Bounties in the Bestiary.** The Bestiary counts the bounties taken on each foe.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
