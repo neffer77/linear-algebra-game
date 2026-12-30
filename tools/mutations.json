@@ -1,64 +1,64 @@
 {
- "change": "Batch ER: what each topic opens",
+ "change": "Batch ES: the brush stirs",
  "mutations": [
   {
-   "name": "warmed every riddle",
-   "find": "    const seen=T.warmed||(T.warmed={}); if(seen[k]) return ''; seen[k]=1;\n",
+   "name": "never sure",
+   "find": "    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){ this.dry++; return null; }\n",
+   "replace": "    if(!(x < 1/this.EVERY)){ this.dry++; return null; }\n",
+   "run": "verify"
+  },
+  {
+   "name": "dry kept after a spring",
+   "find": "    this.dry=0;\n    this.pending=",
+   "replace": "    this.pending=",
+   "run": "verify"
+  },
+  {
+   "name": "stirs from the start",
+   "find": "    if(!this.on || this.dry<this.SURE-3) return '';\n",
+   "replace": "    if(!this.on) return '';\n",
+   "run": "verify"
+  },
+  {
+   "name": "ambushes uncounted by foe",
+   "find": "    const by=g.ambushBy=g.ambushBy||{}, key=B.ri+':'+B.fi; by[key]=(by[key]||0)+1;",
+   "replace": "    const by=g.ambushBy=g.ambushBy||{};",
+   "run": "verify"
+  },
+  {
+   "name": "no stir on the map",
+   "find": "    if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;   // and the brush, when it stirs\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "warm-up with the root in the drill",
-   "find": "    const r=this.rootOf(k); if(!r || (T.pool||[]).includes(r)) return '';\n    const seen=T.warmed",
-   "replace": "    const r=this.rootOf(k); if(!r) return '';\n    const seen=T.warmed",
+   "name": "wanted though taken",
+   "find": "    if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
+   "replace": "    if(!f || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
    "run": "verify"
   },
   {
-   "name": "opened every answer",
-   "find": "    if(!this.on || !Game.s || was || !this.held(k)) return '';\n",
-   "replace": "    if(!this.on || !Game.s || !this.held(k)) return '';\n",
+   "name": "every foe wanted",
+   "find": "    if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';\n",
+   "replace": "    if(!f || this.taken(g, wk)) return '';\n",
    "run": "verify"
   },
   {
-   "name": "opens what waits on more",
-   "find": "  opens(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k) && !this.held(x) && this.needs(x).every(p=>this.held(p))); },",
-   "replace": "  opens(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k) && !this.held(x)); },",
+   "name": "the plain gold on the line",
+   "find": "    return `  ·  📜 wanted: 🪙 ${this.bounty(f, this.run(g, wk))} at A or better`;",
+   "replace": "    return `  ·  📜 wanted: 🪙 ${f.gold} at A or better`;",
    "run": "verify"
   },
   {
-   "name": "ready though loose",
-   "find": "    if(!this.on || !Game.s || !this.needs(k).length || this.held(k) || !this.needs(k).every(p=>this.held(p))) return '';\n    return `<span class=\"mtag rootsReady\"",
-   "replace": "    if(!this.on || !Game.s || !this.needs(k).length || this.held(k)) return '';\n    return `<span class=\"mtag rootsReady\"",
+   "name": "wanted unsaid in the Bestiary",
+   "find": "here=!this.taken(g, wk) && this.of(g.cleared||{}, wk)===key;",
+   "replace": "here=false;",
    "run": "verify"
   },
   {
-   "name": "leads miscounted",
-   "find": "  leads(k){ return Object.keys(this.NEED).filter(x=>this.needs(x).includes(k)).length; },",
-   "replace": "  leads(k){ return this.needs(k).length; },",
-   "run": "verify"
-  },
-  {
-   "name": "held read after",
-   "find": "      heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;   // held before this answer, to say what it opens\n",
+   "name": "the fight line silent",
+   "find": "    if(typeof Wanted!=='undefined') document.getElementById('comboTxt').textContent += Wanted.tag(this);   // the week's wanted foe: its bounty, at A or better\n",
    "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "no warm-up in the yard",
-   "find": "    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));   // a loose root, offered once to warm up on\n",
-   "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "ready unmarked in the yard",
-   "find": "    const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';   // ready to learn, marked\n",
-   "replace": "    const rt='';\n",
-   "run": "verify"
-  },
-  {
-   "name": "ready offered though loose",
-   "find": "return Competency.all().filter(k=>!this.held(k) && this.needs(k).every(p=>this.held(p)))",
-   "replace": "return Competency.all().filter(k=>!this.held(k))",
    "run": "verify"
   }
  ]

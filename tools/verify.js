@@ -12487,8 +12487,18 @@ const ambushNotes = (() => {
   let p = A.roll(B, 0.05);
   want(p && p.ri === 0 && (p.fi === 0 || p.fi === 2) && A.pending === p, 'springs', JSON.stringify(p));
   want(A.roll(B, 0.01).fi === 0 && A.roll(B, 0.15).fi === 2, 'either beaten foe', 'the ambusher is not drawn across the beaten foes');
-  let n = 0; for (let i = 0; i < 600; i++) if (A.roll(B, i / 600)) n++;
+  let n = 0; for (let i = 0; i < 600; i++) { A.dry = 0; if (A.roll(B, i / 600)) n++; }
   want(n === 100, 'a sixth', String(n));
+  // the brush stirs: seven dry wins, and the eighth springs one for sure
+  A.dry = 0; let k = 0; for (let i = 0; i < 7; i++) if (A.roll(B, 0.9)) k++;
+  want(k === 0 && A.dry === 7 && /an ambush springs after your next win/.test(A.stir()), 'stirs', A.stir());
+  p = A.roll(B, 0.9);
+  want(p && A.dry === 0 && A.stir() === '' && (p.fi === 0 || p.fi === 2), 'sure on the eighth', JSON.stringify(p));
+  A.dry = 5; want(/within 3 wins/.test(A.stir()), 'nearing', A.stir());
+  A.dry = 4; want(A.stir() === '', 'quiet till near', A.stir());
+  A.dry = 4; A.roll(Object.assign({}, B, { foe: Object.assign({}, foes[1], { boss: true }) }), 0.9);
+  want(A.dry === 4, 'only wins that could spring', String(A.dry));
+  A.dry = 0;
   for (const f of [{ boss: true }, { rival: true }, { ambush: true }, { heroic: true }]) want(A.roll(Object.assign({}, B, { foe: Object.assign({}, foes[1], f) }), 0) === null, 'not after ' + Object.keys(f)[0], 'an ambush sprang after a ' + Object.keys(f)[0]);
   want(A.roll(Object.assign({}, B, { mode: 'arena' }), 0) === null, 'campaign only', 'an ambush sprang outside the campaign');
   // wounded, with twice the gold
@@ -12498,10 +12508,11 @@ const ambushNotes = (() => {
   const o = A.offer();
   want(o.includes('id="ambushGo"') && o.includes('onclick="Ambush.go(0,2)"') && o.includes('14 health of 20') && o.includes('🪙 16, double gold') && o.includes('id="ambushSlip"'), 'offered', o);
   // beaten: counted, and a clean one paid
-  const g = { gold: 5 }, AB = { mode: 'campaign', foe: m, missed: 0 };
+  const g = { gold: 5 }, AB = { mode: 'campaign', ri: 0, fi: 1, foe: m, missed: 0 };
   want(A.tag(AB) === '  ·  🗡️ no miss yet: 🪙 +10' && A.tag(Object.assign({}, AB, { missed: 1 })) === '' && A.tag(B) === '', 'on the fight line', A.tag(AB));
   let r = A.win(AB, g);
-  want(r && r.n === 1 && r.clean && g.gold === 15 && g.ambushWins === 1, 'a clean ambush', JSON.stringify(r));
+  want(r && r.n === 1 && r.clean && g.gold === 15 && g.ambushWins === 1 && (g.ambushBy || {})['0:1'] === 1, 'a clean ambush', JSON.stringify(g));
+  want(A.bestLine(g, '0:') === '' && A.bestLine({ ambushBy: { '0:2': 2 } }, '0:2').includes('🗡️ Beaten off 2 times from ambush') && A.bestLine({ ambushBy: { '0:2': 1 } }, '0:2').includes('Beaten off once'), 'in the Bestiary', A.bestLine({ ambushBy: { '0:2': 2 } }, '0:2'));
   want(A.line(r).includes('not one miss · 🪙 10') && A.line(r).includes('Your first ambush beaten.'), 'said', A.line(r));
   r = A.win(Object.assign({}, AB, { missed: 2 }), g);
   want(r.n === 2 && !r.clean && g.gold === 15 && A.line(r).includes('2 ambushes beaten.') && !A.line(r).includes('🪙'), 'with misses', A.line(r));
@@ -12517,7 +12528,9 @@ const ambushNotes = (() => {
   want(html.includes("const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;") && html.includes("if(typeof Ambush!=='undefined') Ambush.roll(this);") && html.includes("${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}") && html.includes("${typeof Ambush!=='undefined' ? Ambush.offer() : ''}${Road.group([Rival.offer(this), "), 'on the card', 'the ambush is not on the victory card');
   want(html.includes("    if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);") && html.includes("+(this.foe.ambush?'🗡️ ':'')+this.foe.nm"), 'in the fight', 'the fight does not say it is an ambush');
   A.on = false;
-  want(A.roll(B, 0) === null && A.offer() === '' && A.win(AB, g) === null && A.tag(AB) === '', 'switched off', 'ambushes still spring when off');
+  A.dry = 7;
+  want(A.roll(B, 0) === null && A.offer() === '' && A.win(AB, g) === null && A.tag(AB) === '' && A.stir() === '' && A.bestLine({ ambushBy: { '0:2': 2 } }, '0:2') === '', 'switched off', 'ambushes still spring when off');
+  want(html.includes("    if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;") && html.includes("${typeof Ambush!=='undefined' ? Ambush.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the stir or the Bestiary line is not drawn');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ambush && typeof Ambush !== 'undefined') Ambush.on = false;"), 'play tests', 'the play tests meet ambushes unasked');
   return checks;
 })();
@@ -12614,6 +12627,13 @@ const wantedNotes = (() => {
   G.s.wanted = { wk: '2026-12-28', run: 1 };
   n = W.node(now);
   want(n.includes("This week's bounty, on " + f.nm + ', is taken.') && !n.includes('Battle.begin'), 'taken on the map', n);
+  const wk0 = W.week(now), wk1 = W.of(cl, wk0), [wri, wfi] = wk1.split(':').map(Number);
+  G.s = { cleared: cl, wanted: null };
+  want(W.bestLine(G.s, wk1, now).includes('📜 Wanted this week') && !W.bestLine(G.s, wk1 === '0:0' ? '0:2' : '0:0', now).includes('Wanted this week'), 'wanted in the Bestiary', W.bestLine(G.s, wk1, now));
+  want(W.tag({ mode: 'campaign', ri: wri, fi: wfi }, now) === `  ·  📜 wanted: 🪙 ${foes[wfi].gold * 3} at A or better` && W.tag({ mode: 'campaign', ri: 0, fi: wfi === 0 ? 2 : 0 }, now) === '' && W.tag({ mode: 'campaign', ri: wri, fi: wfi, over: 'win' }, now) === '', 'on the fight line', W.tag({ mode: 'campaign', ri: wri, fi: wfi }, now));
+  G.s.wanted = { wk: wk0, run: 1 };
+  want(W.tag({ mode: 'campaign', ri: wri, fi: wfi }, now) === '' && !W.bestLine(G.s, wk1, now).includes('Wanted this week'), 'not once taken', W.tag({ mode: 'campaign', ri: wri, fi: wfi }, now));
+  want(html.includes("    if(typeof Wanted!=='undefined') document.getElementById('comboTxt').textContent += Wanted.tag(this);"), 'tagged', 'the wanted fight does not say its bounty');
   want(W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1').includes('📜 Bounty taken 2 times') && W.bestLine({ wantedBy: { '0:1': 1 } }, '0:1').includes('Bounty taken once') && W.bestLine({}, '0:1') === '', 'in the Bestiary', W.bestLine({ wantedBy: { '0:1': 2 } }, '0:1'));
   // wired
   const at = html.indexOf("this.over='win'"), win = html.slice(at, html.indexOf('Anim.stop();\n    },1200);', at));

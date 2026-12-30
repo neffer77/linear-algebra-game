@@ -1593,6 +1593,11 @@ The game is built so that losing teaches you as much as winning.
 - **🌱 Ready, marked.** The Training Grounds' topic list marks each topic ready to learn, everything it builds on held.
 - **🔗 Leads on.** On the Competency Map's ready list, each topic says how many topics build on it in turn.
 - **🧭 Only what waits on nothing else.** A topic held opens only the topics whose every root is now held, so the list never offers one still waiting on another.
+- **🗡️ The brush stirs.** Wins that could have sprung an ambush and did not are counted through the sitting, and the eighth springs one for sure.
+- **🗡️ Stirring on the map.** As the sure ambush nears, the map says within how many wins it springs.
+- **🗡️ Ambushes in the Bestiary.** The Bestiary counts how often each foe has been beaten off from ambush.
+- **📜 Wanted in the Bestiary.** The week's wanted foe is marked in the Bestiary until its bounty is taken.
+- **📜 Wanted on the fight line.** Fighting the week's wanted foe, the fight's line says the bounty an A or better would pay.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
