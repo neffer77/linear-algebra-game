@@ -1578,6 +1578,11 @@ The game is built so that losing teaches you as much as winning.
 - **✨ A clean ambush.** Beaten without a miss, an ambush pays 🪙 10 more; the fight's line says so while no miss has been made.
 - **🔢 Ambushes counted.** The victory card counts the ambushes beaten off.
 - **🗡️ Brush-Wise.** A new title: beat off 10 ambushes on the road.
+- **🎯 Sure of it.** Beside "I'm guessing this one" in the Training Grounds, a riddle can be marked "I'm sure of this one" before answering. A sure call right pays 🪙 1.
+- **🙈 Blind spots.** A riddle marked sure and missed makes its topic a blind spot, kept in the save; three sure answers right on it clear it.
+- **🗺️ Blind spots on the map.** The Competency Map lists the blind spots, the most missed first, each with a drill.
+- **📏 Sure calls judged.** Each sure call says how many the sitting has made, how many were right, and whether they were well judged.
+- **🙈 Counted on the way in.** The Competency Map's way in counts the blind spots.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

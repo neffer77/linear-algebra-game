@@ -12439,7 +12439,7 @@ const rootNotes = (() => {
   E[Object.keys(R.NEED)[0]] = 0.5;
   want(!t.t(G.s) || R.paths(G.s) >= 15, 'fifteen at least', String(R.paths(G.s)));
   // wired: on the map, on its way in and in the mistake book
-  want(html.includes("      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n") && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}</div>") && html.includes("${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}"), 'wired', 'the roots are not drawn');
+  want(html.includes("      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n") && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}") && html.includes("${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}"), 'wired', 'the roots are not drawn');
   R.on = false;
   want(R.html() === '' && R.nodeLine() === '' && R.missLine('byParts') === '', 'switched off', 'the roots still show when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.roots && typeof Roots !== 'undefined') Roots.on = false;"), 'play tests', 'the play tests meet the roots unasked');
@@ -12500,6 +12500,57 @@ const ambushNotes = (() => {
   A.on = false;
   want(A.roll(B, 0) === null && A.offer() === '' && A.win(AB, g) === null && A.tag(AB) === '', 'switched off', 'ambushes still spring when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ambush && typeof Ambush !== 'undefined') Ambush.on = false;"), 'play tests', 'the play tests meet ambushes unasked');
+  return checks;
+})();
+
+/* Sure of it: a riddle marked sure in the Training Grounds pays 🪙 1 when
+   right and makes a blind spot when missed; three sure and right clear one;
+   the map lists and counts them; each sure call says how they are judged. */
+const sureNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const si = html.indexOf('const Sure = {'), src = html.slice(si, html.indexOf('\n};\n', si) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sure', key, msg); };
+  const TL = { chainRule: 'Chain Rule', dot: 'Dot Product', det2: '2×2 Determinant' };
+  const btn = { hidden: true, textContent: '', setAttribute() {} }, gb = { hidden: false };
+  const doc = { getElementById: id => id === 'tSure' ? btn : id === 'tGuess' ? gb : null };
+  const Tr = { open: true, guess: false, canGuess() { return this.open; } };
+  const G = { s: null };
+  const S = new Function('document', 'Train', 'TOPIC_LABEL', 'Game', 'Competency', src + ';return Sure;')(doc, Tr, TL, G, {});
+  S.show(); want(btn.hidden === false && btn.textContent === "🎯 I'm sure of this one", 'offered', JSON.stringify(btn));
+  Tr.open = false; S.show(); want(btn.hidden === true && S.toggle() === false && !S.mark, 'not once answered', 'a riddle answered can be marked sure');
+  Tr.open = true; Tr.guess = true; want(!S.can() && S.toggle() === false, 'not a guess', 'a guess can be marked sure');
+  Tr.guess = false;
+  want(S.toggle() === true && S.mark && btn.textContent === '🎯 Marked as sure' && gb.hidden === true, 'marked', JSON.stringify({ btn, gb }));
+  const g = { gold: 0 };
+  let r = S.take(g, 'chainRule', false, true);
+  want(r && !r.ok && (g.blindSpots.chainRule || {}).miss === 1 && g.gold === 0 && !S.mark, 'a blind spot', JSON.stringify(g));
+  want(S.say(r, 'Chain Rule').includes('🙈 Sure, and missed: Chain Rule is a blind spot now. 3 sure answers right clear it.'), 'said missed', S.say(r, 'Chain Rule'));
+  want(S.take(g, 'chainRule', true, true) === null && g.gold === 0, 'unmarked', 'an answer not marked sure was counted');
+  for (let i = 1; i <= 3; i++) {
+    S.mark = true; r = S.take(g, 'chainRule', true, true);
+    if (i < 3) want(r.ok && r.pay === 1 && !r.cleared && (g.blindSpots.chainRule || {}).ok === i && r.left === 3 - i && S.say(r, 'Chain Rule').includes(`${3 - i} more sure and right to clear Chain Rule`), 'clearing ' + i, JSON.stringify(r));
+  }
+  want(r.cleared && !g.blindSpots.chainRule && g.gold === 3 && g.sureRight === 3 && S.say(r, 'Chain Rule').includes('Chain Rule is no longer a blind spot.'), 'cleared', JSON.stringify(g));
+  S.mark = true; want(S.take(g, 'dot', true, false) === null && !S.mark && g.sureRight === 3, 'a guess is never sure', JSON.stringify(g));
+  S.mark = true; S.take(g, 'dot', false, true); S.mark = true; S.take(g, 'dot', false, true); S.mark = true; S.take(g, 'det2', false, true);
+  want((g.blindSpots.dot || {}).miss === 2 && JSON.stringify(S.spots(g)) === '["dot","det2"]', 'most missed first', JSON.stringify(S.spots(g)));
+  want(/sure 7 times this sitting, right 3: more sure than right/.test(S.sumLine()) && S.say({ ok: true, pay: 1, left: 0 }, 'x').includes(S.sumLine()), 'judged', S.sumLine());
+  S.tally = { n: 10, r: 9 }; want(S.sumLine().includes('right 9: well judged'), 'well judged', S.sumLine());
+  S.tally = { n: 10, r: 7 }; want(S.sumLine().includes('mostly well judged'), 'mostly', S.sumLine());
+  G.s = g;
+  const m = S.mapHtml();
+  want(m.includes('id="blindSpots"') && m.includes("onclick=\"Competency.practise('dot')\"") && m.includes('🙈 Dot Product · missed sure 2 times') && m.indexOf("'dot'") < m.indexOf("'det2'"), 'on the map', m);
+  G.s = { blindSpots: {} }; want(S.mapHtml() === '', 'none on the map', S.mapHtml());
+  want((G.s = g, /^ · 🙈 2 blind spots$/.test(S.nodeLine())) && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}</div>"), 'on the way in', S.nodeLine());
+  // wired: the button under the answers, read on the answer, said, summed and mapped
+  want(html.includes(`onclick="Train.markGuess()" hidden>🤔 I'm guessing this one</button>\n        <button class="btn sm ghost" id="tSure" aria-pressed="false" onclick="Sure.toggle()" hidden>🎯 I'm sure of this one</button>\n`), 'button', 'the yard does not offer the sure button');
+  want(html.includes("const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;") && html.includes("${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'answered', 'an answer does not read the sure mark');
+  want(html.includes("    if(typeof Sure!=='undefined') Sure.mark=false;\n    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n") && html.includes("if(typeof Sure!=='undefined'){ if(this.guess) Sure.mark=false; Sure.show(); }"), 'fresh', 'a riddle starts marked sure');
+  want(html.includes("      ${typeof Sure!=='undefined' ? Sure.mapHtml() : ''}\n"), 'mapped', 'the blind spots are not on the map');
+  S.on = false; S.mark = true;
+  want(S.take(g, 'dot', true, true) === null && S.sumLine() === '' && (G.s = g, S.mapHtml() === '') && !S.can(), 'switched off', 'sure calls still count when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.sure && typeof Sure !== 'undefined') Sure.on = false;"), 'play tests', 'the play tests meet sure calls unasked');
   return checks;
 })();
 
@@ -53076,6 +53127,7 @@ console.log(`  fight times: ${swiftNotes} checks on each foe's best time`);
 console.log(`  report card: ${cardNotes} checks on the exams' report card and the Honour Roll`);
 console.log(`  roots: ${rootNotes} checks on what each topic builds on and Pathfinder`);
 console.log(`  ambush: ${ambushNotes} checks on ambushes on the road and Brush-Wise`);
+console.log(`  sure: ${sureNotes} checks on sure calls and blind spots`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
