@@ -652,6 +652,7 @@ const SUITES = [
   require('./play/bane'),        // a foe's bane: victories counted in the Bestiary
   require('./play/swift'),       // fight times: each foe's best time kept
   require('./play/roots'),       // what each topic builds on: what to learn next
+  require('./play/ambush'),      // an ambush on the road
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

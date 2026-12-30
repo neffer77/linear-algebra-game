@@ -1573,6 +1573,11 @@ The game is built so that losing teaches you as much as winning.
 - **📓 A root in the mistake book.** A miss retried and missed again names the topic it builds on when that one is loose, with a button to work it first.
 - **🧭 Ready on the way in.** The map's way in counts the topics ready to learn.
 - **🧭 Pathfinder.** A new title: hold 15 topics along with every topic each builds on.
+- **🗡️ Ambush on the road.** After a campaign victory over a plain foe, about one win in six, a foe of the realm already beaten springs from the brush. The victory card offers to fight it off, or to slip away at no cost.
+- **🩸 Wounded and rich.** An ambusher comes at seven tenths of its health, carrying twice its gold, and wears 🗡️ by its name in the fight.
+- **✨ A clean ambush.** Beaten without a miss, an ambush pays 🪙 10 more; the fight's line says so while no miss has been made.
+- **🔢 Ambushes counted.** The victory card counts the ambushes beaten off.
+- **🗡️ Brush-Wise.** A new title: beat off 10 ambushes on the road.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
