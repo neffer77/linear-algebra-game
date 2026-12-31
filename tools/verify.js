@@ -13270,6 +13270,49 @@ const gauntKeptNotes = (() => {
   return checks;
 })();
 
+/* Sure, in an exam: a riddle marked sure before its pick, the report's
+   count of sure calls and how many were right, 🪙 1 for each sure and right,
+   a blind spot for each sure and missed, marked among what slipped, and the
+   calls counted with the knight's sure calls all told. */
+const examSureNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ei = html.indexOf('const Exam = {'), src = html.slice(ei, html.indexOf('\n};\n', ei) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('exam sure', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {}, textContent: '', setAttribute(k, v) { this[k] = v; } });
+  let n = 0;
+  const env = {
+    document: { getElementById: el, querySelectorAll: () => [] }, STRANDS: [['Alpha', ['a1', 'a2', 'a3']]],
+    NameRule: { met: () => ['a1', 'a2', 'a3'] }, R: { shuffle: a => a },
+    buildQuestion: k => { n++; return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'Work ' + n, why: {}, choices: ['W' + n, 'R' + n] }; },
+    Game: { s: { gold: 0, sureRight: 2, blindSpots: { a2: { miss: 1, ok: 1 } } }, save() {} }, TOPIC_LABEL: { a1: 'A one', a2: 'A two', a3: 'A three' }, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} },
+  };
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env)); E.UP = 99;
+  const g = env.Game.s; el('trainPick');
+  E.start(0);
+  want(els.trainPick.innerHTML.includes('id="examSure" aria-pressed="false"') && els.trainPick.innerHTML.includes("onclick=\"Exam.sureTap()\">🎯 I'm sure of this one</button>"), 'offered', els.trainPick.innerHTML.slice(0, 200));
+  // marked sure on the first four: two right, two missed; the mark does not carry on
+  for (let i = 0; i < 8; i++) {
+    const it = E.run.items[E.run.at];
+    if (i < 4) want(E.sureTap() === true && els.examSure.textContent === '🎯 Marked as sure', 'marked ' + i, els.examSure.textContent);
+    if (i === 5) { E.sureTap(); E.sureTap(); }
+    E.pick(it.st.choices.indexOf(i === 1 || i === 2 ? 'W' + it.st.q.slice(1) : it.st.a));
+  }
+  const h = els.trainPick.innerHTML;
+  want(g.sureN === 7 && g.sureRight === 4, 'all told', JSON.stringify(g));
+  want(JSON.stringify(g.blindSpots) === '{"a2":{"miss":2,"ok":0},"a3":{"miss":1,"ok":0}}', 'blind spots', JSON.stringify(g.blindSpots));
+  want(h.includes('<div class="small" id="examSureLine" style="margin-top:2px">🎯 Sure on 4: 2 right, 🪙 2. A two, A three are blind spots now.</div>'), 'said', h.slice(h.indexOf('examSure') - 20, h.indexOf('examSure') + 200));
+  want(g.gold === 6 * 2 + 2 && (h.match(/· you were sure/g) || []).length === 2, 'paid and marked', JSON.stringify([g.gold, (h.match(/· you were sure/g) || []).length]));
+  // none marked: nothing said, nothing counted
+  const was = JSON.stringify(g); E.start(0); for (let i = 0; i < 8; i++) { const it = E.run.items[E.run.at]; E.pick(it.st.choices.indexOf(it.st.a)); }
+  want(!els.trainPick.innerHTML.includes('examSureLine') && g.sureN === 7 && JSON.stringify(g.blindSpots) === JSON.stringify(JSON.parse(was).blindSpots), 'none', els.trainPick.innerHTML.slice(0, 100));
+  // a save from before the count: its calls rebuilt first
+  const g2 = { sureRight: 3, blindSpots: { x: { miss: 2 } }, gold: 0 };
+  E.sureTake(g2, [{ k: 'a1', sure: true, ok: true }]);
+  want(g2.sureN === 6 && g2.sureRight === 4 && g2.gold === 1, 'old save', JSON.stringify(g2));
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -53855,6 +53898,7 @@ console.log(`  yearturn: ${yearTurnNotes} checks on the year's last win and firs
 console.log(`  long rivalry: ${rivalLongNotes} checks on Sir Corvin's score, his study and his respect`);
 console.log(`  exam again: ${examAgainNotes} checks on retaking an exam's misses and the scores kept`);
 console.log(`  gauntlet kept: ${gauntKeptNotes} checks on gauntlets counted, flawless runs and their best`);
+console.log(`  exam sure: ${examSureNotes} checks on sure calls in an exam`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

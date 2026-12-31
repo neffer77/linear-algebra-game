@@ -1,64 +1,64 @@
 {
- "change": "Batch FM: the gauntlet, kept",
+ "change": "Batch FN: sure, in an exam",
  "mutations": [
   {
-   "name": "misses not counted",
-   "find": "    r.miss=(r.miss||0)+(B.missed||0);   // the run's misses, fight by fight",
-   "replace": "    r.miss=0;",
+   "name": "no sure button",
+   "find": "        <button class=\"btn sm ghost\" id=\"examSure\"",
+   "replace": "        <button class=\"btn sm ghost\" hidden id=\"examSureX\"",
    "run": "verify"
   },
   {
-   "name": "flawless unpaid",
-   "find": "more=clean ? Math.round(gold*this.CLEAN) : 0;",
-   "replace": "more=0;",
+   "name": "sure never marked",
+   "find": "    r.sure=!r.sure;\n",
+   "replace": "    r.sure=false;\n",
    "run": "verify"
   },
   {
-   "name": "flawless always",
-   "find": "    const clean=!r.miss, gold=this.purse(r.ri),",
-   "replace": "    const clean=true, gold=this.purse(r.ri),",
+   "name": "sure carries on",
+   "find": "it.sure=!!r.sure; r.sure=false;",
+   "replace": "it.sure=!!r.sure;",
    "run": "verify"
   },
   {
-   "name": "runs not counted",
-   "find": "    g.gauntN=Object.assign({}, g.gauntN, {[r.ri]:this.runs(g, r.ri)+1});",
-   "replace": "    g.gauntN=Object.assign({}, g.gauntN);",
-   "run": "verify"
-  },
-  {
-   "name": "best always replaced",
-   "find": "best=was==null || r.miss<was;",
-   "replace": "best=true;",
-   "run": "verify"
-  },
-  {
-   "name": "plain banner",
-   "find": "Celebrate.banner(clean ? 'FLAWLESS GAUNTLET' : 'GAUNTLET RUN',",
-   "replace": "Celebrate.banner('GAUNTLET RUN',",
-   "run": "verify"
-  },
-  {
-   "name": "steps say no misses",
-   "find": "beaten${t.miss==null ? '' : t.miss ? `, ${m(t.miss)} so far` : ', not one miss so far'}.",
-   "replace": "beaten.",
-   "run": "verify"
-  },
-  {
-   "name": "map forgets the runs",
-   "find": "const k=this.runs(Game.s, ri); return k && this.kept ?",
-   "replace": "const k=0; return k && this.kept ?",
-   "run": "verify"
-  },
-  {
-   "name": "off keeps",
-   "find": "    if(!this.kept){ const gold=this.purse(r.ri);",
-   "replace": "    if(false){ const gold=this.purse(r.ri);",
-   "run": "verify"
-  },
-  {
-   "name": "ledger forgets the gauntlets",
-   "find": "    { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }\n",
+   "name": "calls never taken",
+   "find": "      r.sureR=this.sureTake(g, r.items);   // its sure calls\n",
    "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "sure unpaid",
+   "find": "    const pay=ok.length*this.SURE_PAY; g.gold+=pay;",
+   "replace": "    const pay=ok.length*this.SURE_PAY;",
+   "run": "verify"
+  },
+  {
+   "name": "no blind spots",
+   "find": "    for(const it of sure) if(!it.ok){ b[it.k]=",
+   "replace": "    for(const it of sure) if(false){ b[it.k]=",
+   "run": "verify"
+  },
+  {
+   "name": "not counted all told",
+   "find": "    g.sureN+=sure.length; g.sureRight=(g.sureRight||0)+ok.length;",
+   "replace": "    g.sureRight=(g.sureRight||0)+ok.length;",
+   "run": "verify"
+  },
+  {
+   "name": "old save not rebuilt",
+   "find": "    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);   // as the yard",
+   "replace": "    if(g.sureN==null) g.sureN=0;   // as the yard",
+   "run": "verify"
+  },
+  {
+   "name": "calls unsaid",
+   "find": "</div>${this.trend(g, r)}${this.sureLine(r.sureR)}",
+   "replace": "</div>${this.trend(g, r)}",
+   "run": "verify"
+  },
+  {
+   "name": "slips unmarked",
+   "find": "${it.sure ? ' <span class=\"examWasSure\"",
+   "replace": "${false ? ' <span class=\"examWasSure\"",
    "run": "verify"
   }
  ]

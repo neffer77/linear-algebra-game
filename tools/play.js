@@ -674,6 +674,7 @@ const SUITES = [
   require('./play/corvinlong'),  // the long rivalry: Sir Corvin's score, study and respect
   require('./play/examagain'),   // an exam, again: retake the misses, the scores kept
   require('./play/gauntkept'),   // the gauntlet, kept: flawless runs, runs counted
+  require('./play/examsure'),    // sure, in an exam: the calls weighed in the report
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
