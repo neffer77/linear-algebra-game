@@ -12499,7 +12499,7 @@ const ambushNotes = (() => {
   A.dry = 4; A.roll(Object.assign({}, B, { foe: Object.assign({}, foes[1], { boss: true }) }), 0.9);
   want(A.dry === 4, 'only wins that could spring', String(A.dry));
   A.dry = 0;
-  for (const f of [{ boss: true }, { rival: true }, { ambush: true }, { heroic: true }]) want(A.roll(Object.assign({}, B, { foe: Object.assign({}, foes[1], f) }), 0) === null, 'not after ' + Object.keys(f)[0], 'an ambush sprang after a ' + Object.keys(f)[0]);
+  for (const f of [{ boss: true }, { rival: true }, { ambush: true, chain: 2 }, { heroic: true }]) want(A.roll(Object.assign({}, B, { foe: Object.assign({}, foes[1], f) }), 0) === null, 'not after ' + Object.keys(f)[0], 'an ambush sprang after a ' + Object.keys(f)[0]);
   want(A.roll(Object.assign({}, B, { mode: 'arena' }), 0) === null, 'campaign only', 'an ambush sprang outside the campaign');
   // wounded, with twice the gold
   const m = A.make(foes[1]);
@@ -12527,6 +12527,29 @@ const ambushNotes = (() => {
   A.next = true; want(A.take() && !A.take(), 'once', 'an ambush was fought twice from one button');
   want(html.includes("const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;") && html.includes("if(typeof Ambush!=='undefined') Ambush.roll(this);") && html.includes("${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}") && html.includes("${typeof Ambush!=='undefined' ? Ambush.offer() : ''}${Road.group([Rival.offer(this), "), 'on the card', 'the ambush is not on the victory card');
   want(html.includes("    if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);") && html.includes("+(this.foe.ambush?'🗡️ ':'')+"), 'in the fight', 'the fight does not say it is an ambush');
+  // a pack: after a clean ambush, one time in three another springs, its gold rising, up to three
+  { const AM = Object.assign({}, B, { foe: A.make(foes[1], 0) });
+    want(A.roll(Object.assign({}, AM, { missed: 1 }), 0) === null && A.roll(AM, 0.4) === null, 'only clean, a third', JSON.stringify(A.pending));
+    const q = A.roll(AM, 0.1);
+    want(q && q.chain === 1 && (q.fi === 0 || q.fi === 2) && A.pending === q, 'the pack springs', JSON.stringify(q));
+    const po = A.offer();
+    want(po.includes('Another springs!') && po.includes('The second of a pack of 3.') && po.includes("the pack's gold rising"), 'offered as a pack', po);
+    const hadB = global.Battle; global.Battle = { begin() {} };
+    A.go((q || {}).ri, (q || {}).fi); const m2 = A.make(foes[(q || {}).fi || 0]);
+    want(m2.chain === 1 && m2.gold === Math.round(foes[(q || {}).fi || 0].gold * 3) && A.cur === 0, 'its gold rising', JSON.stringify(m2));
+    global.Battle = hadB; A.next = false;
+    want(A.tag({ mode: 'campaign', foe: m2, missed: 0 }) === '  ·  🗡️ second of the pack, no miss yet: 🪙 +10', 'tagged', A.tag({ mode: 'campaign', foe: m2, missed: 0 }));
+    const third = A.roll(Object.assign({}, B, { fi: (q || {}).fi, foe: m2 }), 0.1);
+    want(third && third.chain === 2, 'a third', JSON.stringify(third));
+    want(A.roll(Object.assign({}, B, { foe: A.make(foes[0], 2) }), 0) === null, 'three at most', 'a fourth sprang');
+    const g4 = { gold: 0 };
+    let w = A.win({ mode: 'campaign', ri: 0, fi: 0, foe: A.make(foes[0], 1), missed: 0 }, g4);
+    want(w.chain === 1 && !w.pack && A.line(w).includes('The second of the pack.'), 'the second said', A.line(w));
+    w = A.win({ mode: 'campaign', ri: 0, fi: 2, foe: A.make(foes[2], 2), missed: 0 }, g4);
+    want(w.pack === 15 && g4.gold === 35 && g4.ambushPacks === 1 && A.line(w).includes('A whole pack of 3 beaten off · 🪙 15.'), 'a whole pack', JSON.stringify(g4));
+    w = A.win({ mode: 'campaign', ri: 0, fi: 2, foe: A.make(foes[2], 2), missed: 1 }, g4);
+    want(!w.pack && g4.ambushPacks === 1, 'a pack beaten with a miss is no pack', JSON.stringify(w));
+    A.pending = null; }
   A.on = false;
   { const W0 = new Function('Game', 'REALMS', 'Nemesis', src + ';return Ambush;')({ s: { cleared: { '0:0': true, '0:1': true, '0:2': true } } }, RE, { of: () => '0:2' });
     const q = W0.roll(B, 0.01);
@@ -12902,8 +12925,8 @@ const deedNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
   const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
   const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
-  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3 });
-  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared'), 'in the ledger', out);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3 });
+  want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
   want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);

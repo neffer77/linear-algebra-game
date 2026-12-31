@@ -1,64 +1,64 @@
 {
- "change": "Batch FB: sure calls all told",
+ "change": "Batch FC: a pack",
  "mutations": [
   {
-   "name": "calls uncounted",
-   "find": "    g.sureN++;   // every sure call, all told\n",
+   "name": "no pack after ambush",
+   "find": "    if(this.on && B && B.mode==='campaign' && B.foe && B.foe.ambush && !B.foe.boss && !B.foe.rival) return this.packRoll(B, r);   // the pack, after an ambush\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "old saves start from nothing",
-   "find": "    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);",
-   "replace": "    if(g.sureN==null) g.sureN=0;",
+   "name": "pack after a miss",
+   "find": "    if(c>=this.PACK || (B.missed||0)>0) return null;",
+   "replace": "    if(c>=this.PACK) return null;",
    "run": "verify"
   },
   {
-   "name": "all told from the first call",
-   "find": "return n>=this.LIFE ? {n, pc:",
-   "replace": "return n>=1 ? {n, pc:",
+   "name": "pack too large",
+   "find": "    if(c>=this.PACK || (B.missed||0)>0) return null;",
+   "replace": "    if(c>this.PACK || (B.missed||0)>0) return null;",
    "run": "verify"
   },
   {
-   "name": "run never resets",
-   "find": "    t.run=ok ? (t.run||0)+1 : 0;",
-   "replace": "    t.run=(t.run||0)+(ok ? 1 : 0);",
+   "name": "pack every time",
+   "find": "    if(!(x < 1/this.NEXT)) return null;\n    this.pending={ri:B.ri, fi:can[",
+   "replace": "    this.pending={ri:B.ri, fi:can[",
    "run": "verify"
   },
   {
-   "name": "run unpaid",
-   "find": "      if(t.run%this.RUN===0){ bonus=this.RUN_PAY; g.gold+=bonus; }",
-   "replace": "      if(t.run%this.RUN===0){ bonus=this.RUN_PAY; }",
+   "name": "pack gold flat",
+   "find": "gold:Math.round(f.gold*this.GOLD*(1+0.5*k)), ambush:true, chain:k}",
+   "replace": "gold:Math.round(f.gold*this.GOLD), ambush:true, chain:k}",
    "run": "verify"
   },
   {
-   "name": "run unsaid",
-   "find": "${r.bonus ? ` 🔥 ${r.run} sure and right in a row · 🪙 +${r.bonus}.` : ''}",
+   "name": "go forgets the pack",
+   "find": "  go(ri, fi){ this.cur=(this.pending && this.pending.chain)||0; this.pending=null;",
+   "replace": "  go(ri, fi){ this.cur=0; this.pending=null;",
+   "run": "verify"
+  },
+  {
+   "name": "offer unsaid",
+   "find": "${p.chain ? ` The ${this.ord(p.chain)} of a pack of ${this.PACK}.` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "again unsaid",
-   "find": "      : r.miss>=2 ? `🙈 Sure, and missed again",
-   "replace": "      : false ? `🙈 Sure, and missed again",
-   "run": "verify"
-  },
-  {
-   "name": "all told unsaid on the line",
-   "find": "${lf ? ` · all told, right ${lf.pc}% of ${lf.n}` : ''}",
+   "name": "tag unsaid",
+   "find": "${B.foe.chain ? `${this.ord(B.foe.chain)} of the pack, ` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "all told unsaid on the way in",
-   "find": "+(lf ? ` · 🎯 sure and right ${lf.pc}%` : '');",
-   "replace": "+'';",
+   "name": "pack unpaid",
+   "find": "    if(pack){ g.gold+=this.PACK_PAY; g.ambushPacks=(g.ambushPacks||0)+1; }",
+   "replace": "    if(pack){ g.ambushPacks=(g.ambushPacks||0)+1; }",
    "run": "verify"
   },
   {
-   "name": "ledger forgets blind spots",
-   "find": "    if(g.blindCleared) bits.push(`🙈 ${g.blindCleared} blind ${g.blindCleared===1 ? 'spot' : 'spots'} cleared`);\n",
-   "replace": "\n",
+   "name": "ledger forgets packs",
+   "find": "${g.ambushPacks ? `, ${g.ambushPacks} whole ${g.ambushPacks===1 ? 'pack' : 'packs'}` : ''}",
+   "replace": "${''}",
    "run": "verify"
   }
  ]

@@ -17317,7 +17317,7 @@ const Ledger = {
     if(deep){ const dn=typeof Deeper!=='undefined' ? Deeper.descended(g) : 0; bits.push(\`🌌 \${deep} read deeper\${dn ? \`, \${dn} \${dn===1 ? 'topic' : 'topics'} descended\` : ''}\`); }
     if((g.deepDayBest||0)>1) bits.push(\`🗓️ the deep of the day \${g.deepDayBest} days in a row\`);   // the year's best run of days at the deep
     if(g.deepDrill) bits.push(\`📚 \${g.deepDrill} drill \${g.deepDrill===1 ? 'round' : 'rounds'} at depth 3\`);
-    if(g.ambushWins) bits.push(\`🗡️ \${g.ambushWins} \${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off\`);   // and the road's new deeds
+    if(g.ambushWins) bits.push(\`🗡️ \${g.ambushWins} \${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off\${g.ambushPacks ? \`, \${g.ambushPacks} whole \${g.ambushPacks===1 ? 'pack' : 'packs'}\` : ''}\`);   // and the road's new deeds
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(\`📜 \${b} \${b===1 ? 'bounty' : 'bounties'} taken\`); }
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
@@ -20492,6 +20492,21 @@ const Ambush = {
      counted through the sitting; the eighth such win springs one for sure,
      and the map says so as it nears. Nothing is saved. */
   SURE: 8, dry: 0,
+  /* A pack. An ambush beaten off without a miss may not be the last: one
+     time in three another beaten foe of the realm springs at once, its gold
+     half as much again for each before it, up to three in a pack. A whole
+     pack beaten off pays 🪙 15 more, and the packs are counted. */
+  PACK: 3, PACK_PAY: 15, NEXT: 3, cur: 0,
+  ord(n){ return ['first','second','third','fourth'][n] || (n+1)+'th'; },
+  packRoll(B, r){
+    const c=(B.foe.chain||0)+1;
+    if(c>=this.PACK || (B.missed||0)>0) return null;
+    const can=this.from(B); if(!can.length) return null;
+    const x = r===undefined ? Math.random() : r;
+    if(!(x < 1/this.NEXT)) return null;
+    this.pending={ri:B.ri, fi:can[Math.floor(x*this.NEXT*can.length) % can.length], chain:c};
+    return this.pending;
+  },
   // the realm's beaten plain foes, other than the one just fought
   from(B){
     const c=(typeof Game!=='undefined' && Game.s && Game.s.cleared) || {}, fs=(B.realm && B.realm.foes) || [];
@@ -20499,6 +20514,7 @@ const Ambush = {
   },
   roll(B, r){
     this.pending=null;
+    if(this.on && B && B.mode==='campaign' && B.foe && B.foe.ambush && !B.foe.boss && !B.foe.rival) return this.packRoll(B, r);   // the pack, after an ambush
     if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.boss || B.foe.rival || B.foe.ambush || B.foe.heroic) return null;
     const can=this.from(B); if(!can.length) return null;
     const x = r===undefined ? Math.random() : r;
@@ -20509,7 +20525,10 @@ const Ambush = {
     this.pending={ri:B.ri, fi:can.includes(ni) ? ni : can[Math.floor(x*this.EVERY*can.length) % can.length]};
     return this.pending;
   },
-  make(f){ return Object.assign({}, f, {hp:Math.max(1, Math.round(f.hp*this.HP)), gold:Math.round(f.gold*this.GOLD), ambush:true}); },
+  make(f, c){
+    const k=c===undefined ? this.cur||0 : c; if(c===undefined) this.cur=0;
+    return Object.assign({}, f, {hp:Math.max(1, Math.round(f.hp*this.HP)), gold:Math.round(f.gold*this.GOLD*(1+0.5*k)), ambush:true, chain:k});
+  },
   // on the map, as the sure ambush nears
   stir(){
     if(!this.on || this.dry<this.SURE-3) return '';
@@ -20521,31 +20540,32 @@ const Ambush = {
   is(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.ambush); },
   // the offer's button: the next fight begun is the ambush, and only that one
   next: false,
-  go(ri, fi){ this.pending=null; this.next=true; Battle.begin(ri, fi); },
+  go(ri, fi){ this.cur=(this.pending && this.pending.chain)||0; this.pending=null; this.next=true; Battle.begin(ri, fi); },
   take(){ const n=this.next; this.next=false; return n && this.on; },
   offer(){
     const p=this.pending; if(!this.on || !p || !REALMS[p.ri]) return '';
     const f=REALMS[p.ri].foes[p.fi]; if(!f) return '';
-    const foe=this.make(f);
+    const foe=this.make(f, p.chain||0);
     return \`<div class="panel" id="ambush" style="text-align:left;margin:6px 0">
-        <div class="small">🗡️ <b>Ambush!</b> \${f.nm} springs from the brush, still wounded from your last meeting: \${foe.hp} health of \${f.hp}.</div>
-        <button class="btn" id="ambushGo" style="margin-top:6px" onclick="Ambush.go(\${p.ri},\${p.fi})">🗡️ Fight it off: 🪙 \${foe.gold}, double gold</button>
+        <div class="small">🗡️ <b>\${p.chain ? 'Another springs!' : 'Ambush!'}</b> \${f.nm} springs from the brush, still wounded from your last meeting: \${foe.hp} health of \${f.hp}.\${p.chain ? \` The \${this.ord(p.chain)} of a pack of \${this.PACK}.\` : ''}</div>
+        <button class="btn" id="ambushGo" style="margin-top:6px" onclick="Ambush.go(\${p.ri},\${p.fi})">🗡️ Fight it off: 🪙 \${foe.gold}, \${p.chain ? 'the pack\\'s gold rising' : 'double gold'}</button>
         <button class="btn ghost sm" id="ambushSlip" style="margin-top:4px" onclick="Ambush.pending=null; const a=document.getElementById('ambush'); if(a) a.remove();">Slip away</button>
       </div>\`;
   },
   // on the fight's line, while no miss has been made
-  tag(B){ return this.on && this.is(B) && !B.over && (B.missed||0)===0 ? \`  ·  🗡️ no miss yet: 🪙 +\${this.CLEAN}\` : ''; },
+  tag(B){ return this.on && this.is(B) && !B.over && (B.missed||0)===0 ? \`  ·  🗡️ \${B.foe.chain ? \`\${this.ord(B.foe.chain)} of the pack, \` : ''}no miss yet: 🪙 +\${this.CLEAN}\` : ''; },
   win(B, g){
     if(!this.on || !this.is(B) || !g) return null;
     g.ambushWins=(g.ambushWins||0)+1;
     const by=g.ambushBy=g.ambushBy||{}, key=B.ri+':'+B.fi; by[key]=(by[key]||0)+1;   // and each foe's ambushes beaten off, for the Bestiary
-    const clean=(B.missed||0)===0;
+    const clean=(B.missed||0)===0, chain=B.foe.chain||0, pack=clean && chain===this.PACK-1;
     if(clean) g.gold=(g.gold||0)+this.CLEAN;
-    return {n:g.ambushWins, clean, pay:clean ? this.CLEAN : 0};
+    if(pack){ g.gold+=this.PACK_PAY; g.ambushPacks=(g.ambushPacks||0)+1; }   // a whole pack beaten off
+    return {n:g.ambushWins, clean, pay:clean ? this.CLEAN : 0, chain, pack:pack ? this.PACK_PAY : 0};
   },
   line(r){
     if(!r) return '';
-    return \`<div id="ambushWon" style="color:#ffb37f;font-weight:800;margin-top:6px">🗡️ The ambush is beaten off: double gold\${r.clean ? \`, and not one miss · 🪙 \${this.CLEAN}\` : ''}. \${r.n===1 ? 'Your first ambush beaten.' : \`\${r.n} ambushes beaten.\`}</div>\`;
+    return \`<div id="ambushWon" style="color:#ffb37f;font-weight:800;margin-top:6px">🗡️ The ambush is beaten off: double gold\${r.clean ? \`, and not one miss · 🪙 \${this.CLEAN}\` : ''}. \${r.n===1 ? 'Your first ambush beaten.' : \`\${r.n} ambushes beaten.\`}\${r.chain && !r.pack ? \` The \${this.ord(r.chain)} of the pack.\` : ''}\${r.pack ? \` A whole pack of \${this.PACK} beaten off · 🪙 \${r.pack}.\` : ''}</div>\`;
   }
 };
 

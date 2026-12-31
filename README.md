@@ -1643,6 +1643,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 Sure and right, in a row.** Five sure calls right in a row in a sitting pay 🪙 5 more.
 - **🙈 Missed again.** A topic that catches you sure a second time says so, and asks you to slow down on it.
 - **🎆 Blind spots in the ledger.** The old year's ledger counts the blind spots you've cleared.
+- **🗡️ A pack.** An ambush beaten off without a miss may not be the last: one time in three another beaten foe springs at once, its gold half as much again for each before it, three to a pack.
+- **🗡️ Another springs!** The victory card's offer says which of the pack the next ambusher is, and that its gold is rising.
+- **🗡️ Which of the pack.** The fight's line names the second or third of the pack while no miss has been made.
+- **🗡️ A whole pack.** Beating off all three of a pack without a miss pays 🪙 15 more.
+- **🎆 Packs in the ledger.** The old year's ledger counts the whole packs beaten off.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
