@@ -1638,6 +1638,11 @@ The game is built so that losing teaches you as much as winning.
 - **👑 The card says what was needed.** A most-wanted boss beaten below S says the grade it got and the days left to try again.
 - **📜 How long it stands.** A wanted foe beaten below A says how long its bounty still stands, and the taken poster says when the next goes up.
 - **📜 The last day.** On Sunday the wanted poster says it is the last day, in gold.
+- **🎯 Sure calls, all told.** Every sure call is counted across sittings, and after ten the sitting's line says how often your sure calls have been right all told.
+- **🎯 On the way in.** The map's way in to the Competency Map says how often you're right when sure, once you've made ten sure calls.
+- **🔥 Sure and right, in a row.** Five sure calls right in a row in a sitting pay 🪙 5 more.
+- **🙈 Missed again.** A topic that catches you sure a second time says so, and asks you to slow down on it.
+- **🎆 Blind spots in the ledger.** The old year's ledger counts the blind spots you've cleared.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -12583,6 +12583,24 @@ const sureNotes = (() => {
   want(html.includes("const sure=typeof Sure!=='undefined' && Game.s ? Sure.take(Game.s, this.cur.key, ok, !guessed) : null;") && html.includes("${this.guessHtml(ok, guessed)}${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'answered', 'an answer does not read the sure mark');
   want(html.includes("    if(typeof Sure!=='undefined') Sure.mark=false;\n    this.guess=false; this.showGuess();   // a fresh riddle starts unmarked\n") && html.includes("if(typeof Sure!=='undefined'){ if(this.guess) Sure.mark=false; Sure.show(); }"), 'fresh', 'a riddle starts marked sure');
   want(html.includes("      ${typeof Sure!=='undefined' ? Sure.mapHtml() : ''}\n"), 'mapped', 'the blind spots are not on the map');
+  // all told, again, in a row, and cleared counted
+  want(g.sureN === 7 && g.blindCleared === 1, 'all told counted', JSON.stringify({ n: g.sureN, c: g.blindCleared }));
+  want(S.life(g) === null && !S.nodeLine().includes('sure and right'), 'not yet ten', S.nodeLine());
+  { const old = { gold: 0, sureRight: 9, blindSpots: { dot: { miss: 2, ok: 0 } } }; S.mark = true; S.take(old, 'det2', true, true);
+    want(old.sureN === 12 && JSON.stringify(S.life(old)) === '{"n":12,"pc":83}', 'an old save rebuilt', JSON.stringify(old)); S.tally = null; }
+  { const g3 = { gold: 0, sureN: 19, sureRight: 15, blindSpots: { dot: { miss: 1, ok: 0 } } }; G.s = g3; S.tally = null;
+    want(JSON.stringify(S.life(g3)) === '{"n":19,"pc":79}' && S.nodeLine().includes(' · 🎯 sure and right 79%'), 'all told on the way in', S.nodeLine());
+    S.mark = true; const r2 = S.take(g3, 'dot', false, true);
+    want(r2.miss === 2 && S.say(r2, 'Dot Product').includes('🙈 Sure, and missed again: Dot Product has caught you sure 2 times.') && S.sumLine().includes('all told, right 75% of 20'), 'missed again', S.say(r2, 'Dot Product'));
+    let rr; for (let i = 0; i < 5; i++) { S.mark = true; rr = S.take(g3, 'det2', true, true); }
+    want(rr.run === 5 && rr.bonus === 5 && g3.gold === 10 && S.say(rr, '2×2 Determinant').includes('🔥 5 sure and right in a row · 🪙 +5.'), 'in a row', JSON.stringify(rr));
+    S.mark = true; rr = S.take(g3, 'det2', true, true);
+    want(rr.bonus === 0 && !S.say(rr, 'x').includes('in a row'), 'only at five', JSON.stringify(rr));
+    S.mark = true; S.take(g3, 'det2', false, true); for (let i = 0; i < 4; i++) { S.mark = true; rr = S.take(g3, 'det2', true, true); }
+    want(rr.run === 4 && rr.bonus === 0, 'a miss breaks the run', JSON.stringify(rr));
+    G.s = { blindSpots: {}, sureN: 12, sureRight: 12 };
+    want(S.nodeLine() === ' · 🎯 sure and right 100%', 'with no blind spots', S.nodeLine());
+    G.s = g; S.tally = { n: 7, r: 3 }; }
   S.on = false; S.mark = true;
   want(S.take(g, 'dot', true, true) === null && S.sumLine() === '' && (G.s = g, S.mapHtml() === '') && !S.can(), 'switched off', 'sure calls still count when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.sure && typeof Sure !== 'undefined') Sure.on = false;"), 'play tests', 'the play tests meet sure calls unasked');
@@ -12884,10 +12902,10 @@ const deedNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
   const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
   const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
-  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2 });
-  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept'), 'in the ledger', out);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3 });
+  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
-  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan'), 'only when done', plain);
+  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }];

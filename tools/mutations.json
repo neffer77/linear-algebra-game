@@ -1,64 +1,64 @@
 {
- "change": "Batch FA: most wanted",
+ "change": "Batch FB: sure calls all told",
  "mutations": [
   {
-   "name": "most includes plain foes",
-   "find": "      if(!f.boss || !cleared[key]) return;\n      const d=this.draw(wk, 'most '+key);",
-   "replace": "      if(!cleared[key]) return;\n      const d=this.draw(wk, 'most '+key);",
-   "run": "verify"
-  },
-  {
-   "name": "most before the plain bounty",
-   "find": "mostKey(g, wk){ return this.on && g && this.taken(g, wk) && !this.mostTaken(g, wk)",
-   "replace": "mostKey(g, wk){ return this.on && g && !this.mostTaken(g, wk)",
-   "run": "verify"
-  },
-  {
-   "name": "most paid below S",
-   "find": "    if(grade!=='S') return {short:true, grade, left:this.left(now)};",
-   "replace": "    if(grade==='C') return {short:true, grade, left:this.left(now)};",
-   "run": "verify"
-  },
-  {
-   "name": "most paid unpaid",
-   "find": "g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};",
-   "replace": "g.mostWanted={wk, n};",
-   "run": "verify"
-  },
-  {
-   "name": "most twice a week",
-   "find": "    g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};",
-   "replace": "    g.gold=(g.gold||0)+pay;",
-   "run": "verify"
-  },
-  {
-   "name": "most not on the map",
-   "find": "is taken. A new poster goes up on Monday${left>1 ? `, in ${left} days` : ', tomorrow'}.</div>`+this.mostNode(d);",
-   "replace": "is taken. A new poster goes up on Monday${left>1 ? `, in ${left} days` : ', tomorrow'}.</div>`;",
-   "run": "verify"
-  },
-  {
-   "name": "most not tagged",
-   "find": "    if(f && this.mostKey(g, wk)===B.ri+':'+B.fi) return `  ·  👑 most wanted",
-   "replace": "    if(false) return `  ·  👑 most wanted",
-   "run": "verify"
-  },
-  {
-   "name": "most not on the card",
-   "find": "          ${typeof Wanted!=='undefined' ? Wanted.mostLine(mostW, this.foe.nm) : ''}\n",
+   "name": "calls uncounted",
+   "find": "    g.sureN++;   // every sure call, all told\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "how long unsaid",
-   "find": "${r.left ? ` It stands ${r.left===1 ? 'till tonight' : `${r.left} more days`}.` : ''}",
+   "name": "old saves start from nothing",
+   "find": "    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);",
+   "replace": "    if(g.sureN==null) g.sureN=0;",
+   "run": "verify"
+  },
+  {
+   "name": "all told from the first call",
+   "find": "return n>=this.LIFE ? {n, pc:",
+   "replace": "return n>=1 ? {n, pc:",
+   "run": "verify"
+  },
+  {
+   "name": "run never resets",
+   "find": "    t.run=ok ? (t.run||0)+1 : 0;",
+   "replace": "    t.run=(t.run||0)+(ok ? 1 : 0);",
+   "run": "verify"
+  },
+  {
+   "name": "run unpaid",
+   "find": "      if(t.run%this.RUN===0){ bonus=this.RUN_PAY; g.gold+=bonus; }",
+   "replace": "      if(t.run%this.RUN===0){ bonus=this.RUN_PAY; }",
+   "run": "verify"
+  },
+  {
+   "name": "run unsaid",
+   "find": "${r.bonus ? ` 🔥 ${r.run} sure and right in a row · 🪙 +${r.bonus}.` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "no last day",
-   "find": "days=left===1 ? 'last day' : `${left} days left`;",
-   "replace": "days=`${left} days left`;",
+   "name": "again unsaid",
+   "find": "      : r.miss>=2 ? `🙈 Sure, and missed again",
+   "replace": "      : false ? `🙈 Sure, and missed again",
+   "run": "verify"
+  },
+  {
+   "name": "all told unsaid on the line",
+   "find": "${lf ? ` · all told, right ${lf.pc}% of ${lf.n}` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "all told unsaid on the way in",
+   "find": "+(lf ? ` · 🎯 sure and right ${lf.pc}%` : '');",
+   "replace": "+'';",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets blind spots",
+   "find": "    if(g.blindCleared) bits.push(`🙈 ${g.blindCleared} blind ${g.blindCleared===1 ? 'spot' : 'spots'} cleared`);\n",
+   "replace": "\n",
    "run": "verify"
   }
  ]
