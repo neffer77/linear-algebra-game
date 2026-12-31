@@ -1,63 +1,63 @@
 {
- "change": "Batch FL: an exam, again",
+ "change": "Batch FM: the gauntlet, kept",
  "mutations": [
   {
-   "name": "no retake offered",
-   "find": "        <button class=\"btn sm\" id=\"examRetakeGo\"",
-   "replace": "        <button class=\"btn sm\" hidden id=\"examRetakeGoX\"",
+   "name": "misses not counted",
+   "find": "    r.miss=(r.miss||0)+(B.missed||0);   // the run's misses, fight by fight",
+   "replace": "    r.miss=0;",
    "run": "verify"
   },
   {
-   "name": "misses forgotten",
-   "find": "    this.last=miss.length ? {nm:r.nm, items:miss.map(it=>({k:it.k, st:it.st}))} : null;",
-   "replace": "    this.last=null;",
+   "name": "flawless unpaid",
+   "find": "more=clean ? Math.round(gold*this.CLEAN) : 0;",
+   "replace": "more=0;",
    "run": "verify"
   },
   {
-   "name": "retake unpaid",
-   "find": "    if(ok){ q.ok++; g.gold+=this.RE_PAY; }",
-   "replace": "    if(ok){ q.ok++; }",
+   "name": "flawless always",
+   "find": "    const clean=!r.miss, gold=this.purse(r.ri),",
+   "replace": "    const clean=true, gold=this.purse(r.ri),",
    "run": "verify"
   },
   {
-   "name": "all unpaid",
-   "find": "    if(all){ g.gold+=this.RE_ALL; g.examRetook=(g.examRetook||0)+1; }",
-   "replace": "    if(all){ g.examRetook=(g.examRetook||0)+1; }",
+   "name": "runs not counted",
+   "find": "    g.gauntN=Object.assign({}, g.gauntN, {[r.ri]:this.runs(g, r.ri)+1});",
+   "replace": "    g.gauntN=Object.assign({}, g.gauntN);",
    "run": "verify"
   },
   {
-   "name": "retake answered twice",
-   "find": "    const q=this.re, g=Game.s; if(!q || !g || q.wait) return;",
-   "replace": "    const q=this.re, g=Game.s; if(!q || !g) return;",
+   "name": "best always replaced",
+   "find": "best=was==null || r.miss<was;",
+   "replace": "best=true;",
    "run": "verify"
   },
   {
-   "name": "scores not kept",
-   "find": "        lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);",
-   "replace": "        lg[key]=(lg[key]||[]).slice(-this.LOG);",
+   "name": "plain banner",
+   "find": "Celebrate.banner(clean ? 'FLAWLESS GAUNTLET' : 'GAUNTLET RUN',",
+   "replace": "Celebrate.banner('GAUNTLET RUN',",
    "run": "verify"
   },
   {
-   "name": "all scores kept",
-   "find": "        lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);",
-   "replace": "        lg[key]=(lg[key]||[]).concat(n);",
+   "name": "steps say no misses",
+   "find": "beaten${t.miss==null ? '' : t.miss ? `, ${m(t.miss)} so far` : ', not one miss so far'}.",
+   "replace": "beaten.",
    "run": "verify"
   },
   {
-   "name": "rise unpaid",
-   "find": "        if(prev!=null && n-prev>=this.UP){ g.gold+=this.UP_PAY; r.up=n-prev; } }",
-   "replace": "        if(prev!=null && n-prev>=this.UP){ r.up=n-prev; } }",
+   "name": "map forgets the runs",
+   "find": "const k=this.runs(Game.s, ri); return k && this.kept ?",
+   "replace": "const k=0; return k && this.kept ?",
    "run": "verify"
   },
   {
-   "name": "trend unsaid",
-   "find": "${r.up ? ` · ⬆️ up ${r.up} on last time, 🪙 ${this.UP_PAY} more` : ''}</div>${this.trend(g, r)}",
-   "replace": "${r.up ? ` · ⬆️ up ${r.up} on last time, 🪙 ${this.UP_PAY} more` : ''}</div>",
+   "name": "off keeps",
+   "find": "    if(!this.kept){ const gold=this.purse(r.ri);",
+   "replace": "    if(false){ const gold=this.purse(r.ri);",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the exams",
-   "find": "    if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);\n",
+   "name": "ledger forgets the gauntlets",
+   "find": "    { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }\n",
    "replace": "\n",
    "run": "verify"
   }

@@ -17347,6 +17347,7 @@ const Ledger = {
     { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(`🌱 ${pf} ${pf===1 ? 'topic' : 'topics'} held with all ${pf===1 ? 'it builds' : 'they build'} on`); }
     if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);
     if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);
+    { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
@@ -19450,6 +19451,13 @@ const Flourish = {
    prove a realm's topics hold up under pressure. Nothing is saved. */
 const Gauntlet = {
   run: null, paid: {},
+  /* The gauntlet, kept. Every run finished is kept on the save, a count a
+     realm, and its place on the map says how often it has been run. A run
+     without one miss in any of its fights pays half its purse again, with
+     the fewest misses a realm kept as its best; each step says the misses so
+     far, and the old year's ledger counts the gauntlets run. */
+  CLEAN: 0.5, kept: true,
+  runs(g, ri){ return ((g && g.gauntN) || {})[ri]||0; },
   purse(ri){ return REALMS[ri].foes.reduce((a,f)=>a+f.gold, 0); },
   can(ri){
     const g=Game.s, r=REALMS[ri];
@@ -19470,16 +19478,23 @@ const Gauntlet = {
     const r=this.run, g=Game.s;
     if(!r || !B || B.mode!=='campaign' || B.ri!==r.ri || B.fi!==r.i || !g) return null;
     const n=REALMS[r.ri].foes.length;
-    if(++r.i<n) return {ri:r.ri, step:r.i, n};
-    const gold=this.purse(r.ri);
-    this.run=null; this.paid[r.ri]=1; g.gold+=gold;
-    Celebrate.banner('GAUNTLET RUN', `${REALMS[r.ri].nm}, every foe back to back`, '#ffb347', ()=>Sfx.milestone());
-    return {ri:r.ri, done:true, gold, n};
+    r.miss=(r.miss||0)+(B.missed||0);   // the run's misses, fight by fight
+    if(++r.i<n) return this.kept ? {ri:r.ri, step:r.i, n, miss:r.miss} : {ri:r.ri, step:r.i, n};
+    if(!this.kept){ const gold=this.purse(r.ri); this.run=null; this.paid[r.ri]=1; g.gold+=gold; Celebrate.banner('GAUNTLET RUN', `${REALMS[r.ri].nm}, every foe back to back`, '#ffb347', ()=>Sfx.milestone()); return {ri:r.ri, done:true, gold, n}; }
+    const clean=!r.miss, gold=this.purse(r.ri), more=clean ? Math.round(gold*this.CLEAN) : 0;
+    this.run=null; this.paid[r.ri]=1; g.gold+=gold+more;
+    g.gauntN=Object.assign({}, g.gauntN, {[r.ri]:this.runs(g, r.ri)+1});
+    const was=(g.gauntBest||{})[r.ri], best=was==null || r.miss<was;
+    if(best) g.gauntBest=Object.assign({}, g.gauntBest, {[r.ri]:r.miss});
+    if(typeof Game.save==='function') Game.save();
+    Celebrate.banner(clean ? 'FLAWLESS GAUNTLET' : 'GAUNTLET RUN', `${REALMS[r.ri].nm}, every foe back to back${clean ? ', not one miss' : ''}`, '#ffb347', ()=>Sfx.milestone());
+    return {ri:r.ri, done:true, gold, more, n, miss:r.miss, best:best && was!=null, was, runs:g.gauntN[r.ri], kept:true};
   },
   say(t){
     if(!t) return '';
-    return t.done ? `⚔️ The gauntlet of ${REALMS[t.ri].nm} is run: all ${t.n} foes back to back, +${t.gold} gold.`
-      : `⚔️ Gauntlet: ${t.step} of ${t.n} beaten. Next, ${REALMS[t.ri].foes[t.step].nm}.`;
+    const m=n=>`${n} ${n===1 ? 'miss' : 'misses'}`;
+    return t.done ? `⚔️ The gauntlet of ${REALMS[t.ri].nm} is run: all ${t.n} foes back to back, +${t.gold} gold.${!t.kept ? '' : t.more ? ` 👑 Not one miss: +${t.more} more.` : ` ${m(t.miss||0)} in the run.`}${t.best ? ` A new best, past ${m(t.was)}.` : ''}`
+      : `⚔️ Gauntlet: ${t.step} of ${t.n} beaten${t.miss==null ? '' : t.miss ? `, ${m(t.miss)} so far` : ', not one miss so far'}. Next, ${REALMS[t.ri].foes[t.step].nm}.`;
   },
   line(t){ return t ? `<div id="${t.done?'gauntletWon':'gauntletStep'}" style="color:#ffb347;font-weight:800;margin-top:6px">${this.say(t)}</div>` : ''; },
   // the card's way on to the next foe of a run under way
@@ -19519,8 +19534,8 @@ const Gauntlet = {
     if(!this.can(ri)) return '';
     return `<div class="gauntlet" id="gauntletNode-${ri}" onclick="Gauntlet.start(${ri})">
         <div class="ico" style="font-size:24px">⚔️</div>
-        <div style="flex:1"><div class="nm">Run the gauntlet</div>
-          <div class="dt">All ${r.foes.length} foes back to back, health carried on, for 🪙 ${this.purse(ri)}</div></div>
+        <div style="flex:1"><div class="nm">Run the gauntlet${(()=>{ const k=this.runs(Game.s, ri); return k && this.kept ? ` · run ${k===1 ? 'once' : `${k} times`}` : ''; })()}</div>
+          <div class="dt">All ${r.foes.length} foes back to back, health carried on, for 🪙 ${this.purse(ri)}${this.kept ? ', half again with not one miss' : ''}${(()=>{ const b=((Game.s && Game.s.gauntBest) || {})[ri]; return b==null || !this.kept ? '' : b ? ` · best ${b} ${b===1 ? 'miss' : 'misses'}` : ' · 👑 run flawless'; })()}</div></div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>`;
   }

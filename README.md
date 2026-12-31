@@ -1693,6 +1693,11 @@ The game is built so that losing teaches you as much as winning.
 - **📈 How the last ones ran.** Each exam's score is kept, the last five a strand, and the report lists them with the way they trend.
 - **⬆️ Up on last time.** Beating your last score on an exam by two or more pays 🪙 5.
 - **🎓 Exams sat.** The old year's ledger counts every exam sat, and the retakes put right whole.
+- **⚔️ The gauntlet, kept.** Every gauntlet run is kept on the save, and its place on the map says how often the realm's has been run.
+- **👑 A flawless gauntlet.** A gauntlet run without one miss in any of its fights pays half its purse again, with a banner of its own.
+- **⚔️ Misses so far.** Each step of a gauntlet says the misses in the run so far.
+- **⚔️ The gauntlet's best.** The fewest misses in a realm's gauntlet are kept as its best, shown on the map, and a run that beats it says so.
+- **🎆 Gauntlets run.** The old year's ledger counts the gauntlets run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
