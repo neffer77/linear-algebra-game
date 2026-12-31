@@ -1628,6 +1628,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚔️ Avenged.** A nemesis once slain is marked avenged in the Bestiary.
 - **😈 Its realm, marked.** The map marks the realm where your nemesis waits.
 - **⚔️ Beaten before.** The map's nemesis card says how many times you've beaten it before, so the odds feel real.
+- **🎆 Your resolution, as a drill.** From 1 to 7 January the learning plan adds the topic you resolved to make solid, mixed with the topics it builds on.
+- **🧭 The plan on the map.** Once you've answered twenty riddles, the map card says how many plan drills wait and what keeping them pays, a tap from the Training Grounds.
+- **🧭 The whole plan, cheered.** Keeping the whole plan for the day raises a banner.
+- **🧭 Your best run.** The plan's panel names your best run of whole-plan days when the current one is shorter.
+- **🎆 Plans in the ledger.** The old year's ledger counts the whole plans kept.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

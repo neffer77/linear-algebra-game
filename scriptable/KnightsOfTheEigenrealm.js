@@ -17305,7 +17305,7 @@ const Deeper = {
 const Ledger = {
   on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
   // the map card's turn of the year: the old year's ledger, then the new year's resolution
-  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : ''); },
+  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },
   ledger(g){
     if(!g || !this.on()) return '';
     const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
@@ -17320,6 +17320,7 @@ const Ledger = {
     if(g.ambushWins) bits.push(\`🗡️ \${g.ambushWins} \${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off\`);   // and the road's new deeds
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(\`📜 \${b} \${b===1 ? 'bounty' : 'bounties'} taken\`); }
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
+    if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
     if(g.hiloRight) bits.push(\`🔼 \${g.hiloRight} \${g.hiloRight===1 ? 'call' : 'calls'} higher or lower\${g.hiloPinned ? \`, \${g.hiloPinned} pinned\` : ''}\`);   // the new drill's calls right, and its pins
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
   }
@@ -29298,7 +29299,11 @@ const Plan = {
   KINDS: {
     blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},
     space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
-    ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []}
+    ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []},
+    // the new year's resolution, still open: its topic and the topics it builds on
+    resolve: {ic:'🎆', nm:'Your resolution', why:'the topic you resolved to make solid, and what it builds on', keys:()=>{
+      const r=Game.s && Game.s.resolve; if(!r || r.done || !r.k || typeof NewYear==='undefined' || r.y!==NewYear.year()) return [];
+      return [r.k].concat(typeof Roots!=='undefined' && Roots.on ? Roots.needs(r.k) : []); }}
   },
   PAY: 10, WHOLE: 25, MIN: 5, PASS: 0.6,
   // the kinds that have topics to drill now
@@ -29316,7 +29321,8 @@ const Plan = {
     t.k[kind]=1; const pay=this.PAY; g.gold=(g.gold||0)+pay;
     let whole=0;
     if(!t.whole && Object.keys(t.k).length>=2 && Object.keys(this.KINDS).every(k=>t.k[k] || !this.live(k))){
-      t.whole=1; whole=this.WHOLE; g.gold+=whole;
+      t.whole=1; whole=this.WHOLE; g.gold+=whole; g.planWhole=(g.planWhole||0)+1;   // counted, for the ledger
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🧭 THE WHOLE PLAN', \`every drill of today's plan kept · 🪙 +\${this.WHOLE}\`, '#9fd3ff', null, true);
       const r=g.planRun||{}, n=r.last===dayKey(new Date(Date.now()-864e5)) ? (r.n||0)+1 : 1;
       g.planRun={last:t.d, n, best:Math.max(r.best||0, n)};
     }
@@ -29336,7 +29342,19 @@ const Plan = {
     const ks=Object.keys(this.KINDS).filter(k=>t.k[k] || this.live(k)), n=ks.filter(k=>t.k[k]).length;
     const r=g && g.planRun, run=r && (r.last===dayKey(new Date()) || r.last===dayKey(new Date(Date.now()-864e5))) ? r.n : 0;
     if(!ks.length) return '';
-    return \`<div class="small" id="planDay" style="color:\${t.whole ? 'var(--green)' : 'var(--muted)'};margin-top:4px">Today: \${n} of \${ks.length} kept\${t.whole ? ', the whole plan' : ''}\${run>1 ? \` · 🧭 \${run} days running\` : ''}</div>\`;
+    return \`<div class="small" id="planDay" style="color:\${t.whole ? 'var(--green)' : 'var(--muted)'};margin-top:4px">Today: \${n} of \${ks.length} kept\${t.whole ? ', the whole plan' : ''}\${run>1 ? \` · 🧭 \${run} days running\` : ''}\${r && r.best>1 && r.best>run ? \` · best \${r.best}\` : ''}</div>\`;
+  },
+  /* On the map card: the plan's drills waiting, once the knight has answered
+     enough for the plan to mean something, until the whole plan is kept. */
+  SEEN: 20,
+  ahead(g){
+    if(!this.on || !g || (g.qCount||0)<this.SEEN) return '';
+    const t=g.planDay && g.planDay.d===dayKey(new Date()) ? g.planDay : {k:{}};
+    if(t.whole) return '';
+    const ks=Object.keys(this.KINDS).filter(k=>!t.k[k] && this.live(k)), n=Object.keys(t.k).length;
+    if(!ks.length) return '';
+    const go=\`<span class="planAhead" role="button" tabindex="0" style="color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline" onclick="UI.go('s-train');Train.renderPick()">to the Training Grounds</span>\`;
+    return \`<div class="hd" id="heroPlan" style="color:#9fd3ff">🧭 \${n ? \`Your plan: \${n} kept today, \${ks.length} to go for 🪙 \${this.WHOLE} more\` : \`Your learning plan: \${ks.length} \${ks.length===1 ? 'drill' : 'drills'} waiting, 🪙 \${this.PAY} each kept\`}, \${go}</div>\`;
   },
   // a drill's pool, for Train.startPool: plan:blind, plan:space, plan:ready
   pool(what){
