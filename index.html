@@ -16282,7 +16282,7 @@ const Bestiary = {
   render(){
     const list=document.getElementById('bestList'); if(!list) return;
     const {beaten, total}=this.count();
-    document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);
+    document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten)+(typeof Trophy!=='undefined' ? Trophy.html() : '');
     document.getElementById('bestCount').textContent=`${beaten} of ${total} foes beaten`+(beaten===total?' · every foe in the realm 🏆':'');
     document.getElementById('bestBar').style.width=(beaten/total*100)+'%';
     document.getElementById('bestOrder').innerHTML=Folio.nextLine(beaten);
@@ -17302,6 +17302,7 @@ const Ledger = {
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(`📜 ${b} ${b===1 ? 'bounty' : 'bounties'} taken`); }
     if(g.nemesisSlain) bits.push(`😈 ${g.nemesisSlain} ${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain`);
     if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);
+    if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
     if(g.spacedN) bits.push(`🗓️ ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced`);
     if(g.blindCleared) bits.push(`🙈 ${g.blindCleared} blind ${g.blindCleared===1 ? 'spot' : 'spots'} cleared`);
     if(g.hiloRight) bits.push(`🔼 ${g.hiloRight} ${g.hiloRight===1 ? 'call' : 'calls'} higher or lower${g.hiloPinned ? `, ${g.hiloPinned} pinned` : ''}`);   // the new drill's calls right, and its pins
@@ -17625,6 +17626,7 @@ const Wanted = {
     if(grade!=='S') return {short:true, grade, left:this.left(now)};
     const pay=Math.round(B.foe.gold*this.MOST), n=((g.mostWanted && g.mostWanted.n)||0)+1;
     g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};
+    if(typeof Trophy!=='undefined') Trophy.add(g, 'most', B.foe.nm);   // a trophy for the wall
     return {pay, n};
   },
   mostLine(r, nm){
@@ -20542,12 +20544,40 @@ const Ambush = {
     const by=g.ambushBy=g.ambushBy||{}, key=B.ri+':'+B.fi; by[key]=(by[key]||0)+1;   // and each foe's ambushes beaten off, for the Bestiary
     const clean=(B.missed||0)===0, chain=B.foe.chain||0, pack=clean && chain===this.PACK-1;
     if(clean) g.gold=(g.gold||0)+this.CLEAN;
-    if(pack){ g.gold+=this.PACK_PAY; g.ambushPacks=(g.ambushPacks||0)+1; }   // a whole pack beaten off
+    if(pack){ g.gold+=this.PACK_PAY; g.ambushPacks=(g.ambushPacks||0)+1; if(typeof Trophy!=='undefined') Trophy.add(g, 'pack', B.foe.nm); }   // a whole pack beaten off, and its trophy
     return {n:g.ambushWins, clean, pay:clean ? this.CLEAN : 0, chain, pack:pack ? this.PACK_PAY : 0};
   },
   line(r){
     if(!r) return '';
     return `<div id="ambushWon" style="color:#ffb37f;font-weight:800;margin-top:6px">🗡️ The ambush is beaten off: double gold${r.clean ? `, and not one miss · 🪙 ${this.CLEAN}` : ''}. ${r.n===1 ? 'Your first ambush beaten.' : `${r.n} ambushes beaten.`}${r.chain && !r.pack ? ` The ${this.ord(r.chain)} of the pack.` : ''}${r.pack ? ` A whole pack of ${this.PACK} beaten off · 🪙 ${r.pack}.` : ''}</div>`;
+  }
+};
+
+/* The trophy wall. The road's great deeds each leave a trophy: a nemesis
+   slain, a whole ambush pack beaten off, a most-wanted boss taken. Each is
+   kept with its foe and its day, the newest first, thirty at most, and the
+   Bestiary hangs them on a wall. A toast says when one is won, and the old
+   year's ledger counts them. */
+const Trophy = {
+  on: true, KEEP: 30, SHOW: 6,
+  KINDS: {nemesis:{ic:'😈', nm:'Nemesis slain'}, pack:{ic:'🗡️', nm:'Pack beaten off'}, most:{ic:'👑', nm:'Most wanted taken'}},
+  add(g, kind, foe){
+    if(!this.on || !g || !this.KINDS[kind]) return null;
+    const t={k:kind, nm:String(foe||''), d:typeof dayKey!=='undefined' ? dayKey(new Date()) : ''};
+    g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);
+    g.trophyN=(g.trophyN||0)+1;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🏆 A trophy for the wall: ${this.KINDS[kind].ic} ${this.KINDS[kind].nm}, ${t.nm}`);
+    return t;
+  },
+  // how many of each kind, all told
+  counts(g){ const c={}; ((g && g.trophies)||[]).forEach(t=>{ c[t.k]=(c[t.k]||0)+1; }); return c; },
+  html(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !(g.trophies||[]).length) return '';
+    const c=this.counts(g), ts=g.trophies.slice(0, this.SHOW);
+    return `<div id="trophyWall" style="margin-top:8px"><div style="font-weight:800;color:var(--gold)">🏆 Trophy wall · ${g.trophyN||g.trophies.length}</div>
+      <div class="small" id="trophyKinds" style="margin-top:2px">${Object.keys(this.KINDS).filter(k=>c[k]).map(k=>`${this.KINDS[k].ic} ${c[k]}`).join(' · ')}</div>
+      ${ts.map(t=>`<div class="small trophy" data-kind="${t.k}" style="margin-top:2px">${(this.KINDS[t.k]||{}).ic||'🏆'} ${(this.KINDS[t.k]||{}).nm||''}: ${t.nm}</div>`).join('')}
+      ${g.trophies.length>this.SHOW ? `<div class="small" style="color:var(--dim);margin-top:2px">and ${g.trophies.length-this.SHOW} more</div>` : ''}</div>`;
   }
 };
 
@@ -20588,6 +20618,7 @@ const Nemesis = {
     const n=g.foeFalls[key], f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi], pay=Math.round(((f && f.gold) || B.foe.gold)*this.mul(n));
     delete g.foeFalls[key]; g.avenged=Object.assign({}, g.avenged, {[key]:1});   // avenged, for the Bestiary
     g.gold=(g.gold||0)+pay; g.nemesisSlain=(g.nemesisSlain||0)+1;
+    if(typeof Trophy!=='undefined') Trophy.add(g, 'nemesis', (f && f.nm) || B.foe.nm);   // a trophy for the wall
     return {pay, n, slain:g.nemesisSlain, next:this.of(g)};
   },
   line(r, nm){

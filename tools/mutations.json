@@ -1,70 +1,64 @@
 {
- "change": "Batch FD: spaced again",
+ "change": "Batch FE: the trophy wall",
  "mutations": [
   {
-   "name": "weeks uncounted",
-   "find": "const wk=g.spacedWeeks=g.spacedWeeks||{}; wk[key]=(wk[key]||0)+1;",
-   "replace": "const wk=g.spacedWeeks=g.spacedWeeks||{}; wk[key]=1;",
-   "run": "verify"
-  },
-  {
-   "name": "all told uncounted",
-   "find": "wk[key]=(wk[key]||0)+1; g.spacedN=(g.spacedN||0)+1;",
-   "replace": "wk[key]=(wk[key]||0)+1;",
-   "run": "verify"
-  },
-  {
-   "name": "again unpaid",
-   "find": "pay:this.PAY+(wk[key]>1 ? this.AGAIN : 0)",
-   "replace": "pay:this.PAY",
-   "run": "verify"
-  },
-  {
-   "name": "again from the first",
-   "find": "pay:this.PAY+(wk[key]>1 ? this.AGAIN : 0)",
-   "replace": "pay:this.PAY+(wk[key]>0 ? this.AGAIN : 0)",
-   "run": "verify"
-  },
-  {
-   "name": "pay not added",
-   "find": "    g.gold=(g.gold||0)+r.pay;\n",
+   "name": "nemesis hangs none",
+   "find": "    if(typeof Trophy!=='undefined') Trophy.add(g, 'nemesis', (f && f.nm) || B.foe.nm);   // a trophy for the wall\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "again unsaid",
-   "find": "${r.weeks>1 ? `Spaced in ${r.weeks} weeks now: each spacing further apart holds it longer still.` : 'Practice spread",
-   "replace": "${false ? `` : 'Practice spread",
+   "name": "pack hangs none",
+   "find": "if(typeof Trophy!=='undefined') Trophy.add(g, 'pack', B.foe.nm); }",
+   "replace": "}",
    "run": "verify"
   },
   {
-   "name": "come back unsaid",
-   "find": "${r.need===1 ? ' Come back to it on another day this week.' : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "map forgets all told",
-   "find": "${g.spacedN ? ` ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced all told.` : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "ledger forgets spacing",
-   "find": "    if(g.spacedN) bits.push(`🗓️ ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced`);\n",
+   "name": "most hangs none",
+   "find": "    if(typeof Trophy!=='undefined') Trophy.add(g, 'most', B.foe.nm);   // a trophy for the wall\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "spaced unmarked",
-   "find": "      if(this._near.done.includes(k)) return",
-   "replace": "      if(false) return",
+   "name": "oldest first",
+   "find": "    g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);",
+   "replace": "    g.trophies=(g.trophies||[]).concat([t]).slice(-this.KEEP);",
    "run": "verify"
   },
   {
-   "name": "stale spaced marks",
-   "find": "Date.now()-this._near.t>500 || this._near.q!==g.qCount)",
-   "replace": "Date.now()-this._near.t>500)",
+   "name": "kept without end",
+   "find": "    g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);",
+   "replace": "    g.trophies=[t].concat(g.trophies||[]);",
+   "run": "verify"
+  },
+  {
+   "name": "uncounted",
+   "find": "    g.trophyN=(g.trophyN||0)+1;\n",
+   "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "no toast",
+   "find": "UI.toast(`🏆 A trophy for the wall:",
+   "replace": "(()=>0)(`🏆 A trophy for the wall:",
+   "run": "verify"
+  },
+  {
+   "name": "kinds uncounted",
+   "find": "${Object.keys(this.KINDS).filter(k=>c[k]).map(k=>`${this.KINDS[k].ic} ${c[k]}`).join(' · ')}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "wall unhung",
+   "find": "document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten)+(typeof Trophy!=='undefined' ? Trophy.html() : '');",
+   "replace": "document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets trophies",
+   "find": "    if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);\n",
+   "replace": "\n",
    "run": "verify"
   }
  ]
