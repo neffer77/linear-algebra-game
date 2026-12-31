@@ -17345,6 +17345,7 @@ const Ledger = {
     if(g.nemesisSlain) bits.push(`😈 ${g.nemesisSlain} ${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain`);
     if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);
     { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(`🌱 ${pf} ${pf===1 ? 'topic' : 'topics'} held with all ${pf===1 ? 'it builds' : 'they build'} on`); }
+    if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
     if(g.spacedN) bits.push(`🗓️ ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced`);
@@ -29448,6 +29449,7 @@ const Plan = {
     blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},
     space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
     ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []},
+    misses: {ic:'📓', nm:'The topics of your misses', why:'what the mistake book holds, the most missed first', keys:()=>typeof MissBook!=='undefined' && MissBook.on ? MissBook.topics(Game.s).map(x=>x.k) : []},
     rested: {ic:'💤', nm:'Bring back the rested', why:'topics you learned and have not met in a while', keys:()=>typeof Rest!=='undefined' && Rest.on ? Rest.list(Game.s) : []},
     roots: {ic:'🪨', nm:'Shore up your roots', why:'what the topics you are learning build on', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.shore() : []},
     // the new year's resolution, still open: its topic and the topics it builds on
@@ -67132,6 +67134,12 @@ const RuleDrills = {
    tomorrow, and twenty mended earn Mender. */
 const MissBook = {
   on: true, KEEP: 10, PAY: 3, cur: null,
+  /* A stubborn miss, one missed again twice, shows its working before it is
+     asked; three mended in a row in a sitting pay 🪙 5 more; the panel names
+     the topic most missed; the learning plan drills the book's topics. */
+  STUB: 2, RUN: 3, RUN_PAY: 5, run: 0,
+  // the topics of the book, the most missed first
+  topics(g){ const c={}; this.list(g).forEach(e=>{ if(e.k) c[e.k]=(c[e.k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>({k, n:c[k]})); },
   today(){ return typeof dayKey!=='undefined' ? dayKey(new Date()) : ''; },
   list(g){ return (g && Array.isArray(g.missBook)) ? g.missBook : []; },
   // a riddle missed: kept as it was asked, the newest first, once
@@ -67160,6 +67168,7 @@ const MissBook = {
     const r=this.ready(g).length, later=all.length-r;
     return `<div class="panel" id="missBook"><h2 style="font-size:15px;color:var(--gold)">📓 Mistake book</h2>
       <div class="sub" style="margin-bottom:2px">The riddles you missed in fights and exams, asked again as they were, from the day after. Mended pays 🪙 ${this.PAY}.</div>
+      ${(()=>{ const t=this.topics(g)[0]; return t && t.n>=2 ? `<div class="small" id="missMost" style="margin-bottom:4px">Most missed: ${TOPIC_LABEL[t.k]||t.k}, ${t.n} riddles in the book.</div>` : ''; })()}
       ${r ? `<button class="btn sm" id="missBookGo" onclick="MissBook.ask()">📓 Retry your misses<span class="small" style="font-weight:400"><br>${r} waiting today${later ? ` · ${later} more tomorrow` : ''}</span></button>` : `<div class="small" id="missBookLater" style="color:var(--dim)">${later} ${later===1?'riddle':'riddles'} back tomorrow.</div>`}</div>`;
   },
   ask(){
@@ -67169,6 +67178,7 @@ const MissBook = {
     const el=document.getElementById('trainPick'); el.style.display='';
     el.innerHTML=`<div class="panel" id="missDrill"><h2 style="font-size:15px;color:var(--gold)">📓 Retry a miss</h2>
         <div class="sub" style="margin-top:4px">${TOPIC_LABEL[e.k]||e.k}. You missed this one; here it is again.</div>
+        ${(e.n||0)>=this.STUB && e.ex ? `<details class="small" id="missFirst" open style="margin-top:6px;text-align:left"><summary>📓 This one has caught you ${e.n+1} times. Read the working first, then answer.</summary><div style="margin-top:4px">${e.ex}</div></details>` : ''}
         <div class="cxeg missQ" style="text-align:center;line-height:1.5;overflow-x:auto">${e.q}</div>
         <div id="missOpts" style="margin-top:8px">${this.cur.ch.map((c,j)=>`<button class="btn choice missOpt" data-j="${j}"${c===e.a?' data-correct="1"':''} onclick="MissBook.pick(${j})">${c}</button>`).join('')}</div>
         <div id="missOut"></div>
@@ -67183,13 +67193,15 @@ const MissBook = {
     if(ok){
       g.missBook=b.filter(x=>x!==e); g.gold+=this.PAY; g.mended=(g.mended||0)+1;
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(err){}
-    } else e.d=this.today();
+    } else { e.d=this.today(); e.n=(e.n||0)+1; }   // and how many times it has caught you
+    this.run=ok ? (this.run||0)+1 : 0;
+    const bonus=ok && this.run%this.RUN===0 ? this.RUN_PAY : 0; if(bonus) g.gold+=bonus;   // mended in a row
     if(typeof Game.save==='function') Game.save();
     if(ok){ if(typeof Sfx!=='undefined' && Sfx.good) Sfx.good(); } else if(typeof Sfx!=='undefined' && Sfx.bad) Sfx.bad();
     document.querySelectorAll('#missOpts .missOpt').forEach(x=>{ x.onclick=null; x.classList.add(x.dataset.correct==='1' ? 'right' : x.dataset.j===String(j) ? 'wrong' : 'faded'); });
     const more=this.ready(g).length, why=!ok && e.why && e.why[pick];
     const out=document.getElementById('missOut');
-    if(out) out.innerHTML=`<div id="missSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📓 Mended · 🪙 ${this.PAY}` : `Missed again: it is <b>${e.a}</b>. It waits another day.`}</div>${why ? `<div class="small" style="margin-top:4px;color:#ffb36b">Why not ${pick}: ${why}</div>` : ''}
+    if(out) out.innerHTML=`<div id="missSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `📓 Mended · 🪙 ${this.PAY}${bonus ? ` · 🔥 ${this.run} mended in a row · 🪙 +${bonus}` : ''}` : `Missed again: it is <b>${e.a}</b>. It waits another day.`}</div>${why ? `<div class="small" style="margin-top:4px;color:#ffb36b">Why not ${pick}: ${why}</div>` : ''}
       ${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}
       <details class="small" id="missWhy" style="margin-top:6px;text-align:left"${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">${e.ex}</div></details>
       <button class="btn gold" id="missNext" style="margin-top:8px" onclick="${more ? 'MissBook.ask()' : 'MissBook.cur=null; Train.renderPick()'}">${more ? `📓 Next miss · ${more} left` : 'Done for today'}</button>`;

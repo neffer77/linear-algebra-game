@@ -670,6 +670,7 @@ const SUITES = [
   require('./play/trophyperk'),  // three of a kind: a third trophy earns a lasting perk
   require('./play/rested'),      // rested topics: learned, left a while, and brought back
   require('./play/yearturn'),    // the turn of the year: its last win and its first
+  require('./play/missmore'),    // the mistake book, deeper: stubborn misses, the most missed, its drill
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

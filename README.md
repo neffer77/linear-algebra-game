@@ -1678,6 +1678,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎆 Where the old year ended.** The year's first win names the foe the old year's last win was over.
 - **🎆 The last win waits.** On the old year's last evening the map card says the year's last win is still to take.
 - **🎆 The first win waits.** On 1 January the map card says the year's first win is still to take.
+- **📓 The stubborn miss.** A riddle in the mistake book that has caught you three times shows its working before it is asked again.
+- **📓 Missed again, counted.** Each riddle in the book counts how many times it has caught you.
+- **🔥 Mended in a row.** Three misses mended in a row in a sitting pay 🪙 5 more.
+- **📓 Most missed.** The mistake book's panel names the topic with the most riddles in the book.
+- **📓 The topics of your misses.** The learning plan adds a mixed drill of the book's topics, the most missed first.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
