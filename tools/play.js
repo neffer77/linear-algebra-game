@@ -665,6 +665,7 @@ const SUITES = [
   require('./play/surerun'),     // sure and right in a row, and sure calls all told
   require('./play/ambushpack'),  // a pack: a clean ambush may bring another, gold rising
   require('./play/spacedagain'), // spaced again: later weeks pay more, marked in the topic list
+  require('./play/trophy'),      // the trophy wall: the road's great deeds in the Bestiary
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

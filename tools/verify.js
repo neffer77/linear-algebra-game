@@ -12949,6 +12949,59 @@ const deedNotes = (() => {
   return checks;
 })();
 
+/* The trophy wall: a nemesis slain, a whole pack beaten off and a most-wanted
+   boss taken each leave a trophy, newest first, thirty at most, hung in the
+   Bestiary and counted in the ledger. */
+const trophyNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ti = html.indexOf('const Trophy = {'), src = html.slice(ti, html.indexOf('\n};\n', ti) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('trophy', key, msg); };
+  const toasts = [], G = { s: null };
+  const T = new Function('Game', 'UI', 'dayKey', src + ';return Trophy;')(G, { toast: x => toasts.push(x) }, d => '2026-12-31');
+  const g = {};
+  const t = T.add(g, 'nemesis', 'Wolf');
+  want(t && t.k === 'nemesis' && t.nm === 'Wolf' && t.d === '2026-12-31' && g.trophyN === 1 && g.trophies.length === 1 && toasts[0] === '🏆 A trophy for the wall: 😈 Nemesis slain, Wolf', 'won', JSON.stringify(g));
+  want(T.add(g, 'nonsense', 'x') === null && T.add(null, 'pack', 'x') === null && g.trophyN === 1, 'only its kinds', JSON.stringify(g));
+  T.add(g, 'pack', 'Bat'); T.add(g, 'most', 'King');
+  want(g.trophies[0].k === 'most' && g.trophies[2].k === 'nemesis', 'newest first', JSON.stringify(g.trophies));
+  for (let i = 0; i < 40; i++) T.add(g, 'pack', 'Bat');
+  want(g.trophies.length === 30 && g.trophyN === 43, 'thirty kept, all counted', String(g.trophies.length));
+  G.s = { trophies: [{ k: 'most', nm: 'King' }, { k: 'pack', nm: 'Bat' }, { k: 'nemesis', nm: 'Wolf' }], trophyN: 3 };
+  const h = T.html();
+  want(h.includes('id="trophyWall"') && h.includes('🏆 Trophy wall · 3') && h.includes('😈 1 · 🗡️ 1 · 👑 1') && h.indexOf('King') < h.indexOf('Wolf') && h.includes('👑 Most wanted taken: King'), 'on the wall', h);
+  G.s = g; want(T.html().includes('and 24 more') && T.html().includes('🏆 Trophy wall · 43'), 'and more', T.html());
+  G.s = {}; want(T.html() === '', 'an empty wall', T.html());
+  // wired: each deed hangs its trophy, the Bestiary draws the wall, the ledger counts them
+  want(html.includes("if(typeof Trophy!=='undefined') Trophy.add(g, 'nemesis', (f && f.nm) || B.foe.nm);") && html.includes("if(typeof Trophy!=='undefined') Trophy.add(g, 'pack', B.foe.nm);") && html.includes("if(typeof Trophy!=='undefined') Trophy.add(g, 'most', B.foe.nm);"), 'hung', 'a deed leaves no trophy');
+  { const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
+    const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
+    want(L.ledger({ cleared: { '0:0': 1 }, qCount: 5, trophyN: 4 }).includes('🏆 4 trophies on the wall') && !L.ledger({ cleared: { '0:0': 1 }, qCount: 5 }).includes('troph'), 'in the ledger', L.ledger({ cleared: { '0:0': 1 }, qCount: 5, trophyN: 4 })); }
+  // the deeds themselves hang them
+  { const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }, { nm: 'Bat', gold: 8 }, { nm: 'King', gold: 90, boss: true }];
+    const ni = html.indexOf('const Nemesis = {'), nsrc = html.slice(ni, html.indexOf('\n};\n', ni) + 3);
+    const N = new Function('REALMS', 'Game', 'Reckon', 'Trophy', nsrc + ';return Nemesis;')([{ nm: 'Vale', foes }], { s: null }, {}, T);
+    const gn = { gold: 0, foeFalls: { '0:1': 3 } }; N.win({ mode: 'campaign', ri: 0, fi: 1, foe: foes[1] }, gn);
+    want((gn.trophies || [])[0] && gn.trophies[0].k === 'nemesis' && gn.trophies[0].nm === 'Wolf', 'a nemesis slain', JSON.stringify(gn.trophies));
+    const ai = html.indexOf('const Ambush = {'), asrc = html.slice(ai, html.indexOf('\n};\n', ai) + 3);
+    const A = new Function('Game', 'REALMS', 'Trophy', asrc + ';return Ambush;')({ s: { cleared: {} } }, [{ foes }], T);
+    const ga = { gold: 0 }; A.win({ mode: 'campaign', ri: 0, fi: 2, foe: A.make(foes[2], 2), missed: 0 }, ga);
+    A.win({ mode: 'campaign', ri: 0, fi: 2, foe: A.make(foes[2], 1), missed: 0 }, ga);
+    want((ga.trophies || []).length === 1 && ga.trophies[0].k === 'pack', 'a whole pack, and only a whole pack', JSON.stringify(ga.trophies));
+    const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
+    const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), now = new Date(2026, 11, 30);
+    const gw = { gold: 0, cleared: { '0:0': 1, '0:1': 1, '0:2': 1, '0:3': 1 }, wanted: { wk: '2026-12-28', run: 1 } };
+    const W = new Function('dayKey', 'REALMS', 'Game', 'Grade', 'Battle', 'Nemesis', 'Trophy', wsrc + ';return Wanted;')(dk, [{ nm: 'Vale', foes }], { s: gw }, { AN: {} }, {}, undefined, T);
+    W.mostWin({ mode: 'campaign', ri: 0, fi: 3, foe: foes[3] }, gw, 'A', now);
+    want(!(gw.trophies || []).length, 'not below S', JSON.stringify(gw.trophies));
+    W.mostWin({ mode: 'campaign', ri: 0, fi: 3, foe: foes[3] }, gw, 'S', now);
+    want((gw.trophies || [])[0] && gw.trophies[0].k === 'most' && gw.trophies[0].nm === 'King', 'a most-wanted boss', JSON.stringify(gw.trophies)); }
+  T.on = false;
+  want(T.add({}, 'pack', 'Bat') === null && (G.s = { trophies: [{ k: 'pack', nm: 'Bat' }] }, T.html() === ''), 'switched off', 'trophies still hang when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.trophy && typeof Trophy !== 'undefined') Trophy.on = false;"), 'play tests', 'the play tests meet trophies unasked');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -19619,7 +19672,7 @@ const bestEliteNotes = (() => {
     for (const k of E.ORDER) { const K = E.KINDS[k]; want(h.includes(`data-k="${k}" style="margin-top:4px">${K.ic} <b>${K.nm}</b>: ${K.say}</div>`), `${n} ${k}`, 'a twist is missing or misworded'); }
   }
   want(E.ORDER.length === 40 && E.ORDER.every(k => E.KINDS[k]), 'forty', 'the twists the fight rolls moved; this check copies forty');
-  want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
+  want(src.includes("document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten)+(typeof Trophy!=='undefined' ? Trophy.html() : '');") && html.includes('<div id="bestElites"></div>'), 'render', 'the Bestiary does not show the twists');
   return { checks };
 })();
 /* A veiled elite: a seventh twist, rolled as often as the rest, whose
@@ -53528,6 +53581,7 @@ console.log(`  spaced: ${spacedNotes} checks on spaced practice`);
 console.log(`  nemesis: ${nemesisNotes} checks on the nemesis`);
 console.log(`  plan: ${planNotes} checks on the learning plan's drills`);
 console.log(`  deeds: ${deedNotes} checks on the road's new deeds together`);
+console.log(`  trophy: ${trophyNotes} checks on the trophy wall`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

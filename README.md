@@ -1653,6 +1653,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗓️ Spaced all told.** The Competency Map's spaced panel counts the topics spaced all told.
 - **✅ Spaced, marked.** The topic list marks each topic spaced this week.
 - **🎆 Spacing in the ledger.** The old year's ledger counts the topics spaced.
+- **🏆 The trophy wall.** A nemesis slain, a whole ambush pack beaten off and a most-wanted boss taken each hang a trophy with its foe and day, newest first, thirty kept.
+- **🏆 On the Bestiary.** The Bestiary shows the wall: the trophies all told, a count of each kind, and the newest six.
+- **🏆 A trophy won.** A toast says when a trophy goes on the wall.
+- **🏆 Every kind counted.** The wall counts its nemeses, packs and most-wanted bosses apart.
+- **🎆 Trophies in the ledger.** The old year's ledger counts the trophies on the wall.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
