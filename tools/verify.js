@@ -2300,7 +2300,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (got.join() !== '1,1,1,1,1,1,1,1,1,1,1,13,0' || gs.gold !== 25 || miss || day2 || line2 || next !== 1 || gs.grapes.y !== 2028 || gs.grapes.n !== 1 || G.s.gold !== 21 || G.s.grapes.n !== 1 || !said.includes("🍇 Twelve grapes: the year's first twelve riddles read right. 🪙 +12")) fail('new year', 'grapes', `${got.join()} ${gs.gold} ${G.s.gold}`);
       if (line !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 All 12 grapes eaten: a good year to come.</div>' || mid !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 5 of 12 grapes: each of the year\'s first 12 riddles read right pays 🪙 1, and all 12 pay 🪙 12 more.</div>' || !none.includes('🍇 0 of 12 grapes')) fail('new year', 'grape line', `${line} | ${mid}`);
       if (!script.includes("Celebrate.banner('🍇 TWELVE GRAPES', `a grape for each month of the year · 🪙 +${this.GRAPES}`, '#c58bff', null, true);") || !script.includes("Anim.float(220, H-560, `🍇 ${n}/${this.GRAPES}`, '#c58bff', true);") || !script.includes("    this.grape(g, ok);   // a grape too, of the year's first twelve\n    if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;")) fail('new year', 'grapes cheered', 'the twelfth grape is not cheered, or a grape is not floated, or the year\'s first riddle eats none'); }
-    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
+    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
   }
 }
 // the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
@@ -12810,7 +12810,28 @@ const planNotes = (() => {
   Roots.on = true; Spaced.on = true; G.s.planDay = { d: dk(new Date()), k: { blind: 1, space: 1 } };
   k = P.kept({ mode: 'plan:ready', n: 5, c: 5 });
   want(k.whole && k.run === 1, 'a broken run starts again', JSON.stringify(G.s.planRun));
-  delete G.s.planDay; delete G.s.planRun;
+  want(G.s.planWhole === 2, 'whole plans counted', String(G.s.planWhole));
+  G.s.planRun = { last: dk(new Date()), n: 1, best: 4 };
+  want(P.dayLine().includes('· best 4') && !P.dayLine().includes('days running'), 'the best run', P.dayLine());
+  // on the map card: the drills waiting, then what is left, then nothing once whole
+  G.s.qCount = 5; delete G.s.planDay;
+  want(P.ahead(G.s) === '', 'not yet', P.ahead(G.s));
+  G.s.qCount = 40;
+  want(P.ahead(G.s).includes('id="heroPlan"') && P.ahead(G.s).includes('Your learning plan: 3 drills waiting, 🪙 10 each kept') && P.ahead(G.s).includes("UI.go('s-train')"), 'on the map', P.ahead(G.s));
+  G.s.planDay = { d: dk(new Date()), k: { blind: 1 } };
+  want(P.ahead(G.s).includes('Your plan: 1 kept today, 2 to go for 🪙 25 more'), 'what is left', P.ahead(G.s));
+  G.s.planDay.whole = 1;
+  want(P.ahead(G.s) === '', 'whole, quiet', P.ahead(G.s));
+  // the resolution, as a plan drill, with what it builds on
+  { const NY = { year: () => 2027 }, G2 = { s: { resolve: { k: 'chainRule', y: 2027 } } };
+    const P2 = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', 'dayKey', 'NewYear', src + ';return Plan;')(G2, TL, Sure, Spaced, Roots, dk, NY);
+    const q = P2.pool('plan:resolve');
+    want(q && JSON.stringify(q.keys) === '["chainRule","powerRule"]' && q.title === '🎆 Your resolution', 'the resolution', JSON.stringify(q));
+    G2.s.resolve.done = 1;
+    want(P2.pool('plan:resolve') === null, 'kept, gone', 'a kept resolution is still drilled');
+    G2.s.resolve = { k: 'chainRule', y: 2026 };
+    want(P2.pool('plan:resolve') === null && P.pool('plan:resolve') === null, 'last year, gone', 'an old resolution is still drilled'); }
+  delete G.s.planDay; delete G.s.planRun; delete G.s.planWhole; delete G.s.qCount;
   Sure.on = false; Spaced.on = false; Roots.on = false;
   want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'its sources off', P.html());
   Sure.on = true; P.on = false;
@@ -12832,10 +12853,10 @@ const deedNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
   const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
   const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
-  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1 });
-  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain'), 'in the ledger', out);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2 });
+  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
-  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes'), 'only when done', plain);
+  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }];

@@ -1,64 +1,64 @@
 {
- "change": "Batch EY: the nemesis grows",
+ "change": "Batch EZ: the plan on the map",
  "mutations": [
   {
-   "name": "the bounty never grows",
-   "find": "return Math.min(this.CAP, this.MUL+this.GROW*Math.max(0, (n||0)-this.AT));",
-   "replace": "return Math.min(this.CAP, this.MUL);",
+   "name": "no resolution drill",
+   "find": "      const r=Game.s && Game.s.resolve; if(!r || r.done || !r.k || typeof NewYear==='undefined' || r.y!==NewYear.year()) return [];",
+   "replace": "      return [];",
    "run": "verify"
   },
   {
-   "name": "no cap",
-   "find": "return Math.min(this.CAP, this.MUL+this.GROW*",
-   "replace": "return Math.min(99, this.MUL+this.GROW*",
+   "name": "kept resolution drilled",
+   "find": "if(!r || r.done || !r.k || typeof NewYear",
+   "replace": "if(!r || !r.k || typeof NewYear",
    "run": "verify"
   },
   {
-   "name": "fall unpriced",
-   "find": "left:Math.max(0, this.AT-f[key]), pay:now===key ? this.bounty(g, key) : 0};",
-   "replace": "left:Math.max(0, this.AT-f[key]), pay:0};",
+   "name": "resolution alone",
+   "find": "      return [r.k].concat(typeof Roots!=='undefined' && Roots.on ? Roots.needs(r.k) : []); }}",
+   "replace": "      return [r.k]; }}",
    "run": "verify"
   },
   {
-   "name": "growth unsaid",
-   "find": "${r.n>this.AT && r.pay ? ` Its bounty grows to 🪙 ${r.pay}.` : ''}",
+   "name": "whole plans uncounted",
+   "find": "g.gold+=whole; g.planWhole=(g.planWhole||0)+1;",
+   "replace": "g.gold+=whole;",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets plans",
+   "find": "    if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);\n",
+   "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "best never said",
+   "find": "${r && r.best>1 && r.best>run ? ` · best ${r.best}` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "win at the old rate",
-   "find": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.mul(n));",
-   "replace": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);",
+   "name": "plan on the map too soon",
+   "find": "if(!this.on || !g || (g.qCount||0)<this.SEEN) return '';",
+   "replace": "if(!this.on || !g) return '';",
    "run": "verify"
   },
   {
-   "name": "never avenged",
-   "find": "delete g.foeFalls[key]; g.avenged=Object.assign({}, g.avenged, {[key]:1});",
-   "replace": "delete g.foeFalls[key];",
+   "name": "plan on the map when whole",
+   "find": "    if(t.whole) return '';\n    const ks=Object.keys(this.KINDS).filter(k=>!t.k[k] && this.live(k))",
+   "replace": "    const ks=Object.keys(this.KINDS).filter(k=>!t.k[k] && this.live(k))",
    "run": "verify"
   },
   {
-   "name": "avenged unsaid",
-   "find": "if(this.on && !n && ((g && g.avenged)||{})[key]) return",
-   "replace": "if(false) return",
+   "name": "map line uncounted",
+   "find": "${n ? `Your plan: ${n} kept today, ${ks.length} to go",
+   "replace": "${n ? `Your plan: ${n} kept today, ${ks.length+1} to go",
    "run": "verify"
   },
   {
-   "name": "realm unmarked",
-   "find": "return k && +k.split(':')[0]===ri ? `<span class=\"rNem\"",
-   "replace": "return false ? `<span class=\"rNem\"",
-   "run": "verify"
-  },
-  {
-   "name": "beaten before unsaid",
-   "find": "${(g.foeWins||{})[key] ? ` · beaten ${g.foeWins[key]===1 ? 'once' : g.foeWins[key]+' times'} before` : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "realm tag not drawn",
-   "find": "${typeof Nemesis!=='undefined' ? Nemesis.realmTag(ri) : ''}${Grade.sTag(",
-   "replace": "${Grade.sTag(",
+   "name": "map card without the plan",
+   "find": "+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },",
+   "replace": "; },",
    "run": "verify"
   }
  ]
