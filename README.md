@@ -1663,6 +1663,11 @@ The game is built so that losing teaches you as much as winning.
 - **🪨 Loose roots, marked.** The Training Grounds' topic list marks each topic that a topic you're learning builds on and is still loose.
 - **🪨 On the way in.** The Competency Map's way in counts the roots to shore up.
 - **🎆 Paths in the ledger.** The old year's ledger counts the topics held along with everything they build on.
+- **✨ Three of a kind.** A third trophy of one kind earns a lasting perk, said in a toast.
+- **😈 Nemesis-bane.** Three nemeses slain: every nemesis bounty is half its gold more.
+- **🗡️ Brush-sense.** Three whole packs beaten off: ambushes spring one win in five instead of six.
+- **👑 Headhunter.** Three most-wanted bosses taken: they pay two and a half times their gold.
+- **✨ Perks on the wall.** The trophy wall names the perks earned, and how near the others are.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
