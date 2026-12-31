@@ -17348,6 +17348,7 @@ const Ledger = {
     if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);
     if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);
     { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }
+    if(g.hoards) bits.push(`🗺️ ${g.hoards} ${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 ${g.hoardGold||0}`);
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
@@ -19553,6 +19554,17 @@ const Gauntlet = {
 const Treasure = {
   NEED: 3,
   n: 0, at: null,
+  /* The hunt, kept. The scraps found and where X marks are kept on the save,
+     so a map half found waits for the next sitting. Every hoard dug is
+     counted all told and said with its number; a hoard dug with a win at S
+     pays half again, every fifth hoard all told pays double, and the old
+     year's ledger counts the hoards. */
+  kept: true, S_MORE: 0.5, FIFTH: 5, loaded: false,
+  sync(g){
+    if(!this.kept || !g || this.loaded) return; this.loaded=true;
+    const t=g.treasure; if(t && this.at===null && !this.n){ this.n=t.n|0; this.at=t.at==null || !REALMS[t.at] ? null : t.at; }
+  },
+  keep(g){ if(this.kept && g){ g.treasure={n:this.n, at:this.at}; if(typeof Game.save==='function') Game.save(); } },
   // the realms the knight can reach and has beaten a foe in
   open(g){
     return REALMS.map((r,ri)=>ri).filter(ri=>{
@@ -19570,20 +19582,28 @@ const Treasure = {
   won(B, grade){
     const g=Game.s;
     if(!B || B.mode!=='campaign' || !g) return null;
+    this.sync(g);
     if(this.at!==null){
       if(B.ri!==this.at) return null;
-      const ri=this.at, gold=this.hoard(ri);
-      this.at=null; this.n=0; g.gold+=gold;
+      const ri=this.at, base=this.hoard(ri);
+      let gold=base, all=0, more=0, fifth=false;
+      if(this.kept){
+        all=g.hoards=(g.hoards||0)+1;
+        if(grade==='S') more=Math.round(base*this.S_MORE);   // dug with a win at S
+        fifth=all%this.FIFTH===0; gold=base*(fifth ? 2 : 1)+more;   // every fifth, double
+        g.hoardGold=(g.hoardGold||0)+gold;
+      }
+      this.at=null; this.n=0; g.gold+=gold; this.keep(g);
       this.dugN++; this.dugGold+=gold;   // the sitting's hoards, tallied
       if(typeof Sfx!=='undefined' && Sfx.coin) for(let i=0;i<4;i++) Sfx.coin(i+4);   // a hoard chinks
       if(typeof Haptic!=='undefined' && Haptic.win) Haptic.win();
-      return {dug:ri, gold};
+      return this.kept ? {dug:ri, gold, all, more, fifth} : {dug:ri, gold};
     }
     if(grade!=='S' && grade!=='A') return null;
-    if(++this.n<this.NEED) return {scrap:this.n};
+    if(++this.n<this.NEED){ this.keep(g); return {scrap:this.n}; }
     const at=this.mark(g, B.ri);
-    if(at===null){ this.n=this.NEED-1; return null; }
-    this.at=at;
+    if(at===null){ this.n=this.NEED-1; this.keep(g); return null; }
+    this.at=at; this.keep(g);
     return {whole:at};
   },
   /* The hunt, said. The map's mark names the hoard, the title says where X
@@ -19599,7 +19619,7 @@ const Treasure = {
   tally(){ return this.dugN>1 ? ` That makes ${this.dugN} hoards dug this sitting, 🪙 ${this.dugGold} in all.` : ''; },
   line(t){
     if(!t) return '';
-    if(t.dug!=null) return `<div id="treasureWon" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ X marked the spot: you dig up the hoard of ${REALMS[t.dug].nm}, +${t.gold} gold.${this.tally()}</div>`;
+    if(t.dug!=null) return `<div id="treasureWon" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ X marked the spot: you dig up the hoard of ${REALMS[t.dug].nm}, +${t.gold} gold.${t.more ? ` 🏅 Dug with a win at S: half again, +${t.more}.` : ''}${t.fifth ? ` 💰 Your ${t.all}th hoard all told: double.` : t.all ? ` Hoard ${t.all} all told.` : ''}${this.tally()}</div>`;
     if(t.whole!=null) return `<div id="treasureWhole" style="color:#ffd479;font-weight:800;margin-top:6px">🗺️ The map is whole! X marks ${REALMS[t.whole].nm}: win any fight there to dig up its hoard of 🪙 ${this.hoard(t.whole)}.</div>`;
     return `<div id="treasureScrap" class="small" style="margin-top:6px">🗺️ A scrap of a treasure map, ${t.scrap}/${this.NEED}. Win at A or better to find the rest. <span id="treasurePieces">${this.pieces(t.scrap)}</span></div>`;
   }

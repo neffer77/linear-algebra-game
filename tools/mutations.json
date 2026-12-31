@@ -1,64 +1,64 @@
 {
- "change": "Batch FN: sure, in an exam",
+ "change": "Batch FO: the hunt, kept",
  "mutations": [
   {
-   "name": "no sure button",
-   "find": "        <button class=\"btn sm ghost\" id=\"examSure\"",
-   "replace": "        <button class=\"btn sm ghost\" hidden id=\"examSureX\"",
+   "name": "scraps not kept",
+   "find": "  keep(g){ if(this.kept && g){ g.treasure={n:this.n, at:this.at};",
+   "replace": "  keep(g){ if(false && g){ g.treasure={n:this.n, at:this.at};",
    "run": "verify"
   },
   {
-   "name": "sure never marked",
-   "find": "    r.sure=!r.sure;\n",
-   "replace": "    r.sure=false;\n",
+   "name": "never found again",
+   "find": "    const t=g.treasure; if(t && this.at===null && !this.n){",
+   "replace": "    const t=null; if(t && this.at===null && !this.n){",
    "run": "verify"
   },
   {
-   "name": "sure carries on",
-   "find": "it.sure=!!r.sure; r.sure=false;",
-   "replace": "it.sure=!!r.sure;",
+   "name": "stale mark kept",
+   "find": "this.at=t.at==null || !REALMS[t.at] ? null : t.at;",
+   "replace": "this.at=t.at==null ? null : t.at;",
    "run": "verify"
   },
   {
-   "name": "calls never taken",
-   "find": "      r.sureR=this.sureTake(g, r.items);   // its sure calls\n",
+   "name": "hoards uncounted",
+   "find": "        all=g.hoards=(g.hoards||0)+1;",
+   "replace": "        all=(g.hoards||0)+1;",
+   "run": "verify"
+  },
+  {
+   "name": "S unpaid",
+   "find": "        if(grade==='S') more=Math.round(base*this.S_MORE);",
+   "replace": "        if(false) more=Math.round(base*this.S_MORE);",
+   "run": "verify"
+  },
+  {
+   "name": "fifth not double",
+   "find": "fifth=all%this.FIFTH===0; gold=base*(fifth ? 2 : 1)+more;",
+   "replace": "fifth=all%this.FIFTH===0; gold=base+more;",
+   "run": "verify"
+  },
+  {
+   "name": "number unsaid",
+   "find": "${t.fifth ? ` 💰 Your ${t.all}th hoard all told: double.` : t.all ? ` Hoard ${t.all} all told.` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "map reset not kept",
+   "find": "      this.at=null; this.n=0; g.gold+=gold; this.keep(g);",
+   "replace": "      this.at=null; this.n=0; g.gold+=gold;",
+   "run": "verify"
+  },
+  {
+   "name": "off keeps",
+   "find": "  kept: true, S_MORE: 0.5,",
+   "replace": "  kept: true, S_MORE: 0.5, set kept(v){}, get kept(){ return true; },",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets the hoards",
+   "find": "    if(g.hoards) bits.push(`🗺️ ${g.hoards} ${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 ${g.hoardGold||0}`);\n",
    "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "sure unpaid",
-   "find": "    const pay=ok.length*this.SURE_PAY; g.gold+=pay;",
-   "replace": "    const pay=ok.length*this.SURE_PAY;",
-   "run": "verify"
-  },
-  {
-   "name": "no blind spots",
-   "find": "    for(const it of sure) if(!it.ok){ b[it.k]=",
-   "replace": "    for(const it of sure) if(false){ b[it.k]=",
-   "run": "verify"
-  },
-  {
-   "name": "not counted all told",
-   "find": "    g.sureN+=sure.length; g.sureRight=(g.sureRight||0)+ok.length;",
-   "replace": "    g.sureRight=(g.sureRight||0)+ok.length;",
-   "run": "verify"
-  },
-  {
-   "name": "old save not rebuilt",
-   "find": "    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);   // as the yard",
-   "replace": "    if(g.sureN==null) g.sureN=0;   // as the yard",
-   "run": "verify"
-  },
-  {
-   "name": "calls unsaid",
-   "find": "</div>${this.trend(g, r)}${this.sureLine(r.sureR)}",
-   "replace": "</div>${this.trend(g, r)}",
-   "run": "verify"
-  },
-  {
-   "name": "slips unmarked",
-   "find": "${it.sure ? ' <span class=\"examWasSure\"",
-   "replace": "${false ? ' <span class=\"examWasSure\"",
    "run": "verify"
   }
  ]
