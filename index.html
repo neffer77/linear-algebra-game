@@ -16313,6 +16313,7 @@ const Bestiary = {
              ${typeof Swift!=='undefined' ? Swift.bestLine(Game.s, ri+':'+fi) : ''}
              ${typeof Wanted!=='undefined' ? Wanted.bestLine(Game.s, ri+':'+fi) : ''}
              ${typeof Ambush!=='undefined' ? Ambush.bestLine(Game.s, ri+':'+fi) : ''}
+             ${typeof Nemesis!=='undefined' ? Nemesis.bestLine(Game.s, ri+':'+fi) : ''}
              <button class="btn sm ghost" style="width:auto;margin-top:6px" onclick="Battle.begin(${ri},${fi})" aria-label="Fight ${f.nm} again">⚔️ Fight again</button>
              ${this.scoutHtml(f, ri, fi)}
           </div></div>`;
@@ -20478,6 +20479,65 @@ const Ambush = {
   }
 };
 
+/* A nemesis. Every fall in the campaign is counted against the foe that
+   dealt it, and the foe that has felled the knight most, three times at the
+   least, is the knight's nemesis. The map names it, with its odds and a way
+   to face it; the fall card says when a foe becomes the nemesis, or is a fall
+   away; the Bestiary counts each foe's falls. Slaying the nemesis pays three
+   times its gold, once, clears the falls it was owed, and is counted. */
+const Nemesis = {
+  on: true, AT: 3, MUL: 3,
+  falls(g){ return (g && g.foeFalls) || {}; },
+  of(g){
+    let best=null, n=this.AT-1;
+    for(const [k, v] of Object.entries(this.falls(g))) if(v>n){ n=v; best=k; }
+    return best;
+  },
+  fell(B, g){
+    if(!this.on || !B || B.mode!=='campaign' || !g || B.foe && (B.foe.rival || B.foe.ambush)) return null;
+    const key=B.ri+':'+B.fi, was=this.of(g), f=g.foeFalls=g.foeFalls||{};
+    f[key]=(f[key]||0)+1;
+    const now=this.of(g);
+    return {key, n:f[key], became:now===key && was!==key, is:now===key, left:Math.max(0, this.AT-f[key])};
+  },
+  fellLine(r, nm){
+    if(!this.on || !r) return '';
+    if(r.became) return `<div id="nemesisBorn" style="color:#ff6b6b;font-weight:800;margin-top:10px">😈 ${nm} has felled you ${r.n} times: it is your nemesis now. Slay it for three times its gold.</div>`;
+    if(r.is) return `<div id="nemesisFell" style="color:#ff6b6b;font-weight:800;margin-top:10px">😈 Your nemesis has felled you ${r.n} times.</div>`;
+    if(r.left===1) return `<div class="small" id="nemesisNear" style="margin-top:8px;color:#ff8a80">😈 ${nm} has felled you ${r.n} times. One more and it is your nemesis.</div>`;
+    return '';
+  },
+  win(B, g){
+    if(!this.on || !B || B.mode!=='campaign' || !g || !B.foe || B.foe.rival) return null;
+    const key=B.ri+':'+B.fi; if(this.of(g)!==key) return null;
+    const f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi], pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);
+    const n=g.foeFalls[key]; delete g.foeFalls[key];
+    g.gold=(g.gold||0)+pay; g.nemesisSlain=(g.nemesisSlain||0)+1;
+    return {pay, n, slain:g.nemesisSlain, next:this.of(g)};
+  },
+  line(r, nm){
+    if(!r) return '';
+    return `<div id="nemesisWon" style="color:#ff6b6b;font-weight:800;margin-top:6px">😈 Your nemesis is slain: ${nm}, who felled you ${r.n} times · 🪙 ${r.pay}.${r.slain>1 ? ` ${r.slain} nemeses slain.` : ''}</div>`;
+  },
+  node(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const key=this.of(g); if(!key) return '';
+    const [ri, fi]=key.split(':').map(Number), r=REALMS[ri], f=r && r.foes[fi]; if(!f) return '';
+    return `<div class="node" id="nemesisNode" style="margin:0 0 8px" onclick="Battle.begin(${ri},${fi})">
+        <div class="ico" style="font-size:24px">😈</div>
+        <div style="flex:1">
+          <div class="nm">Your nemesis: ${f.nm} <span class="tag">felled you ${g.foeFalls[key]} times</span></div>
+          <div class="dt">${r.nm} · slay it for 🪙 ${Math.round(f.gold*this.MUL)}${typeof Reckon!=='undefined' ? ' · '+Reckon.line(f, g).replace(/<[^>]+>/g, '') : ''}</div>
+        </div>
+        <div style="font-size:20px;color:var(--dim)">▶</div>
+      </div>`;
+  },
+  bestLine(g, key){
+    const n=this.falls(g)[key]; if(!this.on || !n) return '';
+    return `<div class="small nemesisBest" style="margin-top:3px;color:#ff8a80">💀 Felled you ${n===1 ? 'once' : n+' times'}${this.of(g)===key ? ' · 😈 your nemesis' : ''}</div>`;
+  }
+};
+
 const Revenge = {
   owed:{},
   mark(key, gold){ if(gold>0) this.owed[key]=(this.owed[key]||0)+gold; return this.owed[key]||0; },
@@ -22296,6 +22356,7 @@ const Battle = {
     if(Comeback.on(this)) Bounty.bump('back',1);   // and a hunt for comebacks counts a win from a quarter of health or less
     if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
     const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;
+    const nemesis=typeof Nemesis!=='undefined' ? Nemesis.win(this, g) : null;   // the nemesis slain, and paid
     const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;   // an ambush beaten off, counted; a clean one paid
     if(typeof Ambush!=='undefined') Ambush.roll(this);   // and now and then another beaten foe springs
     const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;   // the fight's time, and a new best paid   // a foe's victories counted; the fifth makes its bane
@@ -22419,6 +22480,7 @@ const Battle = {
           ${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}
           ${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}
           ${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}
+          ${typeof Nemesis!=='undefined' ? Nemesis.line(nemesis, this.foe.nm) : ''}
           ${Quarry.line(quarry && !this.foe.elite)}
           ${Sweep.line(sweep)}
           ${SkillBook.findLine(seaFind)}
@@ -22548,6 +22610,7 @@ const Battle = {
     const lost=Math.round(g.gold*.15);
     g.gold-=lost; g.hp=Math.max(1,Math.round(g.maxHp*.4));
     const held=this.mode==='campaign' ? Revenge.mark(this.ri+':'+this.fi, lost) : 0;
+    const nem=typeof Nemesis!=='undefined' ? Nemesis.fell(this, g) : null;   // the fall counted against the foe, and a nemesis named
     const duel=Rival.fell(this);   // felled by the rival: he gloats, and the retries duel him again
     Game.save();
     const fell=this.fell(), close=this.closeCall();
@@ -22565,6 +22628,7 @@ const Battle = {
           <hr>
           <div style="font-weight:800">−${lost} gold lost in the retreat</div>
           <div class="sub" style="margin-top:10px">Nothing else is lost. Study the Tome, buy a draught, and return.</div>
+          ${typeof Nemesis!=='undefined' ? Nemesis.fellLine(nem, this.foe.nm) : ''}
           ${Revenge.fell(this.foe.nm, held)}
           ${Weak.tally(this, 0)}
           ${Rekindle.fightLine(this)}
@@ -30111,6 +30175,7 @@ const UI = {
     let realms=Sitting.html()+Quarry.node(quarry)+Tale.html()+this.realmPath(cur);
     if(typeof Wanted!=='undefined') realms=Wanted.node()+realms;   // and this week's poster heads it all
     if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;   // and the brush, when it stirs
+    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;   // and the nemesis, waiting
     // the realms past the next one to open are folded together below the rest
     const sealedAt=REALMS.map((r,ri)=>ri>0 && !g.cleared[(ri-1)+':'+(REALMS[ri-1].foes.length-1)]);
     const firstSealed=sealedAt.indexOf(true), far=[], farNames=[];

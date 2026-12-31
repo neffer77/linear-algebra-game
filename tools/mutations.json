@@ -1,63 +1,63 @@
 {
- "change": "Batch ET: spaced practice",
+ "change": "Batch EU: a nemesis",
  "mutations": [
   {
-   "name": "twice a day",
-   "find": "    if(ds.includes(t)) return null;\n    ds.push(t);",
-   "replace": "    ds.push(t);",
+   "name": "a nemesis from one fall",
+   "find": "  on: true, AT: 3, MUL: 3,\n  falls(g)",
+   "replace": "  on: true, AT: 1, MUL: 3,\n  falls(g)",
    "run": "verify"
   },
   {
-   "name": "two days enough",
-   "find": "  on: true, DAYS: 3, WITHIN: 7, PAY: 5, SHOW: 6,",
-   "replace": "  on: true, DAYS: 2, WITHIN: 7, PAY: 5, SHOW: 6,",
+   "name": "the fewest falls",
+   "find": "    for(const [k, v] of Object.entries(this.falls(g))) if(v>n){ n=v; best=k; }",
+   "replace": "    for(const [k, v] of Object.entries(this.falls(g))) if(v>this.AT-1 && !best){ n=v; best=k; }",
    "run": "verify"
   },
   {
-   "name": "old days kept",
-   "find": "return (((g && g.topicDays)||{})[key]||[]).filter(x=>td-this.ord(x)<this.WITHIN); },",
-   "replace": "return (((g && g.topicDays)||{})[key]||[]); },",
+   "name": "falls uncounted",
+   "find": "    f[key]=(f[key]||0)+1;\n    const now=this.of(g);",
+   "replace": "    const now=this.of(g);",
    "run": "verify"
   },
   {
-   "name": "paid every time",
-   "find": "    if(paid[key] && td-this.ord(paid[key])<this.WITHIN) return {spaced:true, pay:0};\n",
+   "name": "arena falls counted",
+   "find": "    if(!this.on || !B || B.mode!=='campaign' || !g || B.foe && (B.foe.rival || B.foe.ambush)) return null;",
+   "replace": "    if(!this.on || !B || !g || B.foe && (B.foe.rival || B.foe.ambush)) return null;",
+   "run": "verify"
+  },
+  {
+   "name": "any foe pays",
+   "find": "    const key=B.ri+':'+B.fi; if(this.of(g)!==key) return null;",
+   "replace": "    const key=B.ri+':'+B.fi;",
+   "run": "verify"
+  },
+  {
+   "name": "falls kept",
+   "find": "    const n=g.foeFalls[key]; delete g.foeFalls[key];",
+   "replace": "    const n=g.foeFalls[key];",
+   "run": "verify"
+  },
+  {
+   "name": "plain gold",
+   "find": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);",
+   "replace": "pay=Math.round(((f && f.gold) || B.foe.gold));",
+   "run": "verify"
+  },
+  {
+   "name": "never named",
+   "find": "    if(r.became) return `<div id=\"nemesisBorn\"",
+   "replace": "    if(false) return `<div id=\"nemesisBorn\"",
+   "run": "verify"
+  },
+  {
+   "name": "not on the map",
+   "find": "    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;   // and the nemesis, waiting\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "unpaid",
-   "find": "    paid[key]=t; g.gold=(g.gold||0)+this.PAY;",
-   "replace": "    paid[key]=t;",
-   "run": "verify"
-  },
-  {
-   "name": "misses kept",
-   "find": "    if(!this.on || !g || !key || !ok) return null;\n    const t=this.day(now)",
-   "replace": "    if(!this.on || !g || !key) return null;\n    const t=this.day(now)",
-   "run": "verify"
-  },
-  {
-   "name": "no toast in a fight",
-   "find": "    if(fight && fight.classList.contains('on') && typeof UI!=='undefined' && UI.toast) UI.toast(",
-   "replace": "    if(false) UI.toast(",
-   "run": "verify"
-  },
-  {
-   "name": "near and done swapped",
-   "find": "return {done:ks.filter(k=>n(k)>=this.DAYS), near:ks.filter(k=>n(k)===this.DAYS-1)};",
-   "replace": "return {done:ks.filter(k=>n(k)>=this.DAYS-1), near:ks.filter(k=>n(k)===this.DAYS-1)};",
-   "run": "verify"
-  },
-  {
-   "name": "days not kept",
-   "find": "    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;   // the day kept for spaced practice\n",
-   "replace": "    this.spaced=null;\n",
-   "run": "verify"
-  },
-  {
-   "name": "spacing met unasked in play tests",
-   "find": "    if (!opts.spaced && typeof Spaced !== 'undefined') Spaced.on = false;\n",
+   "name": "the nemesis met unasked in play tests",
+   "find": "    if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;\n",
    "replace": "\n",
    "run": "verify",
    "file": "tools/play/harness.js"
