@@ -6115,7 +6115,7 @@ const treasureNotes = (() => {
   const modes = ['campaign', 'campaign', 'campaign', 'arena', 'daily', 'dungeon'], grades = ['S', 'A', 'B', 'C'];
   const marked = {};
   for (let run = 0; run < 400; run++) {
-    const { Treasure: T } = mk(R, Game);
+    const { Treasure: T } = mk(R, Game); T.kept = false;   // the hunt, kept, has checks of its own
     // a knight some way into the campaign: every realm up to `far` opened, its foes beaten in order
     const far = rnd(REALMS.length), cl = {};
     for (let ri = 0; ri <= far; ri++) { const n = ri < far ? REALMS[ri].foes.length : 1 + rnd(REALMS[ri].foes.length); for (let fi = 0; fi < n; fi++) cl[ri + ':' + fi] = 'A'; }
@@ -10414,7 +10414,7 @@ const huntNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('treasure hunt', key, msg); };
   const REALMS = [{ nm: 'Vale', foes: [{ gold: 5 }, { gold: 40 }] }, { nm: 'Fen', foes: [{ gold: 9 }, { gold: 70 }] }];
   const Game = { s: { gold: 0, cleared: { '0:0': 'A', '0:1': 'A', '1:0': 'A' } } };
-  const T = new Function('R', 'Game', 'REALMS', 'Sfx', 'Haptic', src + ';return Treasure;')({ pick: a => a[0] }, Game, REALMS, { coin() { coins++; } }, { win() {} });
+  const T = new Function('R', 'Game', 'REALMS', 'Sfx', 'Haptic', src + ';return Treasure;')({ pick: a => a[0] }, Game, REALMS, { coin() { coins++; } }, { win() {} }); T.kept = false;
   want(T.title() === '' && T.tag(0) === '', 'none', T.title());
   const B = ri => ({ mode: 'campaign', ri });
   let t = T.won(B(1), 'A');
@@ -13310,6 +13310,44 @@ const examSureNotes = (() => {
   const g2 = { sureRight: 3, blindSpots: { x: { miss: 2 } }, gold: 0 };
   E.sureTake(g2, [{ k: 'a1', sure: true, ok: true }]);
   want(g2.sureN === 6 && g2.sureRight === 4 && g2.gold === 1, 'old save', JSON.stringify(g2));
+  return checks;
+})();
+
+/* The hunt, kept: the scraps and the mark kept on the save and found again
+   by a new sitting, the hoards counted all told and said with their number,
+   half again for a dig at S, double for every fifth, and the ledger's count. */
+const hoardNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Treasure = {'), html.indexOf('/* A campfire.'));
+  let checks = 0, saves = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hunt kept', key, msg); };
+  const REALMS = [{ nm: 'Vale', foes: [{ gold: 5 }, { gold: 40 }] }, { nm: 'Fen', foes: [{ gold: 5 }, { gold: 60 }] }];
+  const Game = { s: { gold: 0, cleared: { '0:0': 'A', '0:1': 'A', '1:0': 'A' } }, save: () => saves++ };
+  const mk = () => new Function('R', 'Game', 'REALMS', 'Sfx', 'Haptic', src + ';return Treasure;')({ pick: a => a[a.length - 1] }, Game, REALMS, { coin() {} }, { win() {} });
+  let T = mk(); const g = Game.s, B = ri => ({ mode: 'campaign', ri });
+  T.won(B(0), 'A'); T.won(B(0), 'S');
+  want(JSON.stringify(g.treasure) === '{"n":2,"at":null}' && saves === 2, 'scraps kept', JSON.stringify(g.treasure));
+  // a new sitting finds the map as it was
+  T = mk(); want(T.n === 0 && T.won(B(0), 'B') === null && T.n === 2, 'found again', String(T.n));
+  let t = T.won(B(0), 'A');
+  want(t.whole === 1 && JSON.stringify(g.treasure) === '{"n":3,"at":1}', 'the mark kept', JSON.stringify([t, g.treasure]));
+  T = mk(); T.won(B(0), 'S'); want(T.at === 1, 'the mark found again', String(T.at));
+  // dug at A: counted and said
+  t = T.won(B(1), 'A');
+  want(t.gold === 60 && t.all === 1 && g.hoards === 1 && g.hoardGold === 60 && JSON.stringify(g.treasure) === '{"n":0,"at":null}' && T.line(t).includes('+60 gold. Hoard 1 all told.'), 'dug', JSON.stringify(t) + T.line(t));
+  // dug at S: half again
+  T.n = 2; T.won(B(0), 'A'); t = T.won(B(1), 'S');
+  want(t.more === 30 && t.gold === 90 && g.hoards === 2 && T.line(t).includes('+90 gold. 🏅 Dug with a win at S: half again, +30. Hoard 2 all told.'), 'at S', T.line(t));
+  // the fifth all told: double
+  g.hoards = 4; T.n = 2; T.won(B(0), 'A'); const g0 = g.gold; t = T.won(B(1), 'B');
+  want(t.fifth && t.gold === 120 && g.gold - g0 === 120 && T.line(t).includes('💰 Your 5th hoard all told: double.'), 'fifth', T.line(t));
+  // a mark on a realm no longer there is let go
+  g.treasure = { n: 3, at: 9 }; T = mk(); T.won(B(0), 'B'); want(T.at === null && T.n === 3, 'stale mark', JSON.stringify([T.at, T.n]));
+  // off: nothing kept, as it was
+  T = mk(); T.kept = false; const keep = JSON.stringify(g.treasure); T.n = 2; T.won(B(0), 'A'); t = T.won(B(1), 'S');
+  want(JSON.stringify(g.treasure) === keep && JSON.stringify(t) === '{"dug":1,"gold":60}' && !T.line(t).includes('all told'), 'off', JSON.stringify([g.treasure, t]));
+  want(html.includes("if(g.hoards) bits.push(`🗺️ ${g.hoards} ${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 ${g.hoardGold||0}`);"), 'ledger', 'the ledger does not count the hoards');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.hoardkept && typeof Treasure !== 'undefined') Treasure.kept = false;"), 'play tests', 'the play tests keep the hunt as it was');
   return checks;
 })();
 
@@ -53899,6 +53937,7 @@ console.log(`  long rivalry: ${rivalLongNotes} checks on Sir Corvin's score, his
 console.log(`  exam again: ${examAgainNotes} checks on retaking an exam's misses and the scores kept`);
 console.log(`  gauntlet kept: ${gauntKeptNotes} checks on gauntlets counted, flawless runs and their best`);
 console.log(`  exam sure: ${examSureNotes} checks on sure calls in an exam`);
+console.log(`  hunt kept: ${hoardNotes} checks on the treasure map kept and the hoards counted`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
