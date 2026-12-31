@@ -6193,7 +6193,7 @@ const gauntletNotes = (() => {
     for (let ri = 0; ri < REALMS.length; ri++) REALMS[ri].foes.forEach((f, fi) => { if (rnd(5)) cl[ri + ':' + fi] = 'A'; });
     Game.s = { cleared: cl, gold: 0 };
     let on = null, gold = 0;
-    const paid = {};
+    const paid = {}, runs = {}, bests = {};
     const full = ri => REALMS[ri].foes.every((f, fi) => cl[ri + ':' + fi]);
     for (let step = 0; step < 80; step++) {
       const ri = rnd(REALMS.length), act = rnd(6);
@@ -6211,16 +6211,22 @@ const gauntletNotes = (() => {
         if (on && (extra || r !== on.ri || fi !== on.i)) on = null;
       } else if (act === 2 || act === 3) {
         // a fight over, won or fled from by a greedy foe: often the one the run waits on
-        const r = on && rnd(4) ? on.ri : ri, fi = on && rnd(4) ? on.i : rnd(REALMS[r].foes.length), B = { mode: modes[rnd(6)], ri: r, fi };
+        const r = on && rnd(4) ? on.ri : ri, fi = on && rnd(4) ? on.i : rnd(REALMS[r].foes.length), B = { mode: modes[rnd(6)], ri: r, fi, missed: rnd(3) ? 0 : rnd(3) };
         const nb = banners.length, t = G.won(B);
         let expect = null;
         if (on && B.mode === 'campaign' && r === on.ri && fi === on.i) {
           const n = REALMS[r].foes.length;
-          if (++on.i < n) expect = { ri: r, step: on.i, n };
-          else { expect = { ri: r, done: true, gold: purse(r), n }; gold += purse(r); paid[r] = 1; on = null; }
+          on.miss = (on.miss || 0) + B.missed;
+          if (++on.i < n) expect = { ri: r, step: on.i, n, miss: on.miss };
+          else {
+            const more = on.miss ? 0 : Math.round(purse(r) * 0.5), was = bests[r], best = was == null || on.miss < was;
+            runs[r] = (runs[r] || 0) + 1; if (best) bests[r] = on.miss;
+            expect = { ri: r, done: true, gold: purse(r), more, n, miss: on.miss, best: best && was != null, was, runs: runs[r], kept: true };
+            gold += purse(r) + more; paid[r] = 1; on = null;
+          }
         }
         want(JSON.stringify(t) === JSON.stringify(expect), `won ${run} ${step}`, `${B.mode} over ${r}:${fi}: ${JSON.stringify(t)}, not ${JSON.stringify(expect)}`);
-        want(banners.length === nb + (t && t.done ? 1 : 0) && (!t || !t.done || banners[nb] === 'GAUNTLET RUN'), `banner ${run} ${step}`, 'a run done has no banner, or a step has one');
+        want(banners.length === nb + (t && t.done ? 1 : 0) && (!t || !t.done || banners[nb] === (t.miss ? 'GAUNTLET RUN' : 'FLAWLESS GAUNTLET')), `banner ${run} ${step}`, 'a run done has no banner, or a step has one');
         const ln = G.line(t), bt = G.button(t), say = G.say(t);
         want(!t ? ln === '' && bt === '' && say === ''
           : t.done ? ln.includes('id="gauntletWon"') && say.includes(REALMS[t.ri].nm) && say.includes('+' + t.gold + ' gold') && bt === ''
@@ -13220,6 +13226,47 @@ const examAgainNotes = (() => {
   want(g.examLog['0'].length === 5 && h.includes('📉 Your last 5 exams here: 8 · 7 · 8 · 8 · 4'), 'five kept', JSON.stringify(g.examLog));
   E.start(0, 3); want(!E.run || E.logKey(E.run) === 'h0', 'honours kept apart', JSON.stringify(E.run && E.logKey(E.run))); E.run = null;
   want(html.includes("if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);"), 'ledger', 'the ledger does not count the exams');
+  return checks;
+})();
+
+/* The gauntlet, kept: the runs counted on the save, a run with not one
+   miss paid half again, the fewest misses kept, the misses said at each
+   step, the map's count and best, the ledger's tally, and off in the play
+   tests. */
+const gauntKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Gauntlet = {'), html.indexOf('/* A treasure map.'));
+  let checks = 0; const banners = []; let saves = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('gauntlet kept', key, msg); };
+  const REALMS = [{ nm: 'Vale', foes: [{ nm: 'a', gold: 10, hp: 5 }, { nm: 'b', gold: 20, hp: 5 }] }, { nm: 'Fen', foes: [{ nm: 'c', gold: 30, hp: 5 }] }];
+  const Game = { s: { gold: 0, cleared: { '0:0': 'A', '0:1': 'A', '1:0': 'A' } }, save: () => saves++, maxHp: () => 10 };
+  const G = new Function('REALMS', 'Game', 'Battle', 'Celebrate', 'Sfx', 'Reckon', src + ';return Gauntlet;')(REALMS, Game, { begin() {} }, { banner: t => banners.push(t) }, { milestone() {} }, { blow: () => 1 });
+  const g = Game.s, B = (fi, missed, ri = 0) => ({ mode: 'campaign', ri, fi, missed });
+  want(G.node(0).includes('for 🪙 30, half again with not one miss') && !G.node(0).includes(' · run '), 'offered', G.node(0));
+  G.start(0);
+  let t = G.won(B(0, 1));
+  want(G.say(t) === '⚔️ Gauntlet: 1 of 2 beaten, 1 miss so far. Next, b.', 'a step', G.say(t));
+  t = G.won(B(1, 2));
+  want(t.done && t.miss === 3 && t.more === 0 && g.gold === 30 && banners[0] === 'GAUNTLET RUN' && G.say(t) === '⚔️ The gauntlet of Vale is run: all 2 foes back to back, +30 gold. 3 misses in the run.' && saves === 1, 'a run', JSON.stringify([t, G.say(t), g.gold]));
+  want(JSON.stringify(g.gauntN) === '{"0":1}' && JSON.stringify(g.gauntBest) === '{"0":3}', 'kept', JSON.stringify(g));
+  G.paid = {};
+  want(G.node(0).includes('Run the gauntlet · run once') && G.node(0).includes(' · best 3 misses'), 'the map', G.node(0));
+  // not one miss: half again, its own banner, a new best
+  G.start(0); t = G.won(B(0, 0));
+  want(G.say(t) === '⚔️ Gauntlet: 1 of 2 beaten, not one miss so far. Next, b.', 'clean so far', G.say(t));
+  t = G.won(B(1, 0));
+  want(t.more === 15 && g.gold === 75 && banners[1] === 'FLAWLESS GAUNTLET' && G.say(t) === '⚔️ The gauntlet of Vale is run: all 2 foes back to back, +30 gold. 👑 Not one miss: +15 more. A new best, past 3 misses.', 'flawless', JSON.stringify([t, G.say(t), g.gold]));
+  G.paid = {};
+  want(G.node(0).includes('run 2 times') && G.node(0).includes(' · 👑 run flawless') && JSON.stringify(g.gauntBest) === '{"0":0}', 'flawless kept', G.node(0));
+  // a worse run leaves the best
+  G.start(0); G.won(B(0, 2)); t = G.won(B(1, 0));
+  want(!t.best && g.gauntBest[0] === 0 && g.gauntN[0] === 3, 'best stays', JSON.stringify(g));
+  // off: as it was, nothing kept
+  G.kept = false; G.start(1); t = G.won(B(0, 0, 1));
+  want(JSON.stringify(t) === '{"ri":1,"done":true,"gold":30,"n":1}' && !g.gauntN[1] && G.say(t) === '⚔️ The gauntlet of Fen is run: all 1 foes back to back, +30 gold.' && !G.node(0).includes('half again'), 'off', JSON.stringify([t, g]));
+  G.kept = true;
+  want(html.includes("{ const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }"), 'ledger', 'the ledger does not count the gauntlets');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.gauntkept && typeof Gauntlet !== 'undefined') Gauntlet.kept = false;"), 'play tests', 'the play tests keep the gauntlet as it was');
   return checks;
 })();
 
@@ -53807,6 +53854,7 @@ console.log(`  rest: ${restNotes} checks on rested topics brought back`);
 console.log(`  yearturn: ${yearTurnNotes} checks on the year's last win and first`);
 console.log(`  long rivalry: ${rivalLongNotes} checks on Sir Corvin's score, his study and his respect`);
 console.log(`  exam again: ${examAgainNotes} checks on retaking an exam's misses and the scores kept`);
+console.log(`  gauntlet kept: ${gauntKeptNotes} checks on gauntlets counted, flawless runs and their best`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
