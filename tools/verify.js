@@ -12629,7 +12629,37 @@ const wantedNotes = (() => {
   want(n.includes('id="wantedNode"') && n.includes(`Wanted: ${f.nm}`) && n.includes('5 days left') && n.includes(`bounty of 🪙 ${f.gold * 3}`) && n.includes(`Battle.begin(0,${kk.split(':')[1]})`), 'on the map', n);
   G.s.wanted = { wk: '2026-12-28', run: 1 };
   n = W.node(now);
-  want(n.includes("This week's bounty, on " + f.nm + ', is taken.') && !n.includes('Battle.begin'), 'taken on the map', n);
+  want(n.includes("This week's bounty, on " + f.nm + ', is taken.') && n.includes('goes up on Monday, in 5 days.') && !n.includes('id="wantedNode"'), 'taken on the map', n);
+  // most wanted: the second poster, a beaten boss, at S, once a week
+  want(n.includes('id="mostNode"') && n.includes('Most wanted: King') && n.includes('beat it at S for a bounty of 🪙 180') && n.includes('Battle.begin(0,3)'), 'most wanted on the map', n);
+  want(W.most(cl, '2026-12-28') === '0:3' && W.most({ '0:0': 1 }, '2026-12-28') === null, 'a beaten boss', String(W.most(cl, '2026-12-28')));
+  { const KB = { mode: 'campaign', ri: 0, fi: 3, foe: foes[3] };
+    want(W.tag(KB, now) === '  ·  👑 most wanted: 🪙 180 at S', 'tagged most', W.tag(KB, now));
+    let m = W.mostWin(KB, G.s, 'A', now);
+    want(m && m.short && m.left === 5 && W.mostLine(m, 'King').includes('paid only at S: this was an A. 5 days left to try again.'), 'only at S', W.mostLine(m, 'King'));
+    G.s.gold = 0; m = W.mostWin(KB, G.s, 'S', now);
+    want(m && m.pay === 180 && G.s.gold === 180 && (G.s.mostWanted || {}).wk === '2026-12-28' && W.mostLine(m, 'King').includes("👑 Most wanted, and taken: King's bounty of 🪙 180."), 'most taken', JSON.stringify(m));
+    want(W.mostWin(KB, G.s, 'S', now) === null && G.s.gold === 180 && !W.node(now).includes('mostNode') && W.tag(KB, now) === '', 'once a week', W.node(now));
+    m = W.mostWin(KB, G.s, 'S', new Date(2027, 0, 5));
+    want(m === null, 'only once the plain bounty is taken', JSON.stringify(m));
+    G.s.wanted = { wk: '2027-1-4', run: 1 };
+    m = W.mostWin(KB, G.s, 'S', new Date(2027, 0, 5));
+    want(m && m.n === 2 && W.mostLine(m, 'King').includes('2 most-wanted bounties taken.'), 'counted', JSON.stringify(m));
+    G.s = { cleared: cl, wanted: null };
+    want(W.mostWin(KB, G.s, 'S', now) === null && !W.node(now).includes('mostNode'), 'not before the plain bounty', W.node(now));
+    G.s.wanted = { wk: '2026-12-28', run: 1 };
+    want(W.mostWin(Object.assign({}, KB, { ri: 0, fi: 1, foe: foes[1] }), G.s, 'S', now) === null, 'only the boss posted', 'another foe took the most-wanted bounty'); }
+  // the last day, and a short grade told how long the bounty stands
+  { G.s = { cleared: cl, wanted: null };
+    const sun = new Date(2027, 0, 3);
+    want(W.node(sun).includes('last day') && !W.node(now).includes('last day'), 'the last day', W.node(sun));
+    G.s.wanted = { wk: '2026-12-28', run: 1 };
+    want(W.node(sun).includes('goes up on Monday, tomorrow.'), 'tomorrow', W.node(sun));
+    G.s = { cleared: cl, wanted: null };
+    const sw = W.of(cl, '2026-12-28'), sf = foes[+sw.split(':')[1]];
+    const sr = W.win({ mode: 'campaign', ri: 0, fi: +sw.split(':')[1], foe: sf }, { gold: 0 }, true, 'B', now);
+    want(W.line(sr, sf.nm).includes('It stands 5 more days.') && W.line(W.win({ mode: 'campaign', ri: 0, fi: 1, foe: foes[1] }, { gold: 0 }, true, 'C', sun), 'Wolf').includes('It stands till tonight.'), 'how long it stands', W.line(sr, sf.nm)); }
+  G.s = { cleared: cl, wanted: { wk: '2026-12-28', run: 1 } };
   const wk0 = W.week(now), wk1 = W.of(cl, wk0), [wri, wfi] = wk1.split(':').map(Number);
   G.s = { cleared: cl, wanted: null };
   want(W.bestLine(G.s, wk1, now).includes('📜 Wanted this week') && !W.bestLine(G.s, wk1 === '0:0' ? '0:2' : '0:0', now).includes('Wanted this week'), 'wanted in the Bestiary', W.bestLine(G.s, wk1, now));
@@ -12642,6 +12672,7 @@ const wantedNotes = (() => {
   const at = html.indexOf("this.over='win'"), win = html.slice(at, html.indexOf('Anim.stop();\n    },1200);', at));
   const rd = win.indexOf("const wanted=typeof Wanted!=='undefined' && this.mode==='campaign' && !first && Wanted.of(g.cleared, Wanted.week(new Date()))===key;");
   want(rd > 0 && rd < win.indexOf('g.cleared[key]=true;'), 'read before', 'the poster is not read from the clears before the win');
+  want(win.includes("const mostW=typeof Wanted!=='undefined' && !first && !want ? Wanted.mostWin(this, g, Grade.of(marks)) : null;") && html.includes("${typeof Wanted!=='undefined' ? Wanted.mostLine(mostW, this.foe.nm) : ''}"), 'most on the card', 'the most-wanted bounty is not paid on the card');
   want(win.includes("const want=typeof Wanted!=='undefined' ? Wanted.win(this, g, wanted, Grade.of(marks)) : null;") && html.includes("${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}"), 'on the card', 'the bounty is not paid or said on the card');
   want(html.includes("    if(typeof Wanted!=='undefined') realms=Wanted.node()+realms;") && html.includes("${typeof Wanted!=='undefined' ? Wanted.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the poster is not on the map or the Bestiary');
   W.on = false;

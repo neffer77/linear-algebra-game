@@ -17618,7 +17618,37 @@ const Saga = {
    card says the bounty taken, and the Bestiary counts the bounties taken on
    each foe. */
 const Wanted = {
-  on: true, MUL: 3, STEP: 0.25, CAP: 4, NEED: ['A','S'],
+  on: true, MUL: 3, STEP: 0.25, CAP: 4, NEED: ['A','S'], MOST: 2,
+  /* Most wanted. Once the week's bounty is taken, a second poster goes up: a
+     boss already beaten, drawn by the week, that pays twice its gold beaten
+     at S, once a week. Kept on the save as g.mostWanted. */
+  most(cleared, wk, realms=REALMS){
+    let best=null, low=Infinity;
+    realms.forEach((r,ri)=>r.foes.forEach((f,fi)=>{
+      const key=ri+':'+fi;
+      if(!f.boss || !cleared[key]) return;
+      const d=this.draw(wk, 'most '+key);
+      if(d<low){ low=d; best=key; }
+    }));
+    return best;
+  },
+  mostTaken(g, wk){ return !!(g && g.mostWanted && g.mostWanted.wk===wk); },
+  // the boss on the poster, while it stands: the week's plain bounty taken, its own not yet
+  mostKey(g, wk){ return this.on && g && this.taken(g, wk) && !this.mostTaken(g, wk) ? this.most(g.cleared||{}, wk) : null; },
+  mostWin(B, g, grade, now){
+    if(!this.on || !B || B.mode!=='campaign' || !g || !B.foe) return null;
+    const wk=this.week(now||new Date());
+    if(this.mostKey(g, wk)!==B.ri+':'+B.fi) return null;
+    if(grade!=='S') return {short:true, grade, left:this.left(now)};
+    const pay=Math.round(B.foe.gold*this.MOST), n=((g.mostWanted && g.mostWanted.n)||0)+1;
+    g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};
+    return {pay, n};
+  },
+  mostLine(r, nm){
+    if(!r) return '';
+    if(r.short) return \`<div id="mostShort" style="color:#ffd166;font-weight:800;margin-top:6px">👑 \${nm} is most wanted this week, paid only at S: this was \${Grade.AN[r.grade]||r.grade}. \${r.left} \${r.left===1 ? 'day' : 'days'} left to try again.</div>\`;
+    return \`<div id="mostWon" style="color:#ffd166;font-weight:800;margin-top:6px">👑 Most wanted, and taken: \${nm}'s bounty of 🪙 \${r.pay}.\${r.n>1 ? \` \${r.n} most-wanted bounties taken.\` : ''}</div>\`;
+  },
   // the Monday of a date's week, as a day key
   week(d){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return dayKey(x); },
   prev(wk){ const [y,m,d]=wk.split('-').map(Number); return dayKey(new Date(y, m-1, d-7)); },
@@ -17642,7 +17672,7 @@ const Wanted = {
     if(!this.on || !is || !B || B.mode!=='campaign' || !g || !B.foe) return null;
     const wk=this.week(now||new Date());
     if(this.taken(g, wk)) return null;
-    if(!this.NEED.includes(grade)) return {short:true, grade};
+    if(!this.NEED.includes(grade)) return {short:true, grade, left:this.left(now)};
     const run=this.run(g, wk), pay=this.bounty(B.foe, run), key=B.ri+':'+B.fi;
     g.gold=(g.gold||0)+pay;
     g.wanted={wk, run:run+1};
@@ -17651,7 +17681,7 @@ const Wanted = {
   },
   line(r, nm){
     if(!r) return '';
-    if(r.short) return \`<div id="wantedShort" style="color:#d9b26b;font-weight:800;margin-top:6px">📜 \${nm} is wanted this week, but its bounty is paid only at A or better: this was \${Grade.AN[r.grade]||r.grade}.</div>\`;
+    if(r.short) return \`<div id="wantedShort" style="color:#d9b26b;font-weight:800;margin-top:6px">📜 \${nm} is wanted this week, but its bounty is paid only at A or better: this was \${Grade.AN[r.grade]||r.grade}.\${r.left ? \` It stands \${r.left===1 ? 'till tonight' : \`\${r.left} more days\`}.\` : ''}</div>\`;
     return \`<div id="wantedWon" style="color:#d9b26b;font-weight:800;margin-top:6px">📜 Wanted, and taken: \${nm}'s bounty of 🪙 \${r.pay}\${r.run>=2 ? \`, \${r.run} weeks running\` : ''}.</div>\`;
   },
   // heading the campaign on the map: this week's poster, or that it is taken
@@ -17659,14 +17689,27 @@ const Wanted = {
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
     const d=now||new Date(), wk=this.week(d), key=this.of(g.cleared, wk); if(!key) return '';
     const [ri, fi]=key.split(':').map(Number), r=REALMS[ri], f=r && r.foes[fi]; if(!f) return '';
-    const left=this.left(d), days=\`\${left} \${left===1 ? 'day' : 'days'} left\`;
-    if(this.taken(g, wk)) return \`<div class="small" id="wantedTaken" style="margin:0 0 8px;color:var(--dim)">📜 This week's bounty, on \${f.nm}, is taken. A new poster goes up on Monday.</div>\`;
+    const left=this.left(d), days=left===1 ? 'last day' : \`\${left} days left\`;
+    if(this.taken(g, wk)) return \`<div class="small" id="wantedTaken" style="margin:0 0 8px;color:var(--dim)">📜 This week's bounty, on \${f.nm}, is taken. A new poster goes up on Monday\${left>1 ? \`, in \${left} days\` : ', tomorrow'}.</div>\`+this.mostNode(d);
     const run=this.run(g, wk);
     return \`<div class="node" id="wantedNode" style="margin:0 0 8px" onclick="Battle.begin(\${ri},\${fi})">
         <div class="ico" style="font-size:24px">📜</div>
         <div style="flex:1">
-          <div class="nm">Wanted: \${f.nm} <span class="tag">\${days}</span></div>
+          <div class="nm">Wanted: \${f.nm} <span class="tag"\${left===1 ? ' style="color:#ffd166"' : ''}>\${days}</span></div>
           <div class="dt">\${r.nm} · beat it at A or better for a bounty of 🪙 \${this.bounty(f, run)}\${run ? \` · \${run} \${run===1 ? 'week' : 'weeks'} claimed running\` : ''}\${typeof Nemesis!=='undefined' && Nemesis.of(g)===key ? ' · 😈 your nemesis too: both bounties on one fight' : ''}</div>
+        </div>
+        <div style="font-size:20px;color:var(--dim)">▶</div>
+      </div>\`;
+  },
+  // the second poster, under the first once it is taken
+  mostNode(d){
+    const g=typeof Game!=='undefined' && Game.s, wk=this.week(d||new Date()), key=this.mostKey(g, wk); if(!key) return '';
+    const [ri, fi]=key.split(':').map(Number), r=REALMS[ri], f=r && r.foes[fi]; if(!f) return '';
+    return \`<div class="node" id="mostNode" style="margin:0 0 8px" onclick="Battle.begin(\${ri},\${fi})">
+        <div class="ico" style="font-size:24px">👑</div>
+        <div style="flex:1">
+          <div class="nm">Most wanted: \${f.nm}</div>
+          <div class="dt">\${r.nm} · beat it at S for a bounty of 🪙 \${Math.round(f.gold*this.MOST)}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
@@ -17682,6 +17725,7 @@ const Wanted = {
   tag(B, now){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !B || B.mode!=='campaign' || B.over) return '';
     const wk=this.week(now||new Date()), f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi];
+    if(f && this.mostKey(g, wk)===B.ri+':'+B.fi) return \`  ·  👑 most wanted: 🪙 \${Math.round(f.gold*this.MOST)} at S\`;
     if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';
     return \`  ·  📜 wanted: 🪙 \${this.bounty(f, this.run(g, wk))} at A or better\`;
   }
@@ -22420,6 +22464,7 @@ const Battle = {
     if(Grade.of(marks)==='S') Bounty.bump('grade',1);
     this.graded=Grade.of(marks);   // and the sitting's tally counts a win at S
     const want=typeof Wanted!=='undefined' ? Wanted.win(this, g, wanted, Grade.of(marks)) : null;   // the week's bounty, at A or better
+    const mostW=typeof Wanted!=='undefined' && !first && !want ? Wanted.mostWin(this, g, Grade.of(marks)) : null;   // and the boss on the second poster, at S
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
@@ -22524,6 +22569,7 @@ const Battle = {
           \${typeof Swift!=='undefined' ? Swift.line(this.foe.nm, swift) : ''}
           \${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}
           \${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}
+          \${typeof Wanted!=='undefined' ? Wanted.mostLine(mostW, this.foe.nm) : ''}
           \${typeof Nemesis!=='undefined' ? Nemesis.line(nemesis, this.foe.nm) : ''}
           \${Quarry.line(quarry && !this.foe.elite)}
           \${Sweep.line(sweep)}

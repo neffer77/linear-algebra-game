@@ -661,6 +661,7 @@ const SUITES = [
   require('./play/plankept'),    // the plan kept: a plan drill done well pays, ticked for the day
   require('./play/nemesisgrow'), // the nemesis grows: its bounty rises, avenged once slain
   require('./play/planahead'),   // the plan on the map: the drills waiting, a tap away
+  require('./play/mostwanted'),  // most wanted: a beaten boss on a second poster, paid at S
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

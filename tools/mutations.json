@@ -1,64 +1,64 @@
 {
- "change": "Batch EZ: the plan on the map",
+ "change": "Batch FA: most wanted",
  "mutations": [
   {
-   "name": "no resolution drill",
-   "find": "      const r=Game.s && Game.s.resolve; if(!r || r.done || !r.k || typeof NewYear==='undefined' || r.y!==NewYear.year()) return [];",
-   "replace": "      return [];",
+   "name": "most includes plain foes",
+   "find": "      if(!f.boss || !cleared[key]) return;\n      const d=this.draw(wk, 'most '+key);",
+   "replace": "      if(!cleared[key]) return;\n      const d=this.draw(wk, 'most '+key);",
    "run": "verify"
   },
   {
-   "name": "kept resolution drilled",
-   "find": "if(!r || r.done || !r.k || typeof NewYear",
-   "replace": "if(!r || !r.k || typeof NewYear",
+   "name": "most before the plain bounty",
+   "find": "mostKey(g, wk){ return this.on && g && this.taken(g, wk) && !this.mostTaken(g, wk)",
+   "replace": "mostKey(g, wk){ return this.on && g && !this.mostTaken(g, wk)",
    "run": "verify"
   },
   {
-   "name": "resolution alone",
-   "find": "      return [r.k].concat(typeof Roots!=='undefined' && Roots.on ? Roots.needs(r.k) : []); }}",
-   "replace": "      return [r.k]; }}",
+   "name": "most paid below S",
+   "find": "    if(grade!=='S') return {short:true, grade, left:this.left(now)};",
+   "replace": "    if(grade==='C') return {short:true, grade, left:this.left(now)};",
    "run": "verify"
   },
   {
-   "name": "whole plans uncounted",
-   "find": "g.gold+=whole; g.planWhole=(g.planWhole||0)+1;",
-   "replace": "g.gold+=whole;",
+   "name": "most paid unpaid",
+   "find": "g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};",
+   "replace": "g.mostWanted={wk, n};",
    "run": "verify"
   },
   {
-   "name": "ledger forgets plans",
-   "find": "    if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);\n",
+   "name": "most twice a week",
+   "find": "    g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};",
+   "replace": "    g.gold=(g.gold||0)+pay;",
+   "run": "verify"
+  },
+  {
+   "name": "most not on the map",
+   "find": "is taken. A new poster goes up on Monday${left>1 ? `, in ${left} days` : ', tomorrow'}.</div>`+this.mostNode(d);",
+   "replace": "is taken. A new poster goes up on Monday${left>1 ? `, in ${left} days` : ', tomorrow'}.</div>`;",
+   "run": "verify"
+  },
+  {
+   "name": "most not tagged",
+   "find": "    if(f && this.mostKey(g, wk)===B.ri+':'+B.fi) return `  ·  👑 most wanted",
+   "replace": "    if(false) return `  ·  👑 most wanted",
+   "run": "verify"
+  },
+  {
+   "name": "most not on the card",
+   "find": "          ${typeof Wanted!=='undefined' ? Wanted.mostLine(mostW, this.foe.nm) : ''}\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "best never said",
-   "find": "${r && r.best>1 && r.best>run ? ` · best ${r.best}` : ''}",
+   "name": "how long unsaid",
+   "find": "${r.left ? ` It stands ${r.left===1 ? 'till tonight' : `${r.left} more days`}.` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "plan on the map too soon",
-   "find": "if(!this.on || !g || (g.qCount||0)<this.SEEN) return '';",
-   "replace": "if(!this.on || !g) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "plan on the map when whole",
-   "find": "    if(t.whole) return '';\n    const ks=Object.keys(this.KINDS).filter(k=>!t.k[k] && this.live(k))",
-   "replace": "    const ks=Object.keys(this.KINDS).filter(k=>!t.k[k] && this.live(k))",
-   "run": "verify"
-  },
-  {
-   "name": "map line uncounted",
-   "find": "${n ? `Your plan: ${n} kept today, ${ks.length} to go",
-   "replace": "${n ? `Your plan: ${n} kept today, ${ks.length+1} to go",
-   "run": "verify"
-  },
-  {
-   "name": "map card without the plan",
-   "find": "+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },",
-   "replace": "; },",
+   "name": "no last day",
+   "find": "days=left===1 ? 'last day' : `${left} days left`;",
+   "replace": "days=`${left} days left`;",
    "run": "verify"
   }
  ]
