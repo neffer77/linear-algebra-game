@@ -1683,6 +1683,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 Mended in a row.** Three misses mended in a row in a sitting pay 🪙 5 more.
 - **📓 Most missed.** The mistake book's panel names the topic with the most riddles in the book.
 - **📓 The topics of your misses.** The learning plan adds a mixed drill of the book's topics, the most missed first.
+- **📜 The long rivalry.** Every duel with Sir Corvin is kept on the save, and his challenge says the score all told.
+- **📚 He studies.** Each duel he loses sends him away to study: he comes back 5% harder and paying 10% more for each, up to six.
+- **🎖️ His respect.** Every fifth duel won all told pays 🪙 20 with a banner.
+- **🔥 Duels in a row.** Two or more duels won in a row are said on his yield.
+- **🛡️ The score, kept.** The old year's ledger and his gloat on a fall both say the score all told.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

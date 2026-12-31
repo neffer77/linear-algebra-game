@@ -17364,6 +17364,7 @@ const Ledger = {
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
     { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(\`🌱 \${pf} \${pf===1 ? 'topic' : 'topics'} held with all \${pf===1 ? 'it builds' : 'they build'} on\`); }
+    if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(\`🛡️ Sir Corvin, \${g.corvin.w||0}–\${g.corvin.l||0} all told\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -19807,8 +19808,37 @@ const Rival = {
   },
   make(ri){
     const f=REALMS[ri].foes[this.fi(ri)];
-    return Object.assign({}, f, {nm:this.NM, art:'knightfoe', col:'#b48cff', gold:Math.round(f.gold*this.GOLD),
-      xp:Math.round(f.xp*this.XP), atk:Math.round(f.atk*this.ATK), boss:false, rival:true});
+    return Object.assign({}, f, {nm:this.NM, art:'knightfoe', col:'#b48cff',
+      xp:Math.round(f.xp*this.XP), atk:Math.round(f.atk*this.ATK*(1+this.STUDY*this.studied())), boss:false, rival:true,
+      gold:Math.round(f.gold*this.GOLD*(1+this.STUDY_PAY*this.studied()))});
+  },
+  /* The long rivalry. Every duel is kept on the save, won and lost, all told,
+     and his challenge says the score. Each duel he has lost sends him away to
+     study: he comes back a twentieth harder for each, up to six, and pays a
+     tenth more for each. Every fifth duel won all told earns his respect,
+     🪙 20 and a banner, and two or more won in a row are said on his yield.
+     The old year's ledger keeps the score. */
+  long:true, STUDY:0.05, STUDY_PAY:0.1, STUDY_MAX:6, RESPECT:5, RESPECT_PAY:20, respectNow:false,
+  rec(){ const g=typeof Game!=='undefined' && Game.s; if(!g || !this.long) return null; if(!g.corvin) g.corvin={w:0, l:0, run:0}; return g.corvin; },
+  studied(){ const g=typeof Game!=='undefined' && Game.s; return this.long && g && g.corvin ? Math.min(g.corvin.w||0, this.STUDY_MAX) : 0; },
+  count(win){
+    this.respectNow=false; const c=this.rec(); if(!c) return;
+    if(!win){ c.l++; c.run=0; return; }
+    c.w++; c.run=(c.run||0)+1;
+    if(c.w%this.RESPECT===0){
+      Game.s.gold=(Game.s.gold||0)+this.RESPECT_PAY; this.respectNow=true;
+      if(typeof Celebrate!=='undefined') Celebrate.banner("SIR CORVIN'S RESPECT", \`\${c.w} duels won all told · 🪙 +\${this.RESPECT_PAY}\`, '#b48cff', ()=>{ if(typeof Sfx!=='undefined') Sfx.milestone(); });
+    }
+  },
+  score(){
+    const g=typeof Game!=='undefined' && Game.s, c=this.long && g && g.corvin; if(!c || !((c.w||0)+(c.l||0))) return '';
+    const w=c.w||0, l=c.l||0, n=this.studied();
+    return \`<div class="small" id="rivalScore" style="margin-top:2px">📜 All told, \${w>l ? 'you lead' : w<l ? 'he leads' : 'you stand level at'} \${Math.max(w, l)}–\${Math.min(w, l)}\${n ? \` · he has studied since you beat him: \${n*5}% harder, \${n*10}% more gold\` : ''}</div>\`;
+  },
+  longLine(){
+    const c=this.long && typeof Game!=='undefined' && Game.s && Game.s.corvin; if(!c) return '';
+    return (this.respectNow ? \`<div class="small" id="rivalRespect" style="margin-top:2px;font-weight:800">🎖️ Sir Corvin's respect: \${c.w} duels won all told, 🪙 +\${this.RESPECT_PAY}.</div>\` : '')
+      +((c.run||0)>=2 ? \`<div class="small" id="rivalRun" style="margin-top:2px">🔥 \${c.run} duels won in a row.</div>\` : '');
   },
   on(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.rival); },
   // he waits once the foe whose road he rides is beaten, so a duel never clears a foe unfought
@@ -19822,7 +19852,7 @@ const Rival = {
      says the score is settled, and the count he greeted the knight with is
      cleared. */
   paid:0,
-  won(B){ if(!this.on(B)) return false; this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; this.salute(); return true; },
+  won(B){ if(!this.on(B)) return false; this.count(true); this.beat[B.ri]=true; this.paid=this.lost[B.ri]||0; delete this.lost[B.ri]; this.salute(); return true; },
   /* His salute. Bested in three realms in one sitting, he salutes the
      knight, once a sitting, with a purse and a banner; his challenge counts
      the realms toward it, and the map marks each realm where he yielded.
@@ -19853,11 +19883,11 @@ const Rival = {
     const foe=this.make(B.ri);
     return \`<div class="panel" id="rival" style="text-align:left;margin:6px 0">
         <div class="small">🛡️ <b>\${this.NM}</b>, your rival, waits on the road: \${this.say(B.ri)}</div>
-        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>\${this.tally()}
+        <div class="small" id="rivalReckon">\${Reckon.line(foe, Game.s)}</div>\${this.tally()}\${this.score()}
         <button class="btn" id="rivalGo" style="margin-top:6px" onclick="Battle.begin(\${B.ri},\${this.fi(B.ri)},false,true)">🛡️ Duel \${this.NM}: 🪙 \${foe.gold}, double gold</button>
       </div>\`;
   },
-  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.\${this.settled()}<div class="small" id="rivalRides" style="margin-top:2px;font-weight:400">🤝 He rides with you against this realm's champion for the rest of the sitting, and takes the first blow a miss would land there.</div></div>\` : ''; },
+  line(on){ return on ? \`<div id="rivalWon" style="color:#b48cff;font-weight:800;margin-top:6px">🛡️ \${this.NM} yields: \${R.pick(this.YIELD)} Double gold and half again the experience.\${this.settled()}\${this.longLine()}<div class="small" id="rivalRides" style="margin-top:2px;font-weight:400">🤝 He rides with you against this realm's champion for the rest of the sitting, and takes the first blow a miss would land there.</div></div>\` : ''; },
   /* At your side. Beaten in a realm, he rides with the knight into that
      realm's boss fights for the rest of the sitting, and in each one takes the
      first blow a miss would land, so it costs no health. He never strikes the
@@ -19885,10 +19915,10 @@ const Rival = {
     '“I did say the working is what wins.”', '“Again, whenever you like. Bring your Tome.”'],
   BACK:['“Back already? I won the last one, if you recall.”', '“Ready for another lesson?”',
     '“I have been studying since our last duel. Have you?”'],
-  fell(B){ if(!this.on(B)) return false; this.lost[B.ri]=(this.lost[B.ri]||0)+1; return true; },
+  fell(B){ if(!this.on(B)) return false; this.count(false); this.lost[B.ri]=(this.lost[B.ri]||0)+1; return true; },
   won_n(ri){ const n=this.lost[ri]||0; return n===1 ? 'the one duel you have fought' : \`all \${n} of your duels\`; },
   say(ri){ return (this.lost[ri]||0)>0 ? \`\${R.pick(this.BACK)} He has won \${this.won_n(ri)} in this realm.\` : R.pick(this.WAIT); },
-  gloat(on, ri){ return on ? \`<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ \${this.NM}: \${R.pick(this.GLOAT)} He has won \${this.won_n(ri)} in this realm.</div>\` : ''; },
+  gloat(on, ri){ return on ? \`<div class="sub" id="rivalGloat" style="color:#b48cff;margin-top:6px">🛡️ \${this.NM}: \${R.pick(this.GLOAT)} He has won \${this.won_n(ri)} in this realm.\${this.score()}</div>\` : ''; },
   // the fall's retries: a duel again after a duel
   again(on){ return on ? ',false,true' : ''; },
   // on the title: a duel he won, owed back

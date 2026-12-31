@@ -1,63 +1,63 @@
 {
- "change": "Batch FJ: the mistake book, deeper",
+ "change": "Batch FK: the long rivalry",
  "mutations": [
   {
-   "name": "stubborn never shown",
-   "find": "${(e.n||0)>=this.STUB && e.ex ? `<details class=\"small\" id=\"missFirst\"",
-   "replace": "${false ? `<details class=\"small\" id=\"missFirst\"",
+   "name": "duels not kept",
+   "find": "  won(B){ if(!this.on(B)) return false; this.count(true);",
+   "replace": "  won(B){ if(!this.on(B)) return false;",
    "run": "verify"
   },
   {
-   "name": "stubborn from the first",
-   "find": "${(e.n||0)>=this.STUB && e.ex ? `<details",
-   "replace": "${(e.n||0)>=0 && e.ex ? `<details",
+   "name": "losses not kept",
+   "find": "  fell(B){ if(!this.on(B)) return false; this.count(false);",
+   "replace": "  fell(B){ if(!this.on(B)) return false;",
    "run": "verify"
   },
   {
-   "name": "misses uncounted",
-   "find": "    } else { e.d=this.today(); e.n=(e.n||0)+1; }",
-   "replace": "    } else { e.d=this.today(); }",
+   "name": "no study",
+   "find": "atk:Math.round(f.atk*this.ATK*(1+this.STUDY*this.studied()))",
+   "replace": "atk:Math.round(f.atk*this.ATK)",
+   "run": "verify"
+  },
+  {
+   "name": "study unpaid",
+   "find": "gold:Math.round(f.gold*this.GOLD*(1+this.STUDY_PAY*this.studied()))",
+   "replace": "gold:Math.round(f.gold*this.GOLD)",
+   "run": "verify"
+  },
+  {
+   "name": "study uncapped",
+   "find": "return this.long && g && g.corvin ? Math.min(g.corvin.w||0, this.STUDY_MAX) : 0;",
+   "replace": "return this.long && g && g.corvin ? (g.corvin.w||0) : 0;",
+   "run": "verify"
+  },
+  {
+   "name": "respect unpaid",
+   "find": "      Game.s.gold=(Game.s.gold||0)+this.RESPECT_PAY; this.respectNow=true;",
+   "replace": "      this.respectNow=true;",
    "run": "verify"
   },
   {
    "name": "run never broken",
-   "find": "   // and how many times it has caught you\n    this.run=ok ? (this.run||0)+1 : 0;",
-   "replace": "   // and how many times it has caught you\n    this.run=(this.run||0)+(ok ? 1 : 0);",
+   "find": "    if(!win){ c.l++; c.run=0; return; }",
+   "replace": "    if(!win){ c.l++; return; }",
    "run": "verify"
   },
   {
-   "name": "run unpaid",
-   "find": "const bonus=ok && this.run%this.RUN===0 ? this.RUN_PAY : 0; if(bonus) g.gold+=bonus;",
-   "replace": "const bonus=ok && this.run%this.RUN===0 ? this.RUN_PAY : 0;",
+   "name": "score unsaid",
+   "find": "${this.tally()}${this.score()}\n",
+   "replace": "${this.tally()}\n",
    "run": "verify"
   },
   {
    "name": "run unsaid",
-   "find": "${bonus ? ` · 🔥 ${this.run} mended in a row · 🪙 +${bonus}` : ''}",
-   "replace": "${''}",
+   "find": "+((c.run||0)>=2 ? `<div class=\"small\" id=\"rivalRun\"",
+   "replace": "+(false ? `<div class=\"small\" id=\"rivalRun\"",
    "run": "verify"
   },
   {
-   "name": "least missed first",
-   "find": "return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(",
-   "replace": "return Object.keys(c).sort((a,b)=>c[a]-c[b]).map(",
-   "run": "verify"
-  },
-  {
-   "name": "most unsaid",
-   "find": "return t && t.n>=2 ? `<div class=\"small\" id=\"missMost\"",
-   "replace": "return false ? `<div class=\"small\" id=\"missMost\"",
-   "run": "verify"
-  },
-  {
-   "name": "no misses drill",
-   "find": "    misses: {ic:'📓', nm:'The topics of your misses', why:'what the mistake book holds, the most missed first', keys:()=>typeof MissBook!=='undefined' && MissBook.on ? MissBook.topics(Game.s).map(x=>x.k) : []},\n",
-   "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "ledger forgets mended",
-   "find": "    if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);\n",
+   "name": "ledger forgets the score",
+   "find": "    if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);\n",
    "replace": "\n",
    "run": "verify"
   }
