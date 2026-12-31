@@ -12088,6 +12088,25 @@ const missBookNotes = (() => {
   M.ask(); M.pick(M.cur.ch.indexOf(M.cur.e.a));
   want(!g2.missBook.length && M.html() === '' && els.missOut.innerHTML.includes('Done for today'), 'emptied', M.html());
   M.ask(); want(renders === 1, 'nothing to ask', 'an empty book asked a riddle');
+  // a stubborn miss shows its working first; three mended in a row pay more; the most missed named
+  { const g3 = { gold: 0 }; env.Game.s = g3; M.run = 0; today = '2027-2-1';
+    M.add(g3, st(40), 'B40'); M.add(g3, st(41), 'B41'); M.add(g3, st(42), 'B42'); M.add(g3, Object.assign(st(43), { key: 'mag' }), 'B43');
+    today = '2027-2-2';
+    want(JSON.stringify(M.topics(g3)) === '[{"k":"dot","n":3},{"k":"mag","n":1}]' && M.html().includes('id="missMost"') && M.html().includes('Most missed: Dot Product, 3 riddles in the book.'), 'the most missed', M.html());
+    const e42 = g3.missBook.find(e => e.q === 'Q42'); e42.n = 2;
+    while (M.ready(g3)[0] !== e42) { const x = M.ready(g3)[0]; x.d = today; }
+    M.ask();
+    want(els.trainPick.innerHTML.includes('id="missFirst"') && els.trainPick.innerHTML.includes('This one has caught you 3 times. Read the working first, then answer.') && els.trainPick.innerHTML.includes('Work 42'), 'stubborn, the working first', els.trainPick.innerHTML.slice(0, 400));
+    M.run = 1; M.pick(M.cur.ch.indexOf('B42'));
+    want(e42.n === 3 && M.run === 0, 'counted again', JSON.stringify(e42));
+    today = '2027-2-3'; g3.missBook.forEach(e => { e.d = '2027-2-1'; });
+    M.ask(); want(!els.trainPick.innerHTML.includes('id="missFirst"') || M.cur.e.n >= 2, 'only when stubborn', 'the working shown first for a fresh miss');
+    M.pick(M.cur.ch.indexOf(M.cur.e.a)); M.ask(); M.pick(M.cur.ch.indexOf(M.cur.e.a));
+    want(M.run === 2 && !els.missOut.innerHTML.includes('in a row'), 'two in a row', String(M.run));
+    const g0 = g3.gold; M.ask(); M.pick(M.cur.ch.indexOf(M.cur.e.a));
+    want(M.run === 3 && g3.gold - g0 === 8 && els.missOut.innerHTML.includes('🔥 3 mended in a row · 🪙 +5'), 'three in a row', els.missOut.innerHTML.slice(0, 300));
+    want(html.includes("    misses: {ic:'📓', nm:'The topics of your misses'") && html.includes("MissBook.topics(Game.s).map(x=>x.k)"), 'in the plan', 'the plan does not drill the book');
+    env.Game.s = g2; M.run = 0; }
   M.on = false; want(!M.add(g2, st(30), 'B30') && M.html() === '', 'off', 'the book kept a miss while off'); M.on = true;
   // wired: from fights and exams, in the yard, a title, off in the play tests
   want(html.includes("    if(typeof MissBook!=='undefined') MissBook.fight(this, ok, choice);") && html.includes("if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);") && html.includes("+(typeof MissBook!=='undefined' ? MissBook.html() : '');"), 'wired', 'misses are not kept from fights and exams, or the yard does not offer them');
@@ -12945,12 +12964,12 @@ const deedNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
   const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
   const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
-  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3, spacedN: 5 });
-  want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared') && out.includes('🗓️ 5 topics spaced'), 'in the ledger', out);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3, spacedN: 5, mended: 6 });
+  want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared') && out.includes('🗓️ 5 topics spaced') && out.includes('📓 6 misses mended'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
   { const L2 = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', 'Roots', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined, { on: true, paths: g => g.pf || 0 });
     want(L2.ledger({ cleared: { '0:0': 1 }, qCount: 5, pf: 4 }).includes('🌱 4 topics held with all they build on') && !L2.ledger({ cleared: { '0:0': 1 }, qCount: 5 }).includes('build on'), 'paths in the ledger', L2.ledger({ cleared: { '0:0': 1 }, qCount: 5, pf: 4 })); }
-  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind') && !plain.includes('spaced'), 'only when done', plain);
+  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind') && !plain.includes('spaced') && !plain.includes('mended'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }];

@@ -1,64 +1,64 @@
 {
- "change": "Batch FI: the turn of the year",
+ "change": "Batch FJ: the mistake book, deeper",
  "mutations": [
   {
-   "name": "eve from noon",
-   "find": "  eve(d){ return d.getMonth()===11 && d.getDate()===31 && d.getHours()>=this.FROM; },",
-   "replace": "  eve(d){ return d.getMonth()===11 && d.getDate()===31; },",
+   "name": "stubborn never shown",
+   "find": "${(e.n||0)>=this.STUB && e.ex ? `<details class=\"small\" id=\"missFirst\"",
+   "replace": "${false ? `<details class=\"small\" id=\"missFirst\"",
    "run": "verify"
   },
   {
-   "name": "last win twice",
-   "find": "      if(g.yearLast===y) return null;\n      g.yearLast=y;",
-   "replace": "      g.yearLast=y;",
+   "name": "stubborn from the first",
+   "find": "${(e.n||0)>=this.STUB && e.ex ? `<details",
+   "replace": "${(e.n||0)>=0 && e.ex ? `<details",
    "run": "verify"
   },
   {
-   "name": "last win unpaid",
-   "find": "g.yearLast=y; g.yearLastFoe=B.foe.nm; g.gold=(g.gold||0)+this.LAST;",
-   "replace": "g.yearLast=y; g.yearLastFoe=B.foe.nm;",
+   "name": "misses uncounted",
+   "find": "    } else { e.d=this.today(); e.n=(e.n||0)+1; }",
+   "replace": "    } else { e.d=this.today(); }",
    "run": "verify"
   },
   {
-   "name": "first win twice",
-   "find": "      if(g.yearFirstWin===y) return null;\n",
+   "name": "run never broken",
+   "find": "   // and how many times it has caught you\n    this.run=ok ? (this.run||0)+1 : 0;",
+   "replace": "   // and how many times it has caught you\n    this.run=(this.run||0)+(ok ? 1 : 0);",
+   "run": "verify"
+  },
+  {
+   "name": "run unpaid",
+   "find": "const bonus=ok && this.run%this.RUN===0 ? this.RUN_PAY : 0; if(bonus) g.gold+=bonus;",
+   "replace": "const bonus=ok && this.run%this.RUN===0 ? this.RUN_PAY : 0;",
+   "run": "verify"
+  },
+  {
+   "name": "run unsaid",
+   "find": "${bonus ? ` · 🔥 ${this.run} mended in a row · 🪙 +${bonus}` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "least missed first",
+   "find": "return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(",
+   "replace": "return Object.keys(c).sort((a,b)=>c[a]-c[b]).map(",
+   "run": "verify"
+  },
+  {
+   "name": "most unsaid",
+   "find": "return t && t.n>=2 ? `<div class=\"small\" id=\"missMost\"",
+   "replace": "return false ? `<div class=\"small\" id=\"missMost\"",
+   "run": "verify"
+  },
+  {
+   "name": "no misses drill",
+   "find": "    misses: {ic:'📓', nm:'The topics of your misses', why:'what the mistake book holds, the most missed first', keys:()=>typeof MissBook!=='undefined' && MissBook.on ? MissBook.topics(Game.s).map(x=>x.k) : []},\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "first win unpaid",
-   "find": "      g.yearFirstWin=y; g.gold=(g.gold||0)+this.FIRST;",
-   "replace": "      g.yearFirstWin=y;",
-   "run": "verify"
-  },
-  {
-   "name": "no banner",
-   "find": "      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 THE YEAR\\'S FIRST WIN'",
-   "replace": "      if(false) Celebrate.banner('🎆 THE YEAR\\'S FIRST WIN'",
-   "run": "verify"
-  },
-  {
-   "name": "old year unnamed",
-   "find": "prev:g.yearLast===y-1 && g.yearLastFoe ? g.yearLastFoe : null};",
-   "replace": "prev:null};",
-   "run": "verify"
-  },
-  {
-   "name": "any old year named",
-   "find": "prev:g.yearLast===y-1 && g.yearLastFoe ? g.yearLastFoe : null};",
-   "replace": "prev:g.yearLastFoe||null};",
-   "run": "verify"
-  },
-  {
-   "name": "not on the card",
-   "find": "          ${typeof YearTurn!=='undefined' ? YearTurn.line(yturn, this.foe.nm) : ''}\n",
+   "name": "ledger forgets mended",
+   "find": "    if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);\n",
    "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "not on the map",
-   "find": "+(typeof YearTurn!=='undefined' ? YearTurn.ahead(g) : ''); },",
-   "replace": "; },",
    "run": "verify"
   }
  ]
