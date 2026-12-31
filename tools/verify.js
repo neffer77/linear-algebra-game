@@ -12443,7 +12443,7 @@ const rootNotes = (() => {
   want(R.opens('productRule').includes('logDiff') && R.opened('limPoly', false) === '', 'opened once held', JSON.stringify(R.opens('productRule')));
   want(R.readyTag('implicitDiff').includes('rootsReady') && R.readyTag('chainRule') === '' && R.readyTag('limPoly') === '' && R.readyTag('lagrange') === '', 'ready marked', R.readyTag('implicitDiff'));
   want(R.leads('powerRule') === 6 && R.leads('lagrange') === 0 && R.html().includes('rootsLeads'), 'leads on', String(R.leads('powerRule')));
-  want(html.includes("    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));") && html.includes("heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;") && html.includes("${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}") && html.includes("const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';"), 'in the yard', 'the roots are not in the Training Grounds');
+  want(html.includes("    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));") && html.includes("heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;") && html.includes("${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}") && html.includes("const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k) : '')"), 'in the yard', 'the roots are not in the Training Grounds');
   const an = html.slice(html.indexOf('  answer(btn,choice){'), html.indexOf('  redoOf(ok){'));
   want(an.indexOf('heldWas=typeof Roots') > 0 && an.indexOf('heldWas=typeof Roots') < an.indexOf('res=Game.recordAnswer('), 'held before', 'whether a topic was held is read after the answer moves it');
   // Pathfinder: held, and every root held
@@ -12739,6 +12739,42 @@ const nemesisNotes = (() => {
   N.on = false;
   want(N.fell(B(0), { gold: 0 }) === null && N.win(B(1), { foeFalls: { '0:1': 9 } }) === null && N.node() === '' && N.bestLine({ foeFalls: { '0:0': 4 } }, '0:0') === '', 'switched off', 'the nemesis still counts when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;"), 'play tests', 'the play tests meet the nemesis unasked');
+  return checks;
+})();
+
+/* Your learning plan: three mixed drills in the Training Grounds, drawn
+   from the blind spots, the topics a day short of spaced and the topics ready
+   to learn; the same drills on the map's panels; blind spots marked. */
+const planNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const pi = html.indexOf('const Plan = {'), src = html.slice(pi, html.indexOf('\n};\n', pi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('plan', key, msg); };
+  const TL = { chainRule: 'Chain Rule', dot: 'Dot Product', det2: '2×2 Determinant', limPoly: 'Limits', powerRule: 'Power Rule' };
+  const G = { s: { blindSpots: { dot: { miss: 2, ok: 0 }, det2: { miss: 1, ok: 0 } } } };
+  const Sure = { on: true, spots: g => Object.keys(g.blindSpots || {}) };
+  const Spaced = { on: true, week: () => ({ done: [], near: ['chainRule'] }) };
+  const Roots = { on: true, ready: () => ['limPoly', 'chainRule'], needs: k => k === 'chainRule' ? ['powerRule'] : [] };
+  const P = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', src + ';return Plan;')(G, TL, Sure, Spaced, Roots);
+  let p = P.pool('plan:blind');
+  want(p && JSON.stringify(p.keys) === '["dot","det2"]' && p.title === '🙈 Work your blind spots', 'blind spots', JSON.stringify(p));
+  p = P.pool('plan:space');
+  want(p && JSON.stringify(p.keys) === '["chainRule"]' && p.title === '🗓️ Space them today', 'a day short', JSON.stringify(p));
+  p = P.pool('plan:ready');
+  want(p && JSON.stringify(p.keys) === '["chainRule"]', 'ready, with roots', JSON.stringify(p));
+  want(P.pool('dot') === null && P.pool('plan:other') === null && P.pool('weak') === null && P.pool('weak:blind') === null, 'only its own', 'the plan took a drill that is not its own');
+  const h = P.html();
+  want(h.includes('id="planPanel"') && h.includes("Train.startPool('plan:blind')") && h.includes('2 topics mixed: topics you were sure of, and missed') && h.includes("Train.startPool('plan:space')") && h.includes('1 topic mixed'), 'in the yard', h);
+  want(P.btn('blind', 'planBlindMap').includes('id="planBlindMap"') && P.btn('space', 'x').includes('id="x"'), 'on the map', P.btn('blind', 'planBlindMap'));
+  want(P.tag('dot').includes('planBlind') && P.tag('chainRule') === '', 'marked', P.tag('dot'));
+  Sure.on = false; Spaced.on = false; Roots.on = false;
+  want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'its sources off', P.html());
+  Sure.on = true; P.on = false;
+  want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'switched off', 'the plan still shows when off');
+  // wired
+  want(html.includes("    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }") && html.includes("    if(typeof Plan!=='undefined') head += Plan.html();"), 'drilled', 'the plan is not drilled in the yard');
+  want(html.includes("(typeof Plan!=='undefined' ? Plan.tag(k) : '')") && html.includes("Plan.btn('blind', 'planBlindMap')") && html.includes("Plan.btn('space', 'planSpaceMap')"), 'drawn', 'the plan is not on the map or the topic list');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.plan && typeof Plan !== 'undefined') Plan.on = false;"), 'play tests', 'the play tests meet the plan unasked');
   return checks;
 })();
 
@@ -53319,6 +53355,7 @@ console.log(`  sure: ${sureNotes} checks on sure calls and blind spots`);
 console.log(`  wanted: ${wantedNotes} checks on the week's wanted poster and its bounty`);
 console.log(`  spaced: ${spacedNotes} checks on spaced practice`);
 console.log(`  nemesis: ${nemesisNotes} checks on the nemesis`);
+console.log(`  plan: ${planNotes} checks on the learning plan's drills`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

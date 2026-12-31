@@ -1,63 +1,63 @@
 {
- "change": "Batch EU: a nemesis",
+ "change": "Batch EV: your learning plan",
  "mutations": [
   {
-   "name": "a nemesis from one fall",
-   "find": "  on: true, AT: 3, MUL: 3,\n  falls(g)",
-   "replace": "  on: true, AT: 1, MUL: 3,\n  falls(g)",
+   "name": "any drill taken",
+   "find": "    if(!this.on || !Game.s || typeof what!=='string' || what.indexOf('plan:')!==0) return null;",
+   "replace": "    if(!this.on || !Game.s || typeof what!=='string') return null;",
    "run": "verify"
   },
   {
-   "name": "the fewest falls",
-   "find": "    for(const [k, v] of Object.entries(this.falls(g))) if(v>n){ n=v; best=k; }",
-   "replace": "    for(const [k, v] of Object.entries(this.falls(g))) if(v>this.AT-1 && !best){ n=v; best=k; }",
+   "name": "blind spots from nowhere",
+   "find": "blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},",
+   "replace": "blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>[]},",
    "run": "verify"
   },
   {
-   "name": "falls uncounted",
-   "find": "    f[key]=(f[key]||0)+1;\n    const now=this.of(g);",
-   "replace": "    const now=this.of(g);",
+   "name": "spaced from the done",
+   "find": "keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},",
+   "replace": "keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).done : []},",
    "run": "verify"
   },
   {
-   "name": "arena falls counted",
-   "find": "    if(!this.on || !B || B.mode!=='campaign' || !g || B.foe && (B.foe.rival || B.foe.ambush)) return null;",
-   "replace": "    if(!this.on || !B || !g || B.foe && (B.foe.rival || B.foe.ambush)) return null;",
+   "name": "roots offered as ready",
+   "find": "Roots.ready().filter(k=>Roots.needs(k).length) : []}",
+   "replace": "Roots.ready() : []}",
    "run": "verify"
   },
   {
-   "name": "any foe pays",
-   "find": "    const key=B.ri+':'+B.fi; if(this.of(g)!==key) return null;",
-   "replace": "    const key=B.ri+':'+B.fi;",
+   "name": "sources ignored when off",
+   "find": "keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},",
+   "replace": "keys:()=>typeof Sure!=='undefined' ? Sure.spots(Game.s) : []},",
    "run": "verify"
   },
   {
-   "name": "falls kept",
-   "find": "    const n=g.foeFalls[key]; delete g.foeFalls[key];",
-   "replace": "    const n=g.foeFalls[key];",
+   "name": "miscounted",
+   "find": "const k=this.KINDS[kind], n=this.on && Game.s ? k.keys().filter(x=>TOPIC_LABEL[x]).length : 0;",
+   "replace": "const k=this.KINDS[kind], n=this.on && Game.s ? 1 : 0;",
    "run": "verify"
   },
   {
-   "name": "plain gold",
-   "find": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);",
-   "replace": "pay=Math.round(((f && f.gold) || B.foe.gold));",
+   "name": "every topic marked",
+   "find": "    const g=Game.s; if(!this.on || !g || typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';",
+   "replace": "    const g=Game.s; if(!this.on || !g) return '';",
    "run": "verify"
   },
   {
-   "name": "never named",
-   "find": "    if(r.became) return `<div id=\"nemesisBorn\"",
-   "replace": "    if(false) return `<div id=\"nemesisBorn\"",
-   "run": "verify"
-  },
-  {
-   "name": "not on the map",
-   "find": "    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;   // and the nemesis, waiting\n",
+   "name": "not drilled",
+   "find": "    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }   // a drill of the learning plan\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "the nemesis met unasked in play tests",
-   "find": "    if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;\n",
+   "name": "not in the yard",
+   "find": "    if(typeof Plan!=='undefined') head += Plan.html();   // and the learning plan's three drills\n",
+   "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "the plan met unasked in play tests",
+   "find": "    if (!opts.plan && typeof Plan !== 'undefined') Plan.on = false;\n",
    "replace": "\n",
    "run": "verify",
    "file": "tools/play/harness.js"

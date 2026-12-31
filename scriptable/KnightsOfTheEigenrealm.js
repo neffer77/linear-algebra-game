@@ -29263,6 +29263,43 @@ const Dungeon = {
  * Nothing here is stored. It is all derived from the mastery records the save
  * already has, so a knight from before the map existed is placed on it the
  * moment it opens, and a knight code carries it for free. */
+/* Your learning plan. The blind spots, the topics a day short of spaced and
+   the topics ready to learn were each listed on the Competency Map, one drill
+   at a time. The Training Grounds now gather them as three drills of their
+   own, each mixing every topic of its kind: work your blind spots, space them
+   today, and start what's ready. The map's panels offer the same drills, and
+   the topic list marks each blind spot as it marks a topic ready to learn. */
+const Plan = {
+  on: true,
+  KINDS: {
+    blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},
+    space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
+    ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []}
+  },
+  // a drill's pool, for Train.startPool: plan:blind, plan:space, plan:ready
+  pool(what){
+    if(!this.on || !Game.s || typeof what!=='string' || what.indexOf('plan:')!==0) return null;
+    const k=this.KINDS[what.slice(5)]; if(!k) return null;
+    const keys=k.keys().filter(x=>TOPIC_LABEL[x]);
+    return keys.length ? {keys, title:\`\${k.ic} \${k.nm}\`} : null;
+  },
+  btn(kind, id){
+    const k=this.KINDS[kind], n=this.on && Game.s ? k.keys().filter(x=>TOPIC_LABEL[x]).length : 0;
+    if(!n) return '';
+    return \`<button class="btn sm planGo" id="\${id||'plan_'+kind}" data-kind="\${kind}" style="margin-top:4px" onclick="Train.startPool('plan:\${kind}')">\${k.ic} \${k.nm}<span class="small" style="font-weight:400"><br>\${n} \${n===1 ? 'topic' : 'topics'} mixed: \${k.why}</span></button>\`;
+  },
+  html(){
+    if(!this.on || !Game.s) return '';
+    const b=Object.keys(this.KINDS).map(k=>this.btn(k)).join('');
+    return b ? \`<div class="panel" id="planPanel"><h2 style="font-size:15px;color:var(--gold)">🧭 Your learning plan</h2><div class="sub">Drills drawn from what the game has seen of you.</div>\${b}</div>\` : '';
+  },
+  // in the topic list: a blind spot, marked
+  tag(k){
+    const g=Game.s; if(!this.on || !g || typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';
+    return \`<span class="mtag planBlind" data-tag="blind" title="A blind spot: you were sure of it, and missed" style="color:#ff8a80;margin-right:4px">🙈</span>\`;
+  }
+};
+
 /* Spaced practice. A topic answered right on three different days within a
    week is spaced: practice spread over days holds far longer than the same
    practice in one long sitting, so the game rewards the spreading. The first
@@ -29312,7 +29349,7 @@ const Spaced = {
       <div class="sub">A topic right on three different days in a week is spaced, and holds longer for it.</div>
       \${w.done.length ? \`<div class="small" id="spacedDone" style="margin-top:6px">✅ Spaced: \${list(w.done)}</div>\` : ''}
       \${w.near.length ? \`<div class="small" id="spacedNear" style="margin-top:4px">One more day spaces \${list(w.near)}.</div>
-        \${w.near.slice(0, 2).map(k=>\`<button class="btn sm spacedGo" data-key="\${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${k}')">🗓️ \${nm(k)}</button>\`).join('')}\` : ''}
+        \${w.near.slice(0, 2).map(k=>\`<button class="btn sm spacedGo" data-key="\${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${k}')">🗓️ \${nm(k)}</button>\`).join('')}\${w.near.length>=2 && typeof Plan!=='undefined' ? Plan.btn('space', 'planSpaceMap') : ''}\` : ''}
     </div>\`;
   },
   nodeLine(now){
@@ -29386,6 +29423,7 @@ const Sure = {
       <div class="sub">Topics you were sure of in the Training Grounds, and missed. \${this.CLEAR} sure answers right clear each.</div>
       \${ks.slice(0, this.SHOW).map(k=>\`<button class="btn sm blindGo" data-key="\${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${k}')">🙈 \${TOPIC_LABEL[k]} · missed sure \${b[k].miss} \${b[k].miss===1 ? 'time' : 'times'}\${b[k].ok ? \` · \${b[k].ok} of \${this.CLEAR} cleared\` : ''}</button>\`).join('')}
       \${ks.length>this.SHOW ? \`<div class="small" style="margin-top:4px;color:var(--dim)">and \${ks.length-this.SHOW} more</div>\` : ''}
+      \${ks.length>=2 && typeof Plan!=='undefined' ? Plan.btn('blind', 'planBlindMap') : ''}
     </div>\`;
   }
 };
@@ -67105,6 +67143,7 @@ const Train = {
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
     head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');
+    if(typeof Plan!=='undefined') head += Plan.html();   // and the learning plan's three drills
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
@@ -67141,7 +67180,7 @@ const Train = {
   },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];
-    const rt=typeof Roots!=='undefined' ? Roots.readyTag(k) : '';   // ready to learn, marked
+    const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k) : '')+(typeof Plan!=='undefined' ? Plan.tag(k) : '');   // ready to learn, or a blind spot, marked
     if(!r || !r.seen) return rt+\`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>\`;
     const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
     return rt+\`<span class="mtag" data-tag="\${Mastery.label(m)}" style="color:\${Mastery.colour(m)}"\${down?' title="It has slipped while you were away"':''}>\${Mastery.label(m)}\${down?' ↓':''}</span>\`;
@@ -67302,6 +67341,7 @@ const Train = {
     else if(what==='seasoning'){ this.pool=SkillBook.nearKeys(); this.title='Nearly seasoned'; }
     else if(what==='arenaRun'){ this.pool=Arena.runLost(); this.title='What the run lost'; }
     else if(/^strand:\\d+$/.test(what)){ const s=STRANDS[+what.slice(7)]; this.pool=s ? this.mixOf(s[1]) : []; this.title=s ? s[0]+' mixed' : ''; }
+    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }   // a drill of the learning plan
     else { this.pool=[what]; this.title=TOPIC_LABEL[what]; }
     if(missed){ this.pool=missed; this.title='Deeper: the turns missed lately'; }
     if(!this.pool.length){ UI.toast('Nothing to drill yet — play a few rounds first.'); return; }

@@ -1608,6 +1608,11 @@ The game is built so that losing teaches you as much as winning.
 - **😈 On the fall card.** A fall says when its foe becomes your nemesis, or is one fall away.
 - **🗺️ On the map.** The map names your nemesis, its falls, its bounty and the odds, and opens the fight.
 - **⚔️ Slain.** Slaying your nemesis pays three times its gold, once, clears the falls it was owed, counts the nemeses slain, and names the next if one is waiting.
+- **🧭 Your learning plan.** The Training Grounds gather three drills drawn from what the game has seen of you, each mixing every topic of its kind.
+- **🙈 Work your blind spots.** One drill mixes every blind spot, the topics you were sure of and missed; the Competency Map's blind-spot panel offers it too.
+- **🗓️ Space them today.** One drill mixes the topics a day short of spaced this week; the map's spaced panel offers it too.
+- **🌱 Start what's ready.** One drill mixes the topics ready to learn, everything each builds on held.
+- **🙈 Blind spots, marked.** The Training Grounds' topic list marks each blind spot, as it marks a topic ready to learn.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
