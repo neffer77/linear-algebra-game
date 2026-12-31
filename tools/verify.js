@@ -13351,6 +13351,46 @@ const hoardNotes = (() => {
   return checks;
 })();
 
+/* It comes back: a familiar hatched is kept on the save, kind and name; a
+   new sitting finds the same one in the egg, hatching at ten; its sittings
+   and its finds are counted all told and said; the ledger names it. */
+const famBackNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Familiar = {'), html.indexOf('/* Wayfarers. Now and then'));
+  let checks = 0, saves = 0; const banners = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('familiar back', key, msg); };
+  const Game = { s: { gold: 0, hp: 50, maxHp: 100 }, save: () => saves++ };
+  const mk = (j = 1) => new Function('R', 'Game', 'Celebrate', 'Anim', 'Sfx', 'H', src + ';return Familiar;')(
+    { pick: a => a[j] }, Game, { banner: (t, sub) => banners.push(t + ' · ' + sub) }, { float() {} }, { milestone() {}, coin() {} }, 800);
+  const g = Game.s, B = { mode: 'campaign' };
+  let F = mk();
+  for (let i = 0; i < 19; i++) F.add(B);
+  want(!g.familiar && F.HATCH === 20, 'not yet', JSON.stringify(g.familiar));
+  F.add(B);
+  want(JSON.stringify(g.familiar) === '{"kind":"fox kit","name":"Bramble","sits":1,"gold":0}' && saves === 1 && banners[0] === 'THE EGG HATCHES · Bramble the fox kit joins you for this sitting', 'kept', JSON.stringify([g.familiar, banners]));
+  for (let i = 0; i < 10; i++) F.add(B);
+  want((g.familiar || {}).gold === 2 && F.brought === 2, 'finds counted', JSON.stringify(g.familiar));
+  // a new sitting: the same one in the egg, hatching at ten
+  if (!g.familiar) g.familiar = {};   // so a familiar not kept fails, not crashes
+  F = mk(3);
+  want(F.line(B).includes('🥚 Bramble the fox kit stirs in its egg: 10 more right answers') && F.back, 'known at once', F.line(B));
+  F.add(B);
+  want(F.back && F.HATCH === 10 && F.kind.nm === 'fox kit' && F.name === 'Bramble' && !F.hatched() && F.line(B).includes('🥚 Bramble the fox kit stirs in its egg: 9 more right answers in a fight and it is back at your side.'), 'in the egg', F.line(B));
+  for (let i = 0; i < 9; i++) F.add(B);
+  want(F.hatched() && F.n === 10 && g.familiar.sits === 2 && g.familiar.gold === 2 && banners[1] === 'YOUR FAMILIAR RETURNS · Bramble the fox kit is back · 2 sittings at your side', 'returns', JSON.stringify([g.familiar, banners]));
+  for (let i = 0; i < 10; i++) F.add(B);
+  want((g.familiar || {}).gold === 4 && F.title().includes('Bramble the fox kit is with you this sitting, 🪙 2 brought · 2 sittings together, 🪙 4 all told'), 'title', F.title());
+  // a kind no longer known starts afresh; off keeps nothing
+  g.familiar = { kind: 'griffin', name: 'X', sits: 3 }; F = mk(3); F.add(B);
+  want(!F.back && F.HATCH === 20, 'unknown kind', JSON.stringify([F.back, F.HATCH]));
+  const g2 = { gold: 0, hp: 50, maxHp: 100 }; Game.s = g2; F = mk(3); F.kept = false; for (let i = 0; i < 20; i++) F.add(B);
+  want(F.hatched() && !g2.familiar && F.title().includes('is with you this sitting') && !F.title().includes('together'), 'off', JSON.stringify(g2));
+  Game.s = g;
+  want(html.includes("if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(`🐾 ${f.name ? f.name+' the ' : ''}${f.kind}, ${f.sits||1} ${(f.sits||1)===1 ? 'sitting' : 'sittings'} at your side${f.gold ? `, 🪙 ${f.gold} found` : ''}`); }"), 'ledger', 'the ledger does not name the familiar');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.famkept && typeof Familiar !== 'undefined') Familiar.kept = false;"), 'play tests', 'the play tests keep the familiar as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -53938,6 +53978,7 @@ console.log(`  exam again: ${examAgainNotes} checks on retaking an exam's misses
 console.log(`  gauntlet kept: ${gauntKeptNotes} checks on gauntlets counted, flawless runs and their best`);
 console.log(`  exam sure: ${examSureNotes} checks on sure calls in an exam`);
 console.log(`  hunt kept: ${hoardNotes} checks on the treasure map kept and the hoards counted`);
+console.log(`  familiar back: ${famBackNotes} checks on the familiar kept and its return`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

@@ -676,6 +676,7 @@ const SUITES = [
   require('./play/gauntkept'),   // the gauntlet, kept: flawless runs, runs counted
   require('./play/examsure'),    // sure, in an exam: the calls weighed in the report
   require('./play/hoardkept'),   // the hunt, kept: the map and the hoards on the save
+  require('./play/famback'),     // the familiar comes back, hatching at ten
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
