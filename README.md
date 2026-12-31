@@ -1668,6 +1668,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗡️ Brush-sense.** Three whole packs beaten off: ambushes spring one win in five instead of six.
 - **👑 Headhunter.** Three most-wanted bosses taken: they pay two and a half times their gold.
 - **✨ Perks on the wall.** The trophy wall names the perks earned, and how near the others are.
+- **💤 Rested topics.** A topic learned to half or better and then left for sixty answers has rested; answered right on its return it pays 🪙 3 and says how long it rested.
+- **💤 Bring back the rested.** The learning plan adds a mixed drill of the rested topics, the longest rested first.
+- **💤 Rested, marked.** The Training Grounds' topic list marks each rested topic.
+- **💤 On the way in.** The Competency Map's way in counts the rested topics.
+- **🎆 Rest in the ledger.** The old year's ledger counts the rested topics brought back.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
