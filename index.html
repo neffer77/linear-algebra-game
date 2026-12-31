@@ -17302,6 +17302,7 @@ const Ledger = {
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(`📜 ${b} ${b===1 ? 'bounty' : 'bounties'} taken`); }
     if(g.nemesisSlain) bits.push(`😈 ${g.nemesisSlain} ${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain`);
     if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);
+    if(g.blindCleared) bits.push(`🙈 ${g.blindCleared} blind ${g.blindCleared===1 ? 'spot' : 'spots'} cleared`);
     if(g.hiloRight) bits.push(`🔼 ${g.hiloRight} ${g.hiloRight===1 ? 'call' : 'calls'} higher or lower${g.hiloPinned ? `, ${g.hiloPinned} pinned` : ''}`);   // the new drill's calls right, and its pins
     return `<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: ${bits.join(' · ')}.</div>`;
   }
@@ -29483,7 +29484,9 @@ const Spaced = {
    well the sitting's sure calls have been judged, and the map's way in
    counts the blind spots. A riddle cannot be both a guess and sure. */
 const Sure = {
-  on: true, PAY: 1, CLEAR: 3, SHOW: 4, mark: false, tally: null,
+  on: true, PAY: 1, CLEAR: 3, SHOW: 4, mark: false, tally: null, RUN: 5, RUN_PAY: 5, LIFE: 10,
+  // all told: how often the knight's sure calls have been right, from ten calls on
+  life(g){ const n=(g && g.sureN)||0; return n>=this.LIFE ? {n, pc:Math.round(100*Math.min(n, (g.sureRight||0))/n)} : null; },
   can(){ return this.on && typeof Train!=='undefined' && Train.canGuess() && !Train.guess; },
   show(){
     const b=typeof document!=='undefined' && document.getElementById('tSure'); if(!b) return;
@@ -29501,33 +29504,38 @@ const Sure = {
   take(g, key, ok, able){
     const m=this.mark && able; this.mark=false;
     if(!this.on || !m || !g || !key) return null;
-    const t=this.tally=this.tally||{n:0, r:0}; t.n++; if(ok) t.r++;
+    const t=this.tally=this.tally||{n:0, r:0, run:0}; t.n++; if(ok) t.r++;
+    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);   // a save from before the count: its calls rebuilt
+    g.sureN++;   // every sure call, all told
+    t.run=ok ? (t.run||0)+1 : 0;   // sure and right in a row, this sitting
     const b=g.blindSpots=g.blindSpots||{};
-    let cleared=false;
+    let cleared=false, bonus=0;
     if(ok){
       g.sureRight=(g.sureRight||0)+1; g.gold=(g.gold||0)+this.PAY;
-      if(b[key]){ b[key].ok=(b[key].ok||0)+1; if(b[key].ok>=this.CLEAR){ delete b[key]; cleared=true; } }
+      if(b[key]){ b[key].ok=(b[key].ok||0)+1; if(b[key].ok>=this.CLEAR){ delete b[key]; cleared=true; g.blindCleared=(g.blindCleared||0)+1; } }
+      if(t.run%this.RUN===0){ bonus=this.RUN_PAY; g.gold+=bonus; }
     } else b[key]={miss:((b[key] && b[key].miss)||0)+1, ok:0};
-    return {ok, pay:ok ? this.PAY : 0, cleared, left:!ok ? this.CLEAR : (b[key] ? this.CLEAR-b[key].ok : 0)};
+    return {ok, pay:ok ? this.PAY : 0, cleared, left:!ok ? this.CLEAR : (b[key] ? this.CLEAR-b[key].ok : 0), run:t.run, bonus, miss:!ok ? b[key].miss : 0};
   },
   say(r, nm){
     if(!r) return '';
     return `<div class="miss" id="tSureSay">${r.ok
-      ? `🎯 Sure, and right · 🪙 ${r.pay}.${r.cleared ? ` ${nm} is no longer a blind spot.` : r.left ? ` ${r.left} more sure and right to clear ${nm} as a blind spot.` : ''}`
-      : `🙈 Sure, and missed: ${nm} is a blind spot now. ${this.CLEAR} sure answers right clear it.`}${this.sumLine() ? `<div class="small" style="margin-top:3px">${this.sumLine()}</div>` : ''}</div>`;
+      ? `🎯 Sure, and right · 🪙 ${r.pay}.${r.cleared ? ` ${nm} is no longer a blind spot.` : r.left ? ` ${r.left} more sure and right to clear ${nm} as a blind spot.` : ''}${r.bonus ? ` 🔥 ${r.run} sure and right in a row · 🪙 +${r.bonus}.` : ''}`
+      : r.miss>=2 ? `🙈 Sure, and missed again: ${nm} has caught you sure ${r.miss} times. Slow down on it: ${this.CLEAR} sure answers right clear it.` : `🙈 Sure, and missed: ${nm} is a blind spot now. ${this.CLEAR} sure answers right clear it.`}${this.sumLine() ? `<div class="small" style="margin-top:3px">${this.sumLine()}</div>` : ''}</div>`;
   },
   // how well the sitting's sure calls were judged, said under each sure call
   sumLine(){
     const t=this.tally; if(!this.on || !t || !t.n) return '';
     const k=t.r/t.n, word=k>=0.9 ? 'well judged' : k>=0.7 ? 'mostly well judged' : 'more sure than right';
-    return `<span id="trainSure">🎯 sure ${t.n} ${t.n===1 ? 'time' : 'times'} this sitting, right ${t.r}: ${word}</span>`;
+    const lf=this.life(typeof Game!=='undefined' && Game.s);
+    return `<span id="trainSure">🎯 sure ${t.n} ${t.n===1 ? 'time' : 'times'} this sitting, right ${t.r}: ${word}${lf ? ` · all told, right ${lf.pc}% of ${lf.n}` : ''}</span>`;
   },
   spots(g){ const b=(g && g.blindSpots)||{}; return Object.keys(b).filter(k=>typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]).sort((x,y)=>(b[y].miss||0)-(b[x].miss||0)); },
   // the map's way in: how many blind spots there are
   nodeLine(){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
-    const n=this.spots(g).length;
-    return n ? ` · 🙈 ${n} blind ${n===1 ? 'spot' : 'spots'}` : '';
+    const n=this.spots(g).length, lf=this.life(g);
+    return (n ? ` · 🙈 ${n} blind ${n===1 ? 'spot' : 'spots'}` : '')+(lf ? ` · 🎯 sure and right ${lf.pc}%` : '');
   },
   mapHtml(){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
