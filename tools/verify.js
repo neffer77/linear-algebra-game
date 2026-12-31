@@ -12865,7 +12865,7 @@ const planNotes = (() => {
   want(P.tag('dot').includes('planBlind') && !P.tag('chainRule').includes('planBlind') && P.tag('limPoly') === '', 'marked', P.tag('dot'));
   want(P.tag('chainRule').includes('planSpace') && !P.tag('dot').includes('planSpace'), 'a day short, marked', P.tag('chainRule'));
   P._near = null; want(P.tag('det2') === '' || P.tag('det2').includes('planBlind'), 'a blind spot over spaced', P.tag('det2'));
-  { const bs = G.s.blindSpots; G.s.blindSpots = {}; P._near = null; want(P.tag('det2').includes('planSpaced') && P.tag('chainRule').includes('planSpace') && !P.tag('chainRule').includes('planSpaced'), 'spaced, marked', P.tag('det2')); G.s.blindSpots = bs; P._near = null; }
+  { const bs = G.s.blindSpots; G.s.blindSpots = {}; P._near = null; want(P.tag('det2').includes('planSpaced') && P.tag('chainRule').includes('planSpace') && !P.tag('chainRule').includes('planSpaced'), 'spaced, marked', P.tag('det2')); P._near = { t: Date.now(), q: 1, ks: [], done: [] }; G.s.qCount = 2; want(P.tag('det2').includes('planSpaced'), 'read again after an answer', P.tag('det2')); delete G.s.qCount; G.s.blindSpots = bs; P._near = null; }
   // kept: five or more at 60%, once a drill a day; the whole plan pays more and runs days
   G.s.gold = 0;
   let k = P.kept({ mode: 'plan:blind', n: 4, c: 4 });

@@ -60,6 +60,12 @@
    "find": "      if(this._near.done.includes(k)) return",
    "replace": "      if(false) return",
    "run": "verify"
+  },
+  {
+   "name": "stale spaced marks",
+   "find": "Date.now()-this._near.t>500 || this._near.q!==g.qCount)",
+   "replace": "Date.now()-this._near.t>500)",
+   "run": "verify"
   }
  ]
 }

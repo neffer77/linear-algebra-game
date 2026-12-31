@@ -29428,7 +29428,7 @@ const Plan = {
     const g=Game.s; if(!this.on || !g) return '';
     // a day short of spaced: one more day this week spaces it
     if(typeof Spaced!=='undefined' && Spaced.on && !(g.blindSpots||{})[k]){
-      if(!this._near || Date.now()-this._near.t>500) { const w=Spaced.week(g); this._near={t:Date.now(), ks:w.near||[], done:w.done||[]}; }
+      if(!this._near || Date.now()-this._near.t>500 || this._near.q!==g.qCount) { const w=Spaced.week(g); this._near={t:Date.now(), q:g.qCount, ks:w.near||[], done:w.done||[]}; }   // read again after any answer
       if(this._near.done.includes(k)) return `<span class="mtag planSpaced" data-tag="spaced" title="Spaced this week: right on three days" style="color:var(--green);margin-right:4px">✅</span>`;
       if(this._near.ks.includes(k)) return `<span class="mtag planSpace" data-tag="space" title="A day short of spaced: one more day this week spaces it" style="color:#9fd3ff;margin-right:4px">🗓️</span>`;
     }
