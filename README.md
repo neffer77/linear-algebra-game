@@ -1633,6 +1633,11 @@ The game is built so that losing teaches you as much as winning.
 - **🧭 The whole plan, cheered.** Keeping the whole plan for the day raises a banner.
 - **🧭 Your best run.** The plan's panel names your best run of whole-plan days when the current one is shorter.
 - **🎆 Plans in the ledger.** The old year's ledger counts the whole plans kept.
+- **👑 Most wanted.** Once the week's bounty is taken, a second poster goes up for a boss you've beaten, drawn by the week: beat it at S for twice its gold, once a week.
+- **👑 The boss fight says so.** Fighting the most-wanted boss, the fight's line shows its bounty and that it needs an S.
+- **👑 The card says what was needed.** A most-wanted boss beaten below S says the grade it got and the days left to try again.
+- **📜 How long it stands.** A wanted foe beaten below A says how long its bounty still stands, and the taken poster says when the next goes up.
+- **📜 The last day.** On Sunday the wanted poster says it is the last day, in gold.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
