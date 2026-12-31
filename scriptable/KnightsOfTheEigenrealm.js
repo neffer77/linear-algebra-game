@@ -17321,6 +17321,7 @@ const Ledger = {
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(\`📜 \${b} \${b===1 ? 'bounty' : 'bounties'} taken\`); }
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
+    { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(\`🌱 \${pf} \${pf===1 ? 'topic' : 'topics'} held with all \${pf===1 ? 'it builds' : 'they build'} on\`); }
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
     if(g.spacedN) bits.push(\`🗓️ \${g.spacedN} \${g.spacedN===1 ? 'topic' : 'topics'} spaced\`);
     if(g.blindCleared) bits.push(\`🙈 \${g.blindCleared} blind \${g.blindCleared===1 ? 'spot' : 'spots'} cleared\`);
@@ -22784,6 +22785,7 @@ const Battle = {
           \${FellRule.html(fell[0])}
           \${Deeper.fellHtml(this)}
           \${this.slipsNamedHtml()}
+          \${typeof Roots!=='undefined' ? Roots.fellHtml(fell) : ''}
         </div>
         \${g.gold>=Game.restCost()
           ? \`<button class="btn gold" id="restAgain" onclick="Battle.restAgain()">🔥 Rest, then try again · 🪙 \${Game.restCost()}</button>
@@ -29399,6 +29401,7 @@ const Plan = {
     blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},
     space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
     ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []},
+    roots: {ic:'🪨', nm:'Shore up your roots', why:'what the topics you are learning build on', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.shore() : []},
     // the new year's resolution, still open: its topic and the topics it builds on
     resolve: {ic:'🎆', nm:'Your resolution', why:'the topic you resolved to make solid, and what it builds on', keys:()=>{
       const r=Game.s && Game.s.resolve; if(!r || r.done || !r.k || typeof NewYear==='undefined' || r.y!==NewYear.year()) return [];
@@ -29639,6 +29642,28 @@ const Sure = {
    along with everything each builds on. */
 const Roots = {
   on: true, SHOW: 3, LOOSE: 2, PATH: 15,
+  /* Shore up the roots. Every loose root of a topic being learned, the
+     weakest first, read again after any answer: the fall card names those
+     of what slipped, the topic list marks them, the learning plan drills
+     them together and the map's way in counts them. */
+  shore(){
+    if(!this.on || !Game.s) return [];
+    const q=Game.s.qCount;
+    if(this._shore && this._shore.q===q && Date.now()-this._shore.t<500) return this._shore.ks;
+    const ks=[...new Set(Competency.all().filter(k=>this.rung(k)>=0 && !this.held(k)).map(k=>this.rootOf(k)).filter(Boolean))].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));
+    this._shore={q, t:Date.now(), ks};
+    return ks;
+  },
+  fellHtml(fell){
+    if(!this.on || !Game.s || !(fell||[]).length) return '';
+    const rs=[...new Set(fell.map(k=>this.rootOf(k)).filter(Boolean))].slice(0, 2); if(!rs.length) return '';
+    return \`<div class="small" id="fellRoots" style="margin-top:8px;text-align:left">🪨 What slipped builds on \${rs.map(r=>\`\${TOPIC_LABEL[r]} (\${this.pct(r)}%)\`).join(' and ')}: shore \${rs.length===1 ? 'it' : 'them'} up and the rest comes easier.
+      \${rs.map(r=>\`<button class="btn sm fellRootGo" data-key="\${r}" style="width:auto;margin:6px 6px 0 0" onclick="UI.go('s-train');Train.startPool('\${r}')">🪨 \${TOPIC_LABEL[r]}</button>\`).join('')}</div>\`;
+  },
+  rootTag(k){
+    if(!this.on || !Game.s || !this.shore().includes(k)) return '';
+    return \`<span class="mtag rootsLoose" data-tag="root" title="A root of a topic you are learning, still loose" style="color:#d9b26b;margin-right:4px">🪨</span>\`;
+  },
   NEED: {
     vecCombo:['vecAdd','vecScale'], unitVec:['mag'], angleVec:['dot','mag'], orth:['dot'],
     vecProj:['dot','mag'], proj:['dot'],
@@ -29736,8 +29761,8 @@ const Roots = {
   // the map's way in: how many topics are ready to learn
   nodeLine(){
     if(!this.on || !Game.s) return '';
-    const n=this.ready().length;
-    return n ? \` · 🌱 \${n} ready to learn\` : '';
+    const n=this.ready().length, m=this.shore().length;
+    return (n ? \` · 🌱 \${n} ready to learn\` : '')+(m ? \` · 🪨 \${m} \${m===1 ? 'root' : 'roots'} to shore up\` : '');
   },
   // a miss retried and missed again: the root it builds on, if that is loose
   missLine(k){
@@ -67381,7 +67406,7 @@ const Train = {
   },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];
-    const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k) : '')+(typeof Plan!=='undefined' ? Plan.tag(k) : '');   // ready to learn, or a blind spot, marked
+    const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k)+Roots.rootTag(k) : '')+(typeof Plan!=='undefined' ? Plan.tag(k) : '');   // ready to learn, or a blind spot, marked
     if(!r || !r.seen) return rt+\`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>\`;
     const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
     return rt+\`<span class="mtag" data-tag="\${Mastery.label(m)}" style="color:\${Mastery.colour(m)}"\${down?' title="It has slipped while you were away"':''}>\${Mastery.label(m)}\${down?' ↓':''}</span>\`;

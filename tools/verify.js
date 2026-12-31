@@ -12426,7 +12426,17 @@ const rootNotes = (() => {
   const h = R.html();
   want(h.includes('id="rootsPanel"') && h.includes('🪨 ' + TL.powerRule) && h.includes("onclick=\"Competency.practise('powerRule')\"") && h.includes('builds on it'), 'on the map', h.slice(0, 300));
   want(R.missLine('chainRule').includes('builds on ' + TL.powerRule + ', at 40%') && R.missLine('limPoly') === '', 'in the mistake book', R.missLine('chainRule'));
-  want(/ · 🌱 \d ready to learn$/.test(R.nodeLine()), 'on the way in', R.nodeLine());
+  want(/ · 🌱 \d ready to learn( · |$)/.test(R.nodeLine()), 'on the way in', R.nodeLine());
+  // shore up the roots: every loose root of a topic being learned, weakest first; on the fall card, marked, counted
+  R._shore = null; G.s.qCount = 1;
+  want(JSON.stringify(R.shore()) === '["productRule","powerRule"]' && R.nodeLine().includes(' · 🪨 2 roots to shore up'), 'the roots to shore up', JSON.stringify(R.shore()) + R.nodeLine());
+  { const fh = R.fellHtml(['byParts', 'chainRule', 'productRule']);
+    want(fh.includes('id="fellRoots"') && fh.includes('builds on ' + TL.productRule + ' (10%) and ' + TL.powerRule + ' (40%)') && fh.includes("Train.startPool('productRule')") && (fh.match(/fellRootGo/g) || []).length === 2, 'on the fall card', fh);
+    want(R.fellHtml(['limPoly']) === '' && R.fellHtml([]) === '', 'only what has a loose root', R.fellHtml(['limPoly'])); }
+  want(R.rootTag('powerRule').includes('rootsLoose') && R.rootTag('chainRule') === '', 'a loose root marked', R.rootTag('powerRule'));
+  E.powerRule = 0.8; G.s.qCount = 2;
+  want(!R.shore().includes('powerRule') && R.rootTag('powerRule') === '', 'read again after an answer', JSON.stringify(R.shore()));
+  E.powerRule = 0.4; G.s.qCount = 3;
   // in the Training Grounds: a warm-up on a loose root, once a drill; what a topic held opens; ready topics marked
   for (const k of Object.keys(E)) delete E[k];
   E.chainRule = 0.3; E.powerRule = 0.4;
@@ -12443,7 +12453,7 @@ const rootNotes = (() => {
   want(R.opens('productRule').includes('logDiff') && R.opened('limPoly', false) === '', 'opened once held', JSON.stringify(R.opens('productRule')));
   want(R.readyTag('implicitDiff').includes('rootsReady') && R.readyTag('chainRule') === '' && R.readyTag('limPoly') === '' && R.readyTag('lagrange') === '', 'ready marked', R.readyTag('implicitDiff'));
   want(R.leads('powerRule') === 6 && R.leads('lagrange') === 0 && R.html().includes('rootsLeads'), 'leads on', String(R.leads('powerRule')));
-  want(html.includes("    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));") && html.includes("heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;") && html.includes("${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}") && html.includes("const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k) : '')"), 'in the yard', 'the roots are not in the Training Grounds');
+  want(html.includes("    if(typeof Roots!=='undefined') document.getElementById('tCard').insertAdjacentHTML('beforeend', Roots.warm(this, key));") && html.includes("heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;") && html.includes("${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}") && html.includes("const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k)+Roots.rootTag(k) : '')"), 'in the yard', 'the roots are not in the Training Grounds');
   const an = html.slice(html.indexOf('  answer(btn,choice){'), html.indexOf('  redoOf(ok){'));
   want(an.indexOf('heldWas=typeof Roots') > 0 && an.indexOf('heldWas=typeof Roots') < an.indexOf('res=Game.recordAnswer('), 'held before', 'whether a topic was held is read after the answer moves it');
   // Pathfinder: held, and every root held
@@ -12458,8 +12468,10 @@ const rootNotes = (() => {
   E[Object.keys(R.NEED)[0]] = 0.5;
   want(!t.t(G.s) || R.paths(G.s) >= 15, 'fifteen at least', String(R.paths(G.s)));
   // wired: on the map, on its way in and in the mistake book
+  want(html.includes("          ${typeof Roots!=='undefined' ? Roots.fellHtml(fell) : ''}\n") && html.includes("Roots.readyTag(k)+Roots.rootTag(k)"), 'on the fall card and the list', 'the loose roots are not drawn');
   want(html.includes("      ${typeof Roots!=='undefined' ? Roots.html() : ''}\n") && html.includes("${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}") && html.includes("${!ok && typeof Roots!=='undefined' ? Roots.missLine(e.k) : ''}"), 'wired', 'the roots are not drawn');
   R.on = false;
+  want(R.fellHtml(['byParts']) === '' && R.rootTag('productRule') === '' && R.shore().length === 0, 'off, no roots to shore', 'roots still shown when off');
   want(R.html() === '' && R.nodeLine() === '' && R.missLine('byParts') === '' && R.warm({ pool: [] }, 'byParts') === '' && R.opened('chainRule', false) === '' && R.readyTag('implicitDiff') === '', 'switched off', 'the roots still show when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.roots && typeof Roots !== 'undefined') Roots.on = false;"), 'play tests', 'the play tests meet the roots unasked');
   return checks;
@@ -12849,7 +12861,7 @@ const planNotes = (() => {
   const G = { s: { blindSpots: { dot: { miss: 2, ok: 0 }, det2: { miss: 1, ok: 0 } } } };
   const Sure = { on: true, spots: g => Object.keys(g.blindSpots || {}) };
   const Spaced = { on: true, week: () => ({ done: ['det2'], near: ['chainRule'] }) };
-  const Roots = { on: true, ready: () => ['limPoly', 'chainRule'], needs: k => k === 'chainRule' ? ['powerRule'] : [] };
+  const Roots = { on: true, ready: () => ['limPoly', 'chainRule'], needs: k => k === 'chainRule' ? ['powerRule'] : [], shore: () => Roots._sh || [] };
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const P = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', 'dayKey', src + ';return Plan;')(G, TL, Sure, Spaced, Roots, dk);
   let p = P.pool('plan:blind');
@@ -12909,6 +12921,8 @@ const planNotes = (() => {
     want(P2.pool('plan:resolve') === null, 'kept, gone', 'a kept resolution is still drilled');
     G2.s.resolve = { k: 'chainRule', y: 2026 };
     want(P2.pool('plan:resolve') === null && P.pool('plan:resolve') === null, 'last year, gone', 'an old resolution is still drilled'); }
+  Roots._sh = ['powerRule']; { const q = P.pool('plan:roots'); want(q && JSON.stringify(q.keys) === '["powerRule"]' && q.title === '🪨 Shore up your roots', 'the roots, as a drill', JSON.stringify(q)); } Roots._sh = null;
+  want(P.pool('plan:roots') === null, 'no roots, no drill', 'a drill of no roots');
   delete G.s.planDay; delete G.s.planRun; delete G.s.planWhole; delete G.s.qCount;
   Sure.on = false; Spaced.on = false; Roots.on = false;
   want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'its sources off', P.html());
@@ -12934,6 +12948,8 @@ const deedNotes = (() => {
   const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3, spacedN: 5 });
   want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared') && out.includes('🗓️ 5 topics spaced'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
+  { const L2 = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', 'Roots', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined, { on: true, paths: g => g.pf || 0 });
+    want(L2.ledger({ cleared: { '0:0': 1 }, qCount: 5, pf: 4 }).includes('🌱 4 topics held with all they build on') && !L2.ledger({ cleared: { '0:0': 1 }, qCount: 5 }).includes('build on'), 'paths in the ledger', L2.ledger({ cleared: { '0:0': 1 }, qCount: 5, pf: 4 })); }
   want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind') && !plain.includes('spaced'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
