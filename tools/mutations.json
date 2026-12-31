@@ -1,64 +1,64 @@
 {
- "change": "Batch FC: a pack",
+ "change": "Batch FD: spaced again",
  "mutations": [
   {
-   "name": "no pack after ambush",
-   "find": "    if(this.on && B && B.mode==='campaign' && B.foe && B.foe.ambush && !B.foe.boss && !B.foe.rival) return this.packRoll(B, r);   // the pack, after an ambush\n",
+   "name": "weeks uncounted",
+   "find": "const wk=g.spacedWeeks=g.spacedWeeks||{}; wk[key]=(wk[key]||0)+1;",
+   "replace": "const wk=g.spacedWeeks=g.spacedWeeks||{}; wk[key]=1;",
+   "run": "verify"
+  },
+  {
+   "name": "all told uncounted",
+   "find": "wk[key]=(wk[key]||0)+1; g.spacedN=(g.spacedN||0)+1;",
+   "replace": "wk[key]=(wk[key]||0)+1;",
+   "run": "verify"
+  },
+  {
+   "name": "again unpaid",
+   "find": "pay:this.PAY+(wk[key]>1 ? this.AGAIN : 0)",
+   "replace": "pay:this.PAY",
+   "run": "verify"
+  },
+  {
+   "name": "again from the first",
+   "find": "pay:this.PAY+(wk[key]>1 ? this.AGAIN : 0)",
+   "replace": "pay:this.PAY+(wk[key]>0 ? this.AGAIN : 0)",
+   "run": "verify"
+  },
+  {
+   "name": "pay not added",
+   "find": "    g.gold=(g.gold||0)+r.pay;\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "pack after a miss",
-   "find": "    if(c>=this.PACK || (B.missed||0)>0) return null;",
-   "replace": "    if(c>=this.PACK) return null;",
+   "name": "again unsaid",
+   "find": "${r.weeks>1 ? `Spaced in ${r.weeks} weeks now: each spacing further apart holds it longer still.` : 'Practice spread",
+   "replace": "${false ? `` : 'Practice spread",
    "run": "verify"
   },
   {
-   "name": "pack too large",
-   "find": "    if(c>=this.PACK || (B.missed||0)>0) return null;",
-   "replace": "    if(c>this.PACK || (B.missed||0)>0) return null;",
-   "run": "verify"
-  },
-  {
-   "name": "pack every time",
-   "find": "    if(!(x < 1/this.NEXT)) return null;\n    this.pending={ri:B.ri, fi:can[",
-   "replace": "    this.pending={ri:B.ri, fi:can[",
-   "run": "verify"
-  },
-  {
-   "name": "pack gold flat",
-   "find": "gold:Math.round(f.gold*this.GOLD*(1+0.5*k)), ambush:true, chain:k}",
-   "replace": "gold:Math.round(f.gold*this.GOLD), ambush:true, chain:k}",
-   "run": "verify"
-  },
-  {
-   "name": "go forgets the pack",
-   "find": "  go(ri, fi){ this.cur=(this.pending && this.pending.chain)||0; this.pending=null;",
-   "replace": "  go(ri, fi){ this.cur=0; this.pending=null;",
-   "run": "verify"
-  },
-  {
-   "name": "offer unsaid",
-   "find": "${p.chain ? ` The ${this.ord(p.chain)} of a pack of ${this.PACK}.` : ''}",
+   "name": "come back unsaid",
+   "find": "${r.need===1 ? ' Come back to it on another day this week.' : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "tag unsaid",
-   "find": "${B.foe.chain ? `${this.ord(B.foe.chain)} of the pack, ` : ''}",
+   "name": "map forgets all told",
+   "find": "${g.spacedN ? ` ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced all told.` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "pack unpaid",
-   "find": "    if(pack){ g.gold+=this.PACK_PAY; g.ambushPacks=(g.ambushPacks||0)+1; }",
-   "replace": "    if(pack){ g.ambushPacks=(g.ambushPacks||0)+1; }",
+   "name": "ledger forgets spacing",
+   "find": "    if(g.spacedN) bits.push(`🗓️ ${g.spacedN} ${g.spacedN===1 ? 'topic' : 'topics'} spaced`);\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "ledger forgets packs",
-   "find": "${g.ambushPacks ? `, ${g.ambushPacks} whole ${g.ambushPacks===1 ? 'pack' : 'packs'}` : ''}",
-   "replace": "${''}",
+   "name": "spaced unmarked",
+   "find": "      if(this._near.done.includes(k)) return",
+   "replace": "      if(false) return",
    "run": "verify"
   }
  ]

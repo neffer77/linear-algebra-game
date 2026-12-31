@@ -12741,7 +12741,8 @@ const spacedNotes = (() => {
   want(r && !r.spaced && r.n === 1 && r.need === 2 && S.say(r, 'Chain Rule').includes('right on 1 day this week; 2 more days space it'), 'first day', S.say(r, 'Chain Rule'));
   want(S.mark(g, 'chainRule', true, D(28)) === null && g.topicDays.chainRule.length === 1, 'once a day', JSON.stringify(g.topicDays));
   r = S.mark(g, 'chainRule', true, D(30));
-  want(r.n === 2 && r.need === 1 && S.say(r, 'x').includes('1 more day spaces it'), 'second day', JSON.stringify(r));
+  want(r.n === 2 && r.need === 1 && S.say(r, 'x').includes('1 more day spaces it. Come back to it on another day this week.'), 'second day', JSON.stringify(r));
+  want(!S.say({ spaced: false, n: 1, need: 2 }, 'x').includes('Come back'), 'only a day short', 'the first day says come back');
   r = S.mark(g, 'chainRule', true, D(31));
   want(r.spaced && r.pay === 5 && g.gold === 5 && S.say(r, 'Chain Rule').includes('🗓️ Chain Rule spaced: right on three days this week · 🪙 5') && toasts.length === 1, 'spaced', JSON.stringify(g));
   r = S.mark(g, 'chainRule', true, new Date(2027, 0, 1, 12));
@@ -12749,7 +12750,8 @@ const spacedNotes = (() => {
   r = S.mark(g, 'chainRule', true, new Date(2027, 0, 8, 12));
   want(r.spaced === false && g.topicDays.chainRule.length === 1, 'the week moves on', JSON.stringify(g.topicDays.chainRule));
   S.mark(g, 'chainRule', true, new Date(2027, 0, 9, 12)); r = S.mark(g, 'chainRule', true, new Date(2027, 0, 10, 12));
-  want(r.spaced && r.pay === 5 && g.gold === 10, 'paid again a week on', JSON.stringify(r));
+  want(r.spaced && r.pay === 8 && r.weeks === 2 && g.gold === 13 && S.say(r, 'Chain Rule').includes('· 🪙 8. Spaced in 2 weeks now: each spacing further apart holds it longer still.') && toasts[toasts.length - 1].includes('2 weeks now · 🪙 8'), 'spaced again a week on', JSON.stringify(r));
+  want(g.spacedN === 2 && g.spacedWeeks.chainRule === 2, 'counted all told', JSON.stringify(g));
   // days that fall out of the week do not count
   const h = { gold: 0, topicDays: { dot: ['2026-12-1', '2026-12-2'] } };
   r = S.mark(h, 'dot', true, D(20));
@@ -12760,6 +12762,8 @@ const spacedNotes = (() => {
   want(JSON.stringify(w) === '{"done":["chainRule"],"near":["dot"]}', 'the week', JSON.stringify(w));
   const m = S.mapHtml(D(30));
   want(m.includes('id="spacedPanel"') && m.includes('✅ Spaced: Chain Rule') && m.includes('One more day spaces Dot Product.') && m.includes("Competency.practise('dot')"), 'on the map', m);
+  want(!m.includes('all told'), 'none yet all told', m);
+  G.s.spacedN = 4; want(S.mapHtml(D(30)).includes('4 topics spaced all told.'), 'all told on the map', S.mapHtml(D(30))); delete G.s.spacedN;
   want(S.nodeLine(D(30)) === ' · 🗓️ 1 spaced this week' && S.nodeLine(new Date(2027, 0, 20)) === '', 'on the way in', S.nodeLine(D(30)));
   // wired
   want(html.includes("    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;") && html.includes("${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'kept on every answer', 'the day is not kept, or not said in the yard');
@@ -12844,7 +12848,7 @@ const planNotes = (() => {
   const TL = { chainRule: 'Chain Rule', dot: 'Dot Product', det2: '2×2 Determinant', limPoly: 'Limits', powerRule: 'Power Rule' };
   const G = { s: { blindSpots: { dot: { miss: 2, ok: 0 }, det2: { miss: 1, ok: 0 } } } };
   const Sure = { on: true, spots: g => Object.keys(g.blindSpots || {}) };
-  const Spaced = { on: true, week: () => ({ done: [], near: ['chainRule'] }) };
+  const Spaced = { on: true, week: () => ({ done: ['det2'], near: ['chainRule'] }) };
   const Roots = { on: true, ready: () => ['limPoly', 'chainRule'], needs: k => k === 'chainRule' ? ['powerRule'] : [] };
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const P = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', 'dayKey', src + ';return Plan;')(G, TL, Sure, Spaced, Roots, dk);
@@ -12860,6 +12864,8 @@ const planNotes = (() => {
   want(P.btn('blind', 'planBlindMap').includes('id="planBlindMap"') && P.btn('space', 'x').includes('id="x"'), 'on the map', P.btn('blind', 'planBlindMap'));
   want(P.tag('dot').includes('planBlind') && !P.tag('chainRule').includes('planBlind') && P.tag('limPoly') === '', 'marked', P.tag('dot'));
   want(P.tag('chainRule').includes('planSpace') && !P.tag('dot').includes('planSpace'), 'a day short, marked', P.tag('chainRule'));
+  P._near = null; want(P.tag('det2') === '' || P.tag('det2').includes('planBlind'), 'a blind spot over spaced', P.tag('det2'));
+  { const bs = G.s.blindSpots; G.s.blindSpots = {}; P._near = null; want(P.tag('det2').includes('planSpaced') && P.tag('chainRule').includes('planSpace') && !P.tag('chainRule').includes('planSpaced'), 'spaced, marked', P.tag('det2')); G.s.blindSpots = bs; P._near = null; }
   // kept: five or more at 60%, once a drill a day; the whole plan pays more and runs days
   G.s.gold = 0;
   let k = P.kept({ mode: 'plan:blind', n: 4, c: 4 });
@@ -12925,10 +12931,10 @@ const deedNotes = (() => {
   const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
   const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
   const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
-  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3 });
-  want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared'), 'in the ledger', out);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, ambushPacks: 2, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1, planWhole: 2, blindCleared: 3, spacedN: 5 });
+  want(out.includes('🗡️ 3 ambushes beaten off, 2 whole packs') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain') && out.includes('🧭 2 whole plans kept') && out.includes('🙈 3 blind spots cleared') && out.includes('🗓️ 5 topics spaced'), 'in the ledger', out);
   const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
-  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind'), 'only when done', plain);
+  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes') && !plain.includes('plan') && !plain.includes('blind') && !plain.includes('spaced'), 'only when done', plain);
   const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
   const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }];
