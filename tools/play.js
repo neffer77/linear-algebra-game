@@ -663,6 +663,7 @@ const SUITES = [
   require('./play/planahead'),   // the plan on the map: the drills waiting, a tap away
   require('./play/mostwanted'),  // most wanted: a beaten boss on a second poster, paid at S
   require('./play/surerun'),     // sure and right in a row, and sure calls all told
+  require('./play/ambushpack'),  // a pack: a clean ambush may bring another, gold rising
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
