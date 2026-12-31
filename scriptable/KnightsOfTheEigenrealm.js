@@ -17299,6 +17299,47 @@ const Deeper = {
   }
 };
 
+/* The turn of the year, in fights. From six in the evening on the old
+   year's last day, the first campaign victory is the year's last win: 🪙 20,
+   once a year. On the new year's first day, the first campaign victory is
+   its first win: 🪙 30 and a banner, and it names the foe the old year ended
+   on. The map card says which waits. Kept on the save by the year. */
+const YearTurn = {
+  on: true, LAST: 20, FIRST: 30, FROM: 18,
+  now(){ return new Date(); },
+  eve(d){ return d.getMonth()===11 && d.getDate()===31 && d.getHours()>=this.FROM; },
+  day1(d){ return d.getMonth()===0 && d.getDate()===1; },
+  win(B, g, now){
+    if(!this.on || !B || B.mode!=='campaign' || !g || !B.foe) return null;
+    const d=now||this.now(), y=d.getFullYear();
+    if(this.eve(d)){
+      if(g.yearLast===y) return null;
+      g.yearLast=y; g.yearLastFoe=B.foe.nm; g.gold=(g.gold||0)+this.LAST;
+      return {kind:'last', pay:this.LAST};
+    }
+    if(this.day1(d)){
+      if(g.yearFirstWin===y) return null;
+      g.yearFirstWin=y; g.gold=(g.gold||0)+this.FIRST;
+      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 THE YEAR\\'S FIRST WIN', \`\${B.foe.nm} · 🪙 +\${this.FIRST}\`, '#ffd166', null, true);
+      return {kind:'first', pay:this.FIRST, prev:g.yearLast===y-1 && g.yearLastFoe ? g.yearLastFoe : null};
+    }
+    return null;
+  },
+  line(r, nm){
+    if(!r) return '';
+    if(r.kind==='last') return \`<div id="yearLastWin" style="color:#ffd166;font-weight:800;margin-top:6px">🎆 The year's last win: \${nm} · 🪙 \${r.pay}. See you on the far side of midnight.</div>\`;
+    return \`<div id="yearFirstWin" style="color:#ffd166;font-weight:800;margin-top:6px">🎆 The year's first win: \${nm} · 🪙 \${r.pay}.\${r.prev ? \` The old year ended on \${r.prev}; this one begins on \${nm}.\` : ''}</div>\`;
+  },
+  // on the map card: the win that waits
+  ahead(g, now){
+    if(!this.on || !g) return '';
+    const d=now||this.now(), y=d.getFullYear();
+    if(this.eve(d) && g.yearLast!==y) return \`<div class="hd" id="heroYearLast" style="color:#ffd166">🎆 The year's last win waits: 🪙 \${this.LAST} for your first campaign victory before midnight.</div>\`;
+    if(this.day1(d) && g.yearFirstWin!==y) return \`<div class="hd" id="heroYearFirst" style="color:#ffd166">🎆 The year's first win waits: 🪙 \${this.FIRST} for your first campaign victory today.</div>\`;
+    return '';
+  }
+};
+
 /* The old year's ledger. On the old year's last night and the new year's
    first day, while the fireworks are up, the map card adds up the knight's
    road so far: foes beaten, riddles answered, topics solid, bosses felled,
@@ -17306,7 +17347,7 @@ const Deeper = {
 const Ledger = {
   on(){ return typeof Midwinter!=='undefined' && Midwinter.on() && Midwinter.left()<=1; },
   // the map card's turn of the year: the old year's ledger, then the new year's resolution
-  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },
+  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : '')+(typeof YearTurn!=='undefined' ? YearTurn.ahead(g) : ''); },
   ledger(g){
     if(!g || !this.on()) return '';
     const foes=Object.keys(g.cleared||{}).length, q=g.qCount||0;
@@ -22522,6 +22563,7 @@ const Battle = {
     if(Bounty.bare(this)) Bounty.bump('bare',1);   // and a hunt for bare wins counts a win with no item spent
     const baneGold=typeof Bane!=='undefined' ? Bane.win(this, g, key) : 0;
     const nemesis=typeof Nemesis!=='undefined' ? Nemesis.win(this, g) : null;   // the nemesis slain, and paid
+    const yturn=typeof YearTurn!=='undefined' ? YearTurn.win(this, g) : null;   // the year's last win, or its first
     const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;   // an ambush beaten off, counted; a clean one paid
     if(typeof Ambush!=='undefined') Ambush.roll(this);   // and now and then another beaten foe springs
     const swift=typeof Swift!=='undefined' ? Swift.win(this, g, key) : null;   // the fight's time, and a new best paid   // a foe's victories counted; the fifth makes its bane
@@ -22648,6 +22690,7 @@ const Battle = {
           \${typeof Wanted!=='undefined' ? Wanted.line(want, this.foe.nm) : ''}
           \${typeof Wanted!=='undefined' ? Wanted.mostLine(mostW, this.foe.nm) : ''}
           \${typeof Nemesis!=='undefined' ? Nemesis.line(nemesis, this.foe.nm) : ''}
+          \${typeof YearTurn!=='undefined' ? YearTurn.line(yturn, this.foe.nm) : ''}
           \${Quarry.line(quarry && !this.foe.elite)}
           \${Sweep.line(sweep)}
           \${SkillBook.findLine(seaFind)}

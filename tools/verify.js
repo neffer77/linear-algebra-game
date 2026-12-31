@@ -2300,7 +2300,7 @@ for (const key of Object.keys(GEN)) for (const d of [1, 2, 3]) for (let i = 0; i
       if (got.join() !== '1,1,1,1,1,1,1,1,1,1,1,13,0' || gs.gold !== 25 || miss || day2 || line2 || next !== 1 || gs.grapes.y !== 2028 || gs.grapes.n !== 1 || G.s.gold !== 21 || G.s.grapes.n !== 1 || !said.includes("🍇 Twelve grapes: the year's first twelve riddles read right. 🪙 +12")) fail('new year', 'grapes', `${got.join()} ${gs.gold} ${G.s.gold}`);
       if (line !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 All 12 grapes eaten: a good year to come.</div>' || mid !== '<div class="hd" id="heroGrapes" style="color:#c58bff">🍇 5 of 12 grapes: each of the year\'s first 12 riddles read right pays 🪙 1, and all 12 pay 🪙 12 more.</div>' || !none.includes('🍇 0 of 12 grapes')) fail('new year', 'grape line', `${line} | ${mid}`);
       if (!script.includes("Celebrate.banner('🍇 TWELVE GRAPES', `a grape for each month of the year · 🪙 +${this.GRAPES}`, '#c58bff', null, true);") || !script.includes("Anim.float(220, H-560, `🍇 ${n}/${this.GRAPES}`, '#c58bff', true);") || !script.includes("    this.grape(g, ok);   // a grape too, of the year's first twelve\n    if(!ok || !g || !this.day1() || g.yearFirst===this.year()) return 0;")) fail('new year', 'grapes cheered', 'the twelfth grape is not cheered, or a grape is not floated, or the year\'s first riddle eats none'); }
-    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
+    if (!script.includes("  ahead(g){ return this.ledger(g)+(typeof NewYear!=='undefined' ? (NewYear.check(g), NewYear.grapeLine(g)+NewYear.ahead(g)) : '')+(typeof Plan!=='undefined' ? Plan.ahead(g) : '')+(typeof YearTurn!=='undefined' ? YearTurn.ahead(g) : ''); },") || !script.includes('    NewYear.first(ok);   // and on 1 January, the year') || !script.includes('    if(Game.s) NewYear.first(ok);   // the year')) fail('new year', 'wired', 'the new year is not on the map, in fights and in the yard');
   }
 }
 // the old year's ledger: on the map card on 31 December and 1 January only, adding up the road so far
@@ -13075,6 +13075,39 @@ const restNotes = (() => {
   R.on = false;
   want(R.back(g, 'det2', true) === null && R.all(g).length === 0 && R.tag('det2') === '' && R.nodeLine() === '' && R.say({ n: 5, pay: 3 }, 'x') === '', 'switched off', 'rest still counts when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.rest && typeof Rest !== 'undefined') Rest.on = false;"), 'play tests', 'the play tests meet rested topics unasked');
+  return checks;
+})();
+
+/* The turn of the year in fights: the old year's last win from six in the
+   evening, the new year's first win, each once a year, said on the card and
+   waited for on the map card. */
+const yearTurnNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const yi = html.indexOf('const YearTurn = {'), src = html.slice(yi, html.indexOf('\n};\n', yi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('yearturn', key, msg); };
+  const banners = [];
+  const Y = new Function('Celebrate', src + ';return YearTurn;')({ banner: (a, b) => banners.push(a + '|' + b) });
+  const B = nm => ({ mode: 'campaign', foe: { nm } });
+  const g = { gold: 0 };
+  const noon = new Date(2026, 11, 31, 12), eve = new Date(2026, 11, 31, 19), day1 = new Date(2027, 0, 1, 10), day2 = new Date(2027, 0, 2, 10);
+  want(Y.win(B('Slime'), g, noon) === null && Y.ahead(g, noon) === '' && g.gold === 0, 'not before evening', JSON.stringify(g));
+  want(Y.ahead(g, eve).includes('id="heroYearLast"') && Y.ahead(g, eve).includes('🪙 20 for your first campaign victory before midnight'), 'waits on the eve', Y.ahead(g, eve));
+  let r = Y.win(B('Wolf'), g, eve);
+  want(r && r.kind === 'last' && r.pay === 20 && g.gold === 20 && g.yearLastFoe === 'Wolf' && Y.line(r, 'Wolf').includes("🎆 The year's last win: Wolf · 🪙 20."), 'the last win', JSON.stringify(g));
+  want(Y.win(B('Bat'), g, eve) === null && g.gold === 20 && Y.ahead(g, eve) === '' && g.yearLastFoe === 'Wolf', 'once', JSON.stringify(g));
+  want(Y.ahead(g, day1).includes('id="heroYearFirst"'), 'waits on the first day', Y.ahead(g, day1));
+  r = Y.win(B('Slime'), g, day1);
+  want(r && r.kind === 'first' && r.pay === 30 && g.gold === 50 && r.prev === 'Wolf' && banners.length === 1 && Y.line(r, 'Slime').includes('The old year ended on Wolf; this one begins on Slime.'), 'the first win', JSON.stringify(r));
+  want(Y.win(B('Bat'), g, day1) === null && Y.ahead(g, day1) === '' && g.gold === 50, 'once a year', JSON.stringify(g));
+  want(Y.win(B('Bat'), g, day2) === null && Y.ahead(g, day2) === '', 'only that day', JSON.stringify(g));
+  { const h = { gold: 0, yearLast: 2020, yearLastFoe: 'Imp' }; const r2 = Y.win(B('Slime'), h, day1);
+    want(r2.prev === null && !Y.line(r2, 'Slime').includes('ended on'), 'an old year forgotten', JSON.stringify(r2)); }
+  want(Y.win(Object.assign(B('Slime'), { mode: 'arena' }), { gold: 0 }, eve) === null, 'campaign only', 'a year-turn win outside the campaign');
+  want(html.includes("const yturn=typeof YearTurn!=='undefined' ? YearTurn.win(this, g) : null;") && html.includes("${typeof YearTurn!=='undefined' ? YearTurn.line(yturn, this.foe.nm) : ''}") && html.includes("+(typeof YearTurn!=='undefined' ? YearTurn.ahead(g) : ''); },"), 'wired', 'the year-turn win is not paid, said or waited for');
+  Y.on = false;
+  want(Y.win(B('Slime'), { gold: 0 }, eve) === null && Y.ahead({}, eve) === '', 'switched off', 'the year turn still pays when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.yearturn && typeof YearTurn !== 'undefined') YearTurn.on = false;"), 'play tests', 'the play tests meet the year turn unasked');
   return checks;
 })();
 
@@ -53659,6 +53692,7 @@ console.log(`  plan: ${planNotes} checks on the learning plan's drills`);
 console.log(`  deeds: ${deedNotes} checks on the road's new deeds together`);
 console.log(`  trophy: ${trophyNotes} checks on the trophy wall`);
 console.log(`  rest: ${restNotes} checks on rested topics brought back`);
+console.log(`  yearturn: ${yearTurnNotes} checks on the year's last win and first`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
