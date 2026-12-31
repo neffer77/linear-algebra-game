@@ -13012,6 +13012,28 @@ const trophyNotes = (() => {
     want(!(gw.trophies || []).length, 'not below S', JSON.stringify(gw.trophies));
     W.mostWin({ mode: 'campaign', ri: 0, fi: 3, foe: foes[3] }, gw, 'S', now);
     want((gw.trophies || [])[0] && gw.trophies[0].k === 'most' && gw.trophies[0].nm === 'King', 'a most-wanted boss', JSON.stringify(gw.trophies)); }
+  // three of a kind: a lasting perk, on the wall with how near the others are
+  { const gp = {}; G.s = gp; toasts.length = 0;
+    T.add(gp, 'nemesis', 'Wolf'); T.add(gp, 'nemesis', 'Bat');
+    want(!T.perk('nemesis') && T.html().includes('😈 2/3 to Nemesis-bane') && T.html().includes('🗡️ 0/3 to Brush-sense'), 'not yet', T.html());
+    T.add(gp, 'nemesis', 'Slime');
+    want(T.perk('nemesis') && !T.perk('pack') && gp.trophyBy.nemesis === 3 && toasts.some(x => x === '🏆 Three of a kind: Nemesis-bane. From now on every nemesis bounty is half its gold more.') && T.html().includes('✨ Nemesis-bane: every nemesis bounty is half its gold more'), 'three of a kind', JSON.stringify(gp.trophyBy));
+    T.add(gp, 'nemesis', 'Imp');
+    want(toasts.filter(x => x.includes('Three of a kind')).length === 1, 'said once', String(toasts.length));
+    // the perks at work
+    const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }, { nm: 'Bat', gold: 8 }, { nm: 'King', gold: 90, boss: true }];
+    const ni = html.indexOf('const Nemesis = {'), nsrc = html.slice(ni, html.indexOf('\n};\n', ni) + 3);
+    const N = new Function('REALMS', 'Game', 'Reckon', 'Trophy', nsrc + ';return Nemesis;')([{ nm: 'Vale', foes }], { s: null }, {}, T);
+    want(N.mul(3) === 3.5 && N.mul(20) === 5.5, 'Nemesis-bane', String(N.mul(3)));
+    const ai = html.indexOf('const Ambush = {'), asrc = html.slice(ai, html.indexOf('\n};\n', ai) + 3);
+    const A = new Function('Game', 'REALMS', 'Trophy', asrc + ';return Ambush;')({ s: { cleared: {} } }, [{ foes }], T);
+    want(A.every() === 6, 'no Brush-sense yet', String(A.every()));
+    gp.trophyBy.pack = 3; want(A.every() === 5, 'Brush-sense', String(A.every()));
+    const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
+    const W = new Function('dayKey', 'REALMS', 'Game', 'Grade', 'Battle', 'Nemesis', 'Trophy', wsrc + ';return Wanted;')(d => '', [{ nm: 'Vale', foes }], { s: gp }, { AN: {} }, {}, undefined, T);
+    want(W.most2() === 2, 'no Headhunter yet', String(W.most2()));
+    gp.trophyBy.most = 3; want(W.most2() === 2.5, 'Headhunter', String(W.most2()));
+    want(html.includes("const pay=Math.round(B.foe.gold*this.most2())") && html.includes("if(!(x < 1/this.every())") && html.includes("Trophy.perk('nemesis') ? 0.5 : 0"), 'wired', 'a perk is not at work'); }
   T.on = false;
   want(T.add({}, 'pack', 'Bat') === null && (G.s = { trophies: [{ k: 'pack', nm: 'Bat' }] }, T.html() === ''), 'switched off', 'trophies still hang when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.trophy && typeof Trophy !== 'undefined') Trophy.on = false;"), 'play tests', 'the play tests meet trophies unasked');

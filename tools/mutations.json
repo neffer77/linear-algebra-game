@@ -1,64 +1,64 @@
 {
- "change": "Batch FF: shore up the roots",
+ "change": "Batch FG: three of a kind",
  "mutations": [
   {
-   "name": "shore includes held roots",
-   "find": "map(k=>this.rootOf(k)).filter(Boolean))].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));",
-   "replace": "map(k=>this.needs(k)[0]).filter(Boolean))].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));",
+   "name": "perks at two",
+   "find": "perk(kind){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && ((g.trophyBy||{})[kind]||0)>=this.NEED); },",
+   "replace": "perk(kind){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && ((g.trophyBy||{})[kind]||0)>=this.NEED-1); },",
    "run": "verify"
   },
   {
-   "name": "shore strongest first",
-   "find": "].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));\n    this._shore=",
-   "replace": "].sort((a,b)=>Mastery.eff(b)-Mastery.eff(a));\n    this._shore=",
+   "name": "kinds uncounted",
+   "find": "    const by=g.trophyBy=g.trophyBy||{}; by[kind]=(by[kind]||0)+1;\n",
+   "replace": "    const by=g.trophyBy=g.trophyBy||{};\n",
    "run": "verify"
   },
   {
-   "name": "shore never read again",
-   "find": "if(this._shore && this._shore.q===q && Date.now()-this._shore.t<500) return",
-   "replace": "if(this._shore) return",
+   "name": "perk unsaid",
+   "find": "    if(by[kind]===this.NEED && typeof UI!=='undefined' && UI.toast) UI.toast(`🏆 Three of a kind:",
+   "replace": "    if(false && typeof UI!=='undefined' && UI.toast) UI.toast(`🏆 Three of a kind:",
    "run": "verify"
   },
   {
-   "name": "fall card roots unnamed",
-   "find": "const rs=[...new Set(fell.map(k=>this.rootOf(k)).filter(Boolean))].slice(0, 2); if(!rs.length) return '';",
-   "replace": "const rs=[]; if(!rs.length) return '';",
+   "name": "perk said every time",
+   "find": "    if(by[kind]===this.NEED && typeof UI",
+   "replace": "    if(by[kind]>=this.NEED && typeof UI",
    "run": "verify"
   },
   {
-   "name": "fall card roots not drawn",
-   "find": "          ${typeof Roots!=='undefined' ? Roots.fellHtml(fell) : ''}\n",
-   "replace": "\n",
+   "name": "no Nemesis-bane",
+   "find": "+(typeof Trophy!=='undefined' && Trophy.perk('nemesis') ? 0.5 : 0); },",
+   "replace": "+0; },",
    "run": "verify"
   },
   {
-   "name": "roots unmarked",
-   "find": "Roots.readyTag(k)+Roots.rootTag(k) : '')",
-   "replace": "Roots.readyTag(k) : '')",
+   "name": "no Brush-sense",
+   "find": "  every(){ return this.EVERY-(typeof Trophy!=='undefined' && Trophy.perk('pack') ? 1 : 0); },",
+   "replace": "  every(){ return this.EVERY; },",
    "run": "verify"
   },
   {
-   "name": "rootTag every topic",
-   "find": "if(!this.on || !Game.s || !this.shore().includes(k)) return '';\n    return `<span class=\"mtag rootsLoose\"",
-   "replace": "if(!this.on || !Game.s) return '';\n    return `<span class=\"mtag rootsLoose\"",
+   "name": "Brush-sense unused",
+   "find": "    if(!(x < 1/this.every()) && this.dry+1<this.SURE){",
+   "replace": "    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){",
    "run": "verify"
   },
   {
-   "name": "way in uncounted",
-   "find": "+(m ? ` · 🪨 ${m} ${m===1 ? 'root' : 'roots'} to shore up` : '');",
-   "replace": "+'';",
+   "name": "no Headhunter",
+   "find": "  most2(){ return this.MOST+(typeof Trophy!=='undefined' && Trophy.perk('most') ? 0.5 : 0); },",
+   "replace": "  most2(){ return this.MOST; },",
    "run": "verify"
   },
   {
-   "name": "no roots drill",
-   "find": "    roots: {ic:'🪨', nm:'Shore up your roots', why:'what the topics you are learning build on', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.shore() : []},\n",
-   "replace": "\n",
+   "name": "Headhunter unpaid",
+   "find": "    const pay=Math.round(B.foe.gold*this.most2()), n=",
+   "replace": "    const pay=Math.round(B.foe.gold*this.MOST), n=",
    "run": "verify"
   },
   {
-   "name": "ledger forgets paths",
-   "find": "if(pf) bits.push(`🌱 ${pf}",
-   "replace": "if(false) bits.push(`🌱 ${pf}",
+   "name": "perks off the wall",
+   "find": "      ${this.perksHtml(g)}</div>`;",
+   "replace": "      </div>`;",
    "run": "verify"
   }
  ]

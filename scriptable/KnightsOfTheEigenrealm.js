@@ -17636,6 +17636,8 @@ const Wanted = {
     }));
     return best;
   },
+  // twice its gold, or two and a half times with Headhunter
+  most2(){ return this.MOST+(typeof Trophy!=='undefined' && Trophy.perk('most') ? 0.5 : 0); },
   mostTaken(g, wk){ return !!(g && g.mostWanted && g.mostWanted.wk===wk); },
   // the boss on the poster, while it stands: the week's plain bounty taken, its own not yet
   mostKey(g, wk){ return this.on && g && this.taken(g, wk) && !this.mostTaken(g, wk) ? this.most(g.cleared||{}, wk) : null; },
@@ -17644,7 +17646,7 @@ const Wanted = {
     const wk=this.week(now||new Date());
     if(this.mostKey(g, wk)!==B.ri+':'+B.fi) return null;
     if(grade!=='S') return {short:true, grade, left:this.left(now)};
-    const pay=Math.round(B.foe.gold*this.MOST), n=((g.mostWanted && g.mostWanted.n)||0)+1;
+    const pay=Math.round(B.foe.gold*this.most2()), n=((g.mostWanted && g.mostWanted.n)||0)+1;
     g.gold=(g.gold||0)+pay; g.mostWanted={wk, n};
     if(typeof Trophy!=='undefined') Trophy.add(g, 'most', B.foe.nm);   // a trophy for the wall
     return {pay, n};
@@ -17714,7 +17716,7 @@ const Wanted = {
         <div class="ico" style="font-size:24px">👑</div>
         <div style="flex:1">
           <div class="nm">Most wanted: \${f.nm}</div>
-          <div class="dt">\${r.nm} · beat it at S for a bounty of 🪙 \${Math.round(f.gold*this.MOST)}</div>
+          <div class="dt">\${r.nm} · beat it at S for a bounty of 🪙 \${Math.round(f.gold*this.most2())}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
@@ -17730,7 +17732,7 @@ const Wanted = {
   tag(B, now){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !B || B.mode!=='campaign' || B.over) return '';
     const wk=this.week(now||new Date()), f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi];
-    if(f && this.mostKey(g, wk)===B.ri+':'+B.fi) return \`  ·  👑 most wanted: 🪙 \${Math.round(f.gold*this.MOST)} at S\`;
+    if(f && this.mostKey(g, wk)===B.ri+':'+B.fi) return \`  ·  👑 most wanted: 🪙 \${Math.round(f.gold*this.most2())} at S\`;
     if(!f || this.taken(g, wk) || this.of(g.cleared, wk)!==B.ri+':'+B.fi) return '';
     return \`  ·  📜 wanted: 🪙 \${this.bounty(f, this.run(g, wk))} at A or better\`;
   }
@@ -20502,6 +20504,8 @@ const Ambush = {
      pack beaten off pays 🪙 15 more, and the packs are counted. */
   PACK: 3, PACK_PAY: 15, NEXT: 3, cur: 0,
   ord(n){ return ['first','second','third','fourth'][n] || (n+1)+'th'; },
+  // one win in six, or in five with Brush-sense
+  every(){ return this.EVERY-(typeof Trophy!=='undefined' && Trophy.perk('pack') ? 1 : 0); },
   packRoll(B, r){
     const c=(B.foe.chain||0)+1;
     if(c>=this.PACK || (B.missed||0)>0) return null;
@@ -20522,11 +20526,11 @@ const Ambush = {
     if(!this.on || !B || B.mode!=='campaign' || !B.foe || B.foe.boss || B.foe.rival || B.foe.ambush || B.foe.heroic) return null;
     const can=this.from(B); if(!can.length) return null;
     const x = r===undefined ? Math.random() : r;
-    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){ this.dry++; return null; }
+    if(!(x < 1/this.every()) && this.dry+1<this.SURE){ this.dry++; return null; }
     this.dry=0;
     // the nemesis, if it is among the realm's beaten foes, is the one that springs
     const nem=typeof Nemesis!=='undefined' && Game.s ? Nemesis.of(Game.s) : null, ni=nem && +nem.split(':')[0]===B.ri ? +nem.split(':')[1] : -1;
-    this.pending={ri:B.ri, fi:can.includes(ni) ? ni : can[Math.floor(x*this.EVERY*can.length) % can.length]};
+    this.pending={ri:B.ri, fi:can.includes(ni) ? ni : can[Math.floor(x*this.every()*can.length) % can.length]};
     return this.pending;
   },
   make(f, c){
@@ -20581,11 +20585,20 @@ const Ambush = {
 const Trophy = {
   on: true, KEEP: 30, SHOW: 6,
   KINDS: {nemesis:{ic:'😈', nm:'Nemesis slain'}, pack:{ic:'🗡️', nm:'Pack beaten off'}, most:{ic:'👑', nm:'Most wanted taken'}},
+  /* A set of three. Three trophies of a kind earn a lasting perk on the road
+     that kind of trophy is won on: every nemesis bounty half its gold more,
+     ambushes one win in five, and most-wanted bosses two and a half times
+     their gold. Counted in g.trophyBy, which the wall's thirty never trim. */
+  NEED: 3,
+  PERKS: {nemesis:{nm:'Nemesis-bane', say:'every nemesis bounty is half its gold more'}, pack:{nm:'Brush-sense', say:'ambushes spring one win in five'}, most:{nm:'Headhunter', say:'most-wanted bosses pay two and a half times their gold'}},
+  perk(kind){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && ((g.trophyBy||{})[kind]||0)>=this.NEED); },
   add(g, kind, foe){
     if(!this.on || !g || !this.KINDS[kind]) return null;
     const t={k:kind, nm:String(foe||''), d:typeof dayKey!=='undefined' ? dayKey(new Date()) : ''};
     g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);
     g.trophyN=(g.trophyN||0)+1;
+    const by=g.trophyBy=g.trophyBy||{}; by[kind]=(by[kind]||0)+1;
+    if(by[kind]===this.NEED && typeof UI!=='undefined' && UI.toast) UI.toast(\`🏆 Three of a kind: \${this.PERKS[kind].nm}. From now on \${this.PERKS[kind].say}.\`);
     if(typeof UI!=='undefined' && UI.toast) UI.toast(\`🏆 A trophy for the wall: \${this.KINDS[kind].ic} \${this.KINDS[kind].nm}, \${t.nm}\`);
     return t;
   },
@@ -20597,7 +20610,15 @@ const Trophy = {
     return \`<div id="trophyWall" style="margin-top:8px"><div style="font-weight:800;color:var(--gold)">🏆 Trophy wall · \${g.trophyN||g.trophies.length}</div>
       <div class="small" id="trophyKinds" style="margin-top:2px">\${Object.keys(this.KINDS).filter(k=>c[k]).map(k=>\`\${this.KINDS[k].ic} \${c[k]}\`).join(' · ')}</div>
       \${ts.map(t=>\`<div class="small trophy" data-kind="\${t.k}" style="margin-top:2px">\${(this.KINDS[t.k]||{}).ic||'🏆'} \${(this.KINDS[t.k]||{}).nm||''}: \${t.nm}</div>\`).join('')}
-      \${g.trophies.length>this.SHOW ? \`<div class="small" style="color:var(--dim);margin-top:2px">and \${g.trophies.length-this.SHOW} more</div>\` : ''}</div>\`;
+      \${g.trophies.length>this.SHOW ? \`<div class="small" style="color:var(--dim);margin-top:2px">and \${g.trophies.length-this.SHOW} more</div>\` : ''}
+      \${this.perksHtml(g)}</div>\`;
+  },
+  // the perks: earned, or how near
+  perksHtml(g){
+    const by=(g && g.trophyBy)||{};
+    return \`<div class="small" id="trophyPerks" style="margin-top:4px">\${Object.keys(this.PERKS).map(k=>(by[k]||0)>=this.NEED
+      ? \`<div class="trophyPerk" data-kind="\${k}" style="color:var(--green)">✨ \${this.PERKS[k].nm}: \${this.PERKS[k].say}</div>\`
+      : \`<div class="trophyNear" data-kind="\${k}" style="color:var(--dim)">\${this.KINDS[k].ic} \${by[k]||0}/\${this.NEED} to \${this.PERKS[k].nm}</div>\`).join('')}</div>\`;
   }
 };
 
@@ -20611,7 +20632,7 @@ const Nemesis = {
   on: true, AT: 3, MUL: 3, GROW: 0.5, CAP: 5,
   falls(g){ return (g && g.foeFalls) || {}; },
   // the bounty grows with every fall past the third: half its gold again, to five times at most
-  mul(n){ return Math.min(this.CAP, this.MUL+this.GROW*Math.max(0, (n||0)-this.AT)); },
+  mul(n){ return Math.min(this.CAP, this.MUL+this.GROW*Math.max(0, (n||0)-this.AT))+(typeof Trophy!=='undefined' && Trophy.perk('nemesis') ? 0.5 : 0); },   // Nemesis-bane adds half
   bounty(g, key){ const [ri, fi]=String(key).split(':').map(Number), f=REALMS[ri] && REALMS[ri].foes[fi]; return f ? Math.round(f.gold*this.mul(this.falls(g)[key])) : 0; },
   of(g){
     let best=null, n=this.AT-1;
