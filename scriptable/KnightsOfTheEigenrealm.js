@@ -17321,6 +17321,7 @@ const Ledger = {
     { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(\`📜 \${b} \${b===1 ? 'bounty' : 'bounties'} taken\`); }
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
+    if(g.spacedN) bits.push(\`🗓️ \${g.spacedN} \${g.spacedN===1 ? 'topic' : 'topics'} spaced\`);
     if(g.blindCleared) bits.push(\`🙈 \${g.blindCleared} blind \${g.blindCleared===1 ? 'spot' : 'spots'} cleared\`);
     if(g.hiloRight) bits.push(\`🔼 \${g.hiloRight} \${g.hiloRight===1 ? 'call' : 'calls'} higher or lower\${g.hiloPinned ? \`, \${g.hiloPinned} pinned\` : ''}\`);   // the new drill's calls right, and its pins
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
@@ -29446,7 +29447,8 @@ const Plan = {
     const g=Game.s; if(!this.on || !g) return '';
     // a day short of spaced: one more day this week spaces it
     if(typeof Spaced!=='undefined' && Spaced.on && !(g.blindSpots||{})[k]){
-      if(!this._near || Date.now()-this._near.t>500) this._near={t:Date.now(), ks:Spaced.week(g).near||[]};
+      if(!this._near || Date.now()-this._near.t>500 || this._near.q!==g.qCount) { const w=Spaced.week(g); this._near={t:Date.now(), q:g.qCount, ks:w.near||[], done:w.done||[]}; }   // read again after any answer
+      if(this._near.done.includes(k)) return \`<span class="mtag planSpaced" data-tag="spaced" title="Spaced this week: right on three days" style="color:var(--green);margin-right:4px">✅</span>\`;
       if(this._near.ks.includes(k)) return \`<span class="mtag planSpace" data-tag="space" title="A day short of spaced: one more day this week spaces it" style="color:#9fd3ff;margin-right:4px">🗓️</span>\`;
     }
     if(typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';
@@ -29464,6 +29466,10 @@ const Plan = {
    and its way in counts them. A fight that spaces a topic says so in a toast. */
 const Spaced = {
   on: true, DAYS: 3, WITHIN: 7, PAY: 5, SHOW: 6,
+  /* Spaced again. Each later week a topic is spaced, it pays 🪙 3 more: the
+     gaps between practice growing is what holds a thing for good. The weeks
+     a topic has been spaced, and the topics spaced all told, are kept. */
+  AGAIN: 3,
   day(now){ return dayKey(now||new Date()); },
   ord(dk){ const [y,m,d]=String(dk).split('-').map(Number); return Math.round(new Date(y, m-1, d).getTime()/864e5); },
   // the days kept for a topic that still fall within the week
@@ -29478,16 +29484,18 @@ const Spaced = {
     if(ds.length<this.DAYS) return {spaced:false, n:ds.length, need:this.DAYS-ds.length};
     const paid=g.spacedPaid=g.spacedPaid||{};
     if(paid[key] && td-this.ord(paid[key])<this.WITHIN) return {spaced:true, pay:0};
-    paid[key]=t; g.gold=(g.gold||0)+this.PAY;
-    const r={spaced:true, pay:this.PAY};
+    paid[key]=t;
+    const wk=g.spacedWeeks=g.spacedWeeks||{}; wk[key]=(wk[key]||0)+1; g.spacedN=(g.spacedN||0)+1;   // the weeks spaced, and all told
+    const r={spaced:true, pay:this.PAY+(wk[key]>1 ? this.AGAIN : 0), weeks:wk[key]};
+    g.gold=(g.gold||0)+r.pay;
     const fight=typeof document!=='undefined' && document.getElementById && document.getElementById('s-battle');
-    if(fight && fight.classList.contains('on') && typeof UI!=='undefined' && UI.toast) UI.toast(\`🗓️ \${TOPIC_LABEL[key]||key} spaced: right on three days this week · 🪙 \${this.PAY}\`);
+    if(fight && fight.classList.contains('on') && typeof UI!=='undefined' && UI.toast) UI.toast(\`🗓️ \${TOPIC_LABEL[key]||key} spaced: right on three days this week\${r.weeks>1 ? \`, \${r.weeks} weeks now\` : ''} · 🪙 \${r.pay}\`);
     return r;
   },
   say(r, nm){
     if(!this.on || !r) return '';
-    if(r.spaced) return r.pay ? \`<div class="miss" id="spacedSay">🗓️ \${nm} spaced: right on three days this week · 🪙 \${r.pay}. Practice spread over days holds longer than one long sitting.</div>\` : '';
-    return \`<div class="small" id="spacedDays" style="margin-top:4px;color:var(--dim)">🗓️ \${nm}: right on \${r.n} \${r.n===1 ? 'day' : 'days'} this week; \${r.need} more \${r.need===1 ? 'day spaces' : 'days space'} it.</div>\`;
+    if(r.spaced) return r.pay ? \`<div class="miss" id="spacedSay">🗓️ \${nm} spaced: right on three days this week · 🪙 \${r.pay}. \${r.weeks>1 ? \`Spaced in \${r.weeks} weeks now: each spacing further apart holds it longer still.\` : 'Practice spread over days holds longer than one long sitting.'}</div>\` : '';
+    return \`<div class="small" id="spacedDays" style="margin-top:4px;color:var(--dim)">🗓️ \${nm}: right on \${r.n} \${r.n===1 ? 'day' : 'days'} this week; \${r.need} more \${r.need===1 ? 'day spaces' : 'days space'} it.\${r.need===1 ? ' Come back to it on another day this week.' : ''}</div>\`;
   },
   // the topics spaced this week, and those a day short
   week(g, now){
@@ -29500,7 +29508,7 @@ const Spaced = {
     const w=this.week(g, now); if(!w.done.length && !w.near.length) return '';
     const nm=k=>TOPIC_LABEL[k]||k, list=ks=>ks.slice(0, this.SHOW).map(nm).join(', ')+(ks.length>this.SHOW ? \` and \${ks.length-this.SHOW} more\` : '');
     return \`<div class="panel" id="spacedPanel"><h2 style="font-size:15px;color:var(--gold)">🗓️ Spaced this week</h2>
-      <div class="sub">A topic right on three different days in a week is spaced, and holds longer for it.</div>
+      <div class="sub">A topic right on three different days in a week is spaced, and holds longer for it.\${g.spacedN ? \` \${g.spacedN} \${g.spacedN===1 ? 'topic' : 'topics'} spaced all told.\` : ''}</div>
       \${w.done.length ? \`<div class="small" id="spacedDone" style="margin-top:6px">✅ Spaced: \${list(w.done)}</div>\` : ''}
       \${w.near.length ? \`<div class="small" id="spacedNear" style="margin-top:4px">One more day spaces \${list(w.near)}.</div>
         \${w.near.slice(0, 2).map(k=>\`<button class="btn sm spacedGo" data-key="\${k}" style="margin-top:4px;text-align:left" onclick="Competency.practise('\${k}')">🗓️ \${nm(k)}</button>\`).join('')}\${w.near.length>=2 && typeof Plan!=='undefined' ? Plan.btn('space', 'planSpaceMap') : ''}\` : ''}

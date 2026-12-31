@@ -1648,6 +1648,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗡️ Which of the pack.** The fight's line names the second or third of the pack while no miss has been made.
 - **🗡️ A whole pack.** Beating off all three of a pack without a miss pays 🪙 15 more.
 - **🎆 Packs in the ledger.** The old year's ledger counts the whole packs beaten off.
+- **🗓️ Spaced again.** A topic spaced again in a later week pays 🪙 3 more, and says that spacing further apart holds it longer still.
+- **🗓️ Come back tomorrow.** A topic one day short of spaced says to come back to it on another day this week.
+- **🗓️ Spaced all told.** The Competency Map's spaced panel counts the topics spaced all told.
+- **✅ Spaced, marked.** The topic list marks each topic spaced this week.
+- **🎆 Spacing in the ledger.** The old year's ledger counts the topics spaced.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
