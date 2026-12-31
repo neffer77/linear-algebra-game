@@ -29290,6 +29290,44 @@ const Plan = {
     space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
     ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []}
   },
+  PAY: 10, WHOLE: 25, MIN: 5, PASS: 0.6,
+  // the kinds that have topics to drill now
+  live(k){ return this.KINDS[k].keys().filter(x=>TOPIC_LABEL[x]).length; },
+  // today's plan: which drills were kept, kept with the day
+  today(g){ const d=dayKey(new Date()); if(!g.planDay || g.planDay.d!==d) g.planDay={d, k:{}}; return g.planDay; },
+  /* A plan drill kept: left after five riddles or more at 60% or better, it
+     pays 🪙 10, once a drill a day. Two kept, and every other drill kept or
+     empty, is the whole plan kept: 🪙 25 more, and a day on the run. */
+  kept(s){
+    const g=Game.s; if(!this.on || !g || !s || typeof s.mode!=='string' || s.mode.indexOf('plan:')!==0) return null;
+    const kind=s.mode.slice(5); if(!this.KINDS[kind]) return null;
+    if(s.n<this.MIN || s.c/s.n<this.PASS) return {kind, short:true};
+    const t=this.today(g); if(t.k[kind]) return {kind, again:true};
+    t.k[kind]=1; const pay=this.PAY; g.gold=(g.gold||0)+pay;
+    let whole=0;
+    if(!t.whole && Object.keys(t.k).length>=2 && Object.keys(this.KINDS).every(k=>t.k[k] || !this.live(k))){
+      t.whole=1; whole=this.WHOLE; g.gold+=whole;
+      const r=g.planRun||{}, n=r.last===dayKey(new Date(Date.now()-864e5)) ? (r.n||0)+1 : 1;
+      g.planRun={last:t.d, n, best:Math.max(r.best||0, n)};
+    }
+    if(Game.save) Game.save();
+    return {kind, pay, whole, run:whole ? g.planRun.n : 0};
+  },
+  keptHtml(r){
+    if(!r || !this.KINDS[r.kind]) return '';
+    const k=this.KINDS[r.kind], st='class="small" id="planKept" style="margin:-6px 0 12px;font-weight:700;color:';
+    if(r.short) return \`<div \${st}var(--muted)">🧭 \${k.nm}: five riddles or more at 60% keep it for the day.</div>\`;
+    if(r.again) return \`<div \${st}var(--muted)">🧭 \${k.nm}: kept already today.</div>\`;
+    return \`<div \${st}var(--gold)">🧭 Plan kept: \${k.nm} · 🪙 +\${r.pay}\${r.whole ? \` · the whole plan kept today, 🪙 +\${r.whole}\${r.run>1 ? \` · \${r.run} days running\` : ''}\` : ''}</div>\`;
+  },
+  // the panel's day: how many drills kept, and the days running
+  dayLine(){
+    const g=Game.s, t=g && g.planDay && g.planDay.d===dayKey(new Date()) ? g.planDay : {k:{}};
+    const ks=Object.keys(this.KINDS).filter(k=>t.k[k] || this.live(k)), n=ks.filter(k=>t.k[k]).length;
+    const r=g && g.planRun, run=r && (r.last===dayKey(new Date()) || r.last===dayKey(new Date(Date.now()-864e5))) ? r.n : 0;
+    if(!ks.length) return '';
+    return \`<div class="small" id="planDay" style="color:\${t.whole ? 'var(--green)' : 'var(--muted)'};margin-top:4px">Today: \${n} of \${ks.length} kept\${t.whole ? ', the whole plan' : ''}\${run>1 ? \` · 🧭 \${run} days running\` : ''}</div>\`;
+  },
   // a drill's pool, for Train.startPool: plan:blind, plan:space, plan:ready
   pool(what){
     if(!this.on || !Game.s || typeof what!=='string' || what.indexOf('plan:')!==0) return null;
@@ -29300,16 +29338,23 @@ const Plan = {
   btn(kind, id){
     const k=this.KINDS[kind], n=this.on && Game.s ? k.keys().filter(x=>TOPIC_LABEL[x]).length : 0;
     if(!n) return '';
-    return \`<button class="btn sm planGo" id="\${id||'plan_'+kind}" data-kind="\${kind}" style="margin-top:4px" onclick="Train.startPool('plan:\${kind}')">\${k.ic} \${k.nm}<span class="small" style="font-weight:400"><br>\${n} \${n===1 ? 'topic' : 'topics'} mixed: \${k.why}</span></button>\`;
+    const done=Game.s.planDay && Game.s.planDay.d===dayKey(new Date()) && Game.s.planDay.k[kind];
+    return \`<button class="btn sm planGo" id="\${id||'plan_'+kind}" data-kind="\${kind}" style="margin-top:4px" onclick="Train.startPool('plan:\${kind}')">\${k.ic} \${k.nm}\${done ? ' ✓' : ''}<span class="small" style="font-weight:400"><br>\${n} \${n===1 ? 'topic' : 'topics'} mixed: \${k.why}</span></button>\`;
   },
   html(){
     if(!this.on || !Game.s) return '';
     const b=Object.keys(this.KINDS).map(k=>this.btn(k)).join('');
-    return b ? \`<div class="panel" id="planPanel"><h2 style="font-size:15px;color:var(--gold)">🧭 Your learning plan</h2><div class="sub">Drills drawn from what the game has seen of you.</div>\${b}</div>\` : '';
+    return b ? \`<div class="panel" id="planPanel"><h2 style="font-size:15px;color:var(--gold)">🧭 Your learning plan</h2><div class="sub">Drills drawn from what the game has seen of you.</div>\${b}\${this.dayLine()}</div>\` : '';
   },
   // in the topic list: a blind spot, marked
   tag(k){
-    const g=Game.s; if(!this.on || !g || typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';
+    const g=Game.s; if(!this.on || !g) return '';
+    // a day short of spaced: one more day this week spaces it
+    if(typeof Spaced!=='undefined' && Spaced.on && !(g.blindSpots||{})[k]){
+      if(!this._near || Date.now()-this._near.t>500) this._near={t:Date.now(), ks:Spaced.week(g).near||[]};
+      if(this._near.ks.includes(k)) return \`<span class="mtag planSpace" data-tag="space" title="A day short of spaced: one more day this week spaces it" style="color:#9fd3ff;margin-right:4px">🗓️</span>\`;
+    }
+    if(typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';
     return \`<span class="mtag planBlind" data-tag="blind" title="A blind spot: you were sure of it, and missed" style="color:#ff8a80;margin-right:4px">🙈</span>\`;
   }
 };
@@ -67157,11 +67202,12 @@ const Train = {
       head += '<div class="sub">Answer a few riddles anywhere and the game will start tracking which topics need work.</div>';
     }
     head += this.shyHtml()+this.newHtml()+'</div>'+RuleDrills.html()+(typeof Exam!=='undefined' ? Exam.html() : '')+(typeof MissBook!=='undefined' ? MissBook.html() : '');
+    const kept=typeof Plan!=='undefined' ? Plan.kept(this.last) : null;   // a plan drill just left: kept for the day, or not yet
     if(typeof Plan!=='undefined') head += Plan.html();   // and the learning plan's three drills
 
     const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most
     const last=this.summaryHtml(this.last); this.last=null;   // said once, as the drill is left
-    document.getElementById('trainPick').innerHTML = last + again + head +
+    document.getElementById('trainPick').innerHTML = last + (typeof Plan!=='undefined' ? Plan.keptHtml(kept) : '') + again + head +
       \`<div class="panel"><h2 style="font-size:15px;color:var(--gold)">Every topic</h2>
         <div class="sub" style="margin-bottom:2px">Tap a strand to open it.</div>
         \${groups.map(([nm,keys],i)=>{

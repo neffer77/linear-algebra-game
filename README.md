@@ -1618,6 +1618,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗡️ The nemesis springs.** When an ambush springs in a realm where your nemesis is among the beaten foes, it is the nemesis that springs.
 - **📜 Both bounties.** The wanted poster says when the wanted foe is your nemesis too, both bounties on one fight.
 - **🎆 The year's new deeds.** The old year's ledger counts the ambushes beaten off, the bounties taken and the nemeses slain.
+- **🧭 The plan kept.** Leave a learning-plan drill after five riddles or more at 60% or better and it pays 🪙 10, once a drill a day.
+- **🧭 The whole plan.** Keep two plan drills, and every other one kept or empty, and the day's whole plan pays 🪙 25 more.
+- **🧭 Days running.** Whole plans kept on days in a row count as a run, shown on the plan's panel.
+- **✓ Ticked for the day.** Each plan drill kept today wears a tick, and the panel says how many of the day's drills are kept.
+- **🗓️ A day short, marked.** The topic list marks each topic a day short of spaced, where one more day this week spaces it.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,64 +1,64 @@
 {
- "change": "Batch EW: the road's deeds together",
+ "change": "Batch EX: the plan kept",
  "mutations": [
   {
-   "name": "ledger forgets ambushes",
-   "find": "    if(g.ambushWins) bits.push(`🗡️ ${g.ambushWins} ${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off`);   // and the road's new deeds\n",
-   "replace": "\n",
+   "name": "a short drill kept",
+   "find": "    if(s.n<this.MIN || s.c/s.n<this.PASS) return {kind, short:true};",
+   "replace": "    if(s.n<1) return {kind, short:true};",
    "run": "verify"
   },
   {
-   "name": "ledger forgets bounties",
-   "find": "    { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(`📜 ${b} ${b===1 ? 'bounty' : 'bounties'} taken`); }\n",
-   "replace": "\n",
+   "name": "kept twice a day",
+   "find": "    const t=this.today(g); if(t.k[kind]) return {kind, again:true};",
+   "replace": "    const t=this.today(g);",
    "run": "verify"
   },
   {
-   "name": "ledger forgets nemeses",
-   "find": "    if(g.nemesisSlain) bits.push(`😈 ${g.nemesisSlain} ${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain`);\n",
-   "replace": "\n",
+   "name": "kept unpaid",
+   "find": "t.k[kind]=1; const pay=this.PAY; g.gold=(g.gold||0)+pay;",
+   "replace": "t.k[kind]=1; const pay=this.PAY;",
    "run": "verify"
   },
   {
-   "name": "every fight a nemesis",
-   "find": "  is(B){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && B && B.mode==='campaign' && !B.foe.rival && this.of(g)===B.ri+':'+B.fi); },",
-   "replace": "  is(B){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && B && B.mode==='campaign'); },",
+   "name": "one is a whole plan",
+   "find": "if(!t.whole && Object.keys(t.k).length>=2 &&",
+   "replace": "if(!t.whole && Object.keys(t.k).length>=1 &&",
    "run": "verify"
   },
   {
-   "name": "tag after the fight",
-   "find": "    if(!this.is(B) || B.over) return '';\n    const f=REALMS[B.ri]",
-   "replace": "    if(!this.is(B)) return '';\n    const f=REALMS[B.ri]",
+   "name": "the run never grows",
+   "find": "n=r.last===dayKey(new Date(Date.now()-864e5)) ? (r.n||0)+1 : 1;",
+   "replace": "n=1;",
    "run": "verify"
   },
   {
-   "name": "next unnamed",
-   "find": "${nx ? ` Your nemesis now: ${nx.nm}.` : ''}",
-   "replace": "${''}",
+   "name": "no tick",
+   "find": "${k.ic} ${k.nm}${done ? ' ✓' : ''}",
+   "replace": "${k.ic} ${k.nm}${''}",
    "run": "verify"
   },
   {
-   "name": "the nemesis never springs",
-   "find": "fi:can.includes(ni) ? ni : can[",
-   "replace": "fi:false ? ni : can[",
+   "name": "no day line",
+   "find": "${b}${this.dayLine()}</div>` : '';",
+   "replace": "${b}</div>` : '';",
    "run": "verify"
   },
   {
-   "name": "poster blind to the nemesis",
-   "find": "${typeof Nemesis!=='undefined' && Nemesis.of(g)===key ? ' · 😈 your nemesis too: both bounties on one fight' : ''}",
-   "replace": "${''}",
+   "name": "kept unsaid",
+   "find": "innerHTML = last + (typeof Plan!=='undefined' ? Plan.keptHtml(kept) : '') + again",
+   "replace": "innerHTML = last + ('') + again",
    "run": "verify"
   },
   {
-   "name": "unmarked in the fight",
-   "find": "(typeof Nemesis!=='undefined' && Nemesis.is(this) ? '😈 ' : '')",
-   "replace": "('')",
+   "name": "no spaced mark",
+   "find": "      if(this._near.ks.includes(k)) return `<span class=\"mtag planSpace\"",
+   "replace": "      if(false) return `<span class=\"mtag planSpace\"",
    "run": "verify"
   },
   {
-   "name": "no line in the fight",
-   "find": "    if(typeof Nemesis!=='undefined') document.getElementById('comboTxt').textContent += Nemesis.tag(this);   // the nemesis: what slaying it pays\n",
-   "replace": "\n",
+   "name": "days running wrong count",
+   "find": "${run>1 ? ` · 🧭 ${run} days running` : ''}",
+   "replace": "${run>1 ? ` · 🧭 ${run-1} days running` : ''}",
    "run": "verify"
   }
  ]

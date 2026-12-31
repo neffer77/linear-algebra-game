@@ -9372,7 +9372,7 @@ const yardAgainNotes = (() => {
   // read before the summary is let go, and drawn right under it
   const rp = method('renderPick(){');
   want(rp.includes("const again=this.againHtml(this.last)+this.slipHtml(this.last)+this.byHandHtml(this.last)+this.slipRuleHtml(this.last);   // and the same drill one tap away, and what slipped most\n    const last=this.summaryHtml(this.last); this.last=null;"), 'order', 'the offer is not read before the summary is let go');
-  want(rp.includes("document.getElementById('trainPick').innerHTML = last + again + head +"), 'drawn', 'the offer is not drawn under the summary');
+  want(rp.includes("document.getElementById('trainPick').innerHTML = last + (typeof Plan!=='undefined' ? Plan.keptHtml(kept) : '') + again + head +"), 'drawn', 'the offer is not drawn under the summary');
   want(method('startPool(what){').includes('this.mode=what;'), 'mode', 'a drill does not keep how it began');
   return checks;
 })();
@@ -12763,7 +12763,8 @@ const planNotes = (() => {
   const Sure = { on: true, spots: g => Object.keys(g.blindSpots || {}) };
   const Spaced = { on: true, week: () => ({ done: [], near: ['chainRule'] }) };
   const Roots = { on: true, ready: () => ['limPoly', 'chainRule'], needs: k => k === 'chainRule' ? ['powerRule'] : [] };
-  const P = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', src + ';return Plan;')(G, TL, Sure, Spaced, Roots);
+  const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const P = new Function('Game', 'TOPIC_LABEL', 'Sure', 'Spaced', 'Roots', 'dayKey', src + ';return Plan;')(G, TL, Sure, Spaced, Roots, dk);
   let p = P.pool('plan:blind');
   want(p && JSON.stringify(p.keys) === '["dot","det2"]' && p.title === '🙈 Work your blind spots', 'blind spots', JSON.stringify(p));
   p = P.pool('plan:space');
@@ -12774,13 +12775,38 @@ const planNotes = (() => {
   const h = P.html();
   want(h.includes('id="planPanel"') && h.includes("Train.startPool('plan:blind')") && h.includes('2 topics mixed: topics you were sure of, and missed') && h.includes("Train.startPool('plan:space')") && h.includes('1 topic mixed'), 'in the yard', h);
   want(P.btn('blind', 'planBlindMap').includes('id="planBlindMap"') && P.btn('space', 'x').includes('id="x"'), 'on the map', P.btn('blind', 'planBlindMap'));
-  want(P.tag('dot').includes('planBlind') && P.tag('chainRule') === '', 'marked', P.tag('dot'));
+  want(P.tag('dot').includes('planBlind') && !P.tag('chainRule').includes('planBlind') && P.tag('limPoly') === '', 'marked', P.tag('dot'));
+  want(P.tag('chainRule').includes('planSpace') && !P.tag('dot').includes('planSpace'), 'a day short, marked', P.tag('chainRule'));
+  // kept: five or more at 60%, once a drill a day; the whole plan pays more and runs days
+  G.s.gold = 0;
+  let k = P.kept({ mode: 'plan:blind', n: 4, c: 4 });
+  want(k && k.short && G.s.gold === 0 && P.keptHtml(k).includes('five riddles or more'), 'too short', JSON.stringify(k));
+  want(P.kept({ mode: 'plan:blind', n: 10, c: 5 }).short && P.kept({ mode: 'weak', n: 9, c: 9 }) === null && P.kept(null) === null, 'too few right', 'a poor drill was kept');
+  k = P.kept({ mode: 'plan:blind', n: 6, c: 5 });
+  want(k && k.pay === 10 && !k.whole && G.s.gold === 10 && P.keptHtml(k).includes('Plan kept: Work your blind spots · 🪙 +10'), 'kept', JSON.stringify(k));
+  want(P.kept({ mode: 'plan:blind', n: 6, c: 6 }).again && G.s.gold === 10, 'once a day', String(G.s.gold));
+  want(P.btn('blind').includes('Work your blind spots ✓') && !P.btn('space').includes('✓') && P.dayLine().includes('Today: 1 of 3 kept') && P.html().includes('id="planDay"'), 'ticked', P.dayLine());
+  G.s.planRun = { last: dk(new Date(Date.now() - 864e5)), n: 2, best: 2 };
+  P.kept({ mode: 'plan:space', n: 5, c: 5 });
+  want(G.s.gold === 20 && !G.s.planDay.whole, 'not yet whole', String(G.s.gold));
+  k = P.kept({ mode: 'plan:ready', n: 5, c: 3 });
+  want(k.whole === 25 && k.run === 3 && G.s.gold === 55 && G.s.planRun.best === 3 && P.keptHtml(k).includes('the whole plan kept today, 🪙 +25 · 3 days running'), 'the whole plan', JSON.stringify(k));
+  want(P.dayLine().includes('Today: 3 of 3 kept, the whole plan · 🧭 3 days running'), 'the day', P.dayLine());
+  G.s.planRun = { last: '1999-1-1', n: 9 }; G.s.planDay = { d: dk(new Date()), k: {} };
+  Roots.on = false; Spaced.on = false;
+  k = P.kept({ mode: 'plan:blind', n: 5, c: 5 });
+  want(k && !k.whole, 'one is not a plan', JSON.stringify(k));
+  Roots.on = true; Spaced.on = true; G.s.planDay = { d: dk(new Date()), k: { blind: 1, space: 1 } };
+  k = P.kept({ mode: 'plan:ready', n: 5, c: 5 });
+  want(k.whole && k.run === 1, 'a broken run starts again', JSON.stringify(G.s.planRun));
+  delete G.s.planDay; delete G.s.planRun;
   Sure.on = false; Spaced.on = false; Roots.on = false;
   want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'its sources off', P.html());
   Sure.on = true; P.on = false;
   want(P.pool('plan:blind') === null && P.html() === '' && P.tag('dot') === '', 'switched off', 'the plan still shows when off');
   // wired
   want(html.includes("    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }") && html.includes("    if(typeof Plan!=='undefined') head += Plan.html();"), 'drilled', 'the plan is not drilled in the yard');
+  want(html.includes("const kept=typeof Plan!=='undefined' ? Plan.kept(this.last) : null;") && html.includes("Plan.keptHtml(kept)"), 'kept on leaving', 'leaving a plan drill keeps nothing');
   want(html.includes("(typeof Plan!=='undefined' ? Plan.tag(k) : '')") && html.includes("Plan.btn('blind', 'planBlindMap')") && html.includes("Plan.btn('space', 'planSpaceMap')"), 'drawn', 'the plan is not on the map or the topic list');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.plan && typeof Plan !== 'undefined') Plan.on = false;"), 'play tests', 'the play tests meet the plan unasked');
   return checks;
