@@ -1698,6 +1698,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚔️ Misses so far.** Each step of a gauntlet says the misses in the run so far.
 - **⚔️ The gauntlet's best.** The fewest misses in a realm's gauntlet are kept as its best, shown on the map, and a run that beats it says so.
 - **🎆 Gauntlets run.** The old year's ledger counts the gauntlets run.
+- **🎯 Sure, in an exam.** Each exam riddle can be marked "I'm sure" before its pick.
+- **🎯 The calls weighed.** An exam's report says how many riddles were marked sure and how many of those were right.
+- **🪙 Sure and right.** Each exam riddle sure and right pays 🪙 1.
+- **🙈 Sure and missed.** An exam riddle sure and missed makes its topic a blind spot, and is marked so among what slipped.
+- **🎯 All told.** Sure calls in exams count with your sure calls all told.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

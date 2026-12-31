@@ -67281,6 +67281,33 @@ const Exam = {
      the report says how the last ones ran; beating the last by two or more
      pays 🪙 5. The old year's ledger counts the exams sat. */
   LOG: 5, UP: 2, UP_PAY: 5, RE_PAY: 1, RE_ALL: 3, last: null, re: null,
+  /* Sure, in an exam. Before a pick, each riddle can be marked "I'm sure".
+     The report says how many were sure and how many of those were right;
+     each sure and right pays 🪙 1, and each sure and missed makes its topic a
+     blind spot and is marked so among what slipped. The calls count with the
+     knight's sure calls all told. */
+  SURE_PAY: 1,
+  sureTap(){
+    const r=this.run; if(!r) return false;
+    r.sure=!r.sure;
+    const b=typeof document!=='undefined' && document.getElementById('examSure');
+    if(b){ b.textContent=r.sure ? '🎯 Marked as sure' : "🎯 I'm sure of this one"; b.setAttribute('aria-pressed', r.sure ? 'true' : 'false'); }
+    return r.sure;
+  },
+  sureTake(g, items){
+    const sure=items.filter(it=>it.sure), ok=sure.filter(it=>it.ok);
+    if(!g || !sure.length) return {n:0, ok:0, pay:0, blind:[]};
+    if(g.sureN==null) g.sureN=(g.sureRight||0)+Object.values(g.blindSpots||{}).reduce((a,b)=>a+((b && b.miss)||0), 0);   // as the yard's sure calls count them
+    g.sureN+=sure.length; g.sureRight=(g.sureRight||0)+ok.length;
+    const b=g.blindSpots=g.blindSpots||{}, blind=[];
+    for(const it of sure) if(!it.ok){ b[it.k]={miss:((b[it.k] && b[it.k].miss)||0)+1, ok:0}; if(!blind.includes(it.k)) blind.push(it.k); }
+    const pay=ok.length*this.SURE_PAY; g.gold+=pay;
+    return {n:sure.length, ok:ok.length, pay, blind};
+  },
+  sureLine(s){
+    if(!s || !s.n) return '';
+    return \`<div class="small" id="examSureLine" style="margin-top:2px">🎯 Sure on \${s.n}: \${s.ok} right\${s.pay ? \`, 🪙 \${s.pay}\` : ''}\${s.blind.length ? \`. \${s.blind.map(k=>TOPIC_LABEL[k]||k).join(', ')} \${s.blind.length===1 ? 'is a blind spot' : 'are blind spots'} now\` : ''}.</div>\`;
+  },
   logKey(r){ return (r.deep ? 'h' : '')+r.i; },
   trend(g, r){
     const lg=(g && g.examLog && g.examLog[this.logKey(r)]) || []; if(lg.length<2) return '';
@@ -67437,6 +67464,7 @@ const Exam = {
         <div class="sub" style="margin-top:4px">\${TOPIC_LABEL[it.k]||it.st.topic}. No verdict until the end: pick and go on.</div>
         <div class="cxeg examQ" style="text-align:center;line-height:1.5;overflow-x:auto">\${it.st.q}</div><div id="examFig"></div>
         <div id="examOpts" style="margin-top:8px">\${it.st.choices.map((c,j)=>\`<button class="btn choice examOpt" data-j="\${j}" onclick="Exam.pick(\${j})">\${c}</button>\`).join('')}</div>
+        <button class="btn sm ghost" id="examSure" aria-pressed="false" style="width:auto;margin-top:6px" onclick="Exam.sureTap()">🎯 I'm sure of this one</button>
       </div>
       <button class="btn ghost" id="examBack" onclick="Exam.quit()">← Leave the exam</button>\`;
     if(it.st.fig && typeof Figure!=='undefined') Figure.render(it.st.fig, document.getElementById('examFig'));
@@ -67445,7 +67473,7 @@ const Exam = {
     const r=this.run; if(!r) return;
     const it=r.items[r.at]; if(!it || it.pick!=null) return;
     const c=it.st.choices[j]; if(c===undefined) return;
-    it.pick=c; it.ok=c===it.st.a;
+    it.pick=c; it.ok=c===it.st.a; it.sure=!!r.sure; r.sure=false;
     if(typeof Sfx!=='undefined' && Sfx.tap) Sfx.tap();
     r.at++;
     if(r.at>=this.N) return this.end();
@@ -67461,6 +67489,7 @@ const Exam = {
     if(g){
       g.gold+=pay;
       g.examN=(g.examN||0)+1;   // every exam sat, all told
+      r.sureR=this.sureTake(g, r.items);   // its sure calls
       { const lg=g.examLog=g.examLog||{}, key=this.logKey(r), prev=(lg[key]||[]).slice(-1)[0];
         lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);
         if(prev!=null && n-prev>=this.UP){ g.gold+=this.UP_PAY; r.up=n-prev; } }   // up on last time
@@ -67478,11 +67507,11 @@ const Exam = {
     if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);   // each miss kept for the mistake book
     const rows=miss.map(it=>{
       const why=it.st.why && it.st.why[it.pick];
-      return \`<details class="small examMiss" style="margin-top:6px;text-align:left"><summary>\${TOPIC_LABEL[it.k]||it.k}: you picked <b>\${it.pick}</b>; it is <b>\${it.st.a}</b></summary>
+      return \`<details class="small examMiss" style="margin-top:6px;text-align:left"><summary>\${TOPIC_LABEL[it.k]||it.k}: you picked <b>\${it.pick}</b>; it is <b>\${it.st.a}</b>\${it.sure ? ' <span class="examWasSure" style="color:#ffb36b">· you were sure</span>' : ''}</summary>
         <div class="cxeg" style="margin-top:4px">\${it.st.q}</div>\${why ? \`<div style="margin-top:4px;color:#ffb36b">Why not \${it.pick}: \${why}</div>\` : ''}<div style="margin-top:4px">\${it.st.ex||''}</div></details>\`;
     }).join('');
     const html=\`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">\${r.deep ? \`🏛️ \${r.nm} honours exam\` : \`🎓 \${r.nm} exam\`}: \${n} of \${this.N}, grade \${this.grade(n)}</h2>
-        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 \${pay}\${clean ? \`, with \${this.CLEAN} for all \${this.N} right\` : ''}\${n>was ? (was ? \` · a new best, past \${was}\` : ' · your first best') : \` · best \${was}\`}\${r.today ? \` · 🗓️ today's exam, 🪙 \${this.DAY_PAY} more\` : ''}\${r.up ? \` · ⬆️ up \${r.up} on last time, 🪙 \${this.UP_PAY} more\` : ''}</div>\${this.trend(g, r)}\${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
+        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 \${pay}\${clean ? \`, with \${this.CLEAN} for all \${this.N} right\` : ''}\${n>was ? (was ? \` · a new best, past \${was}\` : ' · your first best') : \` · best \${was}\`}\${r.today ? \` · 🗓️ today's exam, 🪙 \${this.DAY_PAY} more\` : ''}\${r.up ? \` · ⬆️ up \${r.up} on last time, 🪙 \${this.UP_PAY} more\` : ''}</div>\${this.trend(g, r)}\${this.sureLine(r.sureR)}\${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
         <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">\${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>\${r.grand ? (()=>{ const b=this.byStrand(r.items); return \`<div class="small" id="examStrands" style="margin-top:4px">📊 \${b.es.map(e=>\`\${e.nm} \${e.ok}/\${e.n}\`).join(' · ')}</div>\${b.weak ? \`<button class="btn sm" id="examWeak" style="width:auto;margin-top:4px" onclick="Exam.start(\${b.weak.i})">🎯 Take the \${b.weak.nm} exam, your weakest here</button>\` : ''}\`; })() : ''}
         \${miss.length ? \`<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>\${rows}
         <button class="btn sm" id="examRetakeGo" style="width:auto;margin-top:6px" onclick="Exam.retake()">🔁 Retake the \${miss.length===1 ? 'one' : miss.length} you missed, now</button>
