@@ -19,7 +19,7 @@ module.exports = {
     await t.newKnight('Ada');
     await t.ev(() => {
       for (const k of ['dot', 'det2']) { const m = Mastery.rec(k); m.seen = 4; m.c = 2; m.w = 2; m.m = 0.4; }
-      Game.s.blindSpots = { dot: { miss: 2, ok: 0 }, det2: { miss: 1, ok: 0 } }; Game.s.qCount = 40; Game.save();
+      Game.s.blindSpots = { dot: { miss: 2, ok: 0 }, det2: { miss: 1, ok: 0 } }; Game.s.qCount = 40; Game.s.cleared['0:0'] = 'B'; Game.save();   // past the cellar, so the map card shows the road ahead
       UI.go('s-map');
     });
     await sleep(300);
