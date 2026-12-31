@@ -669,6 +669,7 @@ const SUITES = [
   require('./play/rootsfell'),   // shore up the roots: a fall names the loose root of what slipped
   require('./play/trophyperk'),  // three of a kind: a third trophy earns a lasting perk
   require('./play/rested'),      // rested topics: learned, left a while, and brought back
+  require('./play/yearturn'),    // the turn of the year: its last win and its first
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

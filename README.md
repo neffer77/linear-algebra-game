@@ -1673,6 +1673,11 @@ The game is built so that losing teaches you as much as winning.
 - **💤 Rested, marked.** The Training Grounds' topic list marks each rested topic.
 - **💤 On the way in.** The Competency Map's way in counts the rested topics.
 - **🎆 Rest in the ledger.** The old year's ledger counts the rested topics brought back.
+- **🎆 The year's last win.** From six in the evening on 31 December, the first campaign victory pays 🪙 20, once a year.
+- **🎆 The year's first win.** On 1 January the first campaign victory pays 🪙 30, with a banner.
+- **🎆 Where the old year ended.** The year's first win names the foe the old year's last win was over.
+- **🎆 The last win waits.** On the old year's last evening the map card says the year's last win is still to take.
+- **🎆 The first win waits.** On 1 January the map card says the year's first win is still to take.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

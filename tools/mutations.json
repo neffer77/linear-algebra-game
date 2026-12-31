@@ -1,64 +1,64 @@
 {
- "change": "Batch FH: rested topics",
+ "change": "Batch FI: the turn of the year",
  "mutations": [
   {
-   "name": "rested too soon",
-   "find": "this.away(g, k)>=this.REST && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
-   "replace": "this.away(g, k)>=1 && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
+   "name": "eve from noon",
+   "find": "  eve(d){ return d.getMonth()===11 && d.getDate()===31 && d.getHours()>=this.FROM; },",
+   "replace": "  eve(d){ return d.getMonth()===11 && d.getDate()===31; },",
    "run": "verify"
   },
   {
-   "name": "rested unlearned",
-   "find": "this.away(g, k)>=this.REST && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
-   "replace": "this.away(g, k)>=this.REST)\n      .sort(",
+   "name": "last win twice",
+   "find": "      if(g.yearLast===y) return null;\n      g.yearLast=y;",
+   "replace": "      g.yearLast=y;",
    "run": "verify"
   },
   {
-   "name": "shortest first",
-   "find": "      .sort((a,b)=>this.away(g, b)-this.away(g, a));",
-   "replace": "      .sort((a,b)=>this.away(g, a)-this.away(g, b));",
+   "name": "last win unpaid",
+   "find": "g.yearLast=y; g.yearLastFoe=B.foe.nm; g.gold=(g.gold||0)+this.LAST;",
+   "replace": "g.yearLast=y; g.yearLastFoe=B.foe.nm;",
    "run": "verify"
   },
   {
-   "name": "back unpaid",
-   "find": "    g.gold=(g.gold||0)+this.PAY; g.restBack=(g.restBack||0)+1;",
-   "replace": "    g.restBack=(g.restBack||0)+1;",
-   "run": "verify"
-  },
-  {
-   "name": "back on a miss",
-   "find": "    if(!this.on || !ok || !g || !k) return null;\n    const n=this.away(g, k);",
-   "replace": "    if(!this.on || !g || !k) return null;\n    const n=this.away(g, k);",
-   "run": "verify"
-  },
-  {
-   "name": "read after the answer",
-   "find": "    this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;   // a rested topic brought back, read before the answer moves it\n    const res=Mastery.update(topic, ok, weight);\n",
-   "replace": "    const res=Mastery.update(topic, ok, weight);\n    this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;   // a rested topic brought back, read before the answer moves it\n",
-   "run": "verify"
-  },
-  {
-   "name": "rest unsaid",
-   "find": "${typeof Rest!=='undefined' && Game.s ? Rest.say(Game.rested, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "rest unmarked",
-   "find": "+(typeof Rest!=='undefined' ? Rest.tag(k) : '');",
-   "replace": "+'';",
-   "run": "verify"
-  },
-  {
-   "name": "no rested drill",
-   "find": "    rested: {ic:'💤', nm:'Bring back the rested', why:'topics you learned and have not met in a while', keys:()=>typeof Rest!=='undefined' && Rest.on ? Rest.list(Game.s) : []},\n",
+   "name": "first win twice",
+   "find": "      if(g.yearFirstWin===y) return null;\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "ledger forgets rest",
-   "find": "    if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);\n",
+   "name": "first win unpaid",
+   "find": "      g.yearFirstWin=y; g.gold=(g.gold||0)+this.FIRST;",
+   "replace": "      g.yearFirstWin=y;",
+   "run": "verify"
+  },
+  {
+   "name": "no banner",
+   "find": "      if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('🎆 THE YEAR\\'S FIRST WIN'",
+   "replace": "      if(false) Celebrate.banner('🎆 THE YEAR\\'S FIRST WIN'",
+   "run": "verify"
+  },
+  {
+   "name": "old year unnamed",
+   "find": "prev:g.yearLast===y-1 && g.yearLastFoe ? g.yearLastFoe : null};",
+   "replace": "prev:null};",
+   "run": "verify"
+  },
+  {
+   "name": "any old year named",
+   "find": "prev:g.yearLast===y-1 && g.yearLastFoe ? g.yearLastFoe : null};",
+   "replace": "prev:g.yearLastFoe||null};",
+   "run": "verify"
+  },
+  {
+   "name": "not on the card",
+   "find": "          ${typeof YearTurn!=='undefined' ? YearTurn.line(yturn, this.foe.nm) : ''}\n",
    "replace": "\n",
+   "run": "verify"
+  },
+  {
+   "name": "not on the map",
+   "find": "+(typeof YearTurn!=='undefined' ? YearTurn.ahead(g) : ''); },",
+   "replace": "; },",
    "run": "verify"
   }
  ]
