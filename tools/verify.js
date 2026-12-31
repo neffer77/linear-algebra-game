@@ -13130,6 +13130,52 @@ const yearTurnNotes = (() => {
   return checks;
 })();
 
+/* The long rivalry: every duel is kept on the save, his challenge says the
+   score, each duel he loses makes him harder and richer, every fifth duel won
+   earns his respect, a run of duels won is said, and the ledger keeps it. */
+const rivalLongNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Rival = {'), html.indexOf('/* A familiar. Twenty'));
+  let checks = 0; const banners = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('long rivalry', key, msg); };
+  const REALMS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ nm: 'R' + i, foes: [{ nm: 'a', hp: 10, gold: 5, xp: 4, atk: 3 }, { nm: 'b', hp: 30, gold: 10, xp: 6, atk: 20 }, { nm: 'Boss', hp: 50, gold: 40, xp: 9, atk: 7, boss: true }] }));
+  const Game = { s: { gold: 0, cleared: {} } };
+  REALMS.forEach((r, i) => { Game.s.cleared[i + ':1'] = 'A'; });
+  const V = new Function('R', 'Game', 'REALMS', 'Reckon', 'Celebrate', src + ';return Rival;')({ pick: a => a[0] }, Game, REALMS, { line: () => 'RECKON' }, { banner: (t, sub) => banners.push(t + ' ' + sub) });
+  const duel = ri => ({ mode: 'campaign', ri, foe: V.make(ri) });
+  const plain = ri => ({ mode: 'campaign', ri, foe: REALMS[ri].foes[1] });
+  // a new knight: no score, no study, his usual purse
+  want(V.make(0).gold === 20 && V.make(0).atk === 22 && !V.offer(plain(0)).includes('rivalScore') && V.score() === '', 'fresh', JSON.stringify(V.make(0)));
+  // lost to: kept, and said on his challenge and his gloat
+  V.fell(duel(0));
+  want(JSON.stringify(Game.s.corvin) === '{"w":0,"l":1,"run":0}' && V.offer(plain(0)).includes('📜 All told, he leads 1–0') && V.gloat(true, 0).includes('id="rivalScore"'), 'lost to', JSON.stringify(Game.s.corvin) + V.offer(plain(0)));
+  want(V.make(0).gold === 20, 'no study from a win of his', JSON.stringify(V.make(0)));
+  // won: kept, and he goes away to study
+  V.won(duel(0));
+  want(Game.s.corvin.w === 1 && Game.s.corvin.run === 1 && V.make(1).gold === 22 && V.make(1).atk === 23, 'studied', JSON.stringify([Game.s.corvin, V.make(1)]));
+  const o = V.offer(plain(1));
+  want(o.includes('📜 All told, you stand level at 1–1 · he has studied since you beat him: 5% harder, 10% more gold') && o.indexOf('rivalScore') > o.indexOf('rivalReckon') && o.indexOf('rivalScore') < o.indexOf('rivalGo'), 'level', o);
+  want(V.longLine() === '' && !V.line(true).includes('rivalRun'), 'one is no run', V.longLine());
+  V.won(duel(1));
+  want(V.line(true).includes('<div class="small" id="rivalRun" style="margin-top:2px">🔥 2 duels won in a row.</div>') && V.offer(plain(2)).includes('you lead 2–1'), 'a run', V.line(true));
+  V.fell(duel(2)); want(Game.s.corvin.run === 0 && V.longLine() === '', 'a run broken', JSON.stringify(Game.s.corvin));
+  // the fifth won all told: his respect, once
+  V.won(duel(2)); V.won(duel(3)); const g0 = Game.s.gold; const b0 = banners.length;
+  V.won(duel(4));
+  want(Game.s.corvin.w === 5 && V.respectNow && Game.s.gold - g0 === 20 + (V.saluteNow ? 25 : 0) && banners.slice(b0).includes("SIR CORVIN'S RESPECT 5 duels won all told · 🪙 +20") && V.line(true).includes("🎖️ Sir Corvin's respect: 5 duels won all told, 🪙 +20."), 'respect', JSON.stringify([Game.s.gold - g0, banners]));
+  V.won(duel(5)); want(!V.respectNow && !V.line(true).includes('rivalRespect'), 'respect once', V.line(true));
+  // study stops at six
+  V.won(duel(6)); V.won(duel(7));
+  want(V.studied() === 6 && V.make(0).gold === 32 && V.make(0).atk === 29, 'study capped', JSON.stringify([V.studied(), V.make(0)]));
+  // off: nothing kept
+  V.long = false; const keep = JSON.stringify(Game.s.corvin); V.fell(duel(0));
+  want(JSON.stringify(Game.s.corvin) === keep && V.score() === '' && V.make(0).gold === 20, 'off', JSON.stringify(Game.s.corvin)); V.long = true;
+  // wired: the ledger keeps the score, the play tests keep it off
+  want(html.includes("if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);"), 'ledger', 'the ledger does not keep the score');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.corvinlong && typeof Rival !== 'undefined') Rival.long = false;"), 'play tests', 'the play tests keep the rivalry');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -16829,7 +16875,7 @@ const rivalFellNotes = (() => {
   const REALMS = new Function(realms + ';return REALMS;')();
   const Game = { s: null };
   for (const at of [0, 1, 2]) {
-    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[at % a.length] }, Game, REALMS, { line: () => '' });
+    const V = new Function('R', 'Game', 'REALMS', 'Reckon', src + ';return Rival;')({ pick: a => a[at % a.length] }, Game, REALMS, { line: () => '' }); V.long = false;   // the long rivalry has checks of its own
     for (let ri = 0; ri < REALMS.length; ri++) {
       const fi = V.fi(ri), rv = { mode: 'campaign', ri, foe: V.make(ri) };
       Game.s = { hp: 50, cleared: { [ri + ':' + fi]: 'B' } };
@@ -53712,6 +53758,7 @@ console.log(`  deeds: ${deedNotes} checks on the road's new deeds together`);
 console.log(`  trophy: ${trophyNotes} checks on the trophy wall`);
 console.log(`  rest: ${restNotes} checks on rested topics brought back`);
 console.log(`  yearturn: ${yearTurnNotes} checks on the year's last win and first`);
+console.log(`  long rivalry: ${rivalLongNotes} checks on Sir Corvin's score, his study and his respect`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
