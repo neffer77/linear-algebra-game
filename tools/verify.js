@@ -12779,7 +12779,7 @@ const spacedNotes = (() => {
   want(S.nodeLine(D(30)) === ' · 🗓️ 1 spaced this week' && S.nodeLine(new Date(2027, 0, 20)) === '', 'on the way in', S.nodeLine(D(30)));
   // wired
   want(html.includes("    this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;") && html.includes("${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}"), 'kept on every answer', 'the day is not kept, or not said in the yard');
-  want(html.includes("      ${typeof Spaced!=='undefined' ? Spaced.mapHtml() : ''}\n") && html.includes("${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}</div>"), 'drawn', 'spaced topics are not on the map');
+  want(html.includes("      ${typeof Spaced!=='undefined' ? Spaced.mapHtml() : ''}\n") && html.includes("${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}${typeof Rest!=='undefined' ? Rest.nodeLine() : ''}</div>"), 'drawn', 'spaced topics are not on the map');
   S.on = false;
   want(S.mark({ gold: 0 }, 'dot', true, D(30)) === null && S.mapHtml(D(30)) === '' && S.nodeLine(D(30)) === '' && S.say({ spaced: true, pay: 5 }, 'x') === '', 'switched off', 'spacing still counts when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.spaced && typeof Spaced !== 'undefined') Spaced.on = false;"), 'play tests', 'the play tests meet spacing unasked');
@@ -13037,6 +13037,44 @@ const trophyNotes = (() => {
   T.on = false;
   want(T.add({}, 'pack', 'Bat') === null && (G.s = { trophies: [{ k: 'pack', nm: 'Bat' }] }, T.html() === ''), 'switched off', 'trophies still hang when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.trophy && typeof Trophy !== 'undefined') Trophy.on = false;"), 'play tests', 'the play tests meet trophies unasked');
+  return checks;
+})();
+
+/* Rested topics: learned and left for sixty answers, brought back right pays
+   🪙 3; drilled together in the plan, marked, counted on the way in and in the
+   ledger. */
+const restNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ri = html.indexOf('const Rest = {'), src = html.slice(ri, html.indexOf('\n};\n', ri) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rest', key, msg); };
+  const E = { dot: 0.8, det2: 0.7, chainRule: 0.3, mag: 0.9 };
+  const TL = { dot: 'Dot Product', det2: '2×2 Determinant', chainRule: 'Chain Rule', mag: 'Magnitude' };
+  const G = { s: null };
+  const R = new Function('Game', 'Mastery', 'TOPIC_LABEL', src + ';return Rest;')(G, { eff: k => E[k] || 0 }, TL);
+  const g = { gold: 0, qCount: 200, topicStats: { dot: { seen: 5, last: 100 }, det2: { seen: 3, last: 130 }, chainRule: { seen: 4, last: 10 }, mag: { seen: 2, last: 180 }, bogus: { seen: 2, last: 0 } } };
+  want(R.away(g, 'dot') === 100 && R.away(g, 'mag') === 20 && R.away(g, 'nope') === -1 && R.away({ qCount: 9, topicStats: { x: { seen: 1, last: -999 } } }, 'x') === -1, 'how long away', String(R.away(g, 'dot')));
+  want(JSON.stringify(R.all(g)) === '["dot","det2"]', 'rested: learned, and long away, longest first', JSON.stringify(R.all(g)));
+  let r = R.back(g, 'dot', true);
+  want(r && r.n === 100 && r.pay === 3 && g.gold === 3 && g.restBack === 1 && R.say(r, 'Dot Product').includes('💤 Dot Product, back after 100 answers away, and right · 🪙 3.'), 'brought back', JSON.stringify(r));
+  want(R.back(g, 'dot', false) === null && R.back(g, 'mag', true) === null && R.back(g, 'chainRule', true) === null && g.gold === 3, 'only right, rested and learned', JSON.stringify(g));
+  G.s = g; R._all = null;
+  want(R.tag('det2').includes('restMark') && R.tag('mag') === '' && R.nodeLine() === ' · 💤 2 rested', 'marked and counted', R.nodeLine());
+  g.topicStats.dot.last = 199; g.qCount = 201;
+  want(!R.all(g).includes('dot') && R.nodeLine() === ' · 💤 1 rested', 'read again after an answer', JSON.stringify(R.all(g)));
+  { const many = { qCount: 500, topicStats: {} }; for (let i = 0; i < 9; i++) { many.topicStats['t' + i] = { seen: 1, last: i }; E['t' + i] = 0.6; TL['t' + i] = 'T' + i; }
+    want(R.list(many).length === 6 && R.all(many).length === 9 && R.list(many)[0] === 't0', 'six to a drill', JSON.stringify(R.list(many))); }
+  // wired: read before the answer moves it, said in the yard, marked, counted, drilled in the plan, in the ledger
+  const ra = html.slice(html.indexOf('  recordAnswer(topic, ok, weight){'), html.indexOf('  recordAnswer(topic, ok, weight){') + 900);
+  want(ra.indexOf("this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;") > 0 && ra.indexOf('this.rested=') < ra.indexOf('Mastery.update(topic, ok, weight)'), 'read before', 'a rest is read after the answer moves it');
+  want(html.includes("${typeof Rest!=='undefined' && Game.s ? Rest.say(Game.rested, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}") && html.includes("+(typeof Rest!=='undefined' ? Rest.tag(k) : '');") && html.includes("${typeof Rest!=='undefined' ? Rest.nodeLine() : ''}</div>"), 'drawn', 'rested topics are not drawn');
+  want(html.includes("    rested: {ic:'💤', nm:'Bring back the rested'") && html.includes("Rest.list(Game.s)"), 'in the plan', 'the plan does not drill the rested');
+  { const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
+    const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
+    want(L.ledger({ cleared: { '0:0': 1 }, qCount: 5, restBack: 7 }).includes('💤 7 rested topics brought back') && !L.ledger({ cleared: { '0:0': 1 }, qCount: 5 }).includes('rested'), 'in the ledger', L.ledger({ cleared: { '0:0': 1 }, qCount: 5, restBack: 7 })); }
+  R.on = false;
+  want(R.back(g, 'det2', true) === null && R.all(g).length === 0 && R.tag('det2') === '' && R.nodeLine() === '' && R.say({ n: 5, pay: 3 }, 'x') === '', 'switched off', 'rest still counts when off');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.rest && typeof Rest !== 'undefined') Rest.on = false;"), 'play tests', 'the play tests meet rested topics unasked');
   return checks;
 })();
 
@@ -53620,6 +53658,7 @@ console.log(`  nemesis: ${nemesisNotes} checks on the nemesis`);
 console.log(`  plan: ${planNotes} checks on the learning plan's drills`);
 console.log(`  deeds: ${deedNotes} checks on the road's new deeds together`);
 console.log(`  trophy: ${trophyNotes} checks on the trophy wall`);
+console.log(`  rest: ${restNotes} checks on rested topics brought back`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

@@ -1,64 +1,64 @@
 {
- "change": "Batch FG: three of a kind",
+ "change": "Batch FH: rested topics",
  "mutations": [
   {
-   "name": "perks at two",
-   "find": "perk(kind){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && ((g.trophyBy||{})[kind]||0)>=this.NEED); },",
-   "replace": "perk(kind){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && ((g.trophyBy||{})[kind]||0)>=this.NEED-1); },",
+   "name": "rested too soon",
+   "find": "this.away(g, k)>=this.REST && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
+   "replace": "this.away(g, k)>=1 && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
    "run": "verify"
   },
   {
-   "name": "kinds uncounted",
-   "find": "    const by=g.trophyBy=g.trophyBy||{}; by[kind]=(by[kind]||0)+1;\n",
-   "replace": "    const by=g.trophyBy=g.trophyBy||{};\n",
+   "name": "rested unlearned",
+   "find": "this.away(g, k)>=this.REST && Mastery.eff(k)>=this.LEARNT)\n      .sort(",
+   "replace": "this.away(g, k)>=this.REST)\n      .sort(",
    "run": "verify"
   },
   {
-   "name": "perk unsaid",
-   "find": "    if(by[kind]===this.NEED && typeof UI!=='undefined' && UI.toast) UI.toast(`🏆 Three of a kind:",
-   "replace": "    if(false && typeof UI!=='undefined' && UI.toast) UI.toast(`🏆 Three of a kind:",
+   "name": "shortest first",
+   "find": "      .sort((a,b)=>this.away(g, b)-this.away(g, a));",
+   "replace": "      .sort((a,b)=>this.away(g, a)-this.away(g, b));",
    "run": "verify"
   },
   {
-   "name": "perk said every time",
-   "find": "    if(by[kind]===this.NEED && typeof UI",
-   "replace": "    if(by[kind]>=this.NEED && typeof UI",
+   "name": "back unpaid",
+   "find": "    g.gold=(g.gold||0)+this.PAY; g.restBack=(g.restBack||0)+1;",
+   "replace": "    g.restBack=(g.restBack||0)+1;",
    "run": "verify"
   },
   {
-   "name": "no Nemesis-bane",
-   "find": "+(typeof Trophy!=='undefined' && Trophy.perk('nemesis') ? 0.5 : 0); },",
-   "replace": "+0; },",
+   "name": "back on a miss",
+   "find": "    if(!this.on || !ok || !g || !k) return null;\n    const n=this.away(g, k);",
+   "replace": "    if(!this.on || !g || !k) return null;\n    const n=this.away(g, k);",
    "run": "verify"
   },
   {
-   "name": "no Brush-sense",
-   "find": "  every(){ return this.EVERY-(typeof Trophy!=='undefined' && Trophy.perk('pack') ? 1 : 0); },",
-   "replace": "  every(){ return this.EVERY; },",
+   "name": "read after the answer",
+   "find": "    this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;   // a rested topic brought back, read before the answer moves it\n    const res=Mastery.update(topic, ok, weight);\n",
+   "replace": "    const res=Mastery.update(topic, ok, weight);\n    this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;   // a rested topic brought back, read before the answer moves it\n",
    "run": "verify"
   },
   {
-   "name": "Brush-sense unused",
-   "find": "    if(!(x < 1/this.every()) && this.dry+1<this.SURE){",
-   "replace": "    if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){",
+   "name": "rest unsaid",
+   "find": "${typeof Rest!=='undefined' && Game.s ? Rest.say(Game.rested, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}",
+   "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "no Headhunter",
-   "find": "  most2(){ return this.MOST+(typeof Trophy!=='undefined' && Trophy.perk('most') ? 0.5 : 0); },",
-   "replace": "  most2(){ return this.MOST; },",
+   "name": "rest unmarked",
+   "find": "+(typeof Rest!=='undefined' ? Rest.tag(k) : '');",
+   "replace": "+'';",
    "run": "verify"
   },
   {
-   "name": "Headhunter unpaid",
-   "find": "    const pay=Math.round(B.foe.gold*this.most2()), n=",
-   "replace": "    const pay=Math.round(B.foe.gold*this.MOST), n=",
+   "name": "no rested drill",
+   "find": "    rested: {ic:'💤', nm:'Bring back the rested', why:'topics you learned and have not met in a while', keys:()=>typeof Rest!=='undefined' && Rest.on ? Rest.list(Game.s) : []},\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "perks off the wall",
-   "find": "      ${this.perksHtml(g)}</div>`;",
-   "replace": "      </div>`;",
+   "name": "ledger forgets rest",
+   "find": "    if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);\n",
+   "replace": "\n",
    "run": "verify"
   }
  ]

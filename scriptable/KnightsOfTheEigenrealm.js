@@ -9602,6 +9602,7 @@ const Game = {
     if(typeof Grown!=='undefined') Grown.see(topic);   // where the topic stood before the sitting first moved it
     if(ok) this.s.stats.correct++; else this.s.stats.wrong++;
     if(ok && typeof WeekLedger!=='undefined') try{ WeekLedger.mark(this.s); }catch(e){}   // this week's ledger: today's dot, and a best week passed
+    this.rested=typeof Rest!=='undefined' ? Rest.back(this.s, topic, ok) : null;   // a rested topic brought back, read before the answer moves it
     const res=Mastery.update(topic, ok, weight);
     this.spaced=typeof Spaced!=='undefined' ? Spaced.mark(this.s, topic, ok) : null;   // the day kept for spaced practice
     this.s.qCount++;
@@ -17322,6 +17323,7 @@ const Ledger = {
     if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.planWhole) bits.push(\`🧭 \${g.planWhole} whole \${g.planWhole===1 ? 'plan' : 'plans'} kept\`);
     { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(\`🌱 \${pf} \${pf===1 ? 'topic' : 'topics'} held with all \${pf===1 ? 'it builds' : 'they build'} on\`); }
+    if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
     if(g.spacedN) bits.push(\`🗓️ \${g.spacedN} \${g.spacedN===1 ? 'topic' : 'topics'} spaced\`);
     if(g.blindCleared) bits.push(\`🙈 \${g.blindCleared} blind \${g.blindCleared===1 ? 'spot' : 'spots'} cleared\`);
@@ -29422,6 +29424,7 @@ const Plan = {
     blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},
     space: {ic:'🗓️', nm:'Space them today', why:'one more day spaces each', keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},
     ready: {ic:'🌱', nm:"Start what's ready", why:'everything each builds on, you hold', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.ready().filter(k=>Roots.needs(k).length) : []},
+    rested: {ic:'💤', nm:'Bring back the rested', why:'topics you learned and have not met in a while', keys:()=>typeof Rest!=='undefined' && Rest.on ? Rest.list(Game.s) : []},
     roots: {ic:'🪨', nm:'Shore up your roots', why:'what the topics you are learning build on', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.shore() : []},
     // the new year's resolution, still open: its topic and the topics it builds on
     resolve: {ic:'🎆', nm:'Your resolution', why:'the topic you resolved to make solid, and what it builds on', keys:()=>{
@@ -29508,6 +29511,47 @@ const Plan = {
     }
     if(typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';
     return \`<span class="mtag planBlind" data-tag="blind" title="A blind spot: you were sure of it, and missed" style="color:#ff8a80;margin-right:4px">🙈</span>\`;
+  }
+};
+
+/* Rested topics. A topic learned (half or better) and then left for sixty
+   answers or more has rested: bringing it back is retrieval practice, the
+   kind that keeps a thing. Answered right after its rest it pays 🪙 3 and
+   says how long it had rested; the learning plan drills the rested topics
+   together, the topic list marks them, the map's way in counts them and the
+   old year's ledger counts those brought back. */
+const Rest = {
+  on: true, REST: 60, PAY: 3, SHOW: 6, LEARNT: 0.5,
+  away(g, k){ const r=g && g.topicStats && g.topicStats[k]; return r && r.seen && typeof r.last==='number' && r.last>=0 ? (g.qCount||0)-r.last : -1; },
+  all(g){
+    if(!this.on || !g || !g.topicStats) return [];
+    const q=g.qCount||0;
+    if(this._all && this._all.q===q && this._all.g===g && Date.now()-this._all.t<500) return this._all.ks;
+    const ks=Object.keys(g.topicStats).filter(k=>(typeof TOPIC_LABEL==='undefined' || TOPIC_LABEL[k]) && this.away(g, k)>=this.REST && Mastery.eff(k)>=this.LEARNT)
+      .sort((a,b)=>this.away(g, b)-this.away(g, a));
+    this._all={q, g, t:Date.now(), ks};
+    return ks;
+  },
+  list(g){ return this.all(g).slice(0, this.SHOW); },
+  // read before the answer moves the topic's last: right after a rest pays
+  back(g, k, ok){
+    if(!this.on || !ok || !g || !k) return null;
+    const n=this.away(g, k); if(n<this.REST || Mastery.eff(k)<this.LEARNT) return null;
+    g.gold=(g.gold||0)+this.PAY; g.restBack=(g.restBack||0)+1;
+    return {n, pay:this.PAY};
+  },
+  say(r, nm){
+    if(!this.on || !r) return '';
+    return \`<div class="small" id="restSay" style="margin-top:4px;color:#b9a6ff">💤 \${nm}, back after \${r.n} answers away, and right · 🪙 \${r.pay}. Bringing back what has rested is how it stays.</div>\`;
+  },
+  tag(k){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g || !this.all(g).includes(k)) return '';
+    return \`<span class="mtag restMark" data-tag="rested" title="Rested: not met in \${this.REST} answers or more" style="color:#b9a6ff;margin-right:4px">💤</span>\`;
+  },
+  nodeLine(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
+    const n=this.all(g).length;
+    return n ? \` · 💤 \${n} rested\` : '';
   }
 };
 
@@ -29919,7 +29963,7 @@ const Competency = {
         <div class="ico" style="font-size:24px">🧭</div>
         <div style="flex:1">
           <div class="nm">Competency Map <span class="tag">\${n.fluent} of \${all.length} fluent</span></div>
-          <div class="dt">\${n.learning} learning · \${n.unmet} not met yet · overall \${Math.round(sc*100)}%\${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}\${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}\${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}</div>
+          <div class="dt">\${n.learning} learning · \${n.unmet} not met yet · overall \${Math.round(sc*100)}%\${typeof Roots!=='undefined' ? Roots.nodeLine() : ''}\${typeof Sure!=='undefined' ? Sure.nodeLine() : ''}\${typeof Spaced!=='undefined' ? Spaced.nodeLine() : ''}\${typeof Rest!=='undefined' ? Rest.nodeLine() : ''}</div>
           <div class="track thin" style="margin-top:5px"><div class="fill" style="width:\${Math.round(sc*100)}%;background:\${Mastery.colour(sc)}"></div></div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
@@ -67427,7 +67471,7 @@ const Train = {
   },
   topicTag(k){
     const r=Game.s && Game.s.topicStats[k];
-    const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k)+Roots.rootTag(k) : '')+(typeof Plan!=='undefined' ? Plan.tag(k) : '');   // ready to learn, or a blind spot, marked
+    const rt=(typeof Roots!=='undefined' ? Roots.readyTag(k)+Roots.rootTag(k) : '')+(typeof Plan!=='undefined' ? Plan.tag(k) : '')+(typeof Rest!=='undefined' ? Rest.tag(k) : '');   // ready to learn, or a blind spot, marked
     if(!r || !r.seen) return rt+\`<span class="mtag" data-tag="new" style="color:var(--dim)">new</span>\`;
     const m=Mastery.eff(k), down=Mastery.drop(k)>=Mastery.DROP;
     return rt+\`<span class="mtag" data-tag="\${Mastery.label(m)}" style="color:\${Mastery.colour(m)}"\${down?' title="It has slipped while you were away"':''}>\${Mastery.label(m)}\${down?' ↓':''}</span>\`;
@@ -67719,7 +67763,7 @@ const Train = {
         \${ok?'Correct.': st.quiet ? 'Not quite.'
             : 'Not quite — the answer was <span style="color:var(--gold)">'+st.a+'</span>.'}</div>
       \${backNote?'':this.moveHtml(TOPIC_LABEL[this.cur.key]||this.cur.topic, was, now)}\${this.ladderHtml(ok, res)}\${c0===null ? '' : SkillBook.seasonNote(this.cur.key, c0)}
-      \${this.guessHtml(ok, guessed)}\${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}\${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}\${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}\${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
+      \${this.guessHtml(ok, guessed)}\${typeof Sure!=='undefined' ? Sure.say(sure, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}\${typeof Roots!=='undefined' ? Roots.opened(this.cur.key, heldWas) : ''}\${typeof Spaced!=='undefined' && Game.s ? Spaced.say(Game.spaced, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}\${typeof Rest!=='undefined' && Game.s ? Rest.say(Game.rested, TOPIC_LABEL[this.cur.key]||this.cur.topic) : ''}\${miss?\`<div class="miss">You chose <b>\${choice}</b>: \${miss}.</div>\`:''}\${slipNote}\${ok ? '' : KindUp.note(choice, st.a)}\${backNote}\${this.ruleHtml(ok)}\${this.redoHtml(ok)}\${this.nameHtml(ok, st)}
       <div>\${st.ex}</div>
       \${done ? \`<button class="btn gold" style="margin-top:10px" onclick="Train.quit()">Back to the yard ▶</button>\`
              : \`<button class="btn gold" style="margin-top:10px" onclick="Train.next()">\${this.redo?'One like it ▶':'Next riddle ▶'}</button>\`}\`;
