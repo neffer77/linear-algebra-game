@@ -672,6 +672,7 @@ const SUITES = [
   require('./play/yearturn'),    // the turn of the year: its last win and its first
   require('./play/missmore'),    // the mistake book, deeper: stubborn misses, the most missed, its drill
   require('./play/corvinlong'),  // the long rivalry: Sir Corvin's score, study and respect
+  require('./play/examagain'),   // an exam, again: retake the misses, the scores kept
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

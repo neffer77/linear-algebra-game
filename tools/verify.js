@@ -11945,7 +11945,7 @@ const examNotes = (() => {
     Game: { s: { gold: 0 }, save: () => saves++ }, TOPIC_LABEL: { a1: 'A one', a2: 'A two', a3: 'A three', b1: 'B one' },
     Train: { renderPick() {} }, Titles: { check: () => titled++ }, Sfx: { tap() {}, coin() {} },
   };
-  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env)); E.UP = 99;   // the rise on last time has checks of its own
   // offered for strands with three met topics, its best said
   want(E.strands().map(x => x.nm + ':' + x.ks.join('/')).join() === 'Alpha:a1/a2/a3', 'strands', JSON.stringify(E.strands()));
   let h = E.html();
@@ -12132,7 +12132,7 @@ const honoursNotes = (() => {
     buildQuestion: (k, d) => { n++; depths.push(d); return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'W' + n, why: {}, choices: ['W' + n, 'R' + n] }; },
     Game: { s: { gold: 0 }, save() {} }, TOPIC_LABEL: { a1: 'A one' }, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} },
   };
-  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env)); E.UP = 99;   // the rise on last time has checks of its own
   const g = env.Game.s;
   const take = (d, right) => { E.start(0, d); for (let i = 0; i < 8; i++) E.pick(i < right ? 1 : 0); return els.trainPick.innerHTML; };
   // not before a perfect exam
@@ -12295,7 +12295,7 @@ const grandNotes = (() => {
     buildQuestion: k => { n++; return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'W' + n, why: {}, choices: ['W' + n, 'R' + n] }; },
     Game: { s: { gold: 0 }, save() {} }, TOPIC_LABEL: {}, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} }, dayKey: () => '2027-1-6',
   };
-  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env)); E.UP = 99;   // the rise on last time has checks of its own
   const g = env.Game.s;
   // one strand: no grand exam
   want(!E.html().includes('examGrand') && E.start(-1) === false && !E.run, 'one strand', E.html().slice(0, 200));
@@ -13173,6 +13173,53 @@ const rivalLongNotes = (() => {
   // wired: the ledger keeps the score, the play tests keep it off
   want(html.includes("if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);"), 'ledger', 'the ledger does not keep the score');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.corvinlong && typeof Rival !== 'undefined') Rival.long = false;"), 'play tests', 'the play tests keep the rivalry');
+  return checks;
+})();
+
+/* An exam, again: the misses retaken at once, each score kept, the last
+   ones said, a rise of two or more paid, and the ledger's count of exams. */
+const examAgainNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ei = html.indexOf('const Exam = {'), src = html.slice(ei, html.indexOf('\n};\n', ei) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('exam again', key, msg); };
+  const els = {}, el = id => els[id] || (els[id] = { id, innerHTML: '', style: {} });
+  let n = 0;
+  const env = {
+    document: { getElementById: el, querySelectorAll: () => [] }, STRANDS: [['Alpha', ['a1', 'a2', 'a3']]],
+    NameRule: { met: () => ['a1', 'a2', 'a3'] }, R: { shuffle: a => a.reverse() },
+    buildQuestion: k => { n++; return { key: k, topic: k, q: 'Q' + n, a: 'R' + n, ex: 'Work ' + n, why: {}, choices: ['W' + n, 'R' + n, 'X' + n] }; },
+    Game: { s: { gold: 0 }, save() {} }, TOPIC_LABEL: { a1: 'A one' }, Train: { renderPick() {} }, Titles: { check() {} }, Sfx: { tap() {}, coin() {} },
+  };
+  const E = new Function(...Object.keys(env), src + ';return Exam;')(...Object.values(env));
+  const g = env.Game.s; el('examReOut'); el('trainPick');
+  const sit = wrong => { E.start(0); for (let i = 0; i < 8; i++) { const it = E.run.items[E.run.at]; E.pick(it.st.choices.indexOf(wrong.includes(i) ? 'W' + it.st.q.slice(1) : it.st.a)); } return els.trainPick.innerHTML; };
+  let h = sit([1, 4, 6]);
+  want(g.examN === 1 && JSON.stringify(g.examLog) === '{"0":[5]}' && !h.includes('examTrend') && !h.includes('up '), 'kept', JSON.stringify(g));
+  want(h.includes('id="examRetakeGo"') && h.includes('🔁 Retake the 3 you missed, now') && h.indexOf('examRetakeGo') < h.indexOf('examDrills') && (E.last || { items: [] }).items.length === 3, 'offered', h.slice(h.indexOf('examRetake') - 50, h.indexOf('examRetake') + 200));
+  // retaken at once: each put right pays, a slip says the answer
+  let g0 = g.gold; E.retake();
+  if (!E.re) E.re = { nm: '', items: [{ k: 'a1', st: { q: 'Q0', a: 'R0', choices: [] }, ch: [] }], at: 0, ok: 0 };   // so a missing retake fails, not crashes
+  want(els.trainPick.innerHTML.includes('id="examRetake"') && els.trainPick.innerHTML.includes('· 1 of 3') && els.trainPick.innerHTML.includes('data-correct="1"'), 'asked', els.trainPick.innerHTML.slice(0, 300));
+  E.pickRe(E.re.items[0].ch.indexOf(E.re.items[0].st.a));
+  want(g.gold - g0 === 1 && els.examReOut.innerHTML.includes('🔁 Put right · 🪙 1') && els.examReOut.innerHTML.includes('🔁 Next · 2 left'), 'put right', els.examReOut.innerHTML);
+  E.pickRe(0); want(g.gold - g0 === 1, 'once', 'a retaken riddle answered twice');
+  E.askRe(); const it2 = (E.re || { items: [] }).items[1] || { ch: [], st: { q: '' } }; E.pickRe(it2.ch.indexOf('W' + it2.st.q.slice(1)));
+  want(els.examReOut.innerHTML.includes(`Not yet: it is <b>${it2.st.a}</b>.`) && els.examReOut.innerHTML.includes(' open>'), 'not yet', els.examReOut.innerHTML);
+  E.askRe(); const it3 = (E.re || { items: [] }).items[2] || { ch: [], st: {} }; E.pickRe(it3.ch.indexOf(it3.st.a));
+  want(g.gold - g0 === 2 && !g.examRetook && els.examReOut.innerHTML.includes('🔁 2 of 3 put right.') && !E.re, 'two of three', els.examReOut.innerHTML);
+  // all put right: 🪙 3 more, counted
+  sit([0, 7]); g0 = g.gold; E.retake();
+  for (let i = 0; i < 2 && E.re; i++) { E.askRe(); const it = E.re.items[E.re.at]; E.pickRe(it.ch.indexOf(it.st.a)); }
+  want(g.gold - g0 === 5 && g.examRetook === 1 && els.examReOut.innerHTML.includes('2 of 2 put right · all of them, 🪙 +3.'), 'all', els.examReOut.innerHTML);
+  // the scores kept, the last ones said; a rise of two or more paid
+  g0 = g.gold; h = sit([]);
+  want(JSON.stringify(g.examLog['0']) === '[5,6,8]' && h.includes('⬆️ up 2 on last time, 🪙 5 more') && h.includes('📈 Your last 3 exams here: 5 · 6 · 8') && g.gold - g0 === 16 + 10 + 5 && !h.includes('examRetakeGo') && !E.last, 'up two', h.slice(0, 600));
+  h = sit([0]); want(!h.includes('up ') && h.includes('📈 Your last 4 exams here: 5 · 6 · 8 · 7'), 'no rise', h.slice(0, 600));
+  sit([]); sit([]); h = sit([0, 1, 2, 3]);
+  want(g.examLog['0'].length === 5 && h.includes('📉 Your last 5 exams here: 8 · 7 · 8 · 8 · 4'), 'five kept', JSON.stringify(g.examLog));
+  E.start(0, 3); want(!E.run || E.logKey(E.run) === 'h0', 'honours kept apart', JSON.stringify(E.run && E.logKey(E.run))); E.run = null;
+  want(html.includes("if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);"), 'ledger', 'the ledger does not count the exams');
   return checks;
 })();
 
@@ -53759,6 +53806,7 @@ console.log(`  trophy: ${trophyNotes} checks on the trophy wall`);
 console.log(`  rest: ${restNotes} checks on rested topics brought back`);
 console.log(`  yearturn: ${yearTurnNotes} checks on the year's last win and first`);
 console.log(`  long rivalry: ${rivalLongNotes} checks on Sir Corvin's score, his study and his respect`);
+console.log(`  exam again: ${examAgainNotes} checks on retaking an exam's misses and the scores kept`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

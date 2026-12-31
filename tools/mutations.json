@@ -1,63 +1,63 @@
 {
- "change": "Batch FK: the long rivalry",
+ "change": "Batch FL: an exam, again",
  "mutations": [
   {
-   "name": "duels not kept",
-   "find": "  won(B){ if(!this.on(B)) return false; this.count(true);",
-   "replace": "  won(B){ if(!this.on(B)) return false;",
+   "name": "no retake offered",
+   "find": "        <button class=\"btn sm\" id=\"examRetakeGo\"",
+   "replace": "        <button class=\"btn sm\" hidden id=\"examRetakeGoX\"",
    "run": "verify"
   },
   {
-   "name": "losses not kept",
-   "find": "  fell(B){ if(!this.on(B)) return false; this.count(false);",
-   "replace": "  fell(B){ if(!this.on(B)) return false;",
+   "name": "misses forgotten",
+   "find": "    this.last=miss.length ? {nm:r.nm, items:miss.map(it=>({k:it.k, st:it.st}))} : null;",
+   "replace": "    this.last=null;",
    "run": "verify"
   },
   {
-   "name": "no study",
-   "find": "atk:Math.round(f.atk*this.ATK*(1+this.STUDY*this.studied()))",
-   "replace": "atk:Math.round(f.atk*this.ATK)",
+   "name": "retake unpaid",
+   "find": "    if(ok){ q.ok++; g.gold+=this.RE_PAY; }",
+   "replace": "    if(ok){ q.ok++; }",
    "run": "verify"
   },
   {
-   "name": "study unpaid",
-   "find": "gold:Math.round(f.gold*this.GOLD*(1+this.STUDY_PAY*this.studied()))",
-   "replace": "gold:Math.round(f.gold*this.GOLD)",
+   "name": "all unpaid",
+   "find": "    if(all){ g.gold+=this.RE_ALL; g.examRetook=(g.examRetook||0)+1; }",
+   "replace": "    if(all){ g.examRetook=(g.examRetook||0)+1; }",
    "run": "verify"
   },
   {
-   "name": "study uncapped",
-   "find": "return this.long && g && g.corvin ? Math.min(g.corvin.w||0, this.STUDY_MAX) : 0;",
-   "replace": "return this.long && g && g.corvin ? (g.corvin.w||0) : 0;",
+   "name": "retake answered twice",
+   "find": "    const q=this.re, g=Game.s; if(!q || !g || q.wait) return;",
+   "replace": "    const q=this.re, g=Game.s; if(!q || !g) return;",
    "run": "verify"
   },
   {
-   "name": "respect unpaid",
-   "find": "      Game.s.gold=(Game.s.gold||0)+this.RESPECT_PAY; this.respectNow=true;",
-   "replace": "      this.respectNow=true;",
+   "name": "scores not kept",
+   "find": "        lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);",
+   "replace": "        lg[key]=(lg[key]||[]).slice(-this.LOG);",
    "run": "verify"
   },
   {
-   "name": "run never broken",
-   "find": "    if(!win){ c.l++; c.run=0; return; }",
-   "replace": "    if(!win){ c.l++; return; }",
+   "name": "all scores kept",
+   "find": "        lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);",
+   "replace": "        lg[key]=(lg[key]||[]).concat(n);",
    "run": "verify"
   },
   {
-   "name": "score unsaid",
-   "find": "${this.tally()}${this.score()}\n",
-   "replace": "${this.tally()}\n",
+   "name": "rise unpaid",
+   "find": "        if(prev!=null && n-prev>=this.UP){ g.gold+=this.UP_PAY; r.up=n-prev; } }",
+   "replace": "        if(prev!=null && n-prev>=this.UP){ r.up=n-prev; } }",
    "run": "verify"
   },
   {
-   "name": "run unsaid",
-   "find": "+((c.run||0)>=2 ? `<div class=\"small\" id=\"rivalRun\"",
-   "replace": "+(false ? `<div class=\"small\" id=\"rivalRun\"",
+   "name": "trend unsaid",
+   "find": "${r.up ? ` · ⬆️ up ${r.up} on last time, 🪙 ${this.UP_PAY} more` : ''}</div>${this.trend(g, r)}",
+   "replace": "${r.up ? ` · ⬆️ up ${r.up} on last time, 🪙 ${this.UP_PAY} more` : ''}</div>",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the score",
-   "find": "    if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);\n",
+   "name": "ledger forgets the exams",
+   "find": "    if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);\n",
    "replace": "\n",
    "run": "verify"
   }

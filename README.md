@@ -1688,6 +1688,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎖️ His respect.** Every fifth duel won all told pays 🪙 20 with a banner.
 - **🔥 Duels in a row.** Two or more duels won in a row are said on his yield.
 - **🛡️ The score, kept.** The old year's ledger and his gloat on a fall both say the score all told.
+- **🔁 Retake the misses, now.** An exam's report offers the riddles missed, asked again at once; each put right pays 🪙 1.
+- **🔁 All put right.** Putting every missed riddle right in a retake pays 🪙 3 more, counted all told.
+- **📈 How the last ones ran.** Each exam's score is kept, the last five a strand, and the report lists them with the way they trend.
+- **⬆️ Up on last time.** Beating your last score on an exam by two or more pays 🪙 5.
+- **🎓 Exams sat.** The old year's ledger counts every exam sat, and the retakes put right whole.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

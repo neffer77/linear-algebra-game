@@ -17346,6 +17346,7 @@ const Ledger = {
     if(g.planWhole) bits.push(`🧭 ${g.planWhole} whole ${g.planWhole===1 ? 'plan' : 'plans'} kept`);
     { const pf=typeof Roots!=='undefined' && Roots.on ? Roots.paths(g) : 0; if(pf) bits.push(`🌱 ${pf} ${pf===1 ? 'topic' : 'topics'} held with all ${pf===1 ? 'it builds' : 'they build'} on`); }
     if(g.corvin && (g.corvin.w||g.corvin.l)) bits.push(`🛡️ Sir Corvin, ${g.corvin.w||0}–${g.corvin.l||0} all told`);
+    if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
@@ -67240,6 +67241,53 @@ const MissBook = {
 
 const Exam = {
   on: true, N: 8, PAY: 2, CLEAN: 10, AT: 3, run: null,
+  /* An exam, again. Its report offers the riddles missed, asked again at
+     once with the working fresh in mind, each put right paying 🪙 1 and all
+     of them 🪙 3 more. Each exam's score is kept, the last five a strand, and
+     the report says how the last ones ran; beating the last by two or more
+     pays 🪙 5. The old year's ledger counts the exams sat. */
+  LOG: 5, UP: 2, UP_PAY: 5, RE_PAY: 1, RE_ALL: 3, last: null, re: null,
+  logKey(r){ return (r.deep ? 'h' : '')+r.i; },
+  trend(g, r){
+    const lg=(g && g.examLog && g.examLog[this.logKey(r)]) || []; if(lg.length<2) return '';
+    const a=lg[0], b=lg[lg.length-1];
+    return `<div class="small" id="examTrend" style="margin-top:2px">${b>a ? '📈' : b<a ? '📉' : '➖'} Your last ${lg.length} exams here: ${lg.join(' · ')}</div>`;
+  },
+  retake(){
+    const L=this.last; if(!L || !L.items.length) return false;
+    this.re={nm:L.nm, items:L.items.map(it=>({k:it.k, st:it.st, ch:R.shuffle(it.st.choices.slice())})), at:0, ok:0};
+    this.askRe(); return true;
+  },
+  askRe(){
+    const q=this.re; if(!q) return;
+    q.wait=false;   // asked: a pick may land
+    const it=q.items[q.at], el=document.getElementById('trainPick'); if(!el) return;
+    el.innerHTML=`<div class="panel" id="examRetake"><h2 style="font-size:15px;color:var(--gold)">🔁 ${q.nm} exam, again <span id="examReAt" style="font-size:13px">· ${q.at+1} of ${q.items.length}</span></h2>
+        <div class="sub" style="margin-top:4px">${TOPIC_LABEL[it.k]||it.k}. You missed this one in the exam; the working is fresh.</div>
+        <div class="cxeg examReQ" style="text-align:center;line-height:1.5;overflow-x:auto">${it.st.q}</div>
+        <div id="examReOpts" style="margin-top:8px">${it.ch.map((c,j)=>`<button class="btn choice examReOpt" data-j="${j}"${c===it.st.a?' data-correct="1"':''} onclick="Exam.pickRe(${j})">${c}</button>`).join('')}</div>
+        <div id="examReOut"></div>
+      </div>
+      <button class="btn ghost" id="examReBack" onclick="Exam.re=null; Train.renderPick()">← Training Grounds</button>`;
+  },
+  pickRe(j){
+    const q=this.re, g=Game.s; if(!q || !g || q.wait) return;
+    const it=q.items[q.at]; if(!it || it.done) return;
+    const c=it.ch[j]; if(c===undefined) return;
+    it.done=true; q.wait=true; const ok=c===it.st.a;
+    if(ok){ q.ok++; g.gold+=this.RE_PAY; }
+    q.at++;
+    const last=q.at>=q.items.length, all=last && q.ok===q.items.length;
+    if(all){ g.gold+=this.RE_ALL; g.examRetook=(g.examRetook||0)+1; }
+    if(typeof Game.save==='function') Game.save();
+    document.querySelectorAll('#examReOpts .examReOpt').forEach(x=>{ x.onclick=null; x.classList.add(x.dataset.correct==='1' ? 'right' : x.dataset.j===String(j) ? 'wrong' : 'faded'); });
+    const out=document.getElementById('examReOut');
+    if(out) out.innerHTML=`<div id="examReSay" style="margin-top:8px;font-weight:800;color:${ok?'var(--green)':'#ffb36b'}">${ok ? `🔁 Put right · 🪙 ${this.RE_PAY}` : `Not yet: it is <b>${it.st.a}</b>.`}</div>
+      ${last ? `<div class="small" id="examReEnd" style="margin-top:4px;font-weight:800">🔁 ${q.ok} of ${q.items.length} put right${all ? ` · all of them, 🪙 +${this.RE_ALL}` : ''}.</div>` : ''}
+      <details class="small" style="margin-top:6px;text-align:left"${ok ? '' : ' open'}><summary>See the working</summary><div style="margin-top:4px">${it.st.ex||''}</div></details>
+      <button class="btn gold" id="examReNext" style="margin-top:8px" onclick="${last ? 'Exam.re=null; Train.renderPick()' : 'Exam.askRe()'}">${last ? 'Done' : `🔁 Next · ${q.items.length-q.at} left`}</button>`;
+    if(last) this.re=null;
+  },
   /* Honours exams. A strand's exam passed perfectly opens its honours exam:
      the same eight, at depth 3, paying double, with a best of its own; both
      perfect crown the strand's button, and a perfect honours exam earns
@@ -67378,6 +67426,10 @@ const Exam = {
     const was=r.deep ? this.hon(g, r.i) : this.best(g, r.i), pay=(n*this.PAY+(clean ? this.CLEAN : 0))*(r.deep || r.grand ? 2 : 1);
     if(g){
       g.gold+=pay;
+      g.examN=(g.examN||0)+1;   // every exam sat, all told
+      { const lg=g.examLog=g.examLog||{}, key=this.logKey(r), prev=(lg[key]||[]).slice(-1)[0];
+        lg[key]=(lg[key]||[]).concat(n).slice(-this.LOG);
+        if(prev!=null && n-prev>=this.UP){ g.gold+=this.UP_PAY; r.up=n-prev; } }   // up on last time
       if(n>was){ if(r.deep) g.examHon=Object.assign({}, g.examHon, {[r.i]:n}); else g.examBest=Object.assign({}, g.examBest, {[r.i]:n}); }
       const dp=this.dayPick();   // today's exam, taken today: once a day, a little more
       if(!r.deep && dp && dp.i===r.i && !this.dayTaken(g) && typeof dayKey!=='undefined'){ g.examDay=dayKey(new Date()); g.gold+=this.DAY_PAY; r.today=true; }
@@ -67388,6 +67440,7 @@ const Exam = {
     }
     if(typeof Sfx!=='undefined' && Sfx.coin && pay) Sfx.coin(clean ? 3 : 2);
     const miss=r.items.filter(it=>!it.ok), topics=[...new Set(miss.map(it=>it.k))];
+    this.last=miss.length ? {nm:r.nm, items:miss.map(it=>({k:it.k, st:it.st}))} : null;   // the misses, to retake at once
     if(g && typeof MissBook!=='undefined') for(const it of miss) MissBook.add(g, Object.assign({key:it.k}, it.st), it.pick);   // each miss kept for the mistake book
     const rows=miss.map(it=>{
       const why=it.st.why && it.st.why[it.pick];
@@ -67395,9 +67448,10 @@ const Exam = {
         <div class="cxeg" style="margin-top:4px">${it.st.q}</div>${why ? `<div style="margin-top:4px;color:#ffb36b">Why not ${it.pick}: ${why}</div>` : ''}<div style="margin-top:4px">${it.st.ex||''}</div></details>`;
     }).join('');
     const html=`<div class="panel" id="examEnd"><h2 style="font-size:15px;color:var(--gold)">${r.deep ? `🏛️ ${r.nm} honours exam` : `🎓 ${r.nm} exam`}: ${n} of ${this.N}, grade ${this.grade(n)}</h2>
-        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 ${pay}${clean ? `, with ${this.CLEAN} for all ${this.N} right` : ''}${n>was ? (was ? ` · a new best, past ${was}` : ' · your first best') : ` · best ${was}`}${r.today ? ` · 🗓️ today's exam, 🪙 ${this.DAY_PAY} more` : ''}</div>${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
+        <div class="small" id="examScore" style="font-weight:800;color:var(--gold)">🪙 ${pay}${clean ? `, with ${this.CLEAN} for all ${this.N} right` : ''}${n>was ? (was ? ` · a new best, past ${was}` : ' · your first best') : ` · best ${was}`}${r.today ? ` · 🗓️ today's exam, 🪙 ${this.DAY_PAY} more` : ''}${r.up ? ` · ⬆️ up ${r.up} on last time, 🪙 ${this.UP_PAY} more` : ''}</div>${this.trend(g, r)}${n>0 && typeof Brag!=='undefined' && Brag.examText ? Brag.btn('examBrag', Brag.examText(r.nm, n, this.N, this.grade(n), r.deep), 'Share the score') : ''}
         <div class="small" id="examMarks" style="letter-spacing:1px;margin-top:4px">${r.items.map(it=>it.ok?'🟩':'🟥').join('')}</div>${r.grand ? (()=>{ const b=this.byStrand(r.items); return `<div class="small" id="examStrands" style="margin-top:4px">📊 ${b.es.map(e=>`${e.nm} ${e.ok}/${e.n}`).join(' · ')}</div>${b.weak ? `<button class="btn sm" id="examWeak" style="width:auto;margin-top:4px" onclick="Exam.start(${b.weak.i})">🎯 Take the ${b.weak.nm} exam, your weakest here</button>` : ''}`; })() : ''}
         ${miss.length ? `<div class="sub" style="margin-top:6px">What slipped, with the answer and its working:</div>${rows}
+        <button class="btn sm" id="examRetakeGo" style="width:auto;margin-top:6px" onclick="Exam.retake()">🔁 Retake the ${miss.length===1 ? 'one' : miss.length} you missed, now</button>
         <div id="examDrills" style="margin-top:6px">${topics.map(k=>`<button class="btn sm examDrillIt" style="width:auto;margin:2px" onclick="Train.startPool('${k}')">🎯 Practise ${TOPIC_LABEL[k]||k}</button>`).join('')}</div>` : '<div class="sub" style="margin-top:6px">Not one slip.</div>'}
         <button class="btn gold" id="examAgain" style="margin-top:8px" onclick="Exam.start(${r.i}${r.deep ? ', 3' : ''})">${r.deep ? `🏛️ Another ${r.nm} honours exam` : `🎓 Another ${r.nm} exam`}</button>
       </div>
