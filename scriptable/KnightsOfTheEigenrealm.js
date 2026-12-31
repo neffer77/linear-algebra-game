@@ -17317,6 +17317,9 @@ const Ledger = {
     if(deep){ const dn=typeof Deeper!=='undefined' ? Deeper.descended(g) : 0; bits.push(\`🌌 \${deep} read deeper\${dn ? \`, \${dn} \${dn===1 ? 'topic' : 'topics'} descended\` : ''}\`); }
     if((g.deepDayBest||0)>1) bits.push(\`🗓️ the deep of the day \${g.deepDayBest} days in a row\`);   // the year's best run of days at the deep
     if(g.deepDrill) bits.push(\`📚 \${g.deepDrill} drill \${g.deepDrill===1 ? 'round' : 'rounds'} at depth 3\`);
+    if(g.ambushWins) bits.push(\`🗡️ \${g.ambushWins} \${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off\`);   // and the road's new deeds
+    { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(\`📜 \${b} \${b===1 ? 'bounty' : 'bounties'} taken\`); }
+    if(g.nemesisSlain) bits.push(\`😈 \${g.nemesisSlain} \${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain\`);
     if(g.hiloRight) bits.push(\`🔼 \${g.hiloRight} \${g.hiloRight===1 ? 'call' : 'calls'} higher or lower\${g.hiloPinned ? \`, \${g.hiloPinned} pinned\` : ''}\`);   // the new drill's calls right, and its pins
     return \`<div class="hd" id="heroLedger" style="color:#ffd166">🎆 The old year's ledger: \${bits.join(' · ')}.</div>\`;
   }
@@ -17662,7 +17665,7 @@ const Wanted = {
         <div class="ico" style="font-size:24px">📜</div>
         <div style="flex:1">
           <div class="nm">Wanted: \${f.nm} <span class="tag">\${days}</span></div>
-          <div class="dt">\${r.nm} · beat it at A or better for a bounty of 🪙 \${this.bounty(f, run)}\${run ? \` · \${run} \${run===1 ? 'week' : 'weeks'} claimed running\` : ''}</div>
+          <div class="dt">\${r.nm} · beat it at A or better for a bounty of 🪙 \${this.bounty(f, run)}\${run ? \` · \${run} \${run===1 ? 'week' : 'weeks'} claimed running\` : ''}\${typeof Nemesis!=='undefined' && Nemesis.of(g)===key ? ' · 😈 your nemesis too: both bounties on one fight' : ''}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
@@ -20455,7 +20458,9 @@ const Ambush = {
     const x = r===undefined ? Math.random() : r;
     if(!(x < 1/this.EVERY) && this.dry+1<this.SURE){ this.dry++; return null; }
     this.dry=0;
-    this.pending={ri:B.ri, fi:can[Math.floor(x*this.EVERY*can.length) % can.length]};
+    // the nemesis, if it is among the realm's beaten foes, is the one that springs
+    const nem=typeof Nemesis!=='undefined' && Game.s ? Nemesis.of(Game.s) : null, ni=nem && +nem.split(':')[0]===B.ri ? +nem.split(':')[1] : -1;
+    this.pending={ri:B.ri, fi:can.includes(ni) ? ni : can[Math.floor(x*this.EVERY*can.length) % can.length]};
     return this.pending;
   },
   make(f){ return Object.assign({}, f, {hp:Math.max(1, Math.round(f.hp*this.HP)), gold:Math.round(f.gold*this.GOLD), ambush:true}); },
@@ -20536,7 +20541,15 @@ const Nemesis = {
   },
   line(r, nm){
     if(!r) return '';
-    return \`<div id="nemesisWon" style="color:#ff6b6b;font-weight:800;margin-top:6px">😈 Your nemesis is slain: \${nm}, who felled you \${r.n} times · 🪙 \${r.pay}.\${r.slain>1 ? \` \${r.slain} nemeses slain.\` : ''}</div>\`;
+    const nx=r.next && REALMS[+r.next.split(':')[0]] && REALMS[+r.next.split(':')[0]].foes[+r.next.split(':')[1]];
+    return \`<div id="nemesisWon" style="color:#ff6b6b;font-weight:800;margin-top:6px">😈 Your nemesis is slain: \${nm}, who felled you \${r.n} times · 🪙 \${r.pay}.\${r.slain>1 ? \` \${r.slain} nemeses slain.\` : ''}\${nx ? \` Your nemesis now: \${nx.nm}.\` : ''}</div>\`;
+  },
+  // the fight against the nemesis: marked by its name, and its bounty on the fight's line
+  is(B){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && B && B.mode==='campaign' && !B.foe.rival && this.of(g)===B.ri+':'+B.fi); },
+  tag(B){
+    if(!this.is(B) || B.over) return '';
+    const f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi];
+    return f ? \`  ·  😈 your nemesis: 🪙 \${Math.round(f.gold*this.MUL)} to slay it\` : '';
   },
   node(){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
@@ -21160,7 +21173,7 @@ const Battle = {
     // In the daily the bar is the mark to beat, so it is named for that.
     document.getElementById('foeName').innerHTML = this.mode==='daily'
       ? '🎯 '+(Daily.chase||Daily.goal()).label+' <span class="pips">'+this.emax+'</span>'
-      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+(this.foe.ambush?'🗡️ ':'')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
+      : (this.foe.boss?'👑 ':'')+(this.foe.elite?'⭐ '+Elite.KINDS[this.foe.elite].nm+' ':'')+(this.foe.greedy?'💰 Greedy ':'')+(this.foe.heroic?'⚔️ Heroic ':'')+(this.foe.rival?'🛡️ ':'')+(this.foe.ambush?'🗡️ ':'')+(typeof Nemesis!=='undefined' && Nemesis.is(this) ? '😈 ' : '')+this.foe.nm+' <span class="pips">'+pips+'</span>'+(this.armour?' <span class="pips" id="eArmour" title="Armoured: half of every blow gets through until this many right answers in a row crack it">🛡️ '+Elite.crack(this)+' to crack</span>':'')+(Elite.topic(this)?' <span class="pips" id="eScholar" title="Scholarly: every riddle it asks is on the topic you know least">📚 '+Elite.topic(this)+'</span>':'')+(this.phase===2?' <span class="pips" title="Second phase">🔥 Phase II</span>':'')+Folio.tag(this);   // and a foe still to be written in the Bestiary
     document.getElementById('comboTxt').textContent =
       (this.mode==='arena' ? \`🏟️ Wave \${Arena.wave}  ·  \` : '') +
       (this.mode==='dungeon' ? \`⛏️ Depth \${Dungeon.run.depth}  ·  \` : '') +
@@ -21171,6 +21184,7 @@ const Battle = {
     document.getElementById('comboTxt').textContent += Phase.tag(this);   // a boss's second phase: the stagger to come, and flawless so far
     if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);   // an ambush: a clean one pays more
     if(typeof Wanted!=='undefined') document.getElementById('comboTxt').textContent += Wanted.tag(this);   // the week's wanted foe: its bounty, at A or better
+    if(typeof Nemesis!=='undefined') document.getElementById('comboTxt').textContent += Nemesis.tag(this);   // the nemesis: what slaying it pays
     document.getElementById('comboTxt').textContent += ArenaBoon.fightTag(this);   // and the Arena boons held
     ComboLine.dress(document.getElementById('comboTxt'));   // then drawn as a pill and chips, the words unchanged
     document.getElementById('gradeNow').innerHTML = Grade.now(this, g.hp, g.maxHp);   // the grade, as it stands

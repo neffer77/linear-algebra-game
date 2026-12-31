@@ -1,66 +1,65 @@
 {
- "change": "Batch EV: your learning plan",
+ "change": "Batch EW: the road's deeds together",
  "mutations": [
   {
-   "name": "any drill taken",
-   "find": "    if(!this.on || !Game.s || typeof what!=='string' || what.indexOf('plan:')!==0) return null;",
-   "replace": "    if(!this.on || !Game.s || typeof what!=='string') return null;",
-   "run": "verify"
-  },
-  {
-   "name": "blind spots from nowhere",
-   "find": "blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},",
-   "replace": "blind: {ic:'🙈', nm:'Work your blind spots', why:'topics you were sure of, and missed', keys:()=>[]},",
-   "run": "verify"
-  },
-  {
-   "name": "spaced from the done",
-   "find": "keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).near : []},",
-   "replace": "keys:()=>typeof Spaced!=='undefined' && Spaced.on ? Spaced.week(Game.s).done : []},",
-   "run": "verify"
-  },
-  {
-   "name": "roots offered as ready",
-   "find": "Roots.ready().filter(k=>Roots.needs(k).length) : []}",
-   "replace": "Roots.ready() : []}",
-   "run": "verify"
-  },
-  {
-   "name": "sources ignored when off",
-   "find": "keys:()=>typeof Sure!=='undefined' && Sure.on ? Sure.spots(Game.s) : []},",
-   "replace": "keys:()=>typeof Sure!=='undefined' ? Sure.spots(Game.s) : []},",
-   "run": "verify"
-  },
-  {
-   "name": "miscounted",
-   "find": "const k=this.KINDS[kind], n=this.on && Game.s ? k.keys().filter(x=>TOPIC_LABEL[x]).length : 0;",
-   "replace": "const k=this.KINDS[kind], n=this.on && Game.s ? 1 : 0;",
-   "run": "verify"
-  },
-  {
-   "name": "every topic marked",
-   "find": "    const g=Game.s; if(!this.on || !g || typeof Sure==='undefined' || !Sure.on || !(g.blindSpots||{})[k]) return '';",
-   "replace": "    const g=Game.s; if(!this.on || !g) return '';",
-   "run": "verify"
-  },
-  {
-   "name": "not drilled",
-   "find": "    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }   // a drill of the learning plan\n",
+   "name": "ledger forgets ambushes",
+   "find": "    if(g.ambushWins) bits.push(`🗡️ ${g.ambushWins} ${g.ambushWins===1 ? 'ambush' : 'ambushes'} beaten off`);   // and the road's new deeds\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "not in the yard",
-   "find": "    if(typeof Plan!=='undefined') head += Plan.html();   // and the learning plan's three drills\n",
+   "name": "ledger forgets bounties",
+   "find": "    { const b=Object.values(g.wantedBy||{}).reduce((a,n)=>a+n, 0); if(b) bits.push(`📜 ${b} ${b===1 ? 'bounty' : 'bounties'} taken`); }\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "the plan met unasked in play tests",
-   "find": "    if (!opts.plan && typeof Plan !== 'undefined') Plan.on = false;\n",
+   "name": "ledger forgets nemeses",
+   "find": "    if(g.nemesisSlain) bits.push(`😈 ${g.nemesisSlain} ${g.nemesisSlain===1 ? 'nemesis' : 'nemeses'} slain`);\n",
    "replace": "\n",
-   "run": "verify",
-   "file": "tools/play/harness.js"
+   "run": "verify"
+  },
+  {
+   "name": "every fight a nemesis",
+   "find": "  is(B){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && B && B.mode==='campaign' && !B.foe.rival && this.of(g)===B.ri+':'+B.fi); },",
+   "replace": "  is(B){ const g=typeof Game!=='undefined' && Game.s; return !!(this.on && g && B && B.mode==='campaign'); },",
+   "run": "verify"
+  },
+  {
+   "name": "tag after the fight",
+   "find": "    if(!this.is(B) || B.over) return '';\n    const f=REALMS[B.ri]",
+   "replace": "    if(!this.is(B)) return '';\n    const f=REALMS[B.ri]",
+   "run": "verify"
+  },
+  {
+   "name": "next unnamed",
+   "find": "${nx ? ` Your nemesis now: ${nx.nm}.` : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "the nemesis never springs",
+   "find": "fi:can.includes(ni) ? ni : can[",
+   "replace": "fi:false ? ni : can[",
+   "run": "verify"
+  },
+  {
+   "name": "poster blind to the nemesis",
+   "find": "${typeof Nemesis!=='undefined' && Nemesis.of(g)===key ? ' · 😈 your nemesis too: both bounties on one fight' : ''}",
+   "replace": "${''}",
+   "run": "verify"
+  },
+  {
+   "name": "unmarked in the fight",
+   "find": "(typeof Nemesis!=='undefined' && Nemesis.is(this) ? '😈 ' : '')",
+   "replace": "('')",
+   "run": "verify"
+  },
+  {
+   "name": "no line in the fight",
+   "find": "    if(typeof Nemesis!=='undefined') document.getElementById('comboTxt').textContent += Nemesis.tag(this);   // the nemesis: what slaying it pays\n",
+   "replace": "\n",
+   "run": "verify"
   }
  ]
 }

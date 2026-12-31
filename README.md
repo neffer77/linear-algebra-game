@@ -1613,6 +1613,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗓️ Space them today.** One drill mixes the topics a day short of spaced this week; the map's spaced panel offers it too.
 - **🌱 Start what's ready.** One drill mixes the topics ready to learn, everything each builds on held.
 - **🙈 Blind spots, marked.** The Training Grounds' topic list marks each blind spot, as it marks a topic ready to learn.
+- **😈 The nemesis, marked.** Fighting your nemesis, its name wears 😈 and the fight's line says what slaying it pays.
+- **😈 The next nemesis.** Slaying your nemesis names the next one on the victory card, if one is waiting.
+- **🗡️ The nemesis springs.** When an ambush springs in a realm where your nemesis is among the beaten foes, it is the nemesis that springs.
+- **📜 Both bounties.** The wanted poster says when the wanted foe is your nemesis too, both bounties on one fight.
+- **🎆 The year's new deeds.** The old year's ledger counts the ambushes beaten off, the bounties taken and the nemeses slain.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
