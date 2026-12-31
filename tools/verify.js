@@ -12526,8 +12526,11 @@ const ambushNotes = (() => {
   want(!A.take(), 'only when asked', 'a plain fight was begun as an ambush');
   A.next = true; want(A.take() && !A.take(), 'once', 'an ambush was fought twice from one button');
   want(html.includes("const amb=typeof Ambush!=='undefined' ? Ambush.win(this, g) : null;") && html.includes("if(typeof Ambush!=='undefined') Ambush.roll(this);") && html.includes("${typeof Ambush!=='undefined' ? Ambush.line(amb) : ''}") && html.includes("${typeof Ambush!=='undefined' ? Ambush.offer() : ''}${Road.group([Rival.offer(this), "), 'on the card', 'the ambush is not on the victory card');
-  want(html.includes("    if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);") && html.includes("+(this.foe.ambush?'🗡️ ':'')+this.foe.nm"), 'in the fight', 'the fight does not say it is an ambush');
+  want(html.includes("    if(typeof Ambush!=='undefined') document.getElementById('comboTxt').textContent += Ambush.tag(this);") && html.includes("+(this.foe.ambush?'🗡️ ':'')+"), 'in the fight', 'the fight does not say it is an ambush');
   A.on = false;
+  { const W0 = new Function('Game', 'REALMS', 'Nemesis', src + ';return Ambush;')({ s: { cleared: { '0:0': true, '0:1': true, '0:2': true } } }, RE, { of: () => '0:2' });
+    const q = W0.roll(B, 0.01);
+    want(q && q.fi === 2, 'the nemesis springs', JSON.stringify(q)); }
   A.dry = 7;
   want(A.roll(B, 0) === null && A.offer() === '' && A.win(AB, g) === null && A.tag(AB) === '' && A.stir() === '' && A.bestLine({ ambushBy: { '0:2': 2 } }, '0:2') === '', 'switched off', 'ambushes still spring when off');
   want(html.includes("    if(typeof Ambush!=='undefined') realms=Ambush.stir()+realms;") && html.includes("${typeof Ambush!=='undefined' ? Ambush.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the stir or the Bestiary line is not drawn');
@@ -12736,6 +12739,11 @@ const nemesisNotes = (() => {
   want(lose.includes("const nem=typeof Nemesis!=='undefined' ? Nemesis.fell(this, g) : null;") && lose.includes("${typeof Nemesis!=='undefined' ? Nemesis.fellLine(nem, this.foe.nm) : ''}"), 'on the fall', 'a fall is not counted against its foe');
   want(html.includes("const nemesis=typeof Nemesis!=='undefined' ? Nemesis.win(this, g) : null;") && html.includes("${typeof Nemesis!=='undefined' ? Nemesis.line(nemesis, this.foe.nm) : ''}"), 'on the win', 'the nemesis is not paid on the card');
   want(html.includes("    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;") && html.includes("${typeof Nemesis!=='undefined' ? Nemesis.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the nemesis is not on the map or the Bestiary');
+  // in the fight: marked, and its bounty on the line; the next named on the card
+  G.s = { foeFalls: { '0:1': 3, '0:0': 4 } };
+  want(N.is({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) && !N.is({ mode: 'campaign', ri: 0, fi: 1, foe: foes[1] }) && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) === '  ·  😈 your nemesis: 🪙 30 to slay it' && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0], over: 'win' }) === '', 'in the fight', N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }));
+  want(N.line({ pay: 30, n: 4, slain: 1, next: '0:1' }, 'Slime').includes('Your nemesis now: Wolf.') && !N.line({ pay: 30, n: 4, slain: 1, next: null }, 'Slime').includes('now:'), 'the next named', N.line({ pay: 30, n: 4, slain: 1, next: '0:1' }, 'Slime'));
+  want(html.includes("(typeof Nemesis!=='undefined' && Nemesis.is(this) ? '😈 ' : '')") && html.includes("document.getElementById('comboTxt').textContent += Nemesis.tag(this);"), 'marked', 'the nemesis fight is not marked');
   N.on = false;
   want(N.fell(B(0), { gold: 0 }) === null && N.win(B(1), { foeFalls: { '0:1': 9 } }) === null && N.node() === '' && N.bestLine({ foeFalls: { '0:0': 4 } }, '0:0') === '', 'switched off', 'the nemesis still counts when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;"), 'play tests', 'the play tests meet the nemesis unasked');
@@ -12775,6 +12783,33 @@ const planNotes = (() => {
   want(html.includes("    else if(typeof Plan!=='undefined' && Plan.pool(what)){ const p=Plan.pool(what); this.pool=p.keys; this.title=p.title; }") && html.includes("    if(typeof Plan!=='undefined') head += Plan.html();"), 'drilled', 'the plan is not drilled in the yard');
   want(html.includes("(typeof Plan!=='undefined' ? Plan.tag(k) : '')") && html.includes("Plan.btn('blind', 'planBlindMap')") && html.includes("Plan.btn('space', 'planSpaceMap')"), 'drawn', 'the plan is not on the map or the topic list');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.plan && typeof Plan !== 'undefined') Plan.on = false;"), 'play tests', 'the play tests meet the plan unasked');
+  return checks;
+})();
+
+/* The road's new deeds, together: the old year's ledger counts ambushes,
+   bounties and nemeses; the wanted poster says when the wanted foe is the
+   nemesis too. */
+const deedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('deeds', key, msg); };
+  const li = html.indexOf('const Ledger = {'), lsrc = html.slice(li, html.indexOf('\n};\n', li) + 3);
+  const L = new Function('Midwinter', 'Mastery', 'TOPIC_LABEL', 'Honours', 'NewYear', lsrc + ';return Ledger;')({ on: () => true, left: () => 1 }, { eff: () => 0 }, {}, { of: () => ({ stars: 0 }) }, undefined);
+  const out = L.ledger({ cleared: { '0:0': 1 }, qCount: 5, ambushWins: 3, wantedBy: { '0:1': 2, '0:2': 1 }, nemesisSlain: 1 });
+  want(out.includes('🗡️ 3 ambushes beaten off') && out.includes('📜 3 bounties taken') && out.includes('😈 1 nemesis slain'), 'in the ledger', out);
+  const plain = L.ledger({ cleared: { '0:0': 1 }, qCount: 5 });
+  want(!plain.includes('ambush') && !plain.includes('bount') && !plain.includes('nemes'), 'only when done', plain);
+  const wi = html.indexOf('const Wanted = {'), wsrc = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
+  const dk = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const foes = [{ nm: 'Slime', gold: 10 }, { nm: 'Wolf', gold: 20 }];
+  const cl = { '0:0': 1, '0:1': 1 }, G = { s: { cleared: cl } };
+  const now = new Date(2026, 11, 30);
+  let k0 = null;
+  const W = new Function('dayKey', 'REALMS', 'Game', 'Grade', 'Battle', 'Nemesis', wsrc + ';return Wanted;')(dk, [{ nm: 'Vale', foes }], G, {}, {}, { of: () => k0 });
+  const wk = W.of(cl, W.week(now));
+  want(!W.node(now).includes('your nemesis too'), 'not the nemesis', W.node(now));
+  k0 = wk;
+  want(W.node(now).includes('😈 your nemesis too: both bounties on one fight'), 'the nemesis too', W.node(now));
   return checks;
 })();
 
@@ -53356,6 +53391,7 @@ console.log(`  wanted: ${wantedNotes} checks on the week's wanted poster and its
 console.log(`  spaced: ${spacedNotes} checks on spaced practice`);
 console.log(`  nemesis: ${nemesisNotes} checks on the nemesis`);
 console.log(`  plan: ${planNotes} checks on the learning plan's drills`);
+console.log(`  deeds: ${deedNotes} checks on the road's new deeds together`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
