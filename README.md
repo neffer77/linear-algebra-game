@@ -1623,6 +1623,11 @@ The game is built so that losing teaches you as much as winning.
 - **🧭 Days running.** Whole plans kept on days in a row count as a run, shown on the plan's panel.
 - **✓ Ticked for the day.** Each plan drill kept today wears a tick, and the panel says how many of the day's drills are kept.
 - **🗓️ A day short, marked.** The topic list marks each topic a day short of spaced, where one more day this week spaces it.
+- **😈 The bounty grows.** Every fall to your nemesis past the third raises its bounty by half its gold again, up to five times its gold.
+- **😈 It gloats.** The fall card says when your nemesis's bounty has grown, and what it pays now.
+- **⚔️ Avenged.** A nemesis once slain is marked avenged in the Bestiary.
+- **😈 Its realm, marked.** The map marks the realm where your nemesis waits.
+- **⚔️ Beaten before.** The map's nemesis card says how many times you've beaten it before, so the odds feel real.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

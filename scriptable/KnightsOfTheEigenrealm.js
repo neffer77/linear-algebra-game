@@ -20510,8 +20510,11 @@ const Ambush = {
    away; the Bestiary counts each foe's falls. Slaying the nemesis pays three
    times its gold, once, clears the falls it was owed, and is counted. */
 const Nemesis = {
-  on: true, AT: 3, MUL: 3,
+  on: true, AT: 3, MUL: 3, GROW: 0.5, CAP: 5,
   falls(g){ return (g && g.foeFalls) || {}; },
+  // the bounty grows with every fall past the third: half its gold again, to five times at most
+  mul(n){ return Math.min(this.CAP, this.MUL+this.GROW*Math.max(0, (n||0)-this.AT)); },
+  bounty(g, key){ const [ri, fi]=String(key).split(':').map(Number), f=REALMS[ri] && REALMS[ri].foes[fi]; return f ? Math.round(f.gold*this.mul(this.falls(g)[key])) : 0; },
   of(g){
     let best=null, n=this.AT-1;
     for(const [k, v] of Object.entries(this.falls(g))) if(v>n){ n=v; best=k; }
@@ -20522,20 +20525,20 @@ const Nemesis = {
     const key=B.ri+':'+B.fi, was=this.of(g), f=g.foeFalls=g.foeFalls||{};
     f[key]=(f[key]||0)+1;
     const now=this.of(g);
-    return {key, n:f[key], became:now===key && was!==key, is:now===key, left:Math.max(0, this.AT-f[key])};
+    return {key, n:f[key], became:now===key && was!==key, is:now===key, left:Math.max(0, this.AT-f[key]), pay:now===key ? this.bounty(g, key) : 0};
   },
   fellLine(r, nm){
     if(!this.on || !r) return '';
     if(r.became) return \`<div id="nemesisBorn" style="color:#ff6b6b;font-weight:800;margin-top:10px">😈 \${nm} has felled you \${r.n} times: it is your nemesis now. Slay it for three times its gold.</div>\`;
-    if(r.is) return \`<div id="nemesisFell" style="color:#ff6b6b;font-weight:800;margin-top:10px">😈 Your nemesis has felled you \${r.n} times.</div>\`;
+    if(r.is) return \`<div id="nemesisFell" style="color:#ff6b6b;font-weight:800;margin-top:10px">😈 Your nemesis has felled you \${r.n} times.\${r.n>this.AT && r.pay ? \` Its bounty grows to 🪙 \${r.pay}.\` : ''}</div>\`;
     if(r.left===1) return \`<div class="small" id="nemesisNear" style="margin-top:8px;color:#ff8a80">😈 \${nm} has felled you \${r.n} times. One more and it is your nemesis.</div>\`;
     return '';
   },
   win(B, g){
     if(!this.on || !B || B.mode!=='campaign' || !g || !B.foe || B.foe.rival) return null;
     const key=B.ri+':'+B.fi; if(this.of(g)!==key) return null;
-    const f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi], pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);
-    const n=g.foeFalls[key]; delete g.foeFalls[key];
+    const n=g.foeFalls[key], f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi], pay=Math.round(((f && f.gold) || B.foe.gold)*this.mul(n));
+    delete g.foeFalls[key]; g.avenged=Object.assign({}, g.avenged, {[key]:1});   // avenged, for the Bestiary
     g.gold=(g.gold||0)+pay; g.nemesisSlain=(g.nemesisSlain||0)+1;
     return {pay, n, slain:g.nemesisSlain, next:this.of(g)};
   },
@@ -20549,7 +20552,7 @@ const Nemesis = {
   tag(B){
     if(!this.is(B) || B.over) return '';
     const f=REALMS[B.ri] && REALMS[B.ri].foes[B.fi];
-    return f ? \`  ·  😈 your nemesis: 🪙 \${Math.round(f.gold*this.MUL)} to slay it\` : '';
+    return f ? \`  ·  😈 your nemesis: 🪙 \${this.bounty(Game.s, B.ri+':'+B.fi)} to slay it\` : '';
   },
   node(){
     const g=typeof Game!=='undefined' && Game.s; if(!this.on || !g) return '';
@@ -20559,13 +20562,20 @@ const Nemesis = {
         <div class="ico" style="font-size:24px">😈</div>
         <div style="flex:1">
           <div class="nm">Your nemesis: \${f.nm} <span class="tag">felled you \${g.foeFalls[key]} times</span></div>
-          <div class="dt">\${r.nm} · slay it for 🪙 \${Math.round(f.gold*this.MUL)}\${typeof Reckon!=='undefined' ? ' · '+Reckon.line(f, g).replace(/<[^>]+>/g, '') : ''}</div>
+          <div class="dt">\${r.nm} · slay it for 🪙 \${this.bounty(g, key)}\${(g.foeWins||{})[key] ? \` · beaten \${g.foeWins[key]===1 ? 'once' : g.foeWins[key]+' times'} before\` : ''}\${typeof Reckon!=='undefined' ? ' · '+Reckon.line(f, g).replace(/<[^>]+>/g, '') : ''}</div>
         </div>
         <div style="font-size:20px;color:var(--dim)">▶</div>
       </div>\`;
   },
+  // the realm on the map that holds the nemesis
+  realmTag(ri){
+    const g=typeof Game!=='undefined' && Game.s, k=this.on && g ? this.of(g) : null;
+    return k && +k.split(':')[0]===ri ? \`<span class="rNem" title="Your nemesis waits here" style="margin-left:4px">😈</span>\` : '';
+  },
   bestLine(g, key){
-    const n=this.falls(g)[key]; if(!this.on || !n) return '';
+    const n=this.falls(g)[key];
+    if(this.on && !n && ((g && g.avenged)||{})[key]) return \`<div class="small nemesisBest" style="margin-top:3px;color:var(--green)">⚔️ Avenged: once your nemesis, slain</div>\`;
+    if(!this.on || !n) return '';
     return \`<div class="small nemesisBest" style="margin-top:3px;color:#ff8a80">💀 Felled you \${n===1 ? 'once' : n+' times'}\${this.of(g)===key ? ' · 😈 your nemesis' : ''}</div>\`;
   }
 };
@@ -30305,7 +30315,7 @@ const UI = {
       realm+=\`<details class="realm" id="realm-\${ri}"\${ri===cur?' open':''}>
           <summary><div class="realmhdr"><span class="dot" style="background:\${r.col}"></span>
             <h2 style="color:\${r.col}">\${r.nm}</h2>\${unlocked?'':'<span class="tag">🔒 sealed</span>'}
-            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}\${Deeper.realmTag(r.pool)}\${Rival.beatTag(ri)}<span class="schev">▸</span></div>
+            <span class="rcount">\${beaten}/\${r.foes.length}</span>\${March.tag(ri, r.foes.length)}\${Treasure.tag(ri)}\${Sky.tag(ri)}\${typeof Nemesis!=='undefined' ? Nemesis.realmTag(ri) : ''}\${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}\${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}\${Deeper.realmTag(r.pool)}\${Rival.beatTag(ri)}<span class="schev">▸</span></div>
             \${Topics.line(r.pool)}</summary>\`;   // its first few topics, the rest when it is opened
       r.foes.forEach((f,fi)=>{
         const done=!!g.cleared[ri+':'+fi];
