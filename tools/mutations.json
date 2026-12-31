@@ -1,64 +1,64 @@
 {
- "change": "Batch FE: the trophy wall",
+ "change": "Batch FF: shore up the roots",
  "mutations": [
   {
-   "name": "nemesis hangs none",
-   "find": "    if(typeof Trophy!=='undefined') Trophy.add(g, 'nemesis', (f && f.nm) || B.foe.nm);   // a trophy for the wall\n",
+   "name": "shore includes held roots",
+   "find": "map(k=>this.rootOf(k)).filter(Boolean))].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));",
+   "replace": "map(k=>this.needs(k)[0]).filter(Boolean))].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));",
+   "run": "verify"
+  },
+  {
+   "name": "shore strongest first",
+   "find": "].sort((a,b)=>Mastery.eff(a)-Mastery.eff(b));\n    this._shore=",
+   "replace": "].sort((a,b)=>Mastery.eff(b)-Mastery.eff(a));\n    this._shore=",
+   "run": "verify"
+  },
+  {
+   "name": "shore never read again",
+   "find": "if(this._shore && this._shore.q===q && Date.now()-this._shore.t<500) return",
+   "replace": "if(this._shore) return",
+   "run": "verify"
+  },
+  {
+   "name": "fall card roots unnamed",
+   "find": "const rs=[...new Set(fell.map(k=>this.rootOf(k)).filter(Boolean))].slice(0, 2); if(!rs.length) return '';",
+   "replace": "const rs=[]; if(!rs.length) return '';",
+   "run": "verify"
+  },
+  {
+   "name": "fall card roots not drawn",
+   "find": "          ${typeof Roots!=='undefined' ? Roots.fellHtml(fell) : ''}\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "pack hangs none",
-   "find": "if(typeof Trophy!=='undefined') Trophy.add(g, 'pack', B.foe.nm); }",
-   "replace": "}",
+   "name": "roots unmarked",
+   "find": "Roots.readyTag(k)+Roots.rootTag(k) : '')",
+   "replace": "Roots.readyTag(k) : '')",
    "run": "verify"
   },
   {
-   "name": "most hangs none",
-   "find": "    if(typeof Trophy!=='undefined') Trophy.add(g, 'most', B.foe.nm);   // a trophy for the wall\n",
+   "name": "rootTag every topic",
+   "find": "if(!this.on || !Game.s || !this.shore().includes(k)) return '';\n    return `<span class=\"mtag rootsLoose\"",
+   "replace": "if(!this.on || !Game.s) return '';\n    return `<span class=\"mtag rootsLoose\"",
+   "run": "verify"
+  },
+  {
+   "name": "way in uncounted",
+   "find": "+(m ? ` · 🪨 ${m} ${m===1 ? 'root' : 'roots'} to shore up` : '');",
+   "replace": "+'';",
+   "run": "verify"
+  },
+  {
+   "name": "no roots drill",
+   "find": "    roots: {ic:'🪨', nm:'Shore up your roots', why:'what the topics you are learning build on', keys:()=>typeof Roots!=='undefined' && Roots.on ? Roots.shore() : []},\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "oldest first",
-   "find": "    g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);",
-   "replace": "    g.trophies=(g.trophies||[]).concat([t]).slice(-this.KEEP);",
-   "run": "verify"
-  },
-  {
-   "name": "kept without end",
-   "find": "    g.trophies=[t].concat(g.trophies||[]).slice(0, this.KEEP);",
-   "replace": "    g.trophies=[t].concat(g.trophies||[]);",
-   "run": "verify"
-  },
-  {
-   "name": "uncounted",
-   "find": "    g.trophyN=(g.trophyN||0)+1;\n",
-   "replace": "\n",
-   "run": "verify"
-  },
-  {
-   "name": "no toast",
-   "find": "UI.toast(`🏆 A trophy for the wall:",
-   "replace": "(()=>0)(`🏆 A trophy for the wall:",
-   "run": "verify"
-  },
-  {
-   "name": "kinds uncounted",
-   "find": "${Object.keys(this.KINDS).filter(k=>c[k]).map(k=>`${this.KINDS[k].ic} ${c[k]}`).join(' · ')}",
-   "replace": "${''}",
-   "run": "verify"
-  },
-  {
-   "name": "wall unhung",
-   "find": "document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten)+(typeof Trophy!=='undefined' ? Trophy.html() : '');",
-   "replace": "document.getElementById('bestElites').innerHTML=this.elitesHtml(beaten);",
-   "run": "verify"
-  },
-  {
-   "name": "ledger forgets trophies",
-   "find": "    if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);\n",
-   "replace": "\n",
+   "name": "ledger forgets paths",
+   "find": "if(pf) bits.push(`🌱 ${pf}",
+   "replace": "if(false) bits.push(`🌱 ${pf}",
    "run": "verify"
   }
  ]

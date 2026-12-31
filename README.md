@@ -1658,6 +1658,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏆 A trophy won.** A toast says when a trophy goes on the wall.
 - **🏆 Every kind counted.** The wall counts its nemeses, packs and most-wanted bosses apart.
 - **🎆 Trophies in the ledger.** The old year's ledger counts the trophies on the wall.
+- **🪨 Roots on the fall card.** A fall in which a topic slipped names the loose topics it builds on, with their mastery and a drill of each a tap away.
+- **🪨 Shore up your roots.** The learning plan adds a drill of every loose root of the topics you're learning, mixed, the weakest first.
+- **🪨 Loose roots, marked.** The Training Grounds' topic list marks each topic that a topic you're learning builds on and is still loose.
+- **🪨 On the way in.** The Competency Map's way in counts the roots to shore up.
+- **🎆 Paths in the ledger.** The old year's ledger counts the topics held along with everything they build on.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
