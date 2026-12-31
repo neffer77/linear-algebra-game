@@ -658,6 +658,7 @@ const SUITES = [
   require('./play/spaced'),      // spaced practice: three days in a week
   require('./play/nemesis'),     // a nemesis: the foe that felled you most
   require('./play/plan'),        // your learning plan: three mixed drills
+  require('./play/plankept'),    // the plan kept: a plan drill done well pays, ticked for the day
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
