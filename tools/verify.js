@@ -9434,7 +9434,7 @@ const realmSNotes = (() => {
     if (k > 0 && k < n) want(tag.replace(/<[^>]+>/g, '') === `⭐${k}` && tag.includes(`data-s="${k}"`) && tag.includes(`aria-label="${k} of ${n} foes beaten at S"`) && !G.crowned(cleared, 2, n), `tag ${n}/${m}`, tag);
     else want(tag === '' && (k === n) === G.crowned(cleared, 2, n), `none ${n}/${m}`, tag);
   }
-  want(html.includes('${Sky.tag(ri)}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}'), 'map', 'the realm heading does not show it beside its crown');
+  want(html.includes('${typeof Nemesis!==\'undefined\' ? Nemesis.realmTag(ri) : \'\'}${Grade.sTag(Grade.sOf(g.cleared, ri, r.foes.length), r.foes.length)}${Grade.crown(Grade.crowned(g.cleared, ri, r.foes.length))}'), 'map', 'the realm heading does not show it beside its crown');
   return checks;
 })();
 
@@ -12724,10 +12724,10 @@ const nemesisNotes = (() => {
   // slain: three times its gold, its falls cleared, the next named
   want(N.win(B(1), g) === null && g.gold === 0, 'only the nemesis', JSON.stringify(g));
   r = N.win(B(0), g);
-  want(r && r.pay === 30 && r.n === 5 && g.gold === 30 && !g.foeFalls['0:0'] && r.next === '0:1' && g.nemesisSlain === 1, 'slain', JSON.stringify(r));
-  want(N.line(r, 'Slime').includes('😈 Your nemesis is slain: Slime, who felled you 5 times · 🪙 30.') && !N.line(r, 'Slime').includes('nemeses'), 'said', N.line(r, 'Slime'));
+  want(r && r.pay === 40 && r.n === 5 && g.gold === 40 && !g.foeFalls['0:0'] && r.next === '0:1' && g.nemesisSlain === 1, 'slain', JSON.stringify(r));
+  want(N.line(r, 'Slime').includes('😈 Your nemesis is slain: Slime, who felled you 5 times · 🪙 40.') && !N.line(r, 'Slime').includes('nemeses'), 'said', N.line(r, 'Slime'));
   r = N.win(B(1), g) || {};
-  want(r.pay === 60 && r.slain === 2 && N.line(r, 'Wolf').includes('2 nemeses slain.') && N.of(g) === null, 'the next', JSON.stringify(r));
+  want(r.pay === 70 && r.slain === 2 && N.line(r, 'Wolf').includes('2 nemeses slain.') && N.of(g) === null, 'the next', JSON.stringify(r));
   // the map and the Bestiary
   G.s = { foeFalls: { '0:1': 3, '0:0': 2 } };
   const n = N.node();
@@ -12741,10 +12741,21 @@ const nemesisNotes = (() => {
   want(html.includes("    if(typeof Nemesis!=='undefined') realms=Nemesis.node()+realms;") && html.includes("${typeof Nemesis!=='undefined' ? Nemesis.bestLine(Game.s, ri+':'+fi) : ''}"), 'drawn', 'the nemesis is not on the map or the Bestiary');
   // in the fight: marked, and its bounty on the line; the next named on the card
   G.s = { foeFalls: { '0:1': 3, '0:0': 4 } };
-  want(N.is({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) && !N.is({ mode: 'campaign', ri: 0, fi: 1, foe: foes[1] }) && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) === '  ·  😈 your nemesis: 🪙 30 to slay it' && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0], over: 'win' }) === '', 'in the fight', N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }));
+  want(N.is({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) && !N.is({ mode: 'campaign', ri: 0, fi: 1, foe: foes[1] }) && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }) === '  ·  😈 your nemesis: 🪙 35 to slay it' && N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0], over: 'win' }) === '', 'in the fight', N.tag({ mode: 'campaign', ri: 0, fi: 0, foe: foes[0] }));
   want(N.line({ pay: 30, n: 4, slain: 1, next: '0:1' }, 'Slime').includes('Your nemesis now: Wolf.') && !N.line({ pay: 30, n: 4, slain: 1, next: null }, 'Slime').includes('now:'), 'the next named', N.line({ pay: 30, n: 4, slain: 1, next: '0:1' }, 'Slime'));
   want(html.includes("(typeof Nemesis!=='undefined' && Nemesis.is(this) ? '😈 ' : '')") && html.includes("document.getElementById('comboTxt').textContent += Nemesis.tag(this);"), 'marked', 'the nemesis fight is not marked');
+  // the bounty grows past the third fall, to five times at most; avenged; the realm marked; beaten before
+  want(N.mul(3) === 3 && N.mul(4) === 3.5 && N.mul(7) === 5 && N.mul(20) === 5 && N.bounty({ foeFalls: { '0:1': 5 } }, '0:1') === 80, 'the bounty grows', String(N.mul(4)));
+  { const g2 = { foeFalls: { '0:1': 3 } }; const f4 = N.fell(B(1), g2);
+    want(f4.pay === 70 && N.fellLine(f4, 'Wolf').includes('Its bounty grows to 🪙 70.') && !N.fellLine(N.fell(B(0), { foeFalls: { '0:0': 2 } }), 'Slime').includes('grows'), 'the fall says it grows', N.fellLine(f4, 'Wolf'));
+    N.win(B(1), g2);
+    want(g2.avenged && g2.avenged['0:1'] === 1 && N.bestLine(g2, '0:1').includes('⚔️ Avenged') && N.bestLine(g2, '0:0') === '', 'avenged', N.bestLine(g2, '0:1')); }
+  G.s = { foeFalls: { '0:1': 3 }, foeWins: { '0:1': 2 } };
+  want(N.realmTag(0).includes('rNem') && N.realmTag(1) === '' && N.node().includes('beaten 2 times before'), 'the realm, and beaten before', N.node());
+  G.s = { foeFalls: { '0:1': 3 } };
+  want(!N.node().includes('before'), 'never beaten', N.node());
   N.on = false;
+  want(N.realmTag(0) === '' && N.bestLine({ avenged: { '0:0': 1 } }, '0:0') === '', 'off, unmarked', N.realmTag(0));
   want(N.fell(B(0), { gold: 0 }) === null && N.win(B(1), { foeFalls: { '0:1': 9 } }) === null && N.node() === '' && N.bestLine({ foeFalls: { '0:0': 4 } }, '0:0') === '', 'switched off', 'the nemesis still counts when off');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.nemesis && typeof Nemesis !== 'undefined') Nemesis.on = false;"), 'play tests', 'the play tests meet the nemesis unasked');
   return checks;

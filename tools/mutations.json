@@ -1,64 +1,64 @@
 {
- "change": "Batch EX: the plan kept",
+ "change": "Batch EY: the nemesis grows",
  "mutations": [
   {
-   "name": "a short drill kept",
-   "find": "    if(s.n<this.MIN || s.c/s.n<this.PASS) return {kind, short:true};",
-   "replace": "    if(s.n<1) return {kind, short:true};",
+   "name": "the bounty never grows",
+   "find": "return Math.min(this.CAP, this.MUL+this.GROW*Math.max(0, (n||0)-this.AT));",
+   "replace": "return Math.min(this.CAP, this.MUL);",
    "run": "verify"
   },
   {
-   "name": "kept twice a day",
-   "find": "    const t=this.today(g); if(t.k[kind]) return {kind, again:true};",
-   "replace": "    const t=this.today(g);",
+   "name": "no cap",
+   "find": "return Math.min(this.CAP, this.MUL+this.GROW*",
+   "replace": "return Math.min(99, this.MUL+this.GROW*",
    "run": "verify"
   },
   {
-   "name": "kept unpaid",
-   "find": "t.k[kind]=1; const pay=this.PAY; g.gold=(g.gold||0)+pay;",
-   "replace": "t.k[kind]=1; const pay=this.PAY;",
+   "name": "fall unpriced",
+   "find": "left:Math.max(0, this.AT-f[key]), pay:now===key ? this.bounty(g, key) : 0};",
+   "replace": "left:Math.max(0, this.AT-f[key]), pay:0};",
    "run": "verify"
   },
   {
-   "name": "one is a whole plan",
-   "find": "if(!t.whole && Object.keys(t.k).length>=2 &&",
-   "replace": "if(!t.whole && Object.keys(t.k).length>=1 &&",
+   "name": "growth unsaid",
+   "find": "${r.n>this.AT && r.pay ? ` Its bounty grows to 🪙 ${r.pay}.` : ''}",
+   "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "the run never grows",
-   "find": "n=r.last===dayKey(new Date(Date.now()-864e5)) ? (r.n||0)+1 : 1;",
-   "replace": "n=1;",
+   "name": "win at the old rate",
+   "find": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.mul(n));",
+   "replace": "pay=Math.round(((f && f.gold) || B.foe.gold)*this.MUL);",
    "run": "verify"
   },
   {
-   "name": "no tick",
-   "find": "${k.ic} ${k.nm}${done ? ' ✓' : ''}",
-   "replace": "${k.ic} ${k.nm}${''}",
+   "name": "never avenged",
+   "find": "delete g.foeFalls[key]; g.avenged=Object.assign({}, g.avenged, {[key]:1});",
+   "replace": "delete g.foeFalls[key];",
    "run": "verify"
   },
   {
-   "name": "no day line",
-   "find": "${b}${this.dayLine()}</div>` : '';",
-   "replace": "${b}</div>` : '';",
+   "name": "avenged unsaid",
+   "find": "if(this.on && !n && ((g && g.avenged)||{})[key]) return",
+   "replace": "if(false) return",
    "run": "verify"
   },
   {
-   "name": "kept unsaid",
-   "find": "innerHTML = last + (typeof Plan!=='undefined' ? Plan.keptHtml(kept) : '') + again",
-   "replace": "innerHTML = last + ('') + again",
+   "name": "realm unmarked",
+   "find": "return k && +k.split(':')[0]===ri ? `<span class=\"rNem\"",
+   "replace": "return false ? `<span class=\"rNem\"",
    "run": "verify"
   },
   {
-   "name": "no spaced mark",
-   "find": "      if(this._near.ks.includes(k)) return `<span class=\"mtag planSpace\"",
-   "replace": "      if(false) return `<span class=\"mtag planSpace\"",
+   "name": "beaten before unsaid",
+   "find": "${(g.foeWins||{})[key] ? ` · beaten ${g.foeWins[key]===1 ? 'once' : g.foeWins[key]+' times'} before` : ''}",
+   "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "days running wrong count",
-   "find": "${run>1 ? ` · 🧭 ${run} days running` : ''}",
-   "replace": "${run>1 ? ` · 🧭 ${run-1} days running` : ''}",
+   "name": "realm tag not drawn",
+   "find": "${typeof Nemesis!=='undefined' ? Nemesis.realmTag(ri) : ''}${Grade.sTag(",
+   "replace": "${Grade.sTag(",
    "run": "verify"
   }
  ]
