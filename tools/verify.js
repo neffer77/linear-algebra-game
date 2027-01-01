@@ -13391,6 +13391,50 @@ const famBackNotes = (() => {
   return checks;
 })();
 
+/* Days in a row: each day the board of three is claimed is kept once on
+   the save, with its run and best; a run pays 🪙 5 a day more up to 🪙 25, the
+   seventh in a row 🪙 50 with a banner; the board says the run; the ledger
+   counts the days. */
+const questRunNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Quest = {'), html.indexOf('/* Honours. The knight wears'));
+  let checks = 0; const banners = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('days of three', key, msg); };
+  const Sitting = { wins: 9, elites: 9, sTop: 9, reads: 9 }, RuleDay = { right: 1, key: () => 'dot' }, RuleMix = { sums: () => [9, 9] };
+  const Game = { s: { gold: 0 }, save() {} }, UI = { refreshTitle() {} };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const mk = () => new Function('Sitting', 'RuleDay', 'RuleMix', 'Game', 'UI', 'dayKey', 'Celebrate', src + ';return Quest;')(Sitting, RuleDay, RuleMix, Game, UI, dayKey, { banner: (t, sub) => banners.push(t + ' · ' + sub) });
+  const g = Game.s;
+  let Q = mk(); const pay = Q.pay();
+  want(Q.claim() === pay && JSON.stringify(g.questDays) === JSON.stringify({ run: 1, last: Q.dayOf(0), n: 1, best: 1 }) && g.gold === pay, 'first day', JSON.stringify(g));
+  // a second sitting the same day: paid, not counted again
+  if (!g.questDays) g.questDays = {};   // so a day not kept fails, not crashes
+  Q = mk(); Q.claim();
+  want(g.questDays.n === 1 && g.questDays.run === 1 && g.gold === 2 * pay, 'once a day', JSON.stringify(g));
+  // the next day: a run of two, 🪙 5 more, said
+  g.questDays.last = Q.dayOf(-1); Q = mk();
+  want(Q.runTag() === '', 'a run of one is not said', Q.runTag());
+  g.questDays.run = 2; want(Q.runTag() === ' · 🔥 2 days in a row, keep it today', 'keep it today', Q.runTag()); g.questDays.run = 1;
+  let g0 = g.gold; Q.claim();
+  want(g.questDays.run === 2 && g.gold - g0 === pay + 5 && Q.paid === pay + 5 && Q.title().includes('claimed, 🪙 ' + (pay + 5) + ' · 🔥 2 days in a row</div>') && Q.runTag() === ' · 🔥 2 days in a row', 'two in a row', JSON.stringify(g) + Q.title());
+  // the run's pay stops at 🪙 25; the seventh pays 🪙 50 with a banner
+  g.questDays.run = 5; g.questDays.last = Q.dayOf(-1); Q = mk(); g0 = g.gold; Q.claim();
+  want(g.questDays.run === 6 && g.gold - g0 === pay + 25, 'capped', String(g.gold - g0));
+  g.questDays.last = Q.dayOf(-1); Q = mk(); g0 = g.gold; Q.claim();
+  want(g.questDays.run === 7 && g.gold - g0 === pay + 25 + 50 && banners.includes('A WEEK OF THREES · 7 days in a row · 🪙 +50') && Q.title().includes('7 days in a row, a week of threes'), 'a week', JSON.stringify([g.gold - g0, banners]));
+  // a day missed starts again; the best stays
+  g.questDays.last = Q.dayOf(-2); Q = mk();
+  want(Q.runTag() === '' && Q.days(g).run === 0, 'lapsed', Q.runTag());
+  Q.claim(); want(g.questDays.run === 1 && g.questDays.best === 7 && g.questDays.n === 5, 'again', JSON.stringify(g.questDays));
+  // off: nothing kept
+  const keep = JSON.stringify(g.questDays); g.questDays.last = Q.dayOf(-1); const k2 = JSON.stringify(g.questDays); Q = mk(); Q.kept = false; g0 = g.gold; Q.claim();
+  want(JSON.stringify(g.questDays) === k2 && g.gold - g0 === pay && Q.runTag() === '', 'off', JSON.stringify(g.questDays) + keep);
+  want(html.includes("if(g.questDays && g.questDays.n) bits.push(`🎁 ${g.questDays.n} ${g.questDays.n===1 ? 'day' : 'days'} of three claimed${(g.questDays.best||0)>1 ? `, best ${g.questDays.best} in a row` : ''}`);"), 'ledger', 'the ledger does not count the days');
+  want(html.includes("${n===3 ? `, 🪙 ${pay} to claim` : ` · 🪙 ${pay}`}${this.runTag()}</summary>"), 'board', 'the board does not say the run');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.questkept && typeof Quest !== 'undefined') Quest.kept = false;"), 'play tests', 'the play tests keep the board as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -53979,6 +54023,7 @@ console.log(`  gauntlet kept: ${gauntKeptNotes} checks on gauntlets counted, fla
 console.log(`  exam sure: ${examSureNotes} checks on sure calls in an exam`);
 console.log(`  hunt kept: ${hoardNotes} checks on the treasure map kept and the hoards counted`);
 console.log(`  familiar back: ${famBackNotes} checks on the familiar kept and its return`);
+console.log(`  days of three: ${questRunNotes} checks on the board of three claimed days in a row`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

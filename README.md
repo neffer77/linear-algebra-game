@@ -1713,6 +1713,11 @@ The game is built so that losing teaches you as much as winning.
 - **🐾 Sittings together.** Its sittings at your side are counted, and its return has a banner of its own.
 - **🪙 Its finds, all told.** The gold its finds bring is counted across sittings and said on the title.
 - **🎆 Named in the ledger.** The old year's ledger names your familiar, its sittings and its finds.
+- **🎁 Days in a row.** Each day the board of three is claimed is kept on the save, once a day, with the run of days in a row.
+- **🔥 The run pays.** Each day of a run after the first pays 🪙 5 more a day, up to 🪙 25.
+- **🎁 A week of threes.** The seventh day in a row pays 🪙 50 with a banner.
+- **🔥 Keep it today.** The board says the run of days, and asks to keep it when today is not yet claimed.
+- **🎆 Days in the ledger.** The old year's ledger counts the days of three claimed and the best run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
