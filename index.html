@@ -17349,6 +17349,7 @@ const Ledger = {
     if(g.examN) bits.push(`🎓 ${g.examN} ${g.examN===1 ? 'exam' : 'exams'} sat${g.examRetook ? `, ${g.examRetook} retaken whole` : ''}`);
     { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(`⚔️ ${gn} ${gn===1 ? 'gauntlet' : 'gauntlets'} run`); }
     if(g.hoards) bits.push(`🗺️ ${g.hoards} ${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 ${g.hoardGold||0}`);
+    if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(`🐾 ${f.name ? f.name+' the ' : ''}${f.kind}, ${f.sits||1} ${(f.sits||1)===1 ? 'sitting' : 'sittings'} at your side${f.gold ? `, 🪙 ${f.gold} found` : ''}`); }
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
@@ -19966,6 +19967,19 @@ const Familiar = {
      right answers to its next find. Nothing is saved. */
   NAMES:['Pip', 'Bramble', 'Quill', 'Ember', 'Moss', 'Nib', 'Sorrel', 'Tansy'],
   name:null, FORAGE:10, FIND:2, brought:0,
+  /* It comes back. Once hatched, the familiar is kept on the save, its kind
+     and its name, and a new sitting finds the same one in the egg, hatching
+     at ten right answers, not twenty. Its sittings at the knight's side and
+     the gold its finds have brought are counted all told, said on its return
+     and on the title, and the old year's ledger names it. */
+  kept:true, RETURN:10, back:false, loaded:false,
+  sync(){
+    if(!this.kept || this.loaded) return; const g=typeof Game!=='undefined' && Game.s; if(!g) return;
+    this.loaded=true;
+    const f=g.familiar, k=f && this.KINDS.find(x=>x.nm===f.kind);
+    if(k && !this.kind){ this.kind=k; this.name=f.name||null; this.HATCH=this.RETURN; this.back=true; }
+  },
+  sits(){ const g=typeof Game!=='undefined' && Game.s; return (this.kept && g && g.familiar && g.familiar.sits)||0; },
   called(){ return this.name ? `${this.name} the ${this.kind.nm}` : `your ${this.kind.nm}`; },
   findPay(){ return this.grown() ? this.FIND*2 : this.FIND; },
   forage(){
@@ -19973,6 +19987,7 @@ const Familiar = {
     if(!this.hatched() || k<=0 || k%this.FORAGE || !g) return 0;
     const p=this.findPay();
     g.gold=(g.gold||0)+p; this.brought+=p;
+    if(this.kept && g.familiar) g.familiar.gold=(g.familiar.gold||0)+p;   // its finds, all told
     if(typeof Sitting!=='undefined') Sitting.gold=(Sitting.gold||0)+p;   // counted in the sitting's tally
     if(Sfx.coin) Sfx.coin(1);
     if(typeof Haptic!=='undefined' && Haptic.hit) Haptic.hit();
@@ -19991,8 +20006,10 @@ const Familiar = {
   can(B){ return !!(B && B.mode==='campaign' && !B.rite); },
   // on the title: the egg near hatching, or the familiar at your side
   title(){
+    this.sync();
     const left=this.HATCH-this.n, nm=this.hatched() ? this.called() : '';
-    const t=this.hatched() ? `${this.kind.ic} ${nm[0].toUpperCase()+nm.slice(1)} is with you this sitting${this.brought ? `, 🪙 ${this.brought} brought` : ''}`
+    const all=this.kept && Game.s && Game.s.familiar ? (Game.s.familiar.gold||0) : 0, n=this.sits();
+    const t=this.hatched() ? `${this.kind.ic} ${nm[0].toUpperCase()+nm.slice(1)} is with you this sitting${this.brought ? `, 🪙 ${this.brought} brought` : ''}${n>1 ? ` · ${n} sittings together${all ? `, 🪙 ${all} all told` : ''}` : ''}`
       : this.n>0 && left<=10 ? `🥚 ${left} more right ${left===1?'answer hatches':'answers hatch'} your egg` : '';
     return t ? `<div class="small" id="titleFamiliar" style="margin-top:4px;color:#9fe6b8">${t}</div>` : '';
   },
@@ -20002,10 +20019,15 @@ const Familiar = {
   // and after that a little mended. It returns the health mended.
   add(B){
     if(!this.can(B)) return 0;
+    this.sync();
     this.n++;
     if(this.n===this.HATCH){
-      this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);
-      Celebrate.banner('THE EGG HATCHES', `${this.name} the ${this.kind.nm} joins you for this sitting`, '#9fe6b8', ()=>Sfx.milestone());
+      if(!this.back){ this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES); }
+      const g=Game.s;
+      if(this.kept && g){ const f=g.familiar||{}; g.familiar={kind:this.kind.nm, name:this.name, sits:(this.back ? (f.sits||0) : 0)+1, gold:this.back ? (f.gold||0) : 0}; if(typeof Game.save==='function') Game.save(); }
+      const n=this.sits();
+      if(this.back) Celebrate.banner('YOUR FAMILIAR RETURNS', `${this.name} the ${this.kind.nm} is back · ${n} sittings at your side`, '#9fe6b8', ()=>Sfx.milestone());
+      else Celebrate.banner('THE EGG HATCHES', `${this.name} the ${this.kind.nm} joins you for this sitting`, '#9fe6b8', ()=>Sfx.milestone());
       return 0;
     }
     if(!this.hatched()) return 0;
@@ -20032,9 +20054,11 @@ const Familiar = {
   // egg hatching or the familiar grown, so the next fight has a near goal
   line(B){
     if(!this.can(B) || this.grown()) return '';
+    this.sync();   // a familiar kept: the egg is its own
     const left=(this.hatched()?this.GROWN:this.HATCH)-this.n, ans=`${left} more right ${left===1?'answer':'answers'}`;
     const t=this.hatched()
       ? `${this.kind.ic} Your ${this.kind.nm} is growing: ${ans} and it mends twice as much.`
+      : this.back ? `🥚 ${this.name ? this.name+' the ' : 'Your '}${this.kind.nm} stirs in its egg: ${ans} in a fight and it is back at your side.`
       : `🥚 The egg stirs: ${ans} in a fight ${left===1?'hatches':'hatch'} a companion for this sitting.`;
     return `<div class="small" id="eggLine" style="color:#9fe6b8;margin-top:4px">${t}</div>`;
   }

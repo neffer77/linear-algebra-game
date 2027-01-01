@@ -1708,6 +1708,11 @@ The game is built so that losing teaches you as much as winning.
 - **🏅 Dug at S.** A hoard dug with a win at S pays half again.
 - **💰 The fifth hoard.** Every fifth hoard dug all told pays double.
 - **🎆 Hoards in the ledger.** The old year's ledger counts the hoards dug and their gold.
+- **🐾 It comes back.** A familiar once hatched is kept on the save, its kind and name, and a new sitting finds the same one in the egg.
+- **🥚 Hatching at ten.** A familiar coming back hatches at ten right answers, not twenty, and its egg line names it.
+- **🐾 Sittings together.** Its sittings at your side are counted, and its return has a banner of its own.
+- **🪙 Its finds, all told.** The gold its finds bring is counted across sittings and said on the title.
+- **🎆 Named in the ledger.** The old year's ledger names your familiar, its sittings and its finds.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -1,64 +1,64 @@
 {
- "change": "Batch FO: the hunt, kept",
+ "change": "Batch FP: the familiar comes back",
  "mutations": [
   {
-   "name": "scraps not kept",
-   "find": "  keep(g){ if(this.kept && g){ g.treasure={n:this.n, at:this.at};",
-   "replace": "  keep(g){ if(false && g){ g.treasure={n:this.n, at:this.at};",
+   "name": "not kept",
+   "find": "      if(this.kept && g){ const f=g.familiar||{}; g.familiar=",
+   "replace": "      if(false && g){ const f=g.familiar||{}; g.familiar=",
    "run": "verify"
   },
   {
-   "name": "never found again",
-   "find": "    const t=g.treasure; if(t && this.at===null && !this.n){",
-   "replace": "    const t=null; if(t && this.at===null && !this.n){",
+   "name": "never comes back",
+   "find": "    if(k && !this.kind){ this.kind=k;",
+   "replace": "    if(false && !this.kind){ this.kind=k;",
    "run": "verify"
   },
   {
-   "name": "stale mark kept",
-   "find": "this.at=t.at==null || !REALMS[t.at] ? null : t.at;",
-   "replace": "this.at=t.at==null ? null : t.at;",
+   "name": "hatches at twenty",
+   "find": "this.name=f.name||null; this.HATCH=this.RETURN; this.back=true; }",
+   "replace": "this.name=f.name||null; this.back=true; }",
    "run": "verify"
   },
   {
-   "name": "hoards uncounted",
-   "find": "        all=g.hoards=(g.hoards||0)+1;",
-   "replace": "        all=(g.hoards||0)+1;",
+   "name": "a new one picked",
+   "find": "      if(!this.back){ this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES); }",
+   "replace": "      this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);",
    "run": "verify"
   },
   {
-   "name": "S unpaid",
-   "find": "        if(grade==='S') more=Math.round(base*this.S_MORE);",
-   "replace": "        if(false) more=Math.round(base*this.S_MORE);",
+   "name": "sittings uncounted",
+   "find": "sits:(this.back ? (f.sits||0) : 0)+1,",
+   "replace": "sits:1,",
    "run": "verify"
   },
   {
-   "name": "fifth not double",
-   "find": "fifth=all%this.FIFTH===0; gold=base*(fifth ? 2 : 1)+more;",
-   "replace": "fifth=all%this.FIFTH===0; gold=base+more;",
+   "name": "finds uncounted",
+   "find": "    if(this.kept && g.familiar) g.familiar.gold=(g.familiar.gold||0)+p;   // its finds, all told\n",
+   "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "number unsaid",
-   "find": "${t.fifth ? ` 💰 Your ${t.all}th hoard all told: double.` : t.all ? ` Hoard ${t.all} all told.` : ''}",
+   "name": "plain banner",
+   "find": "      if(this.back) Celebrate.banner('YOUR FAMILIAR RETURNS'",
+   "replace": "      if(false) Celebrate.banner('YOUR FAMILIAR RETURNS'",
+   "run": "verify"
+  },
+  {
+   "name": "egg unnamed",
+   "find": "      : this.back ? `🥚 ${this.name ? this.name+' the ' : 'Your '}",
+   "replace": "      : false ? `🥚 ${this.name ? this.name+' the ' : 'Your '}",
+   "run": "verify"
+  },
+  {
+   "name": "title says nothing more",
+   "find": "${n>1 ? ` · ${n} sittings together${all ? `, 🪙 ${all} all told` : ''}` : ''}",
    "replace": "${''}",
    "run": "verify"
   },
   {
-   "name": "map reset not kept",
-   "find": "      this.at=null; this.n=0; g.gold+=gold; this.keep(g);",
-   "replace": "      this.at=null; this.n=0; g.gold+=gold;",
-   "run": "verify"
-  },
-  {
-   "name": "off keeps",
-   "find": "  kept: true, S_MORE: 0.5,",
-   "replace": "  kept: true, S_MORE: 0.5, set kept(v){}, get kept(){ return true; },",
-   "run": "verify"
-  },
-  {
-   "name": "ledger forgets the hoards",
-   "find": "    if(g.hoards) bits.push(`🗺️ ${g.hoards} ${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 ${g.hoardGold||0}`);\n",
-   "replace": "\n",
+   "name": "ledger forgets the familiar",
+   "find": "    if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(",
+   "replace": "    if(false){ const f=g.familiar; bits.push(",
    "run": "verify"
   }
  ]
