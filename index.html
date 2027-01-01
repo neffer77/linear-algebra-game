@@ -7668,6 +7668,29 @@ const WORKSHOP_FOR = (() => {
    mastery as it stands; nothing is saved. */
 const WorkshopIndex = {
   SOLID:0.85, WEAK:0.6,
+  /* The workshop passport. Each workshop opened from the index or as today's
+     workshop is stamped on the save; the first stamp of each pays 🪙 3, said
+     in a toast, and every tenth workshop stamped pays 🪙 15 more. The index
+     counts the workshops stamped of all of them, and the old year's ledger
+     counts the stamps. */
+  stamps:true, NEW_PAY:3, TEN:10, TEN_PAY:15,
+  stamp(mod){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.stamps || !g || !mod) return 0;
+    const st=g.wsStamps=g.wsStamps||{}, fresh=!st[mod];
+    st[mod]=(st[mod]||0)+1;
+    if(!fresh){ if(typeof Game.save==='function') Game.save(); return 0; }
+    const n=Object.keys(st).length, pay=this.NEW_PAY+(n%this.TEN===0 ? this.TEN_PAY : 0);
+    g.gold=(g.gold||0)+pay;
+    if(typeof Game.save==='function') Game.save();
+    const w=this.groups().flatMap(x=>x.items).find(x=>x.mod===mod);
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🛠️ A new stamp: ${w ? w.emoji+' '+w.short : mod} · 🪙 ${this.NEW_PAY}${n%this.TEN===0 ? ` · ${n} workshops stamped, 🪙 ${this.TEN_PAY} more` : ''}`);
+    return pay;
+  },
+  stampLine(){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.stamps || !g) return '';
+    const all=this.groups().flatMap(x=>x.items), n=all.filter(w=>(g.wsStamps||{})[w.mod]).length;
+    return `<div class="small" id="wsStamps" data-n="${n}" style="margin:2px 0">🛠️ ${n} of ${all.length} workshops stamped${n<all.length ? ` · 🪙 ${this.NEW_PAY} for each new one` : ' · every one'}</div>`;
+  },
   groups(){
     const pos={};
     STRANDS.forEach(([,ks],si)=>ks.forEach((k,i)=>{ pos[k]=[si,i]; }));
@@ -7700,7 +7723,7 @@ const WorkshopIndex = {
   chip(w){
     const st=this.state(w);
     const note=st==='solid' ? ', every topic it covers solid' : st==='weak' ? ', a topic it covers needs work' : '';
-    return `<button class="btn sm ghost wiChip${st?' '+st:''}" data-ws="${w.mod}" data-state="${st}" onclick="${w.mod}.open()" aria-label="Open ${w.title}${note}">${w.emoji} ${w.short}${st==='solid'?' ✓':''}</button>`;
+    return `<button class="btn sm ghost wiChip${st?' '+st:''}" data-ws="${w.mod}" data-state="${st}" onclick="WorkshopIndex.stamp('${w.mod}');${w.mod}.open()" aria-label="Open ${w.title}${note}">${w.emoji} ${w.short}${st==='solid'?' ✓':''}</button>`;
   },
   /* One line under the index counts what the chips show, so the set reads
      as one thing to finish: how many workshops are solid of how many, and
@@ -7731,7 +7754,7 @@ const WorkshopIndex = {
     return `<div class="panel" id="wsIndex" style="border-color:var(--gold-dk)">
          <h2 style="font-size:16px;color:var(--gold)">🧭 Every workshop, by strand</h2>
          <div class="sub" style="margin-top:6px;font-size:14px">${n} hands-on workshops. Tap one to open it. Green with a ✓ means every topic it covers is solid; a gold ring means one of its topics needs work, so a visit pays.</div>
-         ${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}
+         ${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}${this.stampLine()}
          ${gs.map(g=>`<div class="wiStrand">${g.strand}</div><div class="wiRow">${g.items.map(w=>this.chip(w)).join('')}</div>`).join('\n         ')}
        </div>`;
   }
@@ -17352,6 +17375,7 @@ const Ledger = {
     if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(`🐾 ${f.name ? f.name+' the ' : ''}${f.kind}, ${f.sits||1} ${(f.sits||1)===1 ? 'sitting' : 'sittings'} at your side${f.gold ? `, 🪙 ${f.gold} found` : ''}`); }
     if(g.questDays && g.questDays.n) bits.push(`🎁 ${g.questDays.n} ${g.questDays.n===1 ? 'day' : 'days'} of three claimed${(g.questDays.best||0)>1 ? `, best ${g.questDays.best} in a row` : ''}`);
     if(g.daily && g.daily.total) bits.push(`🗡️ ${g.daily.total} daily ${g.daily.total===1 ? 'run' : 'runs'}${(g.daily.bestStreak||0)>1 ? `, best ${g.daily.bestStreak} days in a row` : ''}`);
+    { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(`🛠️ ${sn} ${sn===1 ? 'workshop' : 'workshops'} stamped`); }
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
     if(g.restBack) bits.push(`💤 ${g.restBack} rested ${g.restBack===1 ? 'topic' : 'topics'} brought back`);
     if(g.trophyN) bits.push(`🏆 ${g.trophyN} ${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall`);
@@ -18393,13 +18417,13 @@ const WorkDay = {
   body(w, id){
     const st=WorkshopIndex.state(w), nx=this.tomorrow();
     return `${st==='weak' ? `<div class="small" id="${id}Weak" style="color:var(--gold);margin-top:4px">A topic it covers needs work, so a visit pays.</div>` : st==='solid' ? `<div class="small" id="${id}Solid" style="color:var(--green);margin-top:4px">Every topic it covers is solid: a visit keeps it so.</div>` : ''}
-      <button class="btn sm" id="${id}Go" style="width:auto;margin-top:6px" onclick="WorkDay.seen();${w.mod}.open()">${w.emoji} Open ${w.title} ▸</button>${nx ? `<div class="small" id="${id}Next" style="color:var(--dim);margin-top:4px">Tomorrow's workshop: ${nx.emoji} ${nx.short}</div>` : ''}`;
+      <button class="btn sm" id="${id}Go" style="width:auto;margin-top:6px" onclick="WorkDay.seen('${w.mod}');${w.mod}.open()">${w.emoji} Open ${w.title} ▸</button>${nx ? `<div class="small" id="${id}Next" style="color:var(--dim);margin-top:4px">Tomorrow's workshop: ${nx.emoji} ${nx.short}</div>` : ''}`;
   },
   title(){
     if(!this.on) return ''; const w=this.pick(); if(!w) return '';
     return `<details class="small" id="titleWorkDay" style="margin-top:8px;text-align:left"><summary>🛠️ Today's workshop: ${w.emoji} ${w.short}${this.visited ? ' ✓ visited' : ''}</summary>${this.body(w, 'workDay')}</details>`;
   },
-  seen(){ if(this.visited) return false; this.visited=true; return true; },
+  seen(mod){ if(mod && typeof WorkshopIndex!=='undefined') WorkshopIndex.stamp(mod); if(this.visited) return false; this.visited=true; return true; },
   tome(){
     if(!this.on) return ''; const w=this.pick(); if(!w) return '';
     return `<div class="panel" id="tomeWorkDay" style="border-color:var(--gold-dk)"><h2 style="font-size:16px;color:var(--gold)">🛠️ Today's workshop: ${w.emoji} ${w.short}</h2>${this.body(w, 'tomeWorkDay')}</div>`;
