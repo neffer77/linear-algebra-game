@@ -13756,6 +13756,32 @@ const riposteKeptNotes = (() => {
   return checks;
 })();
 
+const rekindleKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const rs = html.indexOf('\nconst Rekindle = {'), src = html.slice(rs, html.indexOf('\n};\n', rs) + 3);
+  const env = { fading: ['dot', 'det2'], toasts: [] }, G = { s: { gold: 0 }, save() {} };
+  const R = new Function('Game', 'Sfx', 'Mastery', 'UI', 'TOPIC_LABEL', src + ';return Rekindle;')(G, { coin() {} }, { fading: () => env.fading }, { toast: m => env.toasts.push(m) }, { dot: 'Dot Product', det2: '2×2 Determinant' });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('rekindle kept', key, msg); };
+  const g = G.s;
+  want(R.tome(['dot', 'det2']).includes('Most slipped first: Dot Product, 2×2 Determinant.'), 'tome plain', R.tome(['dot', 'det2']));
+  env.fading = ['det2']; R.fight({}, 'dot', true, true);
+  want(JSON.stringify([g.rekBy, g.rekN]) === '[{"dot":1},1]' && env.toasts.pop() === '⟳ Dot Product is back, brought back in the fight. 🪙 +10', 'kept', JSON.stringify([g, env.toasts]));
+  want(R.tome(['dot', 'det2']).includes('Most slipped first: Dot Product (back once before), 2×2 Determinant.'), 'tome once', R.tome(['dot', 'det2']));
+  let r = R.keep('dot');
+  want(r && r.n === 2 && !r.pay && R.again(r) === ' · back 2 times now' && R.tome(['dot']).includes('Dot Product (back 2 times before).'), 'yard counted', JSON.stringify(r));
+  env.fading = []; const g0 = g.gold; R.fight({}, 'dot', true, true);
+  want(g.gold - g0 === 20 && (g.rekBy || {}).dot === 3 && env.toasts.pop() === '⟳ Dot Product is back, brought back in the fight. 🪙 +10 · back 3 times now, 🪙 10 more. Nothing is fading now.', 'third', String(env.toasts));
+  r = R.keep('dot') || {}; want(r.n === 4 && !r.pay && g.rekN === 4, 'third only', JSON.stringify(r));
+  want(R.fight({}, 'det2', true, false) === 0 && g.rekN === 4, 'a miss', 'a miss was kept as brought back');
+  R.kept = false; want(R.keep('dot') === null && R.times('dot') === 0 && !R.tome(['dot']).includes('before'), 'off', JSON.stringify(g)); R.kept = true;
+  G.s = null; want(R.keep('dot') === null && R.times('dot') === 0, 'no knight', 'kept with no knight');
+  want(html.includes("      const kb=Rekindle.keep(this.cur.key);   // brought back, kept by topic\n") && html.includes("      if(kb && kb.n>1) backNote+=`<div class=\"small\" id=\"rekBack\" style=\"margin-top:4px;color:#c9b7ff\">⟳ ${TOPIC_LABEL[this.cur.key]} has been brought back ${kb.n} times now${kb.pay ? `: 🪙 ${kb.pay} more for the third` : ''}.</div>`;"), 'yard', 'the yard does not keep or say the topic brought back');
+  want(html.includes("if(g.rekN) bits.push(`⟳ ${g.rekN} fading ${g.rekN===1 ? 'topic' : 'topics'} brought back`);"), 'ledger', 'the ledger does not count the topics brought back');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.rekkept && typeof Rekindle !== 'undefined') Rekindle.kept = false;"), 'play tests', 'the play tests keep topics brought back as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54355,6 +54381,7 @@ console.log(`  heroic kept: ${heroicKeptNotes} checks on the heroic victories ke
 console.log(`  revenge kept: ${revengeKeptNotes} checks on the revenges kept all told`);
 console.log(`  example landed: ${exampleLandedNotes} checks on the worked examples that landed`);
 console.log(`  riposte kept: ${riposteKeptNotes} checks on the ripostes kept all told`);
+console.log(`  rekindle kept: ${rekindleKeptNotes} checks on the fading topics brought back, kept by topic`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

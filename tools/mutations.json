@@ -1,63 +1,63 @@
 {
- "change": "Batch GA: ripostes, kept",
+ "change": "Batch GB: topics brought back, kept",
  "mutations": [
   {
-   "name": "riposte not kept",
-   "find": "const r=g.ripostes=g.ripostes||{n:0, best:0};",
-   "replace": "const r={n:0, best:0};",
+   "name": "brought back not kept",
+   "find": "const by=g.rekBy=g.rekBy||{}, n=by[k]=(by[k]||0)+1;",
+   "replace": "const by={}, n=by[k]=(by[k]||0)+1;",
    "run": "verify"
   },
   {
-   "name": "riposte counted once",
-   "find": "B.ripN=(B.ripN||0)+1; r.n=(r.n||0)+1;",
-   "replace": "B.ripN=(B.ripN||0)+1; r.n=1;",
-   "run": "verify"
-  },
-  {
-   "name": "fight not counted",
-   "find": "B.ripN=(B.ripN||0)+1; r.n=(r.n||0)+1;",
-   "replace": "B.ripN=1; r.n=(r.n||0)+1;",
-   "run": "verify"
-  },
-  {
-   "name": "best never kept",
-   "find": "if(B.ripN>(r.best||0)) r.best=B.ripN;",
+   "name": "brought back not counted",
+   "find": "    g.rekN=(g.rekN||0)+1;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "tenth every time",
-   "find": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "third every time",
+   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;\n    return {n, pay};",
+   "replace": "const pay=this.THIRD_PAY; if(pay) g.gold=(g.gold||0)+pay;\n    return {n, pay};",
    "run": "verify"
   },
   {
-   "name": "tenth unpaid",
-   "find": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
+   "name": "third unpaid",
+   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;\n    return {n, pay};",
+   "replace": "const pay=n===this.THIRD ? this.THIRD_PAY : 0;\n    return {n, pay};",
    "run": "verify"
   },
   {
-   "name": "rites kept",
-   "find": "if(!this.kept || !g || !B || B.rite) return null;\n    const r=",
-   "replace": "if(!this.kept || !g || !B) return null;\n    const r=",
+   "name": "fight keeps none",
+   "find": "    const kb=this.keep(k);   // brought back, kept by topic\n",
+   "replace": "    const kb=null;\n",
    "run": "verify"
   },
   {
-   "name": "riposte count unsaid",
-   "find": "half again as hard.${this.more(this.last)}</div>",
-   "replace": "half again as hard.</div>",
+   "name": "yard keeps none",
+   "find": "      const kb=Rekindle.keep(this.cur.key);   // brought back, kept by topic\n",
+   "replace": "      const kb=null;\n",
    "run": "verify"
   },
   {
-   "name": "old fight carried",
-   "find": "    this.ripN=0;   // nor any riposte landed this fight\n",
-   "replace": "",
+   "name": "toast says none",
+   "find": "return kb && kb.n>1 ? ` · back ${kb.n} times now",
+   "replace": "return false ? ` · back ${kb.n} times now",
    "run": "verify"
   },
   {
-   "name": "ledger no ripostes",
-   "find": "if(g.ripostes && g.ripostes.n) bits.push(",
+   "name": "tome forgets",
+   "find": "+(this.times(k) ? ` (back",
+   "replace": "+(false ? ` (back",
+   "run": "verify"
+  },
+  {
+   "name": "kept off ignored",
+   "find": "    if(!this.kept || !g || !k) return null;\n    const by=g.rekBy",
+   "replace": "    if(!g || !k) return null;\n    const by=g.rekBy",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no topics back",
+   "find": "if(g.rekN) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }
