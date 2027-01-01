@@ -13568,6 +13568,39 @@ const hunchByNotes = (() => {
   return checks;
 })();
 
+/* The scholar, kept: each scholar beaten kept by its topic; the card says
+   the topic before and after; the third on one topic pays 🪙 15 more; the
+   button counts them; the ledger counts them. */
+const scholarKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Scholar = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0, cleared: { '0:1': 'A' }, topicStats: { dot: { m: 0.4, seen: 3 }, mag: { m: 0.9, seen: 3 } } } };
+  const M = { eff: k => G.s.topicStats[k].m, label: m => m >= 0.85 ? 'solid' : 'shaky' };
+  const E = { force: null, weak: pool => pool.reduce((x, k) => M.eff(k) < M.eff(x) ? k : x) };
+  const REALMS = [{ pool: ['dot', 'mag'] }];
+  const S = new Function('Game', 'Elite', 'Mastery', 'TOPIC_LABEL', 'Battle', 'REALMS', src + ';return Scholar;')(G, E, M, { dot: 'Dot Product', mag: 'Vector Length' }, { begin() {} }, REALMS);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('scholar kept', key, msg); };
+  const g = G.s, win = () => ({ mode: 'campaign', foe: { elite: 'scholarly' } }), card = { mode: 'campaign', realm: REALMS[0], ri: 0, fi: 1 };
+  want(S.won(win()) === null, 'not asked for', 'a scholarly elite rolled, not asked for, was kept');
+  S.go(0, 1); want(S.from && S.from.k === 'dot' && S.from.eff === 0.4 && E.force === 'scholarly', 'asked for', JSON.stringify(S.from));
+  g.topicStats.dot.m = 0.55;
+  let r = S.won(win());
+  want(r && r.n === 1 && !r.pay && JSON.stringify(g.scholarBy) === '{"dot":1}' && S.from === null, 'kept', JSON.stringify([r, g.scholarBy]));
+  want(S.line(r) === '<div class="small" id="scholarWon" style="margin-top:4px;color:#a9c8ff">📚 The scholar is beaten: Dot Product stood at 40% before the challenge and 55% after it.</div>', 'said', S.line(r));
+  want(S.button(card).includes('📚 Face a scholar: every riddle on Dot Product · beaten once on it</button>'), 'button', S.button(card));
+  S.go(0, 1); S.won(win()); S.go(0, 1); const g0 = g.gold; r = S.won(win()) || {};
+  want(r.n === 3 && r.pay === 15 && g.gold - g0 === 15 && (r.k ? S.line(r) : '').includes(' · 3 scholars beaten on it, 🪙 15 more.') && S.button(card).includes('beaten 3 times on it'), 'third', S.line(r));
+  S.go(0, 1); r = S.won(win()) || {}; want(r.n === 4 && !r.pay, 'third only', JSON.stringify(r));
+  S.go(0, 1); want(S.won({ mode: 'campaign', foe: {} }) === null && S.from === null, 'lost the challenge', 'a plain win counted as a scholar');
+  S.kept = false; S.go(0, 1); const keep = JSON.stringify(g.scholarBy);
+  want(S.won(win()) === null && JSON.stringify(g.scholarBy) === keep && !S.button(card).includes('beaten'), 'off', JSON.stringify(g.scholarBy)); S.kept = true;
+  want(html.includes("    const scho=Scholar.won(this);   // a scholar beaten, kept by its topic\n") && html.includes("          ${Scholar.line(scho)}\n"), 'wired', 'the victory does not keep or say the scholar');
+  want(html.includes("{ const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }"), 'ledger', 'the ledger does not count the scholars');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.scholarkept && typeof Scholar !== 'undefined') Scholar.kept = false;"), 'play tests', 'the play tests keep the scholar as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54161,6 +54194,7 @@ console.log(`  daily day to day: ${dailyStreakNotes} checks on the daily's run o
 console.log(`  workshop passport: ${wsStampNotes} checks on the workshops stamped`);
 console.log(`  oaths all told: ${oathRecNotes} checks on the oaths kept and their run`);
 console.log(`  hunches by kind: ${hunchByNotes} checks on hunches kept by kind`);
+console.log(`  scholar kept: ${scholarKeptNotes} checks on the scholars beaten by topic`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
