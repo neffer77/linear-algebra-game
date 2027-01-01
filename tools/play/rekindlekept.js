@@ -13,6 +13,7 @@ const fade = (t, ks) => t.ev(ks => { for (const x of ks) Game.s.topicStats[x] = 
 module.exports = {
   name: 'rekindlekept',
   rekkept: true,
+  rekindlefight: true,
   title: 'Brought back, kept · each fading topic brought back is counted by topic, the third pays more',
   viewport: { width: 390, height: 844 },
   async run(t) {
