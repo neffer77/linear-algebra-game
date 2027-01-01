@@ -1,63 +1,63 @@
 {
- "change": "Batch FZ: the worked example, landed",
+ "change": "Batch GA: ripostes, kept",
  "mutations": [
   {
-   "name": "example never owed",
-   "find": "    if(this.kept) (seen._owed=seen._owed||{})[key]=1;",
+   "name": "riposte not kept",
+   "find": "const r=g.ripostes=g.ripostes||{n:0, best:0};",
+   "replace": "const r={n:0, best:0};",
+   "run": "verify"
+  },
+  {
+   "name": "riposte counted once",
+   "find": "B.ripN=(B.ripN||0)+1; r.n=(r.n||0)+1;",
+   "replace": "B.ripN=(B.ripN||0)+1; r.n=1;",
+   "run": "verify"
+  },
+  {
+   "name": "fight not counted",
+   "find": "B.ripN=(B.ripN||0)+1; r.n=(r.n||0)+1;",
+   "replace": "B.ripN=1; r.n=(r.n||0)+1;",
+   "run": "verify"
+  },
+  {
+   "name": "best never kept",
+   "find": "if(B.ripN>(r.best||0)) r.best=B.ripN;",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "example landed on a miss",
-   "find": "    delete o[key]; if(!ok) return null;",
-   "replace": "    delete o[key];",
+   "name": "tenth every time",
+   "find": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
-   "name": "example owed forever",
-   "find": "    delete o[key]; if(!ok) return null;",
-   "replace": "    if(!ok) return null;",
+   "name": "tenth unpaid",
+   "find": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "example not kept by topic",
-   "find": "const by=g.egLanded=g.egLanded||{}, n=by[key]=(by[key]||0)+1;",
-   "replace": "const by={}, n=by[key]=(by[key]||0)+1;",
+   "name": "rites kept",
+   "find": "if(!this.kept || !g || !B || B.rite) return null;\n    const r=",
+   "replace": "if(!this.kept || !g || !B) return null;\n    const r=",
    "run": "verify"
   },
   {
-   "name": "example unpaid",
-   "find": "g.egLandedN=(g.egLandedN||0)+1; g.gold=(g.gold||0)+this.PAY;",
-   "replace": "g.egLandedN=(g.egLandedN||0)+1;",
+   "name": "riposte count unsaid",
+   "find": "half again as hard.${this.more(this.last)}</div>",
+   "replace": "half again as hard.</div>",
    "run": "verify"
   },
   {
-   "name": "example untold",
-   "find": "if(typeof UI!=='undefined' && UI.toast) UI.toast(`💡 The worked example landed",
-   "replace": "if(false) UI.toast(`💡 The worked example landed",
-   "run": "verify"
-  },
-  {
-   "name": "helped unsaid",
-   "find": "const h=this.helped(key);",
-   "replace": "const h=0;",
-   "run": "verify"
-  },
-  {
-   "name": "fight asks not",
-   "find": "    if(!this.shownWork) RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n",
+   "name": "old fight carried",
+   "find": "    this.ripN=0;   // nor any riposte landed this fight\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "yard asks not",
-   "find": "      RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n",
-   "replace": "",
-   "run": "verify"
-  },
-  {
-   "name": "ledger no examples",
-   "find": "if(g.egLandedN) bits.push(",
+   "name": "ledger no ripostes",
+   "find": "if(g.ripostes && g.ripostes.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }

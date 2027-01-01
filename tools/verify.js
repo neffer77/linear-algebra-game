@@ -13724,6 +13724,38 @@ const exampleLandedNotes = (() => {
   return checks;
 })();
 
+const riposteKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Riposte = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const R = new Function('Anim', 'UI', 'H', 'Game', src + ';return Riposte;')({ float() {} }, { toast() {} }, 640, G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('riposte kept', key, msg); };
+  const g = G.s, fight = () => ({ slamNext: true, riposted: false, ripN: 0, foe: { nm: 'Imp' } });
+  want(R.hit({ slamNext: false, foe: { nm: 'Imp' } }) === false && g.ripostes === undefined && R.last === null, 'no wind-up', JSON.stringify(g));
+  let B = fight();
+  want(R.hit(B) === true && JSON.stringify(g.ripostes) === '{"n":1,"best":1}' && B.ripN === 1, 'kept', JSON.stringify(g.ripostes));
+  want(R.line(true) === '<div class="miss again" id="riposteLine">🤺 <b>Riposte!</b> You answered right as it wound up, so your strike landed half again as hard.</div>', 'first plain', R.line(true));
+  R.hit(B);
+  want(R.line(true).includes('as hard. <span class="small">2 ripostes all told, 2 in this fight, your most in one.</span></div>'), 'best', R.line(true));
+  B = fight(); R.hit(B);
+  want(R.line(true).includes('<span class="small">3 ripostes all told.</span>') && (g.ripostes || {}).best === 2, 'all told', R.line(true));
+  R.hit(B); want(R.line(true).includes('4 ripostes all told, 2 in this fight.</span>'), 'not best', R.line(true));
+  R.hit(B); want(R.line(true).includes('5 ripostes all told, 3 in this fight, your most in one.') && (g.ripostes || {}).best === 3, 'best again', R.line(true));
+  for (let i = 0; i < 4; i++) R.hit(B);
+  const g0 = g.gold; R.hit(B);
+  want((g.ripostes || {}).n === 10 && g.gold - g0 === 10 && R.line(true).includes(' A tenth riposte: 🪙 10.'), 'tenth', R.line(true));
+  R.hit(B); want(!R.line(true).includes('tenth') && g.gold - g0 === 10, 'tenth only', R.line(true));
+  const rite = Object.assign(fight(), { rite: { kind: 'x' } }), n0 = (g.ripostes || {}).n;
+  want(R.hit(rite) === true && (g.ripostes || {}).n === n0 && R.last === null && R.line(true).endsWith('as hard.</div>'), 'rite', JSON.stringify(g.ripostes));
+  R.kept = false; want(R.hit(fight()) === true && (g.ripostes || {}).n === n0 && R.line(true).endsWith('as hard.</div>'), 'off', JSON.stringify(g.ripostes)); R.kept = true;
+  G.s = null; want(R.hit(fight()) === true && R.last === null, 'no knight', 'kept with no knight');
+  want(html.includes("    this.ripN=0;   // nor any riposte landed this fight\n"), 'fresh', 'a fight starts with the last one\'s ripostes');
+  want(html.includes("if(g.ripostes && g.ripostes.n) bits.push(`🤺 ${g.ripostes.n} ${g.ripostes.n===1 ? 'riposte' : 'ripostes'}${(g.ripostes.best||0)>1 ? `, ${g.ripostes.best} in one fight` : ''}`);"), 'ledger', 'the ledger does not count the ripostes');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.ripkept && typeof Riposte !== 'undefined') Riposte.kept = false;"), 'play tests', 'the play tests keep ripostes as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54322,6 +54354,7 @@ console.log(`  comeback kept: ${comebackKeptNotes} checks on the comebacks kept 
 console.log(`  heroic kept: ${heroicKeptNotes} checks on the heroic victories kept by foe`);
 console.log(`  revenge kept: ${revengeKeptNotes} checks on the revenges kept all told`);
 console.log(`  example landed: ${exampleLandedNotes} checks on the worked examples that landed`);
+console.log(`  riposte kept: ${riposteKeptNotes} checks on the ripostes kept all told`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

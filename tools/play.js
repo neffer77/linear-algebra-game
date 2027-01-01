@@ -687,6 +687,7 @@ const SUITES = [
   require('./play/heroickept'),  // heroic victories, kept by foe
   require('./play/revengekept'),  // revenges, kept all told
   require('./play/eglanded'),  // the worked example, landed
+  require('./play/ripostekept'),  // ripostes, kept all told
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

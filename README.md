@@ -1763,6 +1763,11 @@ The game is built so that losing teaches you as much as winning.
 - **💡 Examples that helped.** The worked example says how often examples have helped you on its topic.
 - **💡 In the Training Grounds too.** A worked example in the Training Grounds lands the same way.
 - **🎆 Examples in the ledger.** The old year's ledger counts the worked examples that landed.
+- **🤺 Ripostes, kept.** Every riposte outside the rites is kept on the save, with the most landed in one fight.
+- **🤺 A tenth riposte pays.** Every tenth riposte pays 🪙 10.
+- **🤺 Ripostes all told.** From the second, the riposte line says how many ripostes all told.
+- **🤺 Your most in one fight.** The riposte line counts the fight's ripostes and says when they are your most in one fight.
+- **🎆 Ripostes in the ledger.** The old year's ledger counts the ripostes and the most in one fight.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
