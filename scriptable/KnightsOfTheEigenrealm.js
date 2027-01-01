@@ -17396,6 +17396,7 @@ const Ledger = {
     if(g.daily && g.daily.total) bits.push(\`🗡️ \${g.daily.total} daily \${g.daily.total===1 ? 'run' : 'runs'}\${(g.daily.bestStreak||0)>1 ? \`, best \${g.daily.bestStreak} days in a row\` : ''}\`);
     { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(\`🛠️ \${sn} \${sn===1 ? 'workshop' : 'workshops'} stamped\`); }
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
+    { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -23552,7 +23553,7 @@ const Hunch = {
     if(!B || !B.cur) return '';
     if(!B.hunch || B.hunch.for!==B.cur){
       const v=this.value(B);
-      const live=v!==null && R.chance(this.CHANCE), kind=live ? R.pick(this.KINDS) : 'sign';
+      const live=v!==null && R.chance(this.CHANCE), kind=live ? this.kindPick() : 'sign';
       B.hunch={for:B.cur, live, kind, sign: v===null ? null : this.truth(kind, v), s:null};
     }
     return B.hunch.live ? this.row(B.hunch) : '';
@@ -23577,6 +23578,7 @@ const Hunch = {
     h.done=true;
     if(!h.s){ const r=typeof document!=='undefined' && document.getElementById('hunchRow'); if(r) r.remove(); return 0; }   // no hunch called: the row goes
     const hit=h.s===h.sign, el=typeof document!=='undefined' && document.getElementById('hunchRow');
+    this.rec(h.kind||'sign', hit);   // kept by its kind
     let pay=0;
     this.row3=hit && ok ? this.row3+1 : 0;   // three in a row pay double
     if(hit && ok && Game.s){
@@ -23590,9 +23592,36 @@ const Hunch = {
       if(typeof Titles!=='undefined') try{ Titles.check(); }catch(e){}
     }
     if(el) el.innerHTML=hit ? (ok ? \`🔮 Called it: <b>\${h.sign}</b> · 🪙 \${pay}\${this.row3>=3 ? \` · \${this.row3} in a row, paid double\` : ''}\${h.dawn ? \`, the day's first with 🪙 \${this.DAY_PAY} more\` : ''}\` : \`🔮 The hunch was right, <b>\${h.sign}</b>, but not the answer\`) : \`🔮 The hunch was off: it is <b>\${h.sign}</b>\`;
+    if(el && this.byKind) el.innerHTML+=this.more(h.kind||'sign', hit);
     return pay;
   },
-  tally(){ return this.right>0 ? \`🔮 <b>\${this.right}</b> \${this.right===1?'hunch':'hunches'} called right\${this.best3>=3 ? \`, \${this.best3} in a row at best\` : ''}\` : ''; }
+  tally(){ return this.right>0 ? \`🔮 <b>\${this.right}</b> \${this.right===1?'hunch':'hunches'} called right\${this.best3>=3 ? \`, \${this.best3} in a row at best\` : ''}\` : ''; },
+  /* Hunches by kind. Each hunch called is kept on the save by its kind,
+     sign, whole or size, with how many were right. From five calls of a
+     kind, the line after a hunch says how often that kind has been right; a
+     kind right under half the time is asked half the time, since it is the
+     habit most worth building; a hunch off says the rule of thumb for its
+     kind; the old year's ledger counts the hunches by kind. */
+  byKind:true, SHOW:5, WEAK:0.5,
+  TIPS:{ sign:'Count the minus signs before you work: an even number of them leaves the answer positive.', whole:'Look for a division or a root that does not come out even: either leaves the answer not whole.', size:'Round every number to one figure and work it roughly: that tells you if it reaches ten.' },
+  rec(kind, hit){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.byKind || !g || !kind) return null;
+    const b=g.hunchBy=g.hunchBy||{}, k=b[kind]=b[kind]||{n:0, r:0};
+    k.n++; if(hit) k.r++;
+    return k;
+  },
+  weak(){
+    const g=typeof Game!=='undefined' && Game.s, b=this.byKind && g && g.hunchBy; if(!b) return null;
+    const ks=Object.keys(b).filter(k=>this.ASK[k] && b[k].n>=this.SHOW && b[k].r/b[k].n<this.WEAK);
+    return ks.sort((x,y)=>b[x].r/b[x].n-b[y].r/b[y].n)[0]||null;
+  },
+  kindPick(){ const w=this.weak(); return w && R.chance(0.5) ? w : R.pick(this.KINDS); },
+  NAMES:{ sign:'sign', whole:'whole-or-not', size:'size' },
+  more(kind, hit){
+    const k=this.byKind && typeof Game!=='undefined' && Game.s && (Game.s.hunchBy||{})[kind]; if(!k) return '';
+    return (k.n>=this.SHOW ? \`<span class="hunchBy" style="display:block;color:var(--dim)">Your \${this.NAMES[kind]||kind} hunches: \${k.r} of \${k.n} right\${this.weak()===kind ? ', so they come up more' : ''}.</span>\` : '')
+      +(!hit && this.TIPS[kind] ? \`<span class="hunchTip" style="display:block">💡 \${this.TIPS[kind]}</span>\` : '');
+  }
 };
 
 const Slips = {

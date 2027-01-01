@@ -1733,6 +1733,11 @@ The game is built so that losing teaches you as much as winning.
 - **🗡️ The record said.** The victory's oath line says the run of oaths kept and how many of all sworn were kept.
 - **🗡️ A record to keep.** Swearing an oath says how many you have kept of all you swore, and the run.
 - **🎆 Oaths in the ledger.** The old year's ledger counts the oaths kept of those sworn, and the best run.
+- **🔮 Hunches by kind.** Each hunch called in a fight is kept on the save by its kind, sign, whole or size, with how many were right.
+- **🔮 How often right.** From five hunches of a kind, the line after a hunch says how often that kind has been right.
+- **🔮 The weak kind, more.** A kind of hunch right under half the time is asked half the time, since it is the habit most worth building.
+- **💡 A rule of thumb.** A hunch that was off gives the rule of thumb for its kind, such as counting the minus signs for the sign.
+- **🎆 Hunches in the ledger.** The old year's ledger counts the hunches right by kind.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
