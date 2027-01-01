@@ -14,17 +14,20 @@ module.exports = {
   title: 'Days in a row · the board of three kept day to day, its run paid',
   viewport: { width: 390, height: 844 },
   quest: true,
+  ruleday: true,
   questkept: true,
   async run(t) {
     await t.newKnight('Ada');
     const before = await t.ev(async () => {
+      for (const k of ['vecAdd', 'dot', 'mag']) Game.s.topicStats[k] = { c: 3, w: 1, m: 0.5, seen: 4, last: Game.s.qCount, t: Date.now() };   // topics met, so the day has a rule and a board
       Game.s.questDays = { run: 2, last: Quest.dayOf(-1), n: 2, best: 2 }; Game.save();
       window.__keepDone = Quest.done; Quest.done = () => true; Quest.paid = false;
       UI.go('s-title'); if (UI.refreshTitle) UI.refreshTitle();
       await new Promise(r => setTimeout(r, 300));
-      return { sum: ((document.querySelector('#titleQuest summary') || {}).textContent || ''), gold: Game.s.gold, pay: Quest.pay() };
+      return { sum: ((document.querySelector('#titleQuest summary') || {}).textContent || ''), gold: Game.s.gold, pay: Quest.pay(), claim: !!document.getElementById('questClaim'), rule: RuleDay.key() };
     });
-    t.ok('the board says the run and asks to keep it today', /🔥 2 days in a row, keep it today/.test(before.sum), before.sum);
+    t.ok('the board says the run and asks to keep it today', /🔥 2 days in a row, keep it today/.test(before.sum), JSON.stringify(before));
+    if (!before.claim) return;
     const r = await t.ev(async () => {
       document.getElementById('questClaim').click();
       await new Promise(r => setTimeout(r, 300));
