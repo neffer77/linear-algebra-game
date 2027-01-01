@@ -1,63 +1,63 @@
 {
- "change": "Batch GD: parries, kept",
+ "change": "Batch GE: traps walked past, kept",
  "mutations": [
   {
-   "name": "parry not kept",
-   "find": "const p=g.parries=g.parries||{n:0, saved:0, big:0}, raw=",
-   "replace": "const p={n:0, saved:0, big:0}, raw=",
+   "name": "trap not kept",
+   "find": "const by=g.dodgeBy=g.dodgeBy||{}, n=by[key]=(by[key]||0)+1;",
+   "replace": "const by={}, n=by[key]=(by[key]||0)+1;",
    "run": "verify"
   },
   {
-   "name": "parry counted once",
-   "find": "p.n=(p.n||0)+1; p.saved=",
-   "replace": "p.n=1; p.saved=",
-   "run": "verify"
-  },
-  {
-   "name": "health not summed",
-   "find": "p.saved=(p.saved||0)+raw;",
-   "replace": "p.saved=raw;",
-   "run": "verify"
-  },
-  {
-   "name": "biggest never kept",
-   "find": "if(raw>(p.big||0)) p.big=raw;",
+   "name": "traps not counted",
+   "find": "    g.dodgeN=(g.dodgeN||0)+1;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "tenth every time",
-   "find": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "trap-proof every time",
+   "find": "const pay=g.dodgeN%this.EVERY===0 ? this.EVERY_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=this.EVERY_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
-   "name": "tenth unpaid",
-   "find": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
+   "name": "trap-proof unpaid",
+   "find": "const pay=g.dodgeN%this.EVERY===0 ? this.EVERY_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=g.dodgeN%this.EVERY===0 ? this.EVERY_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "turn keeps none",
-   "find": "    this.keep(B);   // parries, kept all told\n",
-   "replace": "",
+   "name": "dodge keeps none",
+   "find": "    this.passed=seen ? this.keepDodge(key) : null;",
+   "replace": "    this.passed=null;",
    "run": "verify"
   },
   {
-   "name": "blow unknown",
-   "find": "    this.rawHit=raw;   // the blow a parry would turn away\n",
-   "replace": "",
+   "name": "old pass carried",
+   "find": "    this.passed=seen ? this.keepDodge(key) : null;",
+   "replace": "    if(seen) this.passed=this.keepDodge(key);",
    "run": "verify"
   },
   {
    "name": "count unsaid",
-   "find": "from nothing.${this.more(this.last)}</div>",
-   "replace": "from nothing.</div>",
+   "find": "You walked past it.${this.passedLine(this.passed)}</div>",
+   "replace": "You walked past it.</div>",
    "run": "verify"
   },
   {
-   "name": "ledger no parries",
-   "find": "if(g.parries && g.parries.n) bits.push(",
+   "name": "topic unsaid",
+   "find": "${r.n>1 ? `, ${r.n} on ${nm}` : ''}",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "kept off ignored",
+   "find": "    if(!this.kept || !g || !key) return null;\n    const by=g.dodgeBy",
+   "replace": "    if(!g || !key) return null;\n    const by=g.dodgeBy",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no traps",
+   "find": "if(g.dodgeN) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }

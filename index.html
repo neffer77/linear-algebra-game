@@ -17397,6 +17397,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.dodgeN) bits.push(`🎯 ${g.dodgeN} old ${g.dodgeN===1 ? 'trap' : 'traps'} walked past`);
     if(g.parries && g.parries.n) bits.push(`🛡️ ${g.parries.n} ${g.parries.n===1 ? 'parry' : 'parries'}, ${g.parries.saved||0} health saved`);
     if(g.coups && g.coups.n) bits.push(`💀 ${g.coups.n} ${g.coups.n===1 ? 'coup' : 'coups'} de grâce${g.coups.boss ? `, ${g.coups.boss} on ${g.coups.boss===1 ? 'a boss' : 'bosses'}` : ''}`);
     if(g.rekN) bits.push(`⟳ ${g.rekN} fading ${g.rekN===1 ? 'topic' : 'topics'} brought back`);
@@ -23852,7 +23853,26 @@ const Slips = {
     }
     if(seen && typeof Sitting!=='undefined') Sitting.dodged=(Sitting.dodged||0)+1;   // the map's tally of the sitting counts traps walked past
     if(seen) this.wise();
+    this.passed=seen ? this.keepDodge(key) : null;   // traps walked past, kept by topic
     return seen;
+  },
+  /* Traps walked past, kept. Every old trap walked past is kept on the save
+     by topic, with the traps walked past all told; every twenty-fifth pays
+     🪙 15. The note says how many all told and on the topic, and the old
+     year's ledger counts them. */
+  kept:true, EVERY:25, EVERY_PAY:15, passed:null,
+  keepDodge(key){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g || !key) return null;
+    const by=g.dodgeBy=g.dodgeBy||{}, n=by[key]=(by[key]||0)+1;
+    g.dodgeN=(g.dodgeN||0)+1;
+    const pay=g.dodgeN%this.EVERY===0 ? this.EVERY_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return {key, n, all:g.dodgeN, pay};
+  },
+  passedLine(r){
+    if(!r || r.all<2) return '';
+    const nm=(typeof TOPIC_LABEL!=='undefined' && TOPIC_LABEL[r.key]) || r.key;
+    return ` <span class="small">${r.all} old traps walked past all told${r.n>1 ? `, ${r.n} on ${nm}` : ''}.${r.pay ? ` Trap-proof: 🪙 ${r.pay}.` : ''}</span>`;
   },
   /* Trap-wise. Not falling for the same thing twice is the whole point of
      naming a slip, so it pays: every third old trap walked past in a sitting
@@ -23886,7 +23906,7 @@ const Slips = {
   dodgeNote(said){
     if(!said) return '';
     const t=String(said).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-    return `<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there: ${t}${/[.!?]$/.test(t)?'':'.'} You walked past it.</div>`;
+    return `<div class="miss dodge">🎯 <b>Not caught this time.</b> The trap that got you before was right there: ${t}${/[.!?]$/.test(t)?'':'.'} You walked past it.${this.passedLine(this.passed)}</div>`;
   },
 };
 

@@ -1783,6 +1783,11 @@ The game is built so that losing teaches you as much as winning.
 - **🛡️ Parries all told.** From the second, the parry line says how many parries all told and the health they saved.
 - **🛡️ The biggest blow parried.** A parry that turns away a bigger blow than any before says so, with the blow.
 - **🎆 Parries in the ledger.** The old year's ledger counts the parries and the health saved.
+- **🎯 Traps walked past, kept.** Every old trap walked past is kept on the save by topic, with the traps walked past all told.
+- **🎯 Trap-proof.** Every twenty-fifth old trap walked past pays 🪙 15.
+- **🎯 Traps all told.** From the second, the verdict that names a trap walked past says how many all told.
+- **🎯 On the topic.** It also says how many of them were on that topic.
+- **🎆 Traps in the ledger.** The old year's ledger counts the old traps walked past.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
