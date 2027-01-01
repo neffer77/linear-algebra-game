@@ -27,8 +27,8 @@ module.exports = {
         d: Game.s.daily, wide: document.documentElement.scrollWidth <= innerWidth + 1 };
     });
     t.ok('the map card asks to keep the run of days', /keep your run of 2 days, 🪙 4 more/.test(r.promise), r.promise);
-    t.eq('today\'s first run pays 🪙 2 more a day of the run', r.gold, 15 + 6);
-    t.ok('and the result says so', /🪙 \+21 for today's first run, 6 of it for your run of days/.test(r.purse) && /3 days in a row of the daily/.test(r.streak), JSON.stringify(r));
+    t.eq('today\'s first run pays 🪙 2 more a day of the run after the first', r.gold, 15 + 4);
+    t.ok('and the result says so', /🪙 \+19 for today's first run, 4 of it for your run of days/.test(r.purse) && /3 days in a row of the daily/.test(r.streak), JSON.stringify(r));
     t.ok('the day is kept', r.d.streak === 3 && r.d.total === 3 && r.d.bestStreak === 3, JSON.stringify(r.d));
     t.ok('it fits a phone', r.wide);
     await t.ev(() => UI.go('s-title'));
