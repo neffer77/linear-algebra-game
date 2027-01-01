@@ -8160,7 +8160,8 @@ const Rekindle = {
     if(!was || !ok || !Game.s || Mastery.fading().includes(k)) return 0;
     Game.s.gold+=this.EACH; Sfx.coin(2); this.back=(this.back||0)+1;
     (B.rekindled=B.rekindled||[]).push(k);
-    UI.toast(\`⟳ \${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +\${this.EACH}\${Mastery.fading().length ? '' : '. Nothing is fading now.'}\`);
+    const kb=this.keep(k);   // brought back, kept by topic
+    UI.toast(\`⟳ \${TOPIC_LABEL[k]||k} is back, brought back in the fight. 🪙 +\${this.EACH}\${this.again(kb)}\${Mastery.fading().length ? '' : '. Nothing is fading now.'}\`);
     return this.EACH;
   },
   /* Fading, said plainly. The title's purse read "🪙 55 for all of them",
@@ -8173,13 +8174,30 @@ const Rekindle = {
   TOME: 6,
   tome(list){
     const ks=list||[]; if(!ks.length) return '';
-    const shown=ks.slice(0, this.TOME).map(k=>TOPIC_LABEL[k]||k), more=ks.length-shown.length;
+    const shown=ks.slice(0, this.TOME).map(k=>(TOPIC_LABEL[k]||k)+(this.times(k) ? \` (back \${this.times(k)===1 ? 'once' : \`\${this.times(k)} times\`} before)\` : '')), more=ks.length-shown.length;
     return \`<div class="panel" id="tomeFading" style="border-color:#c9b7ff">
         <h2 style="font-size:16px;color:#c9b7ff">⟳ Fading now</h2>
         <div class="sub" style="margin-top:6px;font-size:14px">Most slipped first: \${shown.join(', ')}\${more>0 ? \`, and \${more} more\` : ''}.</div>
         <button class="btn sm" id="tomeFadingGo" style="width:auto;margin-top:8px" onclick="UI.go('s-train');Train.startPool('fading')">⟳ Bring them back · earn 🪙 \${this.EACH} each ▸</button>
       </div>\`;
   },
+  /* Brought back, kept. Every topic brought back, in the yard or a fight,
+     is kept on the save by topic; the third time one topic is brought back
+     pays 🪙 10 more, since a thing won back three times is worth holding.
+     The toast and the yard say how often, the Tome's list of what is fading
+     marks each topic brought back before, and the old year's ledger counts
+     them. */
+  kept:true, THIRD:3, THIRD_PAY:10,
+  times(k){ const g=typeof Game!=='undefined' && Game.s; return this.kept && g ? ((g.rekBy||{})[k]||0) : 0; },
+  keep(k){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g || !k) return null;
+    const by=g.rekBy=g.rekBy||{}, n=by[k]=(by[k]||0)+1;
+    g.rekN=(g.rekN||0)+1;
+    const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return {n, pay};
+  },
+  again(kb){ return kb && kb.n>1 ? \` · back \${kb.n} times now\${kb.pay ? \`, 🪙 \${kb.pay} more\` : ''}\` : ''; },
   fightLine(B){
     const r=(B && B.rekindled)||[]; if(!r.length) return '';
     return \`<div class="small" id="rekindleLine" style="color:#c9b7ff;margin-top:4px">⟳ Brought back in this fight: \${r.map(k=>TOPIC_LABEL[k]||k).join(', ')}, 🪙 +\${r.length*this.EACH}.</div>\`;
@@ -17398,6 +17416,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.rekN) bits.push(\`⟳ \${g.rekN} fading \${g.rekN===1 ? 'topic' : 'topics'} brought back\`);
     if(g.ripostes && g.ripostes.n) bits.push(\`🤺 \${g.ripostes.n} \${g.ripostes.n===1 ? 'riposte' : 'ripostes'}\${(g.ripostes.best||0)>1 ? \`, \${g.ripostes.best} in one fight\` : ''}\`);
     if(g.egLandedN) bits.push(\`💡 \${g.egLandedN} worked \${g.egLandedN===1 ? 'example' : 'examples'} landed\`);
     if(g.revenges && g.revenges.n) bits.push(\`⚔️ \${g.revenges.n} \${g.revenges.n===1 ? 'revenge' : 'revenges'}, 🪙 \${g.revenges.gold} won back\`);
@@ -68243,9 +68262,11 @@ const Train = {
       this.pool=this.pool.filter(k=>k!==this.cur.key);
       done=!this.pool.length;
       const pct=Math.round(Mastery.eff(this.cur.key)*100), gold=Rekindle.pay(done);
+      const kb=Rekindle.keep(this.cur.key);   // brought back, kept by topic
       backNote=\`<div class="miss back">✨ <b>\${TOPIC_LABEL[this.cur.key]} is back</b>, at \${pct}%. 🪙 +\${gold}\`+
         (done ? \`, \${Rekindle.LOT} of it for the lot. That was the last one: nothing is fading now.\`
               : \`. \${this.pool.length} more to bring back.\`)+\`</div>\`;
+      if(kb && kb.n>1) backNote+=\`<div class="small" id="rekBack" style="margin-top:4px;color:#c9b7ff">⟳ \${TOPIC_LABEL[this.cur.key]} has been brought back \${kb.n} times now\${kb.pay ? \`: 🪙 \${kb.pay} more for the third\` : ''}.</div>\`;
     }
     e.style.display='block';
     e.innerHTML=\`<div style="font-weight:900;color:\${ok?'var(--green)':'var(--red)'};margin-bottom:6px">

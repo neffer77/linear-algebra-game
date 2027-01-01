@@ -1768,6 +1768,11 @@ The game is built so that losing teaches you as much as winning.
 - **🤺 Ripostes all told.** From the second, the riposte line says how many ripostes all told.
 - **🤺 Your most in one fight.** The riposte line counts the fight's ripostes and says when they are your most in one fight.
 - **🎆 Ripostes in the ledger.** The old year's ledger counts the ripostes and the most in one fight.
+- **⟳ Brought back, kept.** Every fading topic brought back, in the Training Grounds or a fight, is kept on the save by topic.
+- **⟳ Won back three times.** The third time one topic is brought back pays 🪙 10 more.
+- **⟳ How often, said.** The fight's toast and the Training Grounds say how many times a topic has been brought back.
+- **⟳ Back before.** The Tome's list of what is fading marks each topic brought back before.
+- **🎆 Topics brought back in the ledger.** The old year's ledger counts the fading topics brought back.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
