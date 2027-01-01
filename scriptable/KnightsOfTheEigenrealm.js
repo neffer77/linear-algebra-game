@@ -17398,6 +17398,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.heroicN) bits.push(\`⚔️ \${g.heroicN} heroic \${g.heroicN===1 ? 'victory' : 'victories'}\`);
     if(g.comebacks && g.comebacks.n) bits.push(\`💪 \${g.comebacks.n} \${g.comebacks.n===1 ? 'comeback' : 'comebacks'}, the closest from \${g.comebacks.low} health\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
@@ -20454,8 +20455,28 @@ const Heroic = {
   },
   on(B){ return !!(B && B.mode==='campaign' && B.foe && B.foe.heroic); },
   intro(f){ return \`⚔️ A heroic rematch with \${f.nm}: the hardest riddles, harder blows, and double the gold.\`; },
-  button(B){ return B && B.mode==='campaign' ? \`<button class="btn" id="heroicGo" onclick="Battle.begin(\${B.ri},\${B.fi},true)">⚔️ Heroic rematch: hardest riddles, double gold</button>\` : ''; },
-  line(B){ return this.on(B) ? \`<div id="heroicWon" style="color:#ff9f6b;font-weight:800;margin-top:6px">⚔️ A heroic victory over \${B.foe.nm}: double gold and half again the experience.</div>\` : ''; }
+  button(B){ if(!B || B.mode!=='campaign') return ''; const n=this.n(B.ri+':'+B.fi); return \`<button class="btn" id="heroicGo" onclick="Battle.begin(\${B.ri},\${B.fi},true)">⚔️ Heroic rematch: hardest riddles, double gold\${n ? \` · won heroically \${n===1 ? 'once' : \`\${n} times\`}\` : ''}</button>\`; },
+  line(B){ return this.on(B) ? \`<div id="heroicWon" style="color:#ff9f6b;font-weight:800;margin-top:6px">⚔️ A heroic victory over \${B.foe.nm}: double gold and half again the experience.\${this.more(B.heroicKept)}</div>\` : ''; },
+  /* Heroic victories, kept. Each heroic victory is kept on the save by the
+     foe it was over; the third over one foe masters it and pays 🪙 20 more.
+     The victory line says how many over that foe and all told, the rematch
+     button how often the foe has been beaten heroically, and the old
+     year's ledger counts them. */
+  kept:true, THIRD:3, THIRD_PAY:20,
+  n(key){ const g=typeof Game!=='undefined' && Game.s; return this.kept && g ? ((g.heroicBy||{})[key]||0) : 0; },
+  won(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g || !this.on(B)) return null;
+    const key=B.ri+':'+B.fi, by=g.heroicBy=g.heroicBy||{}, n=by[key]=(by[key]||0)+1;
+    g.heroicN=(g.heroicN||0)+1;
+    const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return B.heroicKept={n, all:g.heroicN, pay};
+  },
+  more(r){
+    if(!r) return '';
+    const over=r.n>1 ? \` \${r.n} heroic victories over it\${r.all>r.n ? \`, \${r.all} all told\` : ''}.\` : r.all>1 ? \` \${r.all} heroic victories all told.\` : '';
+    return \`\${over}\${r.pay ? \` Mastered: 🪙 \${r.pay} more.\` : ''}\`;
+  }
 };
 
 /* A scholar's challenge. A campaign victory over a foe already beaten offers
@@ -21453,6 +21474,7 @@ const Battle = {
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false; this.lowHp=null;   // nor any comeback
+    this.heroicKept=null;   // nor a heroic victory kept
     this.heavy=null;   // nor any heaviest blow
     this.gradeMarks=null;   // nor has any grade mark moved
     this.critRun=0; this.critAt=-1;   // nor any run of crits
@@ -22869,6 +22891,7 @@ const Battle = {
     const gnt=Gauntlet.won(this);
     if(gnt && gnt.gold && counted) Sitting.gold+=gnt.gold;
     const scho=Scholar.won(this);   // a scholar beaten, kept by its topic
+    Heroic.won(this);   // a heroic victory, kept by its foe
     // boss unlocks the next realm
     let unlocked=null;
     if(this.foe.boss && first && this.ri+1<REALMS.length) unlocked=REALMS[this.ri+1].nm;
