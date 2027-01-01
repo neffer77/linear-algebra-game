@@ -13693,6 +13693,37 @@ const revengeKeptNotes = (() => {
   return checks;
 })();
 
+const exampleLandedNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const RuleAgain = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } }, toasts = [];
+  const RA = new Function('Game', 'UI', 'TOPIC_LABEL', src + ';return RuleAgain;')(G, { toast: m => toasts.push(m) }, { dot: 'Dot Product' });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('example landed', key, msg); };
+  const g = G.s, cx = { rule: 'R', eg: 'E' }, B = {};
+  want(RA.after(B, 'dot', true) === null && g.egLanded === undefined, 'none owed', 'a right answer with no example shown landed one');
+  RA.eg(B, 'dot', cx); want(RA.after(B, 'dot', true) === null, 'rule only', 'the rule alone counted as an example landed');
+  let t = RA.eg(B, 'dot', cx);
+  want(t === '<div class="cxeg" id="ruleEg"><b>A worked example</b><br>E</div>', 'first example plain', t);
+  want(RA.after(B, 'mag', true) === null && (B.ruleShown._owed || {}).dot === 1, 'other topic', 'another topic took the example');
+  let r = RA.after(B, 'dot', true);
+  want(r && r.n === 1 && r.pay === 2 && g.gold === 2 && g.egLandedN === 1 && JSON.stringify(g.egLanded) === '{"dot":1}' && !(B.ruleShown._owed || {}).dot, 'landed', JSON.stringify([r, g]));
+  want(toasts.pop() === '💡 The worked example landed: Dot Product right after it · 🪙 2', 'told', String(toasts));
+  want(RA.after(B, 'dot', true) === null && g.egLandedN === 1, 'once', 'one example landed twice');
+  t = RA.eg(B, 'dot', cx);
+  want(t.includes('<b>A worked example</b><span class="small" style="color:var(--dim)"> · examples have helped you once on this</span><br>E'), 'helped once', t);
+  want(RA.after(B, 'dot', false) === null && !(B.ruleShown._owed || {}).dot && g.egLandedN === 1, 'missed', 'a miss after the example landed it, or kept it owed');
+  RA.eg(B, 'dot', cx); r = RA.after(B, 'dot', true) || {};
+  want(r.n === 2 && (toasts.pop() || '').includes('right after it, 2 times now · 🪙 2') && RA.eg(B, 'dot', cx).includes('helped you 2 times on this'), 'again', JSON.stringify(r));
+  RA.kept = false; const B2 = {}; RA.eg(B2, 'dot', cx);
+  want(RA.eg(B2, 'dot', cx) === '<div class="cxeg" id="ruleEg"><b>A worked example</b><br>E</div>' && RA.after(B2, 'dot', true) === null && g.egLandedN === 2, 'off', JSON.stringify(g)); RA.kept = true;
+  G.s = null; const B3 = {}; RA.eg(B3, 'dot', cx); RA.eg(B3, 'dot', cx); want(RA.after(B3, 'dot', true) === null, 'no knight', 'landed with no knight');
+  want(html.includes("    if(!this.shownWork) RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n") && html.includes("      RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n"), 'wired', 'a fight or the Training Grounds does not ask whether the example landed');
+  want(html.includes("if(g.egLandedN) bits.push(`💡 ${g.egLandedN} worked ${g.egLandedN===1 ? 'example' : 'examples'} landed`);"), 'ledger', 'the ledger does not count the examples landed');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.eglanded && typeof RuleAgain !== 'undefined') RuleAgain.kept = false;"), 'play tests', 'the play tests keep the worked example as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54290,6 +54321,7 @@ console.log(`  scholar kept: ${scholarKeptNotes} checks on the scholars beaten b
 console.log(`  comeback kept: ${comebackKeptNotes} checks on the comebacks kept all told`);
 console.log(`  heroic kept: ${heroicKeptNotes} checks on the heroic victories kept by foe`);
 console.log(`  revenge kept: ${revengeKeptNotes} checks on the revenges kept all told`);
+console.log(`  example landed: ${exampleLandedNotes} checks on the worked examples that landed`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

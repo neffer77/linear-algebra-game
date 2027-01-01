@@ -17379,6 +17379,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.egLandedN) bits.push(`💡 ${g.egLandedN} worked ${g.egLandedN===1 ? 'example' : 'examples'} landed`);
     if(g.revenges && g.revenges.n) bits.push(`⚔️ ${g.revenges.n} ${g.revenges.n===1 ? 'revenge' : 'revenges'}, 🪙 ${g.revenges.gold} won back`);
     if(g.heroicN) bits.push(`⚔️ ${g.heroicN} heroic ${g.heroicN===1 ? 'victory' : 'victories'}`);
     if(g.comebacks && g.comebacks.n) bits.push(`💪 ${g.comebacks.n} ${g.comebacks.n===1 ? 'comeback' : 'comebacks'}, the closest from ${g.comebacks.low} health`);
@@ -18021,7 +18022,28 @@ const RuleAgain = {
   eg(B, key, codex){
     if(!B || !codex) return '';
     const seen=B.ruleShown || (B.ruleShown={}), n=seen[key]=(seen[key]||0)+1;
-    return n>=2 && codex.eg ? `<div class="cxeg" id="ruleEg"><b>A worked example</b><br>${codex.eg}</div>` : '';
+    if(!(n>=2 && codex.eg)) return '';
+    if(this.kept) (seen._owed=seen._owed||{})[key]=1;   // the next riddle on the topic says whether it landed
+    const h=this.helped(key);
+    return `<div class="cxeg" id="ruleEg"><b>A worked example</b>${h ? `<span class="small" style="color:var(--dim)"> · examples have helped you ${h===1 ? 'once' : `${h} times`} on this</span>` : ''}<br>${codex.eg}</div>`;
+  },
+  /* The example, landed. A worked example waits for the next riddle on its
+     topic, in a fight or the Training Grounds: answered right, the example
+     landed. That is kept on the save by topic, pays 🪙 2 and is told with
+     how often examples have landed on the topic; a miss lets it go. The
+     worked example says how often examples have helped on its topic, and
+     the old year's ledger counts them. */
+  kept:true, PAY:2,
+  helped(key){ const g=typeof Game!=='undefined' && Game.s; return this.kept && g ? ((g.egLanded||{})[key]||0) : 0; },
+  after(B, key, ok){
+    const g=typeof Game!=='undefined' && Game.s, o=B && B.ruleShown && B.ruleShown._owed;
+    if(!this.kept || !g || !o || !o[key]) return null;
+    delete o[key]; if(!ok) return null;
+    const by=g.egLanded=g.egLanded||{}, n=by[key]=(by[key]||0)+1;
+    g.egLandedN=(g.egLandedN||0)+1; g.gold=(g.gold||0)+this.PAY;
+    const nm=(typeof TOPIC_LABEL!=='undefined' && TOPIC_LABEL[key]) || key;
+    if(typeof UI!=='undefined' && UI.toast) UI.toast(`💡 The worked example landed: ${nm} right after it${n>1 ? `, ${n} times now` : ''} · 🪙 ${this.PAY}`);
+    return {key, n, pay:this.PAY};
   }
 };
 
@@ -22230,6 +22252,7 @@ const Battle = {
     Elite.prideArm(this);   // and whether a proud elite is proud at this answer, above half its health
     Elite.wearyArm(this);   // and whether a weary elite is weary at this riddle, the fourth of the fight or later
     Rekindle.fight(this, this.cur.key, faded, ok);   // a fading topic brought back in the fight pays as the yard does
+    if(!this.shownWork) RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go
     Weak.missed(this, ok);   // and a miss on the weak point forfeits the clean read
     Deeper.fight(this, ok);   // a deeper riddle got right pays a little, said as it happens
     Deeper.first(this, ok);   // and a topic's first deeper turn ever read right pays its own descent
@@ -68161,6 +68184,7 @@ const Train = {
       heldWas=typeof Roots!=='undefined' ? Roots.held(this.cur.key) : true;   // held before this answer, to say what it opens
       c0=((Game.s.topicStats||{})[this.cur.key]||{}).c||0;   // its true strikes before, to see its skill seasoned here
       res=Game.recordAnswer(this.cur.key, ok, Lesson.weight(this.lesson && this.lesson.format)*(guessed && ok ? this.GUESS : 1));   // a right guess counts as half an answer
+      RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go
       now=Mastery.eff(this.cur.key);
       Game.save();
     }
