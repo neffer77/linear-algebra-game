@@ -1718,6 +1718,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎁 A week of threes.** The seventh day in a row pays 🪙 50 with a banner.
 - **🔥 Keep it today.** The board says the run of days, and asks to keep it when today is not yet claimed.
 - **🎆 Days in the ledger.** The old year's ledger counts the days of three claimed and the best run.
+- **🗡️ The daily, day to day.** The days a Daily Skirmish run is finished are kept, with the run of days in a row and the best run.
+- **🔥 A run of days pays.** Today's first daily run pays 🪙 2 more for each day of the run after the first, up to 🪙 20.
+- **🔥 Keep your run.** The map card's daily line asks you to keep the run of days, and says what it pays.
+- **🔥 Said on the result.** The daily's result says the run of days in a row and the best, and how much of the purse the run paid.
+- **🎆 Daily runs in the ledger.** The old year's ledger counts the daily runs all told and the best run of days.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

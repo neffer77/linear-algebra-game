@@ -17370,6 +17370,7 @@ const Ledger = {
     if(g.hoards) bits.push(\`🗺️ \${g.hoards} \${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 \${g.hoardGold||0}\`);
     if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(\`🐾 \${f.name ? f.name+' the ' : ''}\${f.kind}, \${f.sits||1} \${(f.sits||1)===1 ? 'sitting' : 'sittings'} at your side\${f.gold ? \`, 🪙 \${f.gold} found\` : ''}\`); }
     if(g.questDays && g.questDays.n) bits.push(\`🎁 \${g.questDays.n} \${g.questDays.n===1 ? 'day' : 'days'} of three claimed\${(g.questDays.best||0)>1 ? \`, best \${g.questDays.best} in a row\` : ''}\`);
+    if(g.daily && g.daily.total) bits.push(\`🗡️ \${g.daily.total} daily \${g.daily.total===1 ? 'run' : 'runs'}\${(g.daily.bestStreak||0)>1 ? \`, best \${g.daily.bestStreak} days in a row\` : ''}\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -25493,6 +25494,25 @@ const Daily = {
      gold, and by the score, so the first run is worth playing well. The day
      already keeps how many runs it has seen, so nothing new is saved. */
   PER:20,
+  /* Day to day. The days a daily run is finished are kept in the daily's
+     own save, with the run of days in a row and the best run; today's first
+     run pays 🪙 2 more for each day of the run, up to 🪙 20; the result and
+     the map card say the run; the old year's ledger counts the runs all told
+     and the best run of days. */
+  kept:true, STREAK_PAY:2, STREAK_MAX:20,
+  yday(){ const y=new Date(); y.setDate(y.getDate()-1); return dayKey(y); },
+  streak(st){ if(!this.kept || !st || !st.last) return 0; return st.last===this.today() || st.last===this.yday() ? st.streak||0 : 0; },
+  streakKeep(st){
+    if(!this.kept || !st) return 0;
+    st.total=(st.total||0)+1;
+    if(st.last===this.today()) return 0;   // a day counted once
+    st.streak=st.last===this.yday() ? (st.streak||0)+1 : 1; st.last=this.today(); st.bestStreak=Math.max(st.bestStreak||0, st.streak);
+    return Math.min(this.STREAK_MAX, (st.streak-1)*this.STREAK_PAY);
+  },
+  streakLine(st){
+    const n=this.streak(st); if(n<2) return '';
+    return \`<div class="small" id="dStreak" style="margin-top:4px;color:var(--gold)">🔥 \${n} days in a row of the daily\${st.bestStreak>n ? \` · best \${st.bestStreak}\` : ''}</div>\`;
+  },
   /* The day's twist. Every daily asked its twelve riddles the same way, so
      one day's run was much like the next. Now two days in three wear one of
      the twists an elite can, read from the date so the day is the same for
@@ -25525,8 +25545,8 @@ const Daily = {
   /* What the map card promises until the day's first run is done: the rate,
      and what it would pay at the knight's best score, so the coin is a number. */
   promise(st){ if(!st || st.runs) return '';
-    const best=this.purse(st.allTimeBest);
-    return \` · today's first run pays 🪙 1 per \${this.PER} points\${best>0 ? \` · 🪙 \${best} at your best\` : ''}\`; },
+    const best=this.purse(st.allTimeBest), n=this.streak(st);
+    return \` · today's first run pays 🪙 1 per \${this.PER} points\${best>0 ? \` · 🪙 \${best} at your best\` : ''}\${n>=1 ? \` · 🔥 keep your run of \${n} \${n===1 ? 'day' : 'days'}, 🪙 \${Math.min(this.STREAK_MAX, n*this.STREAK_PAY)} more\` : ''}\`; },
   /* Once today's first run is done the map card stops promising gold, and
      says instead where today's best stands against the best ever: level with
      it, or how far short, so another run has a mark. Nothing new is saved. */
@@ -25591,7 +25611,8 @@ const Daily = {
     R.unseed();
     const st=this.state();
     const prior=st.allTimeBest||0;
-    const gold = st.runs ? 0 : this.purse(this.score);
+    const first=!st.runs, more=this.streakKeep(st);   // the day kept, and the run of days
+    const gold = first ? this.purse(this.score)+more : 0;
     st.runs++;
     if(gold) Game.s.gold+=gold;
     const record = this.score>st.best;
@@ -25616,7 +25637,8 @@ const Daily = {
         <hr>
         <div style="font-size:34px;font-weight:900;color:var(--gold)" id="dScore">0</div>
         <div class="small">points</div>
-        \${gold?\`<div id="dPurse" style="color:var(--gold);font-weight:800;margin-top:6px">🪙 +\${gold} for today's first run</div>\`:''}
+        \${gold?\`<div id="dPurse" style="color:var(--gold);font-weight:800;margin-top:6px">🪙 +\${gold} for today's first run\${more ? \`, \${more} of it for your run of days\` : ''}</div>\`:''}
+        \${this.streakLine(st)}
         \${record?'<div style="color:var(--green);font-weight:800;margin-top:8px">🏅 Best of the day!</div>':
           \`<div class="small" style="margin-top:8px" id="dShort">Today's best: \${st.best} · \${st.best-this.score} short</div>\`}
         \${this.everLine(this.score, prior, record)}
