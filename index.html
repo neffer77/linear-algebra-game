@@ -17379,6 +17379,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.ripostes && g.ripostes.n) bits.push(`🤺 ${g.ripostes.n} ${g.ripostes.n===1 ? 'riposte' : 'ripostes'}${(g.ripostes.best||0)>1 ? `, ${g.ripostes.best} in one fight` : ''}`);
     if(g.egLandedN) bits.push(`💡 ${g.egLandedN} worked ${g.egLandedN===1 ? 'example' : 'examples'} landed`);
     if(g.revenges && g.revenges.n) bits.push(`⚔️ ${g.revenges.n} ${g.revenges.n===1 ? 'revenge' : 'revenges'}, 🪙 ${g.revenges.gold} won back`);
     if(g.heroicN) bits.push(`⚔️ ${g.heroicN} heroic ${g.heroicN===1 ? 'victory' : 'victories'}`);
@@ -18065,12 +18066,32 @@ const Riposte = {
   stakes(B){ return `<span id="slamStakes" style="color:#9fd3ff">🛡️ Braced: about −${this.slam(B, true)}  ·  a miss: about −${this.slam(B, false)+B.foeBlow(1)}</span>`; },
   // a right answer as it winds up: said on the scene every time, and told once a fight
   hit(B){
+    this.last=null;
     if(!this.on(B)) return false;
     Anim.float(610, H-370, 'RIPOSTE', '#9fd3ff', true);
     if(!B.riposted){ B.riposted=true; UI.toast(`🤺 Riposte! A right answer as ${B.foe.nm} winds up lands half again as hard.`); }
+    this.keep(B);
     return true;
   },
-  line(on){ return on ? `<div class="miss again" id="riposteLine">🤺 <b>Riposte!</b> You answered right as it wound up, so your strike landed half again as hard.</div>` : ''; }
+  line(on){ return on ? `<div class="miss again" id="riposteLine">🤺 <b>Riposte!</b> You answered right as it wound up, so your strike landed half again as hard.${this.more(this.last)}</div>` : ''; },
+  /* Ripostes, kept. Every riposte outside the rites is kept on the save,
+     with the most landed in one fight; every tenth pays 🪙 10. The riposte
+     line says how many all told and in the fight, and a new best in one
+     fight, and the old year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:10, last:null,
+  keep(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g || !B || B.rite) return null;
+    const r=g.ripostes=g.ripostes||{n:0, best:0};
+    B.ripN=(B.ripN||0)+1; r.n=(r.n||0)+1;
+    const best=B.ripN>1 && B.ripN>(r.best||0); if(B.ripN>(r.best||0)) r.best=B.ripN;
+    const pay=r.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:r.n, fight:B.ripN, best, pay};
+  },
+  more(r){
+    if(!r || r.n<2) return '';
+    return ` <span class="small">${r.n} ripostes all told${r.fight>1 ? `, ${r.fight} in this fight${r.best ? ', your most in one' : ''}` : ''}.${r.pay ? ` A tenth riposte: 🪙 ${r.pay}.` : ''}</span>`;
+  }
 };
 
 /* Coup de grâce. A foe nearly beaten, down to its last 15% of health, is
@@ -21495,6 +21516,7 @@ const Battle = {
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
     this.corvin=Rival.rides(this); this.corvinTook=false;   // a rival beaten here rides into its boss fights
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
+    this.ripN=0;   // nor any riposte landed this fight
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false; this.lowHp=null;   // nor any comeback
     this.heroicKept=null;   // nor a heroic victory kept
