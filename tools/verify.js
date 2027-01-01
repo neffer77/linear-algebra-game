@@ -13839,6 +13839,37 @@ const parryKeptNotes = (() => {
   return checks;
 })();
 
+const dodgeKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Slips = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const S = new Function('Game', 'TOPIC_LABEL', 'UI', src + ';return Slips;')(G, { dot: 'Dot Product', mag: 'Vector Length' }, { toast() {} });
+  S.WISE = 0;   // trap-wise pays its own way; these checks are the kept count's
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('dodge kept', key, msg); };
+  const g = G.s, why = { '3': 'You added the lengths.', '5': 'You forgot the sign.' };
+  const walk = key => { S.slip(key, why['3']); return S.dodge(key, why, ['3', '4', '5']); };
+  want(S.dodge('dot', why, ['3', '4']) === '' && g.dodgeN === undefined && S.passed === null, 'nothing walked past', JSON.stringify(g));
+  let said = walk('dot');
+  want(said && JSON.stringify([g.dodgeBy, g.dodgeN]) === '[{"dot":1},1]', 'kept', JSON.stringify(g));
+  want(S.dodgeNote(said).endsWith('You walked past it.</div>'), 'first plain', S.dodgeNote(said));
+  said = walk('mag');
+  want(S.dodgeNote(said).includes('You walked past it. <span class="small">2 old traps walked past all told.</span></div>'), 'all told', S.dodgeNote(said));
+  said = walk('dot');
+  want(S.dodgeNote(said).includes('<span class="small">3 old traps walked past all told, 2 on Dot Product.</span>'), 'on the topic', S.dodgeNote(said));
+  S.dodge('dot', why, ['4']); want(g.dodgeN === 3 && S.passed === null, 'no trap on offer', JSON.stringify(g));
+  g.dodgeN = 23; const g0 = g.gold; said = walk('mag');
+  want(g.dodgeN === 24 && g.gold === g0, 'not yet', JSON.stringify(g));
+  said = walk('mag');
+  want(g.dodgeN === 25 && g.gold - g0 === 15 && S.dodgeNote(said).includes(' Trap-proof: 🪙 15.'), 'twenty-fifth', S.dodgeNote(said));
+  said = walk('mag'); want(!S.dodgeNote(said).includes('Trap-proof') && g.gold - g0 === 15, 'once', S.dodgeNote(said));
+  S.kept = false; said = walk('dot'); want(g.dodgeN === 26 && S.dodgeNote(said).endsWith('You walked past it.</div>'), 'off', JSON.stringify(g)); S.kept = true;
+  G.s = null; walk('dot'); want(S.passed === null, 'no knight', 'kept with no knight');
+  want(html.includes("if(g.dodgeN) bits.push(`🎯 ${g.dodgeN} old ${g.dodgeN===1 ? 'trap' : 'traps'} walked past`);"), 'ledger', 'the ledger does not count the traps walked past');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.dodgekept && typeof Slips !== 'undefined') Slips.kept = false;"), 'play tests', 'the play tests keep traps walked past as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54441,6 +54472,7 @@ console.log(`  riposte kept: ${riposteKeptNotes} checks on the ripostes kept all
 console.log(`  rekindle kept: ${rekindleKeptNotes} checks on the fading topics brought back, kept by topic`);
 console.log(`  coup kept: ${coupKeptNotes} checks on the coups de grâce kept all told`);
 console.log(`  parry kept: ${parryKeptNotes} checks on the parries kept with the health they saved`);
+console.log(`  dodge kept: ${dodgeKeptNotes} checks on the old traps walked past, kept by topic`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
