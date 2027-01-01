@@ -17416,6 +17416,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.sweeps && g.sweeps.n) bits.push(\`✨ \${g.sweeps.n} clean \${g.sweeps.n===1 ? 'sweep' : 'sweeps'}\${(g.sweeps.best||0)>1 ? \`, best \${g.sweeps.best} in a row\` : ''}\`);
     if(g.dodgeN) bits.push(\`🎯 \${g.dodgeN} old \${g.dodgeN===1 ? 'trap' : 'traps'} walked past\`);
     if(g.parries && g.parries.n) bits.push(\`🛡️ \${g.parries.n} \${g.parries.n===1 ? 'parry' : 'parries'}, \${g.parries.saved||0} health saved\`);
     if(g.coups && g.coups.n) bits.push(\`💀 \${g.coups.n} \${g.coups.n===1 ? 'coup' : 'coups'} de grâce\${g.coups.boss ? \`, \${g.coups.boss} on \${g.coups.boss===1 ? 'a boss' : 'bosses'}\` : ''}\`);
@@ -20836,7 +20837,26 @@ const Sweep = {
   LUCK: 1.6,
   on(B){ return !!(B && B.mode==='campaign' && B.missed===0); },
   odds(B, base){ return this.on(B) ? 1 : base; },
-  line(on){ return on ? \`<div id="sweepLine" style="color:#ffe08a;font-weight:800;margin-top:6px">✨ Clean sweep: not one miss, so a sure chest with richer odds.</div>\` : ''; }
+  line(on){ return on ? \`<div id="sweepLine" style="color:#ffe08a;font-weight:800;margin-top:6px">✨ Clean sweep: not one miss, so a sure chest with richer odds.\${this.more(this.last)}</div>\` : ''; },
+  /* Sweeps, kept. Every clean sweep is kept on the save, with the sweeps
+     in a row and the longest run of them; a campaign win with a miss ends
+     the run. Every fifth sweep pays 🪙 15. The sweep line says how many all
+     told and in a row, and the old year's ledger counts them. */
+  kept:true, FIFTH:5, FIFTH_PAY:15, last:null,
+  keep(B, on){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !B || B.mode!=='campaign') return null;
+    const w=g.sweeps=g.sweeps||{n:0, run:0, best:0};
+    if(!on){ w.run=0; return null; }
+    w.n=(w.n||0)+1; w.run=(w.run||0)+1;
+    const best=w.run>1 && w.run>(w.best||0); if(w.run>(w.best||0)) w.best=w.run;
+    const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:w.n, run:w.run, best, pay};
+  },
+  more(r){
+    if(!r || r.n<2) return '';
+    return \` <span class="small" style="font-weight:400">\${r.n} clean sweeps all told\${r.run>1 ? \`, \${r.run} in a row\${r.best ? ', your longest run' : ''}\` : ''}.\${r.pay ? \` A fifth sweep: 🪙 \${r.pay}.\` : ''}</span>\`;
+  }
 };
 
 /* Revenge. A campaign foe that fells the knight holds the gold lost in the
@@ -23003,6 +23023,7 @@ const Battle = {
     const seaFind=this.mode==='campaign' && SkillBook.seasoned(this.learned).length>0;   // a knight skill seasoned in this fight: a sure chest, rare at the least
     const dry=this.mode==='campaign' && Loot.dry();   // three plain finds in a row: the next is rare at the least
     const sweep=Sweep.on(this), satchel=this.mode==='campaign' && Satchel.spend();
+    Sweep.keep(this, sweep);   // clean sweeps, kept all told and in a row
     const drop = R.chance(this.foe.boss || this.foe.elite || satchel || boon==='find' || march || mile || vow || sChest || seaFind ? 1 : Sweep.odds(this, .5))
       ? Loot.roll({boss:this.foe.boss, sweep, satchel, march, mile, vow, tier:Math.min(6, this.ri+2), key:this.mode==='campaign' && this.cur ? this.cur.key : null, diff:this.curDiff||1, srun:sChest, dry, fullset, seasoned:seaFind}) : null;
     if(this.mode==='campaign') Loot.note(drop);   // and the run of plain finds is counted

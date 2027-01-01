@@ -1788,6 +1788,11 @@ The game is built so that losing teaches you as much as winning.
 - **🎯 Traps all told.** From the second, the verdict that names a trap walked past says how many all told.
 - **🎯 On the topic.** It also says how many of them were on that topic.
 - **🎆 Traps in the ledger.** The old year's ledger counts the old traps walked past.
+- **✨ Sweeps, kept.** Every clean sweep is kept on the save, with the sweeps in a row and the longest run; a campaign win with a miss ends the run.
+- **✨ A fifth sweep pays.** Every fifth clean sweep pays 🪙 15.
+- **✨ Sweeps all told.** From the second, the sweep line says how many clean sweeps all told.
+- **✨ Sweeps in a row.** The sweep line says how many in a row, and when the run is your longest.
+- **🎆 Sweeps in the ledger.** The old year's ledger counts the clean sweeps and the best run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

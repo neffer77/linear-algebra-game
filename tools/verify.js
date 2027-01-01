@@ -13870,6 +13870,33 @@ const dodgeKeptNotes = (() => {
   return checks;
 })();
 
+const sweepKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Sweep = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const S = new Function('Game', src + ';return Sweep;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('sweep kept', key, msg); };
+  const g = G.s, win = missed => { const B = { mode: 'campaign', missed }; S.keep(B, S.on(B)); return S.line(S.on(B)); };
+  want(S.keep({ mode: 'arena', missed: 0 }, true) === null && g.sweeps === undefined, 'arena', JSON.stringify(g));
+  let l = win(0);
+  want(JSON.stringify(g.sweeps) === '{"n":1,"run":1,"best":1}' && l === '<div id="sweepLine" style="color:#ffe08a;font-weight:800;margin-top:6px">✨ Clean sweep: not one miss, so a sure chest with richer odds.</div>', 'kept', l);
+  l = win(0);
+  want(l.includes('richer odds. <span class="small" style="font-weight:400">2 clean sweeps all told, 2 in a row, your longest run.</span></div>'), 'in a row', l);
+  want(win(1) === '' && (g.sweeps || {}).run === 0 && (g.sweeps || {}).n === 2, 'run ends', JSON.stringify(g.sweeps));
+  l = win(0); want(l.includes('3 clean sweeps all told.</span>'), 'all told', l);
+  l = win(0); want(l.includes('4 clean sweeps all told, 2 in a row.</span>'), 'not longest', l);
+  const g0 = g.gold; l = win(0);
+  want(l.includes('5 clean sweeps all told, 3 in a row, your longest run. A fifth sweep: 🪙 15.') && g.gold - g0 === 15 && (g.sweeps || {}).best === 3, 'fifth', l);
+  l = win(0); want(!l.includes('fifth') && g.gold - g0 === 15, 'fifth only', l);
+  S.kept = false; l = win(0); want((g.sweeps || {}).n === 6 && l.endsWith('richer odds.</div>'), 'off', JSON.stringify(g.sweeps)); S.kept = true;
+  G.s = null; win(0); want(S.last === null, 'no knight', 'kept with no knight');
+  want(html.includes("    Sweep.keep(this, sweep);   // clean sweeps, kept all told and in a row\n"), 'wired', 'the victory does not keep the sweep');
+  want(html.includes("if(g.sweeps && g.sweeps.n) bits.push(`✨ ${g.sweeps.n} clean ${g.sweeps.n===1 ? 'sweep' : 'sweeps'}${(g.sweeps.best||0)>1 ? `, best ${g.sweeps.best} in a row` : ''}`);"), 'ledger', 'the ledger does not count the sweeps');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.sweepkept && typeof Sweep !== 'undefined') Sweep.kept = false;"), 'play tests', 'the play tests keep sweeps as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54473,6 +54500,7 @@ console.log(`  rekindle kept: ${rekindleKeptNotes} checks on the fading topics b
 console.log(`  coup kept: ${coupKeptNotes} checks on the coups de grâce kept all told`);
 console.log(`  parry kept: ${parryKeptNotes} checks on the parries kept with the health they saved`);
 console.log(`  dodge kept: ${dodgeKeptNotes} checks on the old traps walked past, kept by topic`);
+console.log(`  sweep kept: ${sweepKeptNotes} checks on the clean sweeps kept all told and in a row`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
