@@ -683,6 +683,7 @@ const SUITES = [
   require('./play/oathrec'),     // oaths all told: a run of oaths kept
   require('./play/hunchby'),     // hunches by kind: the weak kind asked more
   require('./play/scholarkept'),  // the scholar, kept: by topic, before and after
+  require('./play/comebackkept'),  // comebacks, kept all told with the closest call
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

@@ -1743,6 +1743,11 @@ The game is built so that losing teaches you as much as winning.
 - **📚 The third scholar.** The third scholar beaten on one topic pays 🪙 15 more.
 - **📚 Beaten on it.** The challenge's button says how often a scholar has been beaten on its topic.
 - **🎆 Scholars in the ledger.** The old year's ledger counts the scholars beaten.
+- **💪 Comebacks, kept.** Every campaign win from a quarter of your health or less is kept on the save, with the gold it paid and the least health a fight was ever won from.
+- **💪 A fifth comeback pays more.** Every fifth comeback pays 🪙 15 more.
+- **💪 Comebacks all told.** From the second, the comeback line says how many comebacks all told.
+- **💪 The closest call yet.** A win from less health than any comeback before says it is your closest call yet, and from how much.
+- **🎆 Comebacks in the ledger.** The old year's ledger counts the comebacks and the closest of them.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
