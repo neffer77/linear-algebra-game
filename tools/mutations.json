@@ -1,63 +1,63 @@
 {
- "change": "Batch GG: checks, kept",
+ "change": "Batch GH: overkills, kept",
  "mutations": [
   {
-   "name": "check not kept",
-   "find": "const c=g.checks=g.checks||{n:0, r:0, best:0};",
-   "replace": "const c={n:0, r:0, best:0};",
+   "name": "overkill not kept",
+   "find": "const o=g.overkills=g.overkills||{n:0, gold:0, big:0};",
+   "replace": "const o={n:0, gold:0, big:0};",
    "run": "verify"
   },
   {
-   "name": "checks counted once",
-   "find": "c.n=(c.n||0)+1; if(ok) c.r=(c.r||0)+1;",
-   "replace": "c.n=1; if(ok) c.r=(c.r||0)+1;",
+   "name": "overkills counted once",
+   "find": "o.n=(o.n||0)+1; o.gold=",
+   "replace": "o.n=1; o.gold=",
    "run": "verify"
   },
   {
-   "name": "right not counted",
-   "find": "c.n=(c.n||0)+1; if(ok) c.r=(c.r||0)+1;",
-   "replace": "c.n=(c.n||0)+1;",
+   "name": "gold not summed",
+   "find": "o.gold=(o.gold||0)+n;",
+   "replace": "o.gold=n;",
    "run": "verify"
   },
   {
-   "name": "best never kept",
-   "find": "if(ok && this.run>(c.best||0)) c.best=this.run;",
+   "name": "biggest never kept",
+   "find": "if(over>(o.big||0)) o.big=over;",
    "replace": "",
    "run": "verify"
   },
   {
    "name": "tenth every time",
-   "find": "const pay=ok && c.r%this.TENTH===0 ? this.TENTH_PAY : 0;",
-   "replace": "const pay=ok ? this.TENTH_PAY : 0;",
+   "find": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
    "name": "tenth unpaid",
-   "find": "if(pay) g.gold=(g.gold||0)+pay;\n    return {n:c.n, r:c.r",
-   "replace": "\n    return {n:c.n, r:c.r",
+   "find": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "drill keeps none",
-   "find": "    const kc=this.keep(ok);   // checks, kept all told\n",
-   "replace": "    const kc=null;\n",
+   "name": "victory keeps none",
+   "find": "    g.gold+=oGold; Overkill.keep(over, oGold);   // overkills, kept all told\n",
+   "replace": "    g.gold+=oGold;\n",
    "run": "verify"
   },
   {
-   "name": "reveal says none",
-   "find": "${purse}${Bounty.drill(ok)}${this.keptLine(kc)}",
-   "replace": "${purse}${Bounty.drill(ok)}",
+   "name": "count unsaid",
+   "find": "+${n} gold.${this.more(n>0 ? this.last : null)}</div>",
+   "replace": "+${n} gold.</div>",
    "run": "verify"
   },
   {
-   "name": "button forgets",
-   "find": "or a slip${this.allLine()}</span></button>",
-   "replace": "or a slip</span></button>",
+   "name": "old overkill carried",
+   "find": "const g=typeof Game!=='undefined' && Game.s; this.last=null;\n    if(!this.kept || !g || !(n>0)) return null;\n    const o=",
+   "replace": "const g=typeof Game!=='undefined' && Game.s;\n    if(!this.kept || !g || !(n>0)) return null;\n    const o=",
    "run": "verify"
   },
   {
-   "name": "ledger no checks",
-   "find": "if(g.checks && g.checks.n) bits.push(",
+   "name": "ledger no overkills",
+   "find": "if(g.overkills && g.overkills.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }

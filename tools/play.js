@@ -694,6 +694,7 @@ const SUITES = [
   require('./play/dodgekept'),  // old traps walked past, kept by topic
   require('./play/sweepkept'),  // clean sweeps, kept all told and in a row
   require('./play/checkkept'),  // squires' answers checked, kept all told
+  require('./play/overkillkept'),  // overkills, kept all told
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

@@ -13926,6 +13926,31 @@ const checkKeptNotes = (() => {
   return checks;
 })();
 
+const overkillKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Overkill = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const O = new Function('Game', src + ';return Overkill;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('overkill kept', key, msg); };
+  const g = G.s, win = (over, n) => { O.keep(over, n); return O.line(over, n); };
+  want(win(0, 0) === '' && g.overkills === undefined, 'no overkill', JSON.stringify(g));
+  let l = win(30, 6);
+  want(JSON.stringify(g.overkills) === '{"n":1,"gold":6,"big":30}' && l === '<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: 30 past its last health, +6 gold.</div>', 'kept', l);
+  l = win(20, 4); want(l.includes('+4 gold. <span class="small" style="font-weight:400">2 overkills all told.</span></div>'), 'all told', l);
+  l = win(50, 9); want(l.includes('3 overkills all told. Your biggest yet.</span>') && (g.overkills || {}).big === 50, 'biggest', l);
+  for (let i = 0; i < 6; i++) win(5, 1);
+  const g0 = g.gold; l = win(5, 1);
+  want((g.overkills || {}).n === 10 && g.gold - g0 === 10 && l.includes(' A tenth overkill: 🪙 10 more.'), 'tenth', l);
+  l = win(5, 1); want(!l.includes('tenth') && (g.overkills || {}).gold === 27, 'tenth only', JSON.stringify(g.overkills));
+  O.kept = false; l = win(5, 1); want((g.overkills || {}).n === 11 && l.endsWith('+1 gold.</div>'), 'off', JSON.stringify(g.overkills)); O.kept = true;
+  G.s = null; win(5, 1); want(O.last === null, 'no knight', 'kept with no knight');
+  want(html.includes("    g.gold+=oGold; Overkill.keep(over, oGold);   // overkills, kept all told\n"), 'wired', 'the victory does not keep the overkill');
+  want(html.includes("if(g.overkills && g.overkills.n) bits.push(`💥 ${g.overkills.n} ${g.overkills.n===1 ? 'overkill' : 'overkills'}, the biggest ${g.overkills.big||0} past the last health`);"), 'ledger', 'the ledger does not count the overkills');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.overkept && typeof Overkill !== 'undefined') Overkill.kept = false;"), 'play tests', 'the play tests keep overkills as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54531,6 +54556,7 @@ console.log(`  parry kept: ${parryKeptNotes} checks on the parries kept with the
 console.log(`  dodge kept: ${dodgeKeptNotes} checks on the old traps walked past, kept by topic`);
 console.log(`  sweep kept: ${sweepKeptNotes} checks on the clean sweeps kept all told and in a row`);
 console.log(`  check kept: ${checkKeptNotes} checks on the squires' answers checked, kept all told`);
+console.log(`  overkill kept: ${overkillKeptNotes} checks on the overkills kept all told`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

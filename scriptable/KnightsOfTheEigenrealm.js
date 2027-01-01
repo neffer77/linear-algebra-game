@@ -17416,6 +17416,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.overkills && g.overkills.n) bits.push(\`💥 \${g.overkills.n} \${g.overkills.n===1 ? 'overkill' : 'overkills'}, the biggest \${g.overkills.big||0} past the last health\`);
     if(g.checks && g.checks.n) bits.push(\`🧐 \${g.checks.r||0} of \${g.checks.n} squires' answers checked rightly\`);
     if(g.sweeps && g.sweeps.n) bits.push(\`✨ \${g.sweeps.n} clean \${g.sweeps.n===1 ? 'sweep' : 'sweeps'}\${(g.sweeps.best||0)>1 ? \`, best \${g.sweeps.best} in a row\` : ''}\`);
     if(g.dodgeN) bits.push(\`🎯 \${g.dodgeN} old \${g.dodgeN===1 ? 'trap' : 'traps'} walked past\`);
@@ -20429,7 +20430,25 @@ const Overkill = {
   CAP: 0.5,
   of(hit, was){ return Math.max(0, Math.round(hit-was)); },
   gold(over, emax, gold){ return emax>0 ? Math.round(gold*this.CAP*Math.min(1, over/emax)) : 0; },
-  line(over, n){ return n ? \`<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: \${over} past its last health, +\${n} gold.</div>\` : ''; }
+  line(over, n){ return n ? \`<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: \${over} past its last health, +\${n} gold.\${this.more(n>0 ? this.last : null)}</div>\` : ''; },
+  /* Overkills, kept. Every overkill that pays is kept on the save, with the
+     gold it paid and the biggest ever; every tenth pays 🪙 10 more. The
+     overkill line says how many all told and a new biggest, and the old
+     year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:10, last:null,
+  keep(over, n){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !(n>0)) return null;
+    const o=g.overkills=g.overkills||{n:0, gold:0, big:0};
+    o.n=(o.n||0)+1; o.gold=(o.gold||0)+n;
+    const big=o.n>1 && over>(o.big||0); if(over>(o.big||0)) o.big=over;
+    const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:o.n, big, pay};
+  },
+  more(r){
+    if(!r || r.n<2) return '';
+    return \` <span class="small" style="font-weight:400">\${r.n} overkills all told.\${r.big ? ' Your biggest yet.' : ''}\${r.pay ? \` A tenth overkill: 🪙 \${r.pay} more.\` : ''}</span>\`;
+  }
 };
 
 /* The odds of a crit. A right answer crits at the blade's chance plus two in
@@ -22968,7 +22987,7 @@ const Battle = {
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
-    g.gold+=oGold;
+    g.gold+=oGold; Overkill.keep(over, oGold);   // overkills, kept all told
     const rGold=this.mode==='campaign' ? Revenge.claim(key) : 0;
     g.gold+=rGold; Revenge.keep(rGold);   // revenges, kept all told
     // a boon chosen at the last level-up is spent on this win
