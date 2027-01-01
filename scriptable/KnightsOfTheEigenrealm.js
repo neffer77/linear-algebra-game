@@ -17369,6 +17369,7 @@ const Ledger = {
     { const gn=Object.values(g.gauntN||{}).reduce((a,n)=>a+n, 0); if(gn) bits.push(\`⚔️ \${gn} \${gn===1 ? 'gauntlet' : 'gauntlets'} run\`); }
     if(g.hoards) bits.push(\`🗺️ \${g.hoards} \${g.hoards===1 ? 'hoard' : 'hoards'} dug, 🪙 \${g.hoardGold||0}\`);
     if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(\`🐾 \${f.name ? f.name+' the ' : ''}\${f.kind}, \${f.sits||1} \${(f.sits||1)===1 ? 'sitting' : 'sittings'} at your side\${f.gold ? \`, 🪙 \${f.gold} found\` : ''}\`); }
+    if(g.questDays && g.questDays.n) bits.push(\`🎁 \${g.questDays.n} \${g.questDays.n===1 ? 'day' : 'days'} of three claimed\${(g.questDays.best||0)>1 ? \`, best \${g.questDays.best} in a row\` : ''}\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -18334,14 +18335,16 @@ const Quest = {
   title(){
     if(!this.on || typeof Game==='undefined' || !Game.s || typeof RuleDay==='undefined' || !RuleDay.key()) return '';
     const pay=this.pay();
-    if(this.paid) return \`<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 \${this.paid}</div>\`;
+    if(this.paid) return \`<div class="small" id="titleQuestDone" style="margin-top:6px;color:var(--dim)">🎁 Three for the sitting: claimed, 🪙 \${this.paid}\${this.runNow && this.runNow.run>1 ? \` · 🔥 \${this.runNow.run} days in a row\${this.runNow.week ? ', a week of threes' : ''}\` : ''}</div>\`;
     const ps=this.parts(), n=ps.filter(p=>p[2]>=p[3]).length;
-    return \`<details class="small" id="titleQuest" style="margin-top:6px;text-align:left"\${n===3 ? ' open' : ''}><summary>🎁 Three for the sitting: \${n} of 3 done\${n===3 ? \`, 🪙 \${pay} to claim\` : \` · 🪙 \${pay}\`}</summary>\${ps.map(([ic, nm, v, of])=>\`<div class="questRow">\${v>=of ? '✓' : '○'} \${ic} \${nm}\${of>1 ? \` · \${v}/\${of}\` : ''}</div>\`).join('')}\${n===3 ? \`<button class="btn sm gold" id="questClaim" style="width:auto;margin-top:6px" onclick="Quest.claim()">🎁 Claim 🪙 \${pay}</button>\` : this.next()}</details>\`;
+    return \`<details class="small" id="titleQuest" style="margin-top:6px;text-align:left"\${n===3 ? ' open' : ''}><summary>🎁 Three for the sitting: \${n} of 3 done\${n===3 ? \`, 🪙 \${pay} to claim\` : \` · 🪙 \${pay}\`}\${this.runTag()}</summary>\${ps.map(([ic, nm, v, of])=>\`<div class="questRow">\${v>=of ? '✓' : '○'} \${ic} \${nm}\${of>1 ? \` · \${v}/\${of}\` : ''}</div>\`).join('')}\${n===3 ? \`<button class="btn sm gold" id="questClaim" style="width:auto;margin-top:6px" onclick="Quest.claim()">🎁 Claim 🪙 \${pay}</button>\` : this.next()}</details>\`;
   },
   claim(){
     if(this.paid || !this.done() || typeof Game==='undefined' || !Game.s) return 0;
     const pay=this.pay();
-    this.paid=pay; Game.s.gold+=pay; Game.save();
+    this.paid=pay; Game.s.gold+=pay;
+    const more=this.keepDay(Game.s); if(more) this.paid+=more;   // a day kept, and its run
+    Game.save();
     if(typeof Sfx!=='undefined' && Sfx.coin) Sfx.coin(3);
     if(typeof UI!=='undefined' && UI.refreshTitle) UI.refreshTitle();
     return pay;
@@ -18354,7 +18357,35 @@ const Quest = {
     const n=this.parts().filter(p=>p[2]>=p[3]).length;
     return \`<div class="small" id="questLine" style="color:var(--gold);margin-top:4px">🎁 Three for the sitting: \${f[0]} \${f[1].charAt(0).toLowerCase()+f[1].slice(1)}, done. \${n} of 3\${n===3 ? \`: claim 🪙 \${this.pay()} on the title\` : ''}.</div>\`;
   },
-  tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.paid}</b>\` : ''; }
+  tally(){ return this.paid ? \`🎁 three for the sitting, <b>🪙 \${this.paid}</b>\` : ''; },
+  /* Days in a row. Each day the board is claimed is kept on the save, once a
+     day however many sittings claim it, with the run of days in a row and the
+     best run. Each day of a run after the first pays 🪙 5 more a day, up to
+     🪙 25; the seventh day in a row pays 🪙 50 with a banner; the board says
+     the run; the old year's ledger counts the days and the best run. */
+  kept:true, RUN_PAY:5, RUN_MAX:25, WEEK:7, WEEK_PAY:50, runNow:null,
+  dayOf(off){ const d=new Date(); d.setDate(d.getDate()+(off||0)); return dayKey(d); },
+  days(g){
+    if(!this.kept || !g || typeof dayKey==='undefined') return null;
+    const q=g.questDays||{};
+    const live=q.last===this.dayOf(0) || q.last===this.dayOf(-1);
+    return {run:live ? q.run||0 : 0, best:q.best||0, n:q.n||0, today:q.last===this.dayOf(0)};
+  },
+  keepDay(g){
+    this.runNow=null; if(!this.kept || !g || typeof dayKey==='undefined') return 0;
+    const q=g.questDays=g.questDays||{}, today=this.dayOf(0);
+    if(q.last===today) return 0;   // a day is counted once
+    q.run=q.last===this.dayOf(-1) ? (q.run||0)+1 : 1; q.last=today; q.n=(q.n||0)+1; q.best=Math.max(q.best||0, q.run);
+    let more=Math.min(this.RUN_MAX, (q.run-1)*this.RUN_PAY);
+    const week=q.run%this.WEEK===0;
+    if(week){ more+=this.WEEK_PAY; if(typeof Celebrate!=='undefined' && Celebrate.banner) Celebrate.banner('A WEEK OF THREES', \`\${q.run} days in a row · 🪙 +\${this.WEEK_PAY}\`, '#ffd166', ()=>{ if(typeof Sfx!=='undefined' && Sfx.milestone) Sfx.milestone(); }); }
+    g.gold+=more; this.runNow={run:q.run, more, week};
+    return more;
+  },
+  runTag(){
+    const d=typeof Game!=='undefined' && this.days(Game.s); if(!d || d.run<2) return '';
+    return \` · 🔥 \${d.run} days in a row\${d.today ? '' : ', keep it today'}\`;
+  }
 };
 
 /* Today's workshop. The fifty-eight hands-on workshops waited in the Tome's

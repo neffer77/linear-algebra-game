@@ -1,64 +1,64 @@
 {
- "change": "Batch FP: the familiar comes back",
+ "change": "Batch FQ: days in a row",
  "mutations": [
   {
-   "name": "not kept",
-   "find": "      if(this.kept && g){ const f=g.familiar||{}; g.familiar=",
-   "replace": "      if(false && g){ const f=g.familiar||{}; g.familiar=",
+   "name": "day never kept",
+   "find": "    const more=this.keepDay(Game.s); if(more) this.paid+=more;   // a day kept, and its run\n",
+   "replace": "    const more=0;\n",
    "run": "verify"
   },
   {
-   "name": "never comes back",
-   "find": "    if(k && !this.kind){ this.kind=k;",
-   "replace": "    if(false && !this.kind){ this.kind=k;",
-   "run": "verify"
-  },
-  {
-   "name": "hatches at twenty",
-   "find": "this.name=f.name||null; this.HATCH=this.RETURN; this.back=true; }",
-   "replace": "this.name=f.name||null; this.back=true; }",
-   "run": "verify"
-  },
-  {
-   "name": "a new one picked",
-   "find": "      if(!this.back){ this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES); }",
-   "replace": "      this.kind=R.pick(this.KINDS); this.name=R.pick(this.NAMES);",
-   "run": "verify"
-  },
-  {
-   "name": "sittings uncounted",
-   "find": "sits:(this.back ? (f.sits||0) : 0)+1,",
-   "replace": "sits:1,",
-   "run": "verify"
-  },
-  {
-   "name": "finds uncounted",
-   "find": "    if(this.kept && g.familiar) g.familiar.gold=(g.familiar.gold||0)+p;   // its finds, all told\n",
+   "name": "counted every sitting",
+   "find": "    if(q.last===today) return 0;   // a day is counted once\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "plain banner",
-   "find": "      if(this.back) Celebrate.banner('YOUR FAMILIAR RETURNS'",
-   "replace": "      if(false) Celebrate.banner('YOUR FAMILIAR RETURNS'",
+   "name": "run never grows",
+   "find": "    q.run=q.last===this.dayOf(-1) ? (q.run||0)+1 : 1;",
+   "replace": "    q.run=1;",
    "run": "verify"
   },
   {
-   "name": "egg unnamed",
-   "find": "      : this.back ? `🥚 ${this.name ? this.name+' the ' : 'Your '}",
-   "replace": "      : false ? `🥚 ${this.name ? this.name+' the ' : 'Your '}",
+   "name": "run never lapses",
+   "find": "    q.run=q.last===this.dayOf(-1) ? (q.run||0)+1 : 1;",
+   "replace": "    q.run=(q.run||0)+1;",
    "run": "verify"
   },
   {
-   "name": "title says nothing more",
-   "find": "${n>1 ? ` · ${n} sittings together${all ? `, 🪙 ${all} all told` : ''}` : ''}",
-   "replace": "${''}",
+   "name": "run unpaid",
+   "find": "    let more=Math.min(this.RUN_MAX, (q.run-1)*this.RUN_PAY);",
+   "replace": "    let more=0;",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the familiar",
-   "find": "    if(g.familiar && g.familiar.kind){ const f=g.familiar; bits.push(",
-   "replace": "    if(false){ const f=g.familiar; bits.push(",
+   "name": "run uncapped",
+   "find": "    let more=Math.min(this.RUN_MAX, (q.run-1)*this.RUN_PAY);",
+   "replace": "    let more=(q.run-1)*this.RUN_PAY;",
+   "run": "verify"
+  },
+  {
+   "name": "no week",
+   "find": "    const week=q.run%this.WEEK===0;",
+   "replace": "    const week=false;",
+   "run": "verify"
+  },
+  {
+   "name": "run unsaid",
+   "find": "${n===3 ? `, 🪙 ${pay} to claim` : ` · 🪙 ${pay}`}${this.runTag()}</summary>",
+   "replace": "${n===3 ? `, 🪙 ${pay} to claim` : ` · 🪙 ${pay}`}</summary>",
+   "run": "verify"
+  },
+  {
+   "name": "best forgotten",
+   "find": "q.best=Math.max(q.best||0, q.run);",
+   "replace": "q.best=q.run;",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets the days",
+   "find": "    if(g.questDays && g.questDays.n) bits.push(",
+   "replace": "    if(false) bits.push(",
    "run": "verify"
   }
  ]
