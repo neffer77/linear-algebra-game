@@ -685,6 +685,7 @@ const SUITES = [
   require('./play/scholarkept'),  // the scholar, kept: by topic, before and after
   require('./play/comebackkept'),  // comebacks, kept all told with the closest call
   require('./play/heroickept'),  // heroic victories, kept by foe
+  require('./play/revengekept'),  // revenges, kept all told
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
