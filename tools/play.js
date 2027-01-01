@@ -689,6 +689,7 @@ const SUITES = [
   require('./play/eglanded'),  // the worked example, landed
   require('./play/ripostekept'),  // ripostes, kept all told
   require('./play/rekindlekept'),  // fading topics brought back, kept by topic
+  require('./play/coupkept'),  // coups de grace, kept all told
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

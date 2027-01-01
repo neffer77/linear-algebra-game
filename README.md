@@ -1773,6 +1773,11 @@ The game is built so that losing teaches you as much as winning.
 - **⟳ How often, said.** The fight's toast and the Training Grounds say how many times a topic has been brought back.
 - **⟳ Back before.** The Tome's list of what is fading marks each topic brought back before.
 - **🎆 Topics brought back in the ledger.** The old year's ledger counts the fading topics brought back.
+- **💀 Coups, kept.** Every coup de grâce is kept on the save, with the bosses finished that way.
+- **💀 A tenth coup pays.** Every tenth coup de grâce pays 🪙 15.
+- **💀 Finished with a coup.** The victory card says a fight was finished with a coup de grâce, and from the second how many all told.
+- **💀 A boss at that.** A boss finished with a coup de grâce is said on the card and counted apart.
+- **🎆 Coups in the ledger.** The old year's ledger counts the coups de grâce and the bosses among them.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
