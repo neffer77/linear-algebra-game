@@ -1,64 +1,64 @@
 {
- "change": "Batch FS: the workshop passport",
+ "change": "Batch FT: oaths all told",
  "mutations": [
   {
-   "name": "chips unstamped",
-   "find": "data-state=\"${st}\" onclick=\"WorkshopIndex.stamp('${w.mod}');${w.mod}.open()\"",
-   "replace": "data-state=\"${st}\" onclick=\"${w.mod}.open()\"",
+   "name": "never recorded",
+   "find": "    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;",
+   "replace": "    const vRec=null;",
    "run": "verify"
   },
   {
-   "name": "today's unstamped",
-   "find": "  seen(mod){ if(mod && typeof WorkshopIndex!=='undefined') WorkshopIndex.stamp(mod);",
-   "replace": "  seen(mod){",
+   "name": "run unpaid",
+   "find": "    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;",
+   "replace": "    const vRec=Oath.record(this);",
    "run": "verify"
   },
   {
-   "name": "stamps not kept",
-   "find": "    st[mod]=(st[mod]||0)+1;\n",
+   "name": "sworn uncounted",
+   "find": "    o.sworn++;\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "every stamp paid",
-   "find": "    if(!fresh){ if(typeof Game.save==='function') Game.save(); return 0; }\n",
-   "replace": "\n",
+   "name": "run never broken",
+   "find": "    if(B.missed){ o.run=0; return {kept:false, run:0, o}; }",
+   "replace": "    if(B.missed){ return {kept:false, run:0, o}; }",
    "run": "verify"
   },
   {
-   "name": "new stamp unpaid",
-   "find": "    g.gold=(g.gold||0)+pay;\n    if(typeof Game.save==='function') Game.save();\n    const w=this.groups()",
-   "replace": "    if(typeof Game.save==='function') Game.save();\n    const w=this.groups()",
+   "name": "every one pays",
+   "find": "    const pay=o.run%this.RUN===0 ? this.RUN_PAY : 0;",
+   "replace": "    const pay=this.RUN_PAY;",
    "run": "verify"
   },
   {
-   "name": "no tenth",
-   "find": "pay=this.NEW_PAY+(n%this.TEN===0 ? this.TEN_PAY : 0);",
-   "replace": "pay=this.NEW_PAY;",
+   "name": "best forgotten",
+   "find": "o.best=Math.max(o.best, o.run);",
+   "replace": "o.best=o.run;",
    "run": "verify"
   },
   {
-   "name": "unsaid",
-   "find": "    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🛠️ A new stamp:",
-   "replace": "    if(false) UI.toast(`🛠️ A new stamp:",
+   "name": "record unsaid",
+   "find": "${Oath.line(vGold)}${Oath.recLine(vRec)}",
+   "replace": "${Oath.line(vGold)}",
    "run": "verify"
   },
   {
-   "name": "index uncounted",
-   "find": "${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}${this.stampLine()}",
-   "replace": "${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}",
+   "name": "swearing unsaid",
+   "find": "A miss costs a quarter of the gold.'+this.recSay());",
+   "replace": "A miss costs a quarter of the gold.');",
    "run": "verify"
   },
   {
-   "name": "off stamps",
-   "find": "    const g=typeof Game!=='undefined' && Game.s; if(!this.stamps || !g || !mod) return 0;",
-   "replace": "    const g=typeof Game!=='undefined' && Game.s; if(!g || !mod) return 0;",
+   "name": "off records",
+   "find": "    const g=typeof Game!=='undefined' && Game.s; if(!this.kept_on || !g || !B",
+   "replace": "    const g=typeof Game!=='undefined' && Game.s; if(!g || !B",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the stamps",
-   "find": "    { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(",
-   "replace": "    { const sn=0; if(sn) bits.push(",
+   "name": "ledger forgets the oaths",
+   "find": "    if(g.oaths && g.oaths.kept) bits.push(",
+   "replace": "    if(false) bits.push(",
    "run": "verify"
   }
  ]

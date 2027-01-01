@@ -1728,6 +1728,11 @@ The game is built so that losing teaches you as much as winning.
 - **🛠️ Ten stamped.** Every tenth workshop stamped pays 🪙 15 more.
 - **🛠️ Stamps counted.** The workshop index says how many of the fifty-eight workshops are stamped.
 - **🎆 Stamps in the ledger.** The old year's ledger counts the workshops stamped.
+- **🗡️ Oaths all told.** Every oath sworn and won or broken at a victory is kept on the save, with the run of oaths kept in a row and the best run.
+- **🗡️ Three kept in a row.** Every third oath kept in a row pays 🪙 10 more.
+- **🗡️ The record said.** The victory's oath line says the run of oaths kept and how many of all sworn were kept.
+- **🗡️ A record to keep.** Swearing an oath says how many you have kept of all you swore, and the run.
+- **🎆 Oaths in the ledger.** The old year's ledger counts the oaths kept of those sworn, and the best run.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

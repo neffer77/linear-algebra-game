@@ -13501,6 +13501,38 @@ const wsStampNotes = (() => {
   return checks;
 })();
 
+/* Oaths all told: each oath sworn and won or broken at a victory kept on
+   the save with the run kept in a row and its best; every third in a row
+   pays 🪙 10 more; the line, the swearing and the ledger say the record. */
+const oathRecNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const src = html.slice(html.indexOf('const Oath = {'), html.indexOf('/* A gilded question.'));
+  let checks = 0; const toasts = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('oaths all told', key, msg); };
+  const Game = { s: { gold: 0 } };
+  const O = new Function('UI', 'Anim', 'H', 'Game', src + ';return Oath;')({ toast: m => toasts.push(m) }, { float() {} }, 800, Game);
+  const g = Game.s, B = missed => ({ mode: 'campaign', sworn: true, missed });
+  want(O.record({ mode: 'campaign' }) === null && O.record({ mode: 'arena', sworn: true }) === null && !g.oaths && O.recSay() === '', 'not sworn', JSON.stringify(g));
+  let r = O.record(B(0));
+  want(r.kept && r.run === 1 && !r.pay && JSON.stringify(g.oaths) === '{"sworn":1,"kept":1,"run":1,"best":1}' && O.recLine(r) === '<div class="small" id="oathRec" style="margin-top:2px;color:#ffd36b">🗡️ 1 of 1 oath kept all told</div>', 'kept', O.recLine(r));
+  r = O.record(B(0));
+  want(O.recLine(r).includes('🗡️ 2 oaths kept in a row · 2 of 2 oaths kept all told · best run 2'), 'two', O.recLine(r));
+  r = O.record(B(0));
+  want(r.pay === 10 && O.recLine(r).includes('3 oaths kept in a row, 🪙 10 more · 3 of 3'), 'three', O.recLine(r));
+  r = O.record(B(2));
+  want(!r.kept && g.oaths.run === 0 && g.oaths.best === 3 && O.recLine(r) === '<div class="small" id="oathRec" style="margin-top:2px;color:var(--dim)">🗡️ 3 of 4 oaths kept all told · best run 3</div>', 'broken', O.recLine(r));
+  O.swear({ mode: 'campaign' });
+  want(toasts[0].endsWith(' You have kept 3 of 4.'), 'said on swearing', toasts[0]);
+  O.record(B(0)); O.swear({ mode: 'campaign' });
+  want(toasts[1].endsWith(' You have kept 4 of 5, 1 in a row.') && g.oaths.best === 3, 'the run on swearing', toasts[1] + JSON.stringify(g.oaths));
+  O.kept_on = false; const keep = JSON.stringify(g.oaths);
+  want(O.record(B(0)) === null && JSON.stringify(g.oaths) === keep && O.recSay() === '', 'off', JSON.stringify(g.oaths)); O.kept_on = true;
+  want(html.includes("    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;") && html.includes('${Oath.line(vGold)}${Oath.recLine(vRec)}'), 'wired', 'the victory does not keep or say the oath');
+  want(html.includes("if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);"), 'ledger', 'the ledger does not count the oaths');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.oaths && typeof Oath !== 'undefined') Oath.kept_on = false;"), 'play tests', 'the play tests keep the oath as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54092,6 +54124,7 @@ console.log(`  familiar back: ${famBackNotes} checks on the familiar kept and it
 console.log(`  days of three: ${questRunNotes} checks on the board of three claimed days in a row`);
 console.log(`  daily day to day: ${dailyStreakNotes} checks on the daily's run of days`);
 console.log(`  workshop passport: ${wsStampNotes} checks on the workshops stamped`);
+console.log(`  oaths all told: ${oathRecNotes} checks on the oaths kept and their run`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
