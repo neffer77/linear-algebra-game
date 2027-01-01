@@ -678,6 +678,7 @@ const SUITES = [
   require('./play/hoardkept'),   // the hunt, kept: the map and the hoards on the save
   require('./play/famback'),     // the familiar comes back, hatching at ten
   require('./play/questrun'),    // days in a row: the board of three kept day to day
+  require('./play/dailyrun'),    // the daily, day to day: a run of days paid
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

@@ -237,6 +237,7 @@ async function runSuite(browser, suite) {
     if (!opts.hoardkept && typeof Treasure !== 'undefined') Treasure.kept = false;
     if (!opts.famkept && typeof Familiar !== 'undefined') Familiar.kept = false;
     if (!opts.questkept && typeof Quest !== 'undefined') Quest.kept = false;
+    if (!opts.dailykept && typeof Daily !== 'undefined') Daily.kept = false;
     // the Smithy's sale of the day takes a fifth off one ware; suites that count prices keep theirs
     if (!opts.sale && typeof Sale !== 'undefined') Sale.on = false;
     // the title and the Tome hold the rule of the day; suites that read either keep theirs
@@ -245,7 +246,7 @@ async function runSuite(browser, suite) {
     if (!opts.workday && typeof WorkDay !== 'undefined') WorkDay.on = false;
     if (!opts.foeday && typeof FoeDay !== 'undefined') FoeDay.on = false;
     if (!opts.today && typeof Today !== 'undefined') Today.on = false;
-  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, foeday: !!suite.foeday, today: !!suite.today, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper, hunch: !!suite.hunch, ledger: !!suite.ledger, missbook: !!suite.missbook, exam: !!suite.exam, kit: !!suite.kit, bane: !!suite.bane, swift: !!suite.swift, roots: !!suite.roots, ambush: !!suite.ambush, sure: !!suite.sure, wanted: !!suite.wanted, spaced: !!suite.spaced, nemesis: !!suite.nemesis, plan: !!suite.plan, trophy: !!suite.trophy, rest: !!suite.rest, yearturn: !!suite.yearturn, corvinlong: !!suite.corvinlong, gauntkept: !!suite.gauntkept, hoardkept: !!suite.hoardkept, famkept: !!suite.famkept, questkept: !!suite.questkept });
+  }), { roadlog: !!suite.roadlog, grown: !!suite.grown, sale: !!suite.sale, ruleday: !!suite.ruleday, quest: !!suite.quest, workday: !!suite.workday, foeday: !!suite.foeday, today: !!suite.today, hooded: !!suite.hooded, gild: !!suite.gild, greedy: !!suite.greedy, wayfarer: !!suite.wayfarer, familiar: !!suite.familiar, sky: !!suite.sky, fair: !!suite.fair, midwinter: !!suite.midwinter, weakdue: !!suite.weakdue, rekindlefight: !!suite.rekindlefight, trapwise: !!suite.trapwise, old: !!suite.old, hearth: !!suite.hearth, letters: !!suite.letters, deeper: !!suite.deeper, hunch: !!suite.hunch, ledger: !!suite.ledger, missbook: !!suite.missbook, exam: !!suite.exam, kit: !!suite.kit, bane: !!suite.bane, swift: !!suite.swift, roots: !!suite.roots, ambush: !!suite.ambush, sure: !!suite.sure, wanted: !!suite.wanted, spaced: !!suite.spaced, nemesis: !!suite.nemesis, plan: !!suite.plan, trophy: !!suite.trophy, rest: !!suite.rest, yearturn: !!suite.yearturn, corvinlong: !!suite.corvinlong, gauntkept: !!suite.gauntkept, hoardkept: !!suite.hoardkept, famkept: !!suite.famkept, questkept: !!suite.questkept, dailykept: !!suite.dailykept });
   let crash = null;
   try {
     await page.goto(URL);

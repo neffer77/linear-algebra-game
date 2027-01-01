@@ -8506,11 +8506,11 @@ const dailyPurseNotes = (() => {
   }
   // the first run finished today pays, by the day's own count of runs, read before it is raised; later runs pay nothing
   const fsrc = method('finish(){');
-  want(fsrc.includes('const gold = st.runs ? 0 : this.purse(this.score);\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
+  want(fsrc.includes('const first=!st.runs, more=this.streakKeep(st);   // the day kept, and the run of days\n    const gold = first ? this.purse(this.score)+more : 0;\n    st.runs++;\n    if(gold) Game.s.gold+=gold;'), 'first', 'the purse is not the first run\'s alone');
   want(fsrc.indexOf('Game.s.gold+=gold') < fsrc.indexOf('Game.save();'), 'saved', 'the purse is paid after the save');
   want((html.slice(ds, de).replace(/\n  promise\(st\)\{[^\n]*\n[^\n]*\n[^\n]*\},\n/, '').match(/this\.purse\(/g) || []).length === 1 && !/st\.purse|g\.daily\.purse|daily\.paid/.test(html), 'once', 'the purse is paid from somewhere else, or keeps something new in the save');
   // the result says what it paid; the map promises it until the day's first run is done
-  want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run</div>`:''}"), 'result', 'the result does not say what the run paid');
+  want(fsrc.includes("${gold?`<div id=\"dPurse\" style=\"color:var(--gold);font-weight:800;margin-top:6px\">🪙 +${gold} for today's first run${more ? `, ${more} of it for your run of days` : ''}</div>`:''}"), 'result', 'the result does not say what the run paid');
   want(html.includes(`<div class="dt" id="dailyLine">\${Daily.LEN} riddles, the same for everyone\${Daily.promise(st)}\${Daily.since(st)}</div>`), 'map', 'the map card does not promise the purse');
   return checks;
 })();
@@ -9936,7 +9936,7 @@ const dailyPromiseNotes = (() => {
   const a = html.indexOf('\n  purse(score){'), b = html.indexOf('\n  /* What a run chases', a);
   want(a > 0 && b > a && html.slice(a, b).includes('\n  promise(st){'), 'source', 'Daily.promise is missing');
   if (!(a > 0 && b > a)) return checks;
-  const D = new Function('return {PER:20,' + html.slice(a, b) + '};')();
+  const D = new Function('return {PER:20, streak(){ return 0; },' + html.slice(a, b) + '};')();   // the run of days has checks of its own
   want(D.promise(null) === '' && D.promise({ runs: 1, allTimeBest: 900 }) === '' && D.promise({ runs: 3 }) === '', 'taken', 'the card still promises the purse once the first run is done');
   want(D.promise({ runs: 0, allTimeBest: 0 }) === " · today's first run pays 🪙 1 per 20 points", 'no best', D.promise({ runs: 0, allTimeBest: 0 }));
   for (let best = 1; best <= 4000; best += 7) {
@@ -13435,6 +13435,45 @@ const questRunNotes = (() => {
   return checks;
 })();
 
+/* Day to day: the days a daily run is finished kept in the daily's save,
+   with the run of days and its best; the first run of a day paid 🪙 2 more a
+   day of the run up to 🪙 20; the result and the map card say it; the ledger
+   counts the runs. */
+const dailyStreakNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ds = html.indexOf('\nconst Daily = {'), src = html.slice(ds, html.indexOf('\n};\n', ds) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('daily day to day', key, msg); };
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const D = new Function('dayKey', src + ';return Daily;')(dayKey);
+  const y = D.yday(), t = D.today();
+  const st = { day: t, best: 0, runs: 0, allTimeBest: 0 };
+  // a first day: kept, nothing more paid, nothing said
+  want(D.streakKeep(st) === 0 && st.streak === 1 && st.last === t && st.total === 1 && st.bestStreak === 1 && D.streakLine(st) === '', 'first day', JSON.stringify(st));
+  // another run the same day: counted in the total, not as a day
+  want(D.streakKeep(st) === 0 && st.streak === 1 && st.total === 2, 'same day', JSON.stringify(st));
+  { const s2 = { last: t, streak: 3, total: 5 }; want(D.streakKeep(s2) === 0 && s2.streak === 3 && s2.total === 6, 'same day keeps the run', JSON.stringify(s2)); }
+  // the next day: the run grows and pays
+  st.last = y; st.runs = 0;
+  want(D.promise(st).includes(' · 🔥 keep your run of 1 day, 🪙 2 more'), 'promised', D.promise(st));
+  want(D.streakKeep(st) === 2 && st.streak === 2 && D.streakLine(st) === '<div class="small" id="dStreak" style="margin-top:4px;color:var(--gold)">🔥 2 days in a row of the daily</div>', 'two', D.streakLine(st));
+  st.last = y; st.streak = 12; st.bestStreak = 14;
+  want(D.streakKeep(st) === 20 && st.streak === 13 && D.streakLine(st).includes('🔥 13 days in a row of the daily · best 14') && st.bestStreak === 14, 'capped', JSON.stringify(st));
+  // a day missed: the run lapses and starts again
+  st.last = '1999-1-1';
+  want(D.streak(st) === 0 && D.streakLine(st) === '' && !D.promise({ runs: 0, last: '1999-1-1', streak: 5 }).includes('keep your run'), 'lapsed', D.streakLine(st));
+  want(D.streakKeep(st) === 0 && st.streak === 1 && st.bestStreak === 14, 'again', JSON.stringify(st));
+  // off: nothing kept, nothing said
+  D.kept = false; const keep = JSON.stringify(st); st.last = y;
+  want(D.streakKeep(st) === 0 && JSON.stringify(Object.assign({}, st, { last: JSON.parse(keep).last })) === keep && D.streakLine(st) === '' && !D.promise(Object.assign({}, st, { runs: 0 })).includes('keep your run'), 'off', JSON.stringify(st));
+  D.kept = true;
+  // wired: the first run's purse carries it, the result says it, the ledger counts it
+  want(src.includes('const first=!st.runs, more=this.streakKeep(st);') && src.includes('const gold = first ? this.purse(this.score)+more : 0;') && src.includes('${this.streakLine(st)}'), 'result', 'the result does not pay or say the run of days');
+  want(html.includes("if(g.daily && g.daily.total) bits.push(`🗡️ ${g.daily.total} daily ${g.daily.total===1 ? 'run' : 'runs'}${(g.daily.bestStreak||0)>1 ? `, best ${g.daily.bestStreak} days in a row` : ''}`);"), 'ledger', 'the ledger does not count the daily runs');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.dailykept && typeof Daily !== 'undefined') Daily.kept = false;"), 'play tests', 'the play tests keep the daily as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -15559,7 +15598,7 @@ const dailySinceNotes = (() => {
   const ds = html.indexOf('\nconst Daily = {');
   const pick = nm => { const a = html.indexOf('\n  ' + nm, ds); return html.slice(a, html.indexOf('\n  },\n', a) + 5); };
   const one = nm => { const a = html.indexOf('\n  ' + nm, ds); return html.slice(a, html.indexOf('\n  ', a + 3)); };
-  const D = new Function('return {PER:20,' + one('purse(score){') + pick('promise(st){') + pick('since(st){') + '};')();
+  const D = new Function('return {PER:20, streak(){ return 0; },' + one('purse(score){') + pick('promise(st){') + pick('since(st){') + '};')();   // the run of days has checks of its own
   for (let runs = 0; runs <= 3; runs++) for (let ever = 0; ever <= 2000; ever += 40) for (let best = 0; best <= ever + 40; best += 40) {
     const st = { runs, best: runs ? best : 0, allTimeBest: ever }, key = `${runs} ${st.best} ${ever}`;
     const w = !runs || !ever ? '' : st.best >= ever ? " · today's best is your best ever" : ` · ${ever - st.best} short of your best ever of ${ever}`;
@@ -54024,6 +54063,7 @@ console.log(`  exam sure: ${examSureNotes} checks on sure calls in an exam`);
 console.log(`  hunt kept: ${hoardNotes} checks on the treasure map kept and the hoards counted`);
 console.log(`  familiar back: ${famBackNotes} checks on the familiar kept and its return`);
 console.log(`  days of three: ${questRunNotes} checks on the board of three claimed days in a row`);
+console.log(`  daily day to day: ${dailyStreakNotes} checks on the daily's run of days`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
