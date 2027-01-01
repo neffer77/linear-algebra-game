@@ -686,6 +686,7 @@ const SUITES = [
   require('./play/comebackkept'),  // comebacks, kept all told with the closest call
   require('./play/heroickept'),  // heroic victories, kept by foe
   require('./play/revengekept'),  // revenges, kept all told
+  require('./play/eglanded'),  // the worked example, landed
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];

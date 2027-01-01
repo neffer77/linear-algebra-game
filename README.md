@@ -1758,6 +1758,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚔️ Revenges all told.** From the second, the revenge line says how many revenges and how much gold won back all told.
 - **⚔️ Won back before.** The fall card that leaves gold with a foe says how often you have won your gold back before.
 - **🎆 Revenges in the ledger.** The old year's ledger counts the revenges and the gold won back.
+- **💡 The example, landed.** After a worked example, a right answer on the next riddle of its topic means the example landed: kept on the save by topic, and 🪙 2.
+- **💡 Told as it lands.** A toast says the worked example landed, and how many times on that topic.
+- **💡 Examples that helped.** The worked example says how often examples have helped you on its topic.
+- **💡 In the Training Grounds too.** A worked example in the Training Grounds lands the same way.
+- **🎆 Examples in the ledger.** The old year's ledger counts the worked examples that landed.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

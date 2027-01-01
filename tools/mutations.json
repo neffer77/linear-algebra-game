@@ -1,63 +1,63 @@
 {
- "change": "Batch FY: revenges, kept",
+ "change": "Batch FZ: the worked example, landed",
  "mutations": [
   {
-   "name": "revenge not kept",
-   "find": "const v=g.revenges=g.revenges||{n:0, gold:0};",
-   "replace": "const v={n:0, gold:0};",
+   "name": "example never owed",
+   "find": "    if(this.kept) (seen._owed=seen._owed||{})[key]=1;",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "revenge counted once",
-   "find": "v.n=(v.n||0)+1; v.gold=",
-   "replace": "v.n=1; v.gold=",
+   "name": "example landed on a miss",
+   "find": "    delete o[key]; if(!ok) return null;",
+   "replace": "    delete o[key];",
    "run": "verify"
   },
   {
-   "name": "gold back not summed",
-   "find": "v.gold=(v.gold||0)+n;",
-   "replace": "v.gold=n;",
+   "name": "example owed forever",
+   "find": "    delete o[key]; if(!ok) return null;",
+   "replace": "    if(!ok) return null;",
    "run": "verify"
   },
   {
-   "name": "third every time",
-   "find": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=this.THIRD_PAY; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "example not kept by topic",
+   "find": "const by=g.egLanded=g.egLanded||{}, n=by[key]=(by[key]||0)+1;",
+   "replace": "const by={}, n=by[key]=(by[key]||0)+1;",
    "run": "verify"
   },
   {
-   "name": "third unpaid",
-   "find": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0;",
+   "name": "example unpaid",
+   "find": "g.egLandedN=(g.egLandedN||0)+1; g.gold=(g.gold||0)+this.PAY;",
+   "replace": "g.egLandedN=(g.egLandedN||0)+1;",
    "run": "verify"
   },
   {
-   "name": "revenge count unsaid",
-   "find": "${this.more(this.last)}</div>",
-   "replace": "</div>",
+   "name": "example untold",
+   "find": "if(typeof UI!=='undefined' && UI.toast) UI.toast(`💡 The worked example landed",
+   "replace": "if(false) UI.toast(`💡 The worked example landed",
    "run": "verify"
   },
   {
-   "name": "fall forgets",
-   "find": "win it back.${this.before()}</div>",
-   "replace": "win it back.</div>",
+   "name": "helped unsaid",
+   "find": "const h=this.helped(key);",
+   "replace": "const h=0;",
    "run": "verify"
   },
   {
-   "name": "old revenge carried",
-   "find": "const g=typeof Game!=='undefined' && Game.s; this.last=null;\n    if(!this.kept || !g || !(n>0)) return null;\n    const v=",
-   "replace": "const g=typeof Game!=='undefined' && Game.s;\n    if(!this.kept || !g || !(n>0)) return null;\n    const v=",
+   "name": "fight asks not",
+   "find": "    if(!this.shownWork) RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "victory keeps no revenge",
-   "find": "    g.gold+=rGold; Revenge.keep(rGold);",
-   "replace": "    g.gold+=rGold;",
+   "name": "yard asks not",
+   "find": "      RuleAgain.after(this, this.cur.key, ok);   // a worked example landed on its topic, or let go\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "ledger no revenges",
-   "find": "if(g.revenges && g.revenges.n) bits.push(",
+   "name": "ledger no examples",
+   "find": "if(g.egLandedN) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }
