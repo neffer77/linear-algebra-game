@@ -13633,6 +13633,37 @@ const comebackKeptNotes = (() => {
   return checks;
 })();
 
+const heroicKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Heroic = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const H = new Function('Game', src + ';return Heroic;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('heroic kept', key, msg); };
+  const fight = (ri, fi, heroic) => ({ mode: 'campaign', ri, fi, foe: { nm: 'Imp', heroic } });
+  const g = G.s;
+  want(H.won(fight(0, 1, false)) === null && g.heroicBy === undefined, 'plain', 'a plain win was kept as heroic');
+  want(H.won({ mode: 'arena', ri: 0, fi: 1, foe: { nm: 'Imp', heroic: true } }) === null, 'arena', 'an arena win was kept as heroic');
+  let B = fight(0, 1, true), r = H.won(B);
+  want(r && r.n === 1 && r.all === 1 && !r.pay && B.heroicKept === r && JSON.stringify(g.heroicBy) === '{"0:1":1}' && g.heroicN === 1, 'kept', JSON.stringify([r, g]));
+  want(H.line(B) === '<div id="heroicWon" style="color:#ff9f6b;font-weight:800;margin-top:6px">⚔️ A heroic victory over Imp: double gold and half again the experience.</div>', 'first plain', H.line(B));
+  want(H.button(B).includes('double gold · won heroically once</button>') && H.button(fight(0, 2, false)).endsWith('double gold</button>'), 'button', H.button(B));
+  B = fight(0, 2, true); H.won(B);
+  want(H.line(B).includes('experience. 2 heroic victories all told.</div>'), 'all told', H.line(B));
+  B = fight(0, 1, true); H.won(B);
+  want(H.line(B).includes('experience. 2 heroic victories over it, 3 all told.</div>') && H.button(B).includes('won heroically 2 times'), 'over it', H.line(B));
+  B = fight(0, 1, true); const g0 = g.gold; r = H.won(B) || {};
+  want(r.n === 3 && r.pay === 20 && g.gold - g0 === 20 && H.line(B).includes(' 3 heroic victories over it, 4 all told. Mastered: 🪙 20 more.'), 'third', H.line(B));
+  B = fight(0, 1, true); r = H.won(B) || {}; want(r.n === 4 && !r.pay && g.heroicN === 5, 'third only', JSON.stringify(r));
+  H.kept = false; const keep = JSON.stringify(g.heroicBy); B = fight(0, 1, true);
+  want(H.won(B) === null && JSON.stringify(g.heroicBy) === keep && !H.button(B).includes('won heroically') && !B.heroicKept, 'off', JSON.stringify(g.heroicBy)); H.kept = true;
+  G.s = null; want(H.won(fight(0, 1, true)) === null && H.n('0:1') === 0, 'no knight', 'kept with no knight');
+  want(html.includes("    const scho=Scholar.won(this);   // a scholar beaten, kept by its topic\n    Heroic.won(this);   // a heroic victory, kept by its foe\n") && html.includes('    this.heroicKept=null;   // nor a heroic victory kept\n'), 'wired', 'the victory does not keep the heroic victory, or a fight starts with an old one');
+  want(html.includes("if(g.heroicN) bits.push(`⚔️ ${g.heroicN} heroic ${g.heroicN===1 ? 'victory' : 'victories'}`);"), 'ledger', 'the ledger does not count the heroic victories');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.herokept && typeof Heroic !== 'undefined') Heroic.kept = false;"), 'play tests', 'the play tests keep heroic victories as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54228,6 +54259,7 @@ console.log(`  oaths all told: ${oathRecNotes} checks on the oaths kept and thei
 console.log(`  hunches by kind: ${hunchByNotes} checks on hunches kept by kind`);
 console.log(`  scholar kept: ${scholarKeptNotes} checks on the scholars beaten by topic`);
 console.log(`  comeback kept: ${comebackKeptNotes} checks on the comebacks kept all told`);
+console.log(`  heroic kept: ${heroicKeptNotes} checks on the heroic victories kept by foe`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

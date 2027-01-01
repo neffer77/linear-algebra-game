@@ -1748,6 +1748,11 @@ The game is built so that losing teaches you as much as winning.
 - **💪 Comebacks all told.** From the second, the comeback line says how many comebacks all told.
 - **💪 The closest call yet.** A win from less health than any comeback before says it is your closest call yet, and from how much.
 - **🎆 Comebacks in the ledger.** The old year's ledger counts the comebacks and the closest of them.
+- **⚔️ Heroic victories, kept.** Every heroic rematch won is kept on the save by the foe it was over, with the heroic victories all told.
+- **⚔️ A foe mastered.** The third heroic victory over one foe masters it and pays 🪙 20 more.
+- **⚔️ Heroic victories counted.** The heroic victory line says how many over that foe and all told.
+- **⚔️ The rematch remembers.** The heroic rematch button says how often the foe has been won heroically.
+- **🎆 Heroic victories in the ledger.** The old year's ledger counts the heroic victories.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

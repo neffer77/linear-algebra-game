@@ -1,63 +1,63 @@
 {
- "change": "Batch FW: comebacks, kept",
+ "change": "Batch FX: heroic victories, kept",
  "mutations": [
   {
-   "name": "comeback not kept",
-   "find": "    const c=g.comebacks=g.comebacks||{n:0, gold:0, low:null};",
-   "replace": "    const c={n:0, gold:0, low:null};",
+   "name": "heroic not kept",
+   "find": "by=g.heroicBy=g.heroicBy||{}, n=by[key]=(by[key]||0)+1;",
+   "replace": "by={}, n=by[key]=(by[key]||0)+1;",
    "run": "verify"
   },
   {
-   "name": "comeback counted once",
-   "find": "c.n=(c.n||0)+1; c.gold",
-   "replace": "c.n=1; c.gold",
-   "run": "verify"
-  },
-  {
-   "name": "least health not least",
-   "find": "B.lowHp=B.lowHp==null ? g.hp : Math.min(B.lowHp, g.hp);",
-   "replace": "B.lowHp=g.hp;",
-   "run": "verify"
-  },
-  {
-   "name": "closest never",
-   "find": "closest=c.low!=null && hp<c.low;",
-   "replace": "closest=false;",
-   "run": "verify"
-  },
-  {
-   "name": "fifth every time",
-   "find": "const pay=c.n%this.FIFTH===0 ? this.FIFTH_PAY : 0;",
-   "replace": "const pay=this.FIFTH_PAY;",
-   "run": "verify"
-  },
-  {
-   "name": "fifth unpaid",
-   "find": "if(pay){ g.gold=(g.gold||0)+pay; c.gold+=pay; }",
-   "replace": "if(pay){ c.gold+=pay; }",
-   "run": "verify"
-  },
-  {
-   "name": "count unsaid",
-   "find": "${r.n>1 ? ` ${r.n} comebacks all told.` : ''}",
+   "name": "heroic all not counted",
+   "find": "    g.heroicN=(g.heroicN||0)+1;\n",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "comeback kept off ignored",
-   "find": "    if(!this.kept || !g || !this.on(B) || !(cGold>0)) return null;",
-   "replace": "    if(!g || !this.on(B) || !(cGold>0)) return null;",
+   "name": "mastered every time",
+   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=this.THIRD_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
-   "name": "victory keeps no comeback",
-   "find": "    g.gold+=cGold; Comeback.keep(this, cGold);",
-   "replace": "    g.gold+=cGold;",
+   "name": "mastered unpaid",
+   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=n===this.THIRD ? this.THIRD_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "ledger no comebacks",
-   "find": "if(g.comebacks && g.comebacks.n) bits.push(",
+   "name": "heroic plain kept",
+   "find": "    if(!this.kept || !g || !this.on(B)) return null;\n    const key=B.ri+':'+B.fi, by",
+   "replace": "    if(!this.kept || !g) return null;\n    const key=B.ri+':'+B.fi, by",
+   "run": "verify"
+  },
+  {
+   "name": "heroic count unsaid",
+   "find": "${this.more(B.heroicKept)}</div>",
+   "replace": "</div>",
+   "run": "verify"
+  },
+  {
+   "name": "button forgets",
+   "find": "double gold${n ? ` · won heroically",
+   "replace": "double gold${false ? ` · won heroically",
+   "run": "verify"
+  },
+  {
+   "name": "victory keeps no heroic",
+   "find": "    Heroic.won(this);   // a heroic victory, kept by its foe\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "old heroic carried",
+   "find": "    this.heroicKept=null;   // nor a heroic victory kept\n",
+   "replace": "",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no heroic",
+   "find": "if(g.heroicN) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }
