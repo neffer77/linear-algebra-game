@@ -1,64 +1,64 @@
 {
- "change": "Batch FR: the daily, day to day",
+ "change": "Batch FS: the workshop passport",
  "mutations": [
   {
-   "name": "days never kept",
-   "find": "    const first=!st.runs, more=this.streakKeep(st);",
-   "replace": "    const first=!st.runs, more=0;",
+   "name": "chips unstamped",
+   "find": "data-state=\"${st}\" onclick=\"WorkshopIndex.stamp('${w.mod}');${w.mod}.open()\"",
+   "replace": "data-state=\"${st}\" onclick=\"${w.mod}.open()\"",
    "run": "verify"
   },
   {
-   "name": "counted every run",
-   "find": "    if(st.last===this.today()) return 0;   // a day counted once\n",
+   "name": "today's unstamped",
+   "find": "  seen(mod){ if(mod && typeof WorkshopIndex!=='undefined') WorkshopIndex.stamp(mod);",
+   "replace": "  seen(mod){",
+   "run": "verify"
+  },
+  {
+   "name": "stamps not kept",
+   "find": "    st[mod]=(st[mod]||0)+1;\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "run never grows",
-   "find": "    st.streak=st.last===this.yday() ? (st.streak||0)+1 : 1;",
-   "replace": "    st.streak=1;",
-   "run": "verify"
-  },
-  {
-   "name": "run never lapses",
-   "find": "return st.last===this.today() || st.last===this.yday() ? st.streak||0 : 0; },",
-   "replace": "return st.streak||0; },",
-   "run": "verify"
-  },
-  {
-   "name": "run unpaid",
-   "find": "    return Math.min(this.STREAK_MAX, (st.streak-1)*this.STREAK_PAY);",
-   "replace": "    return 0;",
-   "run": "verify"
-  },
-  {
-   "name": "run uncapped",
-   "find": "    return Math.min(this.STREAK_MAX, (st.streak-1)*this.STREAK_PAY);",
-   "replace": "    return (st.streak-1)*this.STREAK_PAY;",
-   "run": "verify"
-  },
-  {
-   "name": "best forgotten",
-   "find": "st.bestStreak=Math.max(st.bestStreak||0, st.streak);",
-   "replace": "st.bestStreak=st.streak;",
-   "run": "verify"
-  },
-  {
-   "name": "map says nothing",
-   "find": "${n>=1 ? ` · 🔥 keep your run of ${n}",
-   "replace": "${false ? ` · 🔥 keep your run of ${n}",
-   "run": "verify"
-  },
-  {
-   "name": "result says nothing",
-   "find": "        ${this.streakLine(st)}\n",
+   "name": "every stamp paid",
+   "find": "    if(!fresh){ if(typeof Game.save==='function') Game.save(); return 0; }\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the daily",
-   "find": "    if(g.daily && g.daily.total) bits.push(",
-   "replace": "    if(false) bits.push(",
+   "name": "new stamp unpaid",
+   "find": "    g.gold=(g.gold||0)+pay;\n    if(typeof Game.save==='function') Game.save();\n    const w=this.groups()",
+   "replace": "    if(typeof Game.save==='function') Game.save();\n    const w=this.groups()",
+   "run": "verify"
+  },
+  {
+   "name": "no tenth",
+   "find": "pay=this.NEW_PAY+(n%this.TEN===0 ? this.TEN_PAY : 0);",
+   "replace": "pay=this.NEW_PAY;",
+   "run": "verify"
+  },
+  {
+   "name": "unsaid",
+   "find": "    if(typeof UI!=='undefined' && UI.toast) UI.toast(`🛠️ A new stamp:",
+   "replace": "    if(false) UI.toast(`🛠️ A new stamp:",
+   "run": "verify"
+  },
+  {
+   "name": "index uncounted",
+   "find": "${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}${this.stampLine()}",
+   "replace": "${this.tally(gs.flatMap(g=>g.items).map(w=>this.state(w)))}",
+   "run": "verify"
+  },
+  {
+   "name": "off stamps",
+   "find": "    const g=typeof Game!=='undefined' && Game.s; if(!this.stamps || !g || !mod) return 0;",
+   "replace": "    const g=typeof Game!=='undefined' && Game.s; if(!g || !mod) return 0;",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets the stamps",
+   "find": "    { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(",
+   "replace": "    { const sn=0; if(sn) bits.push(",
    "run": "verify"
   }
  ]

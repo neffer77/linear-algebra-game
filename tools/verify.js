@@ -11278,7 +11278,7 @@ const workDayNotes = (() => {
   }
   want(seen.size === 3 && changes > 10, 'round', `${seen.size} ${changes}`);
   const w = D.pick(), t = D.title();
-  want(t.includes('<details class="small" id="titleWorkDay"') && t.includes(`<summary>🛠️ Today's workshop: ${w.emoji} ${w.short}</summary>`) && t.includes(`onclick="WorkDay.seen();${w.mod}.open()">${w.emoji} Open ${w.short} Workshop ▸</button>`) && t.includes('id="workDayWeak"') && t.includes('a visit pays'), 'title', t);
+  want(t.includes('<details class="small" id="titleWorkDay"') && t.includes(`<summary>🛠️ Today's workshop: ${w.emoji} ${w.short}</summary>`) && t.includes(`onclick="WorkDay.seen('${w.mod}');${w.mod}.open()">${w.emoji} Open ${w.short} Workshop ▸</button>`) && t.includes('id="workDayWeak"') && t.includes('a visit pays'), 'title', t);
   const nx = D.tomorrow();
   want(!nx || (nx.mod !== w.mod && t.includes(`Tomorrow's workshop: ${nx.emoji} ${nx.short}`)), 'tomorrow', t);
   state = 'solid'; want(D.title().includes('id="workDaySolid"') && !D.title().includes('workDayWeak'), 'solid', D.title());
@@ -13471,6 +13471,33 @@ const dailyStreakNotes = (() => {
   want(src.includes('const first=!st.runs, more=this.streakKeep(st);') && src.includes('const gold = first ? this.purse(this.score)+more : 0;') && src.includes('${this.streakLine(st)}'), 'result', 'the result does not pay or say the run of days');
   want(html.includes("if(g.daily && g.daily.total) bits.push(`🗡️ ${g.daily.total} daily ${g.daily.total===1 ? 'run' : 'runs'}${(g.daily.bestStreak||0)>1 ? `, best ${g.daily.bestStreak} days in a row` : ''}`);"), 'ledger', 'the ledger does not count the daily runs');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.dailykept && typeof Daily !== 'undefined') Daily.kept = false;"), 'play tests', 'the play tests keep the daily as it was');
+  return checks;
+})();
+
+/* The workshop passport: each workshop opened from the index, the road's
+   list or as today's is stamped on the save; the first stamp of each pays
+   🪙 3 with a toast, every tenth 🪙 15 more; the index counts them; the
+   ledger counts the stamps. */
+const wsStampNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const wi = html.indexOf('const WorkshopIndex = {'), src = html.slice(wi, html.indexOf('\n};\n', wi) + 3);
+  let checks = 0, saves = 0; const toasts = [];
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('workshop passport', key, msg); };
+  const STRANDS = [['Alpha', ['a', 'b', 'c']]], WORKSHOP_FOR = { a: { mod: 'AWork', name: '🅰️ Arrow Workshop' }, b: { mod: 'BWork', name: '🅱️ Bend Workshop' }, c: { mod: 'CWork', name: '©️ Curl Workshop' } };
+  const Game = { s: { gold: 0 }, save: () => saves++ }, UI = { toast: m => toasts.push(m) };
+  const I = new Function('STRANDS', 'WORKSHOP_FOR', 'Game', 'UI', 'Mastery', src + ';return WorkshopIndex;')(STRANDS, WORKSHOP_FOR, Game, UI, { eff: () => 0.5 });
+  const g = Game.s; I.TEN = 2;
+  want(I.stampLine() === '<div class="small" id="wsStamps" data-n="0" style="margin:2px 0">🛠️ 0 of 3 workshops stamped · 🪙 3 for each new one</div>', 'none yet', I.stampLine());
+  want(I.stamp('AWork') === 3 && g.gold === 3 && JSON.stringify(g.wsStamps) === '{"AWork":1}' && toasts[0] === '🛠️ A new stamp: 🅰️ Arrow · 🪙 3' && saves === 1, 'first', JSON.stringify([g, toasts]));
+  want(I.stamp('AWork') === 0 && g.gold === 3 && g.wsStamps.AWork === 2 && toasts.length === 1, 'again', JSON.stringify(g));
+  want(I.stamp('BWork') === 18 && g.gold === 21 && toasts[1] === '🛠️ A new stamp: 🅱️ Bend · 🪙 3 · 2 workshops stamped, 🪙 15 more', 'the tenth', JSON.stringify(toasts));
+  want(I.stampLine().includes('data-n="2"') && I.stampLine().includes('🛠️ 2 of 3 workshops stamped · 🪙 3 for each new one'), 'counted', I.stampLine());
+  I.stamp('CWork'); want(I.stampLine().includes('3 of 3 workshops stamped · every one'), 'every one', I.stampLine());
+  want(I.chip(I.groups()[0].items[0]).includes(`onclick="WorkshopIndex.stamp('AWork');AWork.open()"`) && I.html().includes('id="wsStamps"'), 'the index', I.chip(I.groups()[0].items[0]));
+  I.stamps = false; const keep = JSON.stringify(g); want(I.stamp('DWork') === 0 && JSON.stringify(g) === keep && I.stampLine() === '', 'off', JSON.stringify(g)); I.stamps = true;
+  want(html.includes("  seen(mod){ if(mod && typeof WorkshopIndex!=='undefined') WorkshopIndex.stamp(mod);") && html.includes(`onclick="WorkDay.seen('\${w.mod}');\${w.mod}.open()"`), "today's", "today's workshop is not stamped");
+  want(html.includes("{ const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(`🛠️ ${sn} ${sn===1 ? 'workshop' : 'workshops'} stamped`); }"), 'ledger', 'the ledger does not count the stamps');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.stamps && typeof WorkshopIndex !== 'undefined') WorkshopIndex.stamps = false;"), 'play tests', 'the play tests keep the index as it was');
   return checks;
 })();
 
@@ -16851,7 +16878,7 @@ const wsRoadNotes = (() => {
     for (const m of got) { const w = items.find(x => x.mod === m); want(w.topics.some(k => pool.includes(k)) && w.topics.some(k => FOR[k].mod === m), 'teaches ' + key + ' ' + m, 'a workshop the foe does not ask'); }
     for (let i = 1; i < got.length; i++) want(low(items.find(x => x.mod === got[i - 1])) <= low(items.find(x => x.mod === got[i])), 'weakest ' + key, got.join());
     want(h.includes(`id="wsRoad" data-n="${ws.length}"`) && h.includes(`⚔️ ${f.nm} asks what ${ws.length === 1 ? 'this workshop teaches' : `these ${ws.length} workshops teach, weakest first`}</div>`), 'says ' + key, h.slice(0, 200));
-    want(got.every(m => h.includes(`onclick="${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
+    want(got.every(m => h.includes(`onclick="WorkshopIndex.stamp('${m}');${m}.open()"`)), 'opens ' + key, 'a chip that does not open its workshop');
   }
   want(html.includes('      WorkshopIndex.html() + WorkshopIndex.road() + Today.tome() + RuleDay.tome() + WorkDay.tome() + Grown.tome() + Rekindle.tome(Mastery.fading()) + TomeSlips.html() +\n'), 'wired', 'the Tome does not show the workshops for the road under its index');
   return checks;
@@ -23226,7 +23253,7 @@ const wsIndexNotes = (() => {
   }
   env.s = { topicStats: {} }; env.eff = {};
   const h = I.html();
-  const chips = [...h.matchAll(/data-ws="(\w+)" data-state="" onclick="(\w+)\.open\(\)" aria-label="Open ([^"]+)">([^<]+)<\/button>/g)];
+  const chips = [...h.matchAll(/data-ws="(\w+)" data-state="" onclick="WorkshopIndex\.stamp\('\w+'\);(\w+)\.open\(\)" aria-label="Open ([^"]+)">([^<]+)<\/button>/g)];
   if (chips.length !== items.length) fail('wsindex', 'html', `${chips.length} chips drawn for ${items.length} workshops`);
   for (const [, ws, op, label, text] of chips) {
     const m = mods[ws];
@@ -54064,6 +54091,7 @@ console.log(`  hunt kept: ${hoardNotes} checks on the treasure map kept and the 
 console.log(`  familiar back: ${famBackNotes} checks on the familiar kept and its return`);
 console.log(`  days of three: ${questRunNotes} checks on the board of three claimed days in a row`);
 console.log(`  daily day to day: ${dailyStreakNotes} checks on the daily's run of days`);
+console.log(`  workshop passport: ${wsStampNotes} checks on the workshops stamped`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

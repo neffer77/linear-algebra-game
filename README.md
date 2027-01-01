@@ -1723,6 +1723,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔥 Keep your run.** The map card's daily line asks you to keep the run of days, and says what it pays.
 - **🔥 Said on the result.** The daily's result says the run of days in a row and the best, and how much of the purse the run paid.
 - **🎆 Daily runs in the ledger.** The old year's ledger counts the daily runs all told and the best run of days.
+- **🛠️ The workshop passport.** Each workshop opened from the Tome's index, the road's list or as today's workshop is stamped on the save.
+- **🪙 A new stamp.** The first stamp of each workshop pays 🪙 3, said in a toast.
+- **🛠️ Ten stamped.** Every tenth workshop stamped pays 🪙 15 more.
+- **🛠️ Stamps counted.** The workshop index says how many of the fifty-eight workshops are stamped.
+- **🎆 Stamps in the ledger.** The old year's ledger counts the workshops stamped.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
