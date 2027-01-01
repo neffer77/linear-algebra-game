@@ -692,6 +692,7 @@ const SUITES = [
   require('./play/coupkept'),  // coups de grace, kept all told
   require('./play/parrykept'),  // parries, kept with the health they saved
   require('./play/dodgekept'),  // old traps walked past, kept by topic
+  require('./play/sweepkept'),  // clean sweeps, kept all told and in a row
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
