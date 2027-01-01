@@ -17395,6 +17395,7 @@ const Ledger = {
     if(g.questDays && g.questDays.n) bits.push(\`🎁 \${g.questDays.n} \${g.questDays.n===1 ? 'day' : 'days'} of three claimed\${(g.questDays.best||0)>1 ? \`, best \${g.questDays.best} in a row\` : ''}\`);
     if(g.daily && g.daily.total) bits.push(\`🗡️ \${g.daily.total} daily \${g.daily.total===1 ? 'run' : 'runs'}\${(g.daily.bestStreak||0)>1 ? \`, best \${g.daily.bestStreak} days in a row\` : ''}\`);
     { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(\`🛠️ \${sn} \${sn===1 ? 'workshop' : 'workshops'} stamped\`); }
+    if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -20482,7 +20483,7 @@ const Oath = {
   swear(B){
     if(!this.can(B)) return false;
     B.sworn=true; B.oathBroken=false;
-    UI.toast('🗡️ Sworn: win this fight with no miss for half again the gold and an epic chest. A miss costs a quarter of the gold.');
+    UI.toast('🗡️ Sworn: win this fight with no miss for half again the gold and an epic chest. A miss costs a quarter of the gold.'+this.recSay());
     return true;
   },
   check(B){
@@ -20494,6 +20495,30 @@ const Oath = {
   kept(B){ return !!(B && B.mode==='campaign' && B.sworn && !B.missed); },
   gold(B, gold){ return !(B && B.mode==='campaign' && B.sworn) ? 0 : B.missed ? -Math.round(gold*this.BROKEN) : Math.round(gold*this.KEPT); },
   label(B){ return B.sworn ? (B.oathBroken || B.missed ? '🗡️ Oath broken' : '🗡️ Oath sworn') : '🗡️ Swear an oath'; },
+  /* Oaths all told. Every oath sworn and won or broken at a victory is
+     kept on the save, with the run of oaths kept in a row and the best run;
+     every third kept in a row pays 🪙 10 more. The victory's oath line says
+     the run and the record, the oath sworn says the record to keep, and the
+     old year's ledger counts the oaths kept. */
+  kept_on:true, RUN:3, RUN_PAY:10,
+  record(B){
+    const g=typeof Game!=='undefined' && Game.s; if(!this.kept_on || !g || !B || B.mode!=='campaign' || !B.sworn) return null;
+    const o=g.oaths=g.oaths||{sworn:0, kept:0, run:0, best:0};
+    o.sworn++;
+    if(B.missed){ o.run=0; return {kept:false, run:0, o}; }
+    o.kept++; o.run++; o.best=Math.max(o.best, o.run);
+    const pay=o.run%this.RUN===0 ? this.RUN_PAY : 0;
+    return {kept:true, run:o.run, pay, o};
+  },
+  recLine(r){
+    if(!r) return '';
+    const o=r.o, rec=\`\${o.kept} of \${o.sworn} \${o.sworn===1 ? 'oath' : 'oaths'} kept all told\`;
+    return \`<div class="small" id="oathRec" style="margin-top:2px;color:\${r.kept ? '#ffd36b' : 'var(--dim)'}">🗡️ \${r.kept && r.run>=2 ? \`\${r.run} oaths kept in a row\${r.pay ? \`, 🪙 \${r.pay} more\` : ''} · \` : ''}\${rec}\${o.best>=2 ? \` · best run \${o.best}\` : ''}</div>\`;
+  },
+  recSay(){
+    const o=this.kept_on && typeof Game!=='undefined' && Game.s && Game.s.oaths; if(!o || !o.sworn) return '';
+    return \` You have kept \${o.kept} of \${o.sworn}\${o.run ? \`, \${o.run} in a row\` : ''}.\`;
+  },
   line(n){
     if(!n) return '';
     const said = n>0 ? \`kept, no miss: half again the gold, +\${n}, and an epic chest\` : \`broken by a miss: a quarter of the gold is forfeit, −\${-n}\`;
@@ -22743,6 +22768,7 @@ const Battle = {
     const sb0=Sitting.best;   // the sitting's longest streak before this fight
     const cGold=Comeback.gold(this, gold);
     g.gold+=cGold;
+    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;   // oaths all told, and a run of them kept
     // a kept oath pays half again; a broken one costs a quarter
     const vow=Oath.kept(this), vGold=Oath.gold(this, gold);
     g.gold=Math.max(0, g.gold+vGold);
@@ -22889,7 +22915,7 @@ const Battle = {
           \${Elite.greenLine(this)}
           \${Elite.waryLine(this)}
           \${Reach.line(this)}
-          \${Oath.line(vGold)}
+          \${Oath.line(vGold)}\${Oath.recLine(vRec)}
           \${Greedy.line(this)}
           \${Heroic.line(this)}
           \${Rival.line(rival)}\${Rival.saluteLine(rival)}

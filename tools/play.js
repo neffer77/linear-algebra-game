@@ -680,6 +680,7 @@ const SUITES = [
   require('./play/questrun'),    // days in a row: the board of three kept day to day
   require('./play/dailyrun'),    // the daily, day to day: a run of days paid
   require('./play/wsstamp'),     // the workshop passport: each workshop opened is stamped
+  require('./play/oathrec'),     // oaths all told: a run of oaths kept
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
