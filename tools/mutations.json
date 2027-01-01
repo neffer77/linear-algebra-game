@@ -1,63 +1,63 @@
 {
- "change": "Batch GF: sweeps, kept",
+ "change": "Batch GG: checks, kept",
  "mutations": [
   {
-   "name": "sweep not kept",
-   "find": "const w=g.sweeps=g.sweeps||{n:0, run:0, best:0};",
-   "replace": "const w={n:0, run:0, best:0};",
+   "name": "check not kept",
+   "find": "const c=g.checks=g.checks||{n:0, r:0, best:0};",
+   "replace": "const c={n:0, r:0, best:0};",
    "run": "verify"
   },
   {
-   "name": "sweeps counted once",
-   "find": "w.n=(w.n||0)+1; w.run=",
-   "replace": "w.n=1; w.run=",
+   "name": "checks counted once",
+   "find": "c.n=(c.n||0)+1; if(ok) c.r=(c.r||0)+1;",
+   "replace": "c.n=1; if(ok) c.r=(c.r||0)+1;",
    "run": "verify"
   },
   {
-   "name": "run never ends",
-   "find": "if(!on){ w.run=0; return null; }",
-   "replace": "if(!on){ return null; }",
-   "run": "verify"
-  },
-  {
-   "name": "run never grows",
-   "find": "w.run=(w.run||0)+1;",
-   "replace": "w.run=1;",
+   "name": "right not counted",
+   "find": "c.n=(c.n||0)+1; if(ok) c.r=(c.r||0)+1;",
+   "replace": "c.n=(c.n||0)+1;",
    "run": "verify"
   },
   {
    "name": "best never kept",
-   "find": "if(w.run>(w.best||0)) w.best=w.run;",
+   "find": "if(ok && this.run>(c.best||0)) c.best=this.run;",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "fifth every time",
-   "find": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=this.FIFTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "tenth every time",
+   "find": "const pay=ok && c.r%this.TENTH===0 ? this.TENTH_PAY : 0;",
+   "replace": "const pay=ok ? this.TENTH_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "fifth unpaid",
-   "find": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0;",
+   "name": "tenth unpaid",
+   "find": "if(pay) g.gold=(g.gold||0)+pay;\n    return {n:c.n, r:c.r",
+   "replace": "\n    return {n:c.n, r:c.r",
    "run": "verify"
   },
   {
-   "name": "victory keeps no sweep",
-   "find": "    Sweep.keep(this, sweep);   // clean sweeps, kept all told and in a row\n",
-   "replace": "",
+   "name": "drill keeps none",
+   "find": "    const kc=this.keep(ok);   // checks, kept all told\n",
+   "replace": "    const kc=null;\n",
    "run": "verify"
   },
   {
-   "name": "count unsaid",
-   "find": "richer odds.${this.more(this.last)}</div>",
-   "replace": "richer odds.</div>",
+   "name": "reveal says none",
+   "find": "${purse}${Bounty.drill(ok)}${this.keptLine(kc)}",
+   "replace": "${purse}${Bounty.drill(ok)}",
    "run": "verify"
   },
   {
-   "name": "ledger no sweeps",
-   "find": "if(g.sweeps && g.sweeps.n) bits.push(",
+   "name": "button forgets",
+   "find": "or a slip${this.allLine()}</span></button>",
+   "replace": "or a slip</span></button>",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no checks",
+   "find": "if(g.checks && g.checks.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }
