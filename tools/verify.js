@@ -13811,6 +13811,34 @@ const coupKeptNotes = (() => {
   return checks;
 })();
 
+const parryKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Parry = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const P = new Function('Anim', 'UI', 'H', 'Bounty', 'Game', src + ';return Parry;')({ float() {} }, { toast() {} }, 600, { bump() {}, parryTag: () => '' }, G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('parry kept', key, msg); };
+  const g = G.s, blow = raw => { const B = { parry: true, rawHit: raw }; return P.turn(B); };
+  want(P.turn({ parry: false, rawHit: 40 }) === false && g.parries === undefined, 'no parry', JSON.stringify(g));
+  blow(40);
+  want(JSON.stringify(g.parries) === '{"n":1,"saved":40,"big":40}' && P.line(true) === '<div class="miss again" id="parryLine">🛡️ <b>Parried!</b> Your streak had earned a parry, so the miss cost no health. The streak starts again from nothing.</div>', 'kept', P.line(true));
+  blow(25);
+  want(P.line(true).includes('from nothing. <span class="small">2 parries all told, 65 health saved.</span></div>'), 'all told', P.line(true));
+  blow(70);
+  want(P.line(true).includes('3 parries all told, 135 health saved. The biggest blow you have parried: 70.</span>') && (g.parries || {}).big === 70, 'biggest', P.line(true));
+  blow(70); want(!P.line(true).includes('biggest'), 'not bigger', P.line(true));
+  for (let i = 0; i < 5; i++) blow(1);
+  const g0 = g.gold; blow(2);
+  want((g.parries || {}).n === 10 && g.gold - g0 === 10 && P.line(true).includes(' A tenth parry: 🪙 10.'), 'tenth', P.line(true));
+  blow(2); want(!P.line(true).includes('tenth') && g.gold - g0 === 10, 'tenth only', P.line(true));
+  P.kept = false; blow(5); want((g.parries || {}).n === 11 && P.line(true).endsWith('from nothing.</div>'), 'off', JSON.stringify(g.parries)); P.kept = true;
+  G.s = null; blow(5); want(P.last === null, 'no knight', 'kept with no knight');
+  want(html.includes("  takeHit(raw){\n    this.rawHit=raw;   // the blow a parry would turn away\n"), 'wired', 'the parry does not know the blow it turns away');
+  want(html.includes("if(g.parries && g.parries.n) bits.push(`🛡️ ${g.parries.n} ${g.parries.n===1 ? 'parry' : 'parries'}, ${g.parries.saved||0} health saved`);"), 'ledger', 'the ledger does not count the parries');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.parrykept && typeof Parry !== 'undefined') Parry.kept = false;"), 'play tests', 'the play tests keep parries as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54412,6 +54440,7 @@ console.log(`  example landed: ${exampleLandedNotes} checks on the worked exampl
 console.log(`  riposte kept: ${riposteKeptNotes} checks on the ripostes kept all told`);
 console.log(`  rekindle kept: ${rekindleKeptNotes} checks on the fading topics brought back, kept by topic`);
 console.log(`  coup kept: ${coupKeptNotes} checks on the coups de grâce kept all told`);
+console.log(`  parry kept: ${parryKeptNotes} checks on the parries kept with the health they saved`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

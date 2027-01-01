@@ -1778,6 +1778,11 @@ The game is built so that losing teaches you as much as winning.
 - **💀 Finished with a coup.** The victory card says a fight was finished with a coup de grâce, and from the second how many all told.
 - **💀 A boss at that.** A boss finished with a coup de grâce is said on the card and counted apart.
 - **🎆 Coups in the ledger.** The old year's ledger counts the coups de grâce and the bosses among them.
+- **🛡️ Parries, kept.** Every parry is kept on the save, with the health it saved and the biggest blow ever turned away.
+- **🛡️ A tenth parry pays.** Every tenth parry pays 🪙 10.
+- **🛡️ Parries all told.** From the second, the parry line says how many parries all told and the health they saved.
+- **🛡️ The biggest blow parried.** A parry that turns away a bigger blow than any before says so, with the blow.
+- **🎆 Parries in the ledger.** The old year's ledger counts the parries and the health saved.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

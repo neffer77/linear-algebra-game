@@ -17397,6 +17397,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.parries && g.parries.n) bits.push(`🛡️ ${g.parries.n} ${g.parries.n===1 ? 'parry' : 'parries'}, ${g.parries.saved||0} health saved`);
     if(g.coups && g.coups.n) bits.push(`💀 ${g.coups.n} ${g.coups.n===1 ? 'coup' : 'coups'} de grâce${g.coups.boss ? `, ${g.coups.boss} on ${g.coups.boss===1 ? 'a boss' : 'bosses'}` : ''}`);
     if(g.rekN) bits.push(`⟳ ${g.rekN} fading ${g.rekN===1 ? 'topic' : 'topics'} brought back`);
     if(g.ripostes && g.ripostes.n) bits.push(`🤺 ${g.ripostes.n} ${g.ripostes.n===1 ? 'riposte' : 'ripostes'}${(g.ripostes.best||0)>1 ? `, ${g.ripostes.best} in one fight` : ''}`);
@@ -20782,10 +20783,29 @@ const Parry = {
     B.parry=false; B.parried=true;
     Anim.float(560, H-230, 'PARRIED', '#9fe3c4', true);
     Bounty.bump('parry',1);   // a hunt for parries counts each blow turned away
+    this.keep(B);   // parries, kept all told
     return true;
   },
   tag(B){ return B.parry ? '  ·  🛡️ parry ready'+Bounty.parryTag() : ''; },
-  line(on){ return on ? `<div class="miss again" id="parryLine">🛡️ <b>Parried!</b> Your streak had earned a parry, so the miss cost no health. The streak starts again from nothing.</div>` : ''; }
+  line(on){ return on ? `<div class="miss again" id="parryLine">🛡️ <b>Parried!</b> Your streak had earned a parry, so the miss cost no health. The streak starts again from nothing.${this.more(this.last)}</div>` : ''; },
+  /* Parries, kept. Every parry is kept on the save, with the health it
+     saved and the biggest blow ever turned away; every tenth pays 🪙 10. The
+     parry line says how many all told and the health saved, a new biggest
+     blow parried is said, and the old year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:10, last:null,
+  keep(B){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !B) return null;
+    const p=g.parries=g.parries||{n:0, saved:0, big:0}, raw=Math.max(0, Math.round(B.rawHit||0));
+    p.n=(p.n||0)+1; p.saved=(p.saved||0)+raw;
+    const big=p.n>1 && raw>(p.big||0); if(raw>(p.big||0)) p.big=raw;
+    const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:p.n, saved:p.saved, raw, big, pay};
+  },
+  more(r){
+    if(!r || r.n<2) return '';
+    return ` <span class="small">${r.n} parries all told, ${r.saved} health saved.${r.big ? ` The biggest blow you have parried: ${r.raw}.` : ''}${r.pay ? ` A tenth parry: 🪙 ${r.pay}.` : ''}</span>`;
+  }
 };
 
 /* A clean sweep. A campaign fight won without one miss always drops a chest,
@@ -21799,6 +21819,7 @@ const Battle = {
      Cheapest first, so nothing a knight chose is ever spent on a blow something
      free was going to eat. */
   takeHit(raw){
+    this.rawHit=raw;   // the blow a parry would turn away
     if(this.beastLeft){
       this.beastLeft--;
       Anim.float(560, H-230, 'THE BEAST', '#c9b7ff');
