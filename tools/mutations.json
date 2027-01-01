@@ -1,63 +1,63 @@
 {
- "change": "Batch GC: coups, kept",
+ "change": "Batch GD: parries, kept",
  "mutations": [
   {
-   "name": "coup not kept",
-   "find": "const c=g.coups=g.coups||{n:0, boss:0}, boss=",
-   "replace": "const c={n:0, boss:0}, boss=",
+   "name": "parry not kept",
+   "find": "const p=g.parries=g.parries||{n:0, saved:0, big:0}, raw=",
+   "replace": "const p={n:0, saved:0, big:0}, raw=",
    "run": "verify"
   },
   {
-   "name": "coup counted once",
-   "find": "c.n=(c.n||0)+1; if(boss)",
-   "replace": "c.n=1; if(boss)",
+   "name": "parry counted once",
+   "find": "p.n=(p.n||0)+1; p.saved=",
+   "replace": "p.n=1; p.saved=",
    "run": "verify"
   },
   {
-   "name": "bosses not counted",
-   "find": "if(boss) c.boss=(c.boss||0)+1;",
+   "name": "health not summed",
+   "find": "p.saved=(p.saved||0)+raw;",
+   "replace": "p.saved=raw;",
+   "run": "verify"
+  },
+  {
+   "name": "biggest never kept",
+   "find": "if(raw>(p.big||0)) p.big=raw;",
    "replace": "",
    "run": "verify"
   },
   {
    "name": "tenth every time",
-   "find": "const pay=c.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "find": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
    "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
    "name": "tenth unpaid",
-   "find": "const pay=c.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=c.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
+   "find": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=p.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "coup never kept in fight",
-   "find": "    this.keep(B);\n    return Math.max(hit, B.ehp);",
-   "replace": "    return Math.max(hit, B.ehp);",
+   "name": "turn keeps none",
+   "find": "    this.keep(B);   // parries, kept all told\n",
+   "replace": "",
    "run": "verify"
   },
   {
-   "name": "card says no coup",
-   "find": "${Heroic.line(this)}${Coup.line(this)}",
-   "replace": "${Heroic.line(this)}",
-   "run": "verify"
-  },
-  {
-   "name": "old coup carried",
-   "find": "    this.coupKept=null;   // nor a coup kept\n",
+   "name": "blow unknown",
+   "find": "    this.rawHit=raw;   // the blow a parry would turn away\n",
    "replace": "",
    "run": "verify"
   },
   {
    "name": "count unsaid",
-   "find": "${r.n>1 ? `: ${r.n} all told` : ''}",
-   "replace": "",
+   "find": "from nothing.${this.more(this.last)}</div>",
+   "replace": "from nothing.</div>",
    "run": "verify"
   },
   {
-   "name": "ledger no coups",
-   "find": "if(g.coups && g.coups.n) bits.push(",
+   "name": "ledger no parries",
+   "find": "if(g.parries && g.parries.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }

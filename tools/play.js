@@ -690,6 +690,7 @@ const SUITES = [
   require('./play/ripostekept'),  // ripostes, kept all told
   require('./play/rekindlekept'),  // fading topics brought back, kept by topic
   require('./play/coupkept'),  // coups de grace, kept all told
+  require('./play/parrykept'),  // parries, kept with the health they saved
   require('./play/map'),         // M1
   require('./play/cheat')        // T1
 ];
