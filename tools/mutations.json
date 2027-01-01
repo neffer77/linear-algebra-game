@@ -1,64 +1,64 @@
 {
- "change": "Batch FT: oaths all told",
+ "change": "Batch FU: hunches by kind",
  "mutations": [
   {
-   "name": "never recorded",
-   "find": "    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;",
-   "replace": "    const vRec=null;",
-   "run": "verify"
-  },
-  {
-   "name": "run unpaid",
-   "find": "    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;",
-   "replace": "    const vRec=Oath.record(this);",
-   "run": "verify"
-  },
-  {
-   "name": "sworn uncounted",
-   "find": "    o.sworn++;\n",
+   "name": "not kept",
+   "find": "    this.rec(h.kind||'sign', hit);   // kept by its kind\n",
    "replace": "\n",
    "run": "verify"
   },
   {
-   "name": "run never broken",
-   "find": "    if(B.missed){ o.run=0; return {kept:false, run:0, o}; }",
-   "replace": "    if(B.missed){ return {kept:false, run:0, o}; }",
+   "name": "right uncounted",
+   "find": "    k.n++; if(hit) k.r++;",
+   "replace": "    k.n++;",
    "run": "verify"
   },
   {
-   "name": "every one pays",
-   "find": "    const pay=o.run%this.RUN===0 ? this.RUN_PAY : 0;",
-   "replace": "    const pay=this.RUN_PAY;",
+   "name": "said from the first",
+   "find": "(k.n>=this.SHOW ? `<span class=\"hunchBy\"",
+   "replace": "(k.n>=1 ? `<span class=\"hunchBy\"",
    "run": "verify"
   },
   {
-   "name": "best forgotten",
-   "find": "o.best=Math.max(o.best, o.run);",
-   "replace": "o.best=o.run;",
+   "name": "never said",
+   "find": "    if(el && this.byKind) el.innerHTML+=this.more(h.kind||'sign', hit);",
+   "replace": "    if(false) el.innerHTML+=this.more(h.kind||'sign', hit);",
    "run": "verify"
   },
   {
-   "name": "record unsaid",
-   "find": "${Oath.line(vGold)}${Oath.recLine(vRec)}",
-   "replace": "${Oath.line(vGold)}",
+   "name": "weak never asked",
+   "find": "  kindPick(){ const w=this.weak(); return w && R.chance(0.5) ? w : R.pick(this.KINDS); },",
+   "replace": "  kindPick(){ return R.pick(this.KINDS); },",
    "run": "verify"
   },
   {
-   "name": "swearing unsaid",
-   "find": "A miss costs a quarter of the gold.'+this.recSay());",
-   "replace": "A miss costs a quarter of the gold.');",
+   "name": "weak always asked",
+   "find": "  kindPick(){ const w=this.weak(); return w && R.chance(0.5) ? w : R.pick(this.KINDS); },",
+   "replace": "  kindPick(){ const w=this.weak(); return w ? w : R.pick(this.KINDS); },",
    "run": "verify"
   },
   {
-   "name": "off records",
-   "find": "    const g=typeof Game!=='undefined' && Game.s; if(!this.kept_on || !g || !B",
-   "replace": "    const g=typeof Game!=='undefined' && Game.s; if(!g || !B",
+   "name": "weak from few",
+   "find": "b[k].n>=this.SHOW && b[k].r/b[k].n<this.WEAK",
+   "replace": "b[k].r/b[k].n<this.WEAK",
    "run": "verify"
   },
   {
-   "name": "ledger forgets the oaths",
-   "find": "    if(g.oaths && g.oaths.kept) bits.push(",
-   "replace": "    if(false) bits.push(",
+   "name": "no tips",
+   "find": "      +(!hit && this.TIPS[kind] ?",
+   "replace": "      +(false && this.TIPS[kind] ?",
+   "run": "verify"
+  },
+  {
+   "name": "off keeps",
+   "find": "    const g=typeof Game!=='undefined' && Game.s; if(!this.byKind || !g || !kind) return null;",
+   "replace": "    const g=typeof Game!=='undefined' && Game.s; if(!g || !kind) return null;",
+   "run": "verify"
+  },
+  {
+   "name": "ledger forgets the hunches",
+   "find": "if(hk.length) bits.push(`🔮 hunches",
+   "replace": "if(false) bits.push(`🔮 hunches",
    "run": "verify"
   }
  ]

@@ -11739,7 +11739,7 @@ const hunchNotes = (() => {
   const Game = { s: { stats: { correct: 20 }, gold: 0 } };
   const SizeUp = { num: a => (/^-?\d+$/.test(a) ? +a : null) };
   const Anim = { float: (x, y, t) => floats.push(t) }, H = 600, Titles = { check: () => titled++ };
-  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, Anim, H, Titles);
+  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, Anim, H, Titles); Hu.byKind = false;   // hunches by kind have checks of their own
   const fight = (a, more) => Object.assign({ mode: 'campaign', rite: null, cur: { a, key: 'det2' }, answered: false }, more || {});
   // offered on a plain number, not zero, rolled once a riddle
   let B = fight('-6');
@@ -11898,7 +11898,7 @@ const hunchKindsNotes = (() => {
   const R = { chance: () => true, pick: xs => (xs.includes(kind) ? kind : xs[0]) };
   const Game = { s: { stats: { correct: 30 }, gold: 0 } };
   const SizeUp = { num: a => { const m = String(a).match(/^(-?\d+)\/(\d+)$/); return m ? +m[1] / +m[2] : +a; } };
-  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, { float() {} }, 600, { check() {} });
+  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, SizeUp, { float() {} }, 600, { check() {} }); Hu.byKind = false;   // hunches by kind have checks of their own
   const fight = a => ({ mode: 'campaign', rite: null, cur: { a }, answered: false });
   want(Hu.truth('whole', 4) === 'whole' && Hu.truth('whole', -2.5) === 'not whole' && Hu.truth('size', -12) === 'ten or more' && Hu.truth('size', 10) === 'ten or more' && Hu.truth('size', 9.5) === 'under ten' && Hu.truth('sign', -1) === 'negative', 'truths', 'a hunch judged against the wrong truth');
   want(Hu.KINDS.filter(k => k === 'sign').length === 2 && Hu.KINDS.length === 4 && Hu.KINDS.includes('whole') && Hu.KINDS.includes('size'), 'sign half the time', Hu.KINDS.join());
@@ -13530,6 +13530,41 @@ const oathRecNotes = (() => {
   want(html.includes("    const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;") && html.includes('${Oath.line(vGold)}${Oath.recLine(vRec)}'), 'wired', 'the victory does not keep or say the oath');
   want(html.includes("if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);"), 'ledger', 'the ledger does not count the oaths');
   want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.oaths && typeof Oath !== 'undefined') Oath.kept_on = false;"), 'play tests', 'the play tests keep the oath as it was');
+  return checks;
+})();
+
+/* Hunches by kind: each hunch called kept on the save by its kind with
+   how many were right; from five of a kind, the line says so; a kind right
+   under half the time is asked half the time; a hunch off says the rule of
+   thumb for its kind; the ledger counts them. */
+const hunchByNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const hi = html.indexOf('const Hunch = {'), hsrc = html.slice(hi, html.indexOf('\n};\n', hi) + 3);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('hunches by kind', key, msg); };
+  const els = {}; const document = { getElementById: id => els[id] || (els[id] = { innerHTML: '', remove() {} }) };
+  let heads = true; const R = { chance: p => p === 0.25 ? true : heads, pick: xs => xs[0] };
+  const Game = { s: { stats: { correct: 30 }, gold: 0, hunchDay: 'x' } };
+  const Hu = new Function('document', 'R', 'Game', 'SizeUp', 'Anim', 'H', 'Titles', hsrc + ';return Hunch;')(document, R, Game, { num: a => +a }, { float() {} }, 600, { check() {} });
+  const g = Game.s;
+  const once = (kind, call, ok) => { const B = { mode: 'campaign', cur: { a: '12' }, hunch: { for: null } }; B.hunch = { for: B.cur, live: true, kind, sign: Hu.truth(kind, 12), s: call }; Hu.fight(B, ok); return els.hunchRow.innerHTML; };
+  let h = once('sign', 'negative', true);
+  want(JSON.stringify(g.hunchBy) === '{"sign":{"n":1,"r":0}}' && h.includes('<span class="hunchTip" style="display:block">💡 Count the minus signs before you work: an even number of them leaves the answer positive.</span>') && !h.includes('hunchBy') && Hu.weak() === null, 'kept, with a tip', h);
+  for (let i = 0; i < 3; i++) once('sign', 'positive', true);
+  h = once('sign', 'positive', true);
+  if (!g.hunchBy) g.hunchBy = { sign: {} };   // so a hunch not kept fails, not crashes
+  want(g.hunchBy.sign.n === 5 && g.hunchBy.sign.r === 4 && h.includes('Your sign hunches: 4 of 5 right.') && !h.includes('hunchTip') && !h.includes('come up more'), 'said from five', h);
+  // a kind right under half the time comes up more
+  for (let i = 0; i < 5; i++) once('size', 'under ten', true);
+  want(Hu.weak() === 'size' && once('size', 'under ten', true).includes('Your size hunches: 0 of 6 right, so they come up more.') && once('size', 'ten or more', true).includes('Your size hunches: 1 of 7'), 'weak', JSON.stringify(g.hunchBy));
+  heads = true; want(Hu.kindPick() === 'size', 'asked more', Hu.kindPick()); heads = false; want(Hu.kindPick() === 'sign', 'still mixed', Hu.kindPick());
+  g.hunchBy.size = { n: 9, r: 5 }; want(Hu.weak() === null, 'no longer weak', String(Hu.weak()));
+  // off: nothing kept, nothing said
+  Hu.byKind = false; const keep = JSON.stringify(g.hunchBy); h = once('whole', 'whole', true);
+  want(JSON.stringify(g.hunchBy) === keep && !h.includes('hunchTip') && Hu.weak() === null, 'off', h); Hu.byKind = true;
+  want(html.includes("      const live=v!==null && R.chance(this.CHANCE), kind=live ? this.kindPick() : 'sign';"), 'wired', 'the weak kind is not asked more');
+  want(html.includes("{ const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }"), 'ledger', 'the ledger does not count the hunches');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.hunchby && typeof Hunch !== 'undefined') Hunch.byKind = false;"), 'play tests', 'the play tests keep hunches as they were');
   return checks;
 })();
 
@@ -54125,6 +54160,7 @@ console.log(`  days of three: ${questRunNotes} checks on the board of three clai
 console.log(`  daily day to day: ${dailyStreakNotes} checks on the daily's run of days`);
 console.log(`  workshop passport: ${wsStampNotes} checks on the workshops stamped`);
 console.log(`  oaths all told: ${oathRecNotes} checks on the oaths kept and their run`);
+console.log(`  hunches by kind: ${hunchByNotes} checks on hunches kept by kind`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
