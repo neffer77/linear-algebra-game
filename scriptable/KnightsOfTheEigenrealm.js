@@ -17398,6 +17398,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.comebacks && g.comebacks.n) bits.push(\`💪 \${g.comebacks.n} \${g.comebacks.n===1 ? 'comeback' : 'comebacks'}, the closest from \${g.comebacks.low} health\`);
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -21161,7 +21162,7 @@ const Tale = {
    and answer. It is a fight's, kept for that fight only; nothing is saved. */
 const Comeback = {
   AT: 0.25, MUL: 0.25,
-  note(B){ const g=Game.s; if(B && g && g.hp>0 && g.hp <= g.maxHp*this.AT) B.low=true; return !!(B && B.low); },
+  note(B){ const g=Game.s; if(B && g && g.hp>0 && g.hp <= g.maxHp*this.AT) B.low=true; if(B && B.low && g && g.hp>0) B.lowHp=B.lowHp==null ? g.hp : Math.min(B.lowHp, g.hp); return !!(B && B.low); },
   on(B){ return !!(B && B.mode==='campaign' && B.low); },
   gold(B, gold){ return this.on(B) ? Math.round(gold*this.MUL) : 0; },
   /* The comeback in the fight. Once a campaign fight has brought the knight
@@ -21169,7 +21170,26 @@ const Comeback = {
      knight heard of it only on the victory card. The line under the scene
      says it the moment it is earned, when it is a reason not to retreat. */
   tag(B){ return this.on(B) ? '  ·  💪 comeback +'+Math.round(this.MUL*100)+'%'+Bounty.backTag() : ''; },
-  line(n){ return n>0 ? \`<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +\${n} gold.</div>\` : ''; }
+  line(n){ const r=n>0 ? this.last : null; return n>0 ? \`<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +\${n} gold.\${this.more(r)}</div>\` : ''; },
+  /* Comebacks, kept. Each comeback is kept on the save, with the gold it
+     paid and the least health a fight was ever won from; every fifth pays
+     🪙 15 more, and a win from less health than ever before is the closest
+     call yet. The comeback line says how many all told, and the old year's
+     ledger counts them. */
+  kept:true, FIFTH:5, FIFTH_PAY:15, last:null,
+  keep(B, cGold){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !this.on(B) || !(cGold>0)) return null;
+    const c=g.comebacks=g.comebacks||{n:0, gold:0, low:null};
+    const hp=B.lowHp!=null ? B.lowHp : g.hp, closest=c.low!=null && hp<c.low;
+    c.n=(c.n||0)+1; c.gold=(c.gold||0)+cGold; if(c.low==null || hp<c.low) c.low=hp;
+    const pay=c.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay){ g.gold=(g.gold||0)+pay; c.gold+=pay; }
+    return this.last={n:c.n, hp, closest, pay};
+  },
+  more(r){
+    if(!r) return '';
+    return \`\${r.n>1 ? \` \${r.n} comebacks all told.\` : ''}\${r.closest ? \` Your closest call yet: won from \${r.hp} health.\` : ''}\${r.pay ? \` A fifth comeback: 🪙 \${r.pay} more.\` : ''}\`;
+  }
 };
 
 /* A realm march. Beat every foe of one realm in a sitting with no fall and no
@@ -21432,7 +21452,7 @@ const Battle = {
     this.corvin=Rival.rides(this); this.corvinTook=false;   // a rival beaten here rides into its boss fights
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
-    this.overkill=0; this.low=false;   // nor any comeback
+    this.overkill=0; this.low=false; this.lowHp=null;   // nor any comeback
     this.heavy=null;   // nor any heaviest blow
     this.gradeMarks=null;   // nor has any grade mark moved
     this.critRun=0; this.critAt=-1;   // nor any run of crits
@@ -22787,7 +22807,7 @@ const Battle = {
     g.gold+=bGold;
     const sb0=Sitting.best;   // the sitting's longest streak before this fight
     const cGold=Comeback.gold(this, gold);
-    g.gold+=cGold;
+    g.gold+=cGold; Comeback.keep(this, cGold);   // comebacks, kept all told
     const vRec=Oath.record(this); if(vRec && vRec.pay) g.gold+=vRec.pay;   // oaths all told, and a run of them kept
     // a kept oath pays half again; a broken one costs a quarter
     const vow=Oath.kept(this), vGold=Oath.gold(this, gold);

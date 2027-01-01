@@ -13601,6 +13601,38 @@ const scholarKeptNotes = (() => {
   return checks;
 })();
 
+const comebackKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Comeback = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: null };
+  const C = new Function('Game', 'Bounty', src + ';return Comeback;')(G, { backTag: () => '' });
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('comeback kept', key, msg); };
+  const fight = hps => { const B = { mode: 'campaign', low: false, lowHp: null }; for (const h of hps) { G.s.hp = h; C.note(B); } return B; };
+  G.s = { maxHp: 400, hp: 400, gold: 0 };
+  let B = fight([300, 150, 90, 60, 120]);
+  want(B.low === true && B.lowHp === 60, 'least health', JSON.stringify(B));
+  B = fight([300, 200, 150]); want(B.low === false && B.lowHp == null, 'not low', JSON.stringify(B));
+  want(C.keep(B, 0) === null && G.s.comebacks === undefined && C.last === null, 'no comeback', JSON.stringify(G.s.comebacks));
+  B = fight([90, 60, 200]); let r = C.keep(B, 20);
+  want(r && r.n === 1 && r.hp === 60 && !r.closest && !r.pay && JSON.stringify(G.s.comebacks) === '{"n":1,"gold":20,"low":60}', 'kept', JSON.stringify([r, G.s.comebacks]));
+  want(C.line(20) === '<div id="comebackLine" style="color:#7ee0a1;font-weight:800;margin-top:6px">💪 A comeback: you won from a quarter of your health or less, +20 gold.</div>', 'first said plain', C.line(20));
+  B = fight([80]); r = C.keep(B, 10) || {};
+  want(r.n === 2 && !r.closest && (G.s.comebacks || {}).low === 60 && C.line(10).includes('+10 gold. 2 comebacks all told.</div>'), 'counted', C.line(10));
+  B = fight([100, 30]); r = C.keep(B, 10) || {};
+  want(r.n === 3 && r.closest && r.hp === 30 && (G.s.comebacks || {}).low === 30 && C.line(10).includes(' 3 comebacks all told. Your closest call yet: won from 30 health.</div>'), 'closest', C.line(10));
+  B = fight([50]); C.keep(B, 10); B = fight([50]); const g0 = G.s.gold; r = C.keep(B, 10) || {};
+  want(r.n === 5 && r.pay === 15 && G.s.gold - g0 === 15 && (G.s.comebacks || {}).gold === 75 && C.line(10).includes(' A fifth comeback: 🪙 15 more.'), 'fifth', JSON.stringify([r, G.s.comebacks]));
+  B = fight([50]); r = C.keep(B, 10) || {}; want(r.n === 6 && !r.pay, 'fifth only', JSON.stringify(r));
+  want(C.keep({ mode: 'arena', low: true, lowHp: 10 }, 10) === null && (G.s.comebacks || {}).n === 6 && C.line(10).includes('+10 gold.</div>'), 'campaign only', C.line(10));
+  C.kept = false; B = fight([50]); want(C.keep(B, 10) === null && (G.s.comebacks || {}).n === 6 && C.line(10).endsWith('+10 gold.</div>'), 'off', JSON.stringify(G.s.comebacks)); C.kept = true;
+  G.s = null; want(C.keep({ mode: 'campaign', low: true }, 10) === null, 'no knight', 'a comeback kept with no knight');
+  want(html.includes("    g.gold+=cGold; Comeback.keep(this, cGold);   // comebacks, kept all told\n") && html.includes('this.overkill=0; this.low=false; this.lowHp=null;'), 'wired', 'the victory does not keep the comeback, or a fight starts with old health');
+  want(html.includes("if(g.comebacks && g.comebacks.n) bits.push(`💪 ${g.comebacks.n} ${g.comebacks.n===1 ? 'comeback' : 'comebacks'}, the closest from ${g.comebacks.low} health`);"), 'ledger', 'the ledger does not count the comebacks');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.backkept && typeof Comeback !== 'undefined') Comeback.kept = false;"), 'play tests', 'the play tests keep the comeback as it was');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54195,6 +54227,7 @@ console.log(`  workshop passport: ${wsStampNotes} checks on the workshops stampe
 console.log(`  oaths all told: ${oathRecNotes} checks on the oaths kept and their run`);
 console.log(`  hunches by kind: ${hunchByNotes} checks on hunches kept by kind`);
 console.log(`  scholar kept: ${scholarKeptNotes} checks on the scholars beaten by topic`);
+console.log(`  comeback kept: ${comebackKeptNotes} checks on the comebacks kept all told`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);
