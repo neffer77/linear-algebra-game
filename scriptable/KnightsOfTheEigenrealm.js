@@ -17416,6 +17416,8 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
+    if(g.overkills && g.overkills.n) bits.push(\`💥 \${g.overkills.n} \${g.overkills.n===1 ? 'overkill' : 'overkills'}, the biggest \${g.overkills.big||0} past the last health\`);
+    if(g.checks && g.checks.n) bits.push(\`🧐 \${g.checks.r||0} of \${g.checks.n} squires' answers checked rightly\`);
     if(g.sweeps && g.sweeps.n) bits.push(\`✨ \${g.sweeps.n} clean \${g.sweeps.n===1 ? 'sweep' : 'sweeps'}\${(g.sweeps.best||0)>1 ? \`, best \${g.sweeps.best} in a row\` : ''}\`);
     if(g.dodgeN) bits.push(\`🎯 \${g.dodgeN} old \${g.dodgeN===1 ? 'trap' : 'traps'} walked past\`);
     if(g.parries && g.parries.n) bits.push(\`🛡️ \${g.parries.n} \${g.parries.n===1 ? 'parry' : 'parries'}, \${g.parries.saved||0} health saved\`);
@@ -20428,7 +20430,25 @@ const Overkill = {
   CAP: 0.5,
   of(hit, was){ return Math.max(0, Math.round(hit-was)); },
   gold(over, emax, gold){ return emax>0 ? Math.round(gold*this.CAP*Math.min(1, over/emax)) : 0; },
-  line(over, n){ return n ? \`<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: \${over} past its last health, +\${n} gold.</div>\` : ''; }
+  line(over, n){ return n ? \`<div id="overLine" style="color:#ff8a80;font-weight:800;margin-top:6px">💥 Overkill: \${over} past its last health, +\${n} gold.\${this.more(n>0 ? this.last : null)}</div>\` : ''; },
+  /* Overkills, kept. Every overkill that pays is kept on the save, with the
+     gold it paid and the biggest ever; every tenth pays 🪙 10 more. The
+     overkill line says how many all told and a new biggest, and the old
+     year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:10, last:null,
+  keep(over, n){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !(n>0)) return null;
+    const o=g.overkills=g.overkills||{n:0, gold:0, big:0};
+    o.n=(o.n||0)+1; o.gold=(o.gold||0)+n;
+    const big=o.n>1 && over>(o.big||0); if(over>(o.big||0)) o.big=over;
+    const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:o.n, big, pay};
+  },
+  more(r){
+    if(!r || r.n<2) return '';
+    return \` <span class="small" style="font-weight:400">\${r.n} overkills all told.\${r.big ? ' Your biggest yet.' : ''}\${r.pay ? \` A tenth overkill: 🪙 \${r.pay} more.\` : ''}</span>\`;
+  }
 };
 
 /* The odds of a crit. A right answer crits at the blade's chance plus two in
@@ -22967,7 +22987,7 @@ const Battle = {
     const sGold=this.mode==='campaign' ? Grade.sBonus(had, Grade.of(marks), this.foe) : 0;
     g.gold+=sGold;
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
-    g.gold+=oGold;
+    g.gold+=oGold; Overkill.keep(over, oGold);   // overkills, kept all told
     const rGold=this.mode==='campaign' ? Revenge.claim(key) : 0;
     g.gold+=rGold; Revenge.keep(rGold);   // revenges, kept all told
     // a boon chosen at the last level-up is spent on this win
@@ -65637,7 +65657,7 @@ const CheckWork = {
   btn(){
     if(!Game.s || !NameRule.met().length) return '';
     return \`<button class="btn sm" id="trainCheck" onclick="CheckWork.ask()">🧐 Check the work
-        <span class="small" style="font-weight:400"><br>See a squire's answer and say if it is right or a slip</span></button>\`;
+        <span class="small" style="font-weight:400"><br>See a squire's answer and say if it is right or a slip\${this.allLine()}</span></button>\`;
   },
   tally(){ return this.n ? \`Checked \${this.right} of \${this.n} rightly this sitting\${RuleRun.say(this.run)}\` : ''; },
   ask(){
@@ -65681,6 +65701,7 @@ const CheckWork = {
     this.run=ok ? (this.run||0)+1 : 0;
     if(ok) Bounty.bump('rules',1);
     const purse=RuleRun.pay('check', this.run);
+    const kc=this.keep(ok);   // checks, kept all told
     document.querySelectorAll('#checkOpts .checkOpt').forEach(b=>{
       b.onclick=null; b.classList.add('faded');
       if(b.dataset.correct==='1'){ b.classList.remove('faded'); b.classList.add('right'); }
@@ -65688,13 +65709,36 @@ const CheckWork = {
     });
     if(ok){ Sfx.good(); Haptic.hit(); } else Sfx.bad();
     const nm=TOPIC_LABEL[c.k]||c.k;
-    document.getElementById('checkOut').innerHTML=\`<div id="checkSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, saysRight)}</div>\${purse}\${Bounty.drill(ok)}
+    document.getElementById('checkOut').innerHTML=\`<div id="checkSay" style="margin-top:8px;font-weight:800;color:\${ok?'var(--green)':'#ffb36b'}">\${this.verdict(c, saysRight)}</div>\${purse}\${Bounty.drill(ok)}\${this.keptLine(kc)}
       <div class="small" id="checkWhy" style="margin-top:6px;text-align:left">\${c.st.ex||''}</div>
       <button class="btn gold" id="checkNext" style="margin-top:8px" onclick="RuleMix.next(CheckWork)">Next answer</button>
       \${ok ? '' : \`<button class="btn sm" id="checkDrillIt" onclick="Train.startPool('\${c.k}')">🎯 Practise \${nm}</button>\`}\`;
     document.getElementById('checkTally').textContent=this.tally();
   },
-  close(){ this.cur=null; Train.renderPick(); }
+  close(){ this.cur=null; Train.renderPick(); },
+  /* Checks, kept. Every answer checked is kept on the save, with the checks
+     called rightly and the longest run of them; every tenth called rightly
+     pays 🪙 5. The reveal says how many all told and a new longest run, the
+     drill's button says how often all told the knight has called it right,
+     and the old year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:5,
+  keep(ok){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g) return null;
+    const c=g.checks=g.checks||{n:0, r:0, best:0};
+    c.n=(c.n||0)+1; if(ok) c.r=(c.r||0)+1;
+    const best=ok && this.run>1 && this.run>(c.best||0); if(ok && this.run>(c.best||0)) c.best=this.run;
+    const pay=ok && c.r%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return {n:c.n, r:c.r, run:this.run, best, pay};
+  },
+  keptLine(r){
+    if(!r || r.n<2) return '';
+    return \`<div class="small" id="checkKept" style="margin-top:4px;color:var(--dim)">🧐 \${r.r} of \${r.n} checked rightly all told.\${r.best ? \` \${r.run} in a row: your longest run.\` : ''}\${r.pay ? \` 🪙 \${r.pay} for the tenth called rightly.\` : ''}</div>\`;
+  },
+  allLine(){
+    const g=typeof Game!=='undefined' && Game.s, c=this.kept && g && g.checks;
+    return c && c.n>=5 ? \` · \${Math.round(100*(c.r||0)/c.n)}% called rightly of \${c.n}\` : '';
+  }
 };
 
 /* Two squires. One met topic's riddle, and two squires' answers under it:

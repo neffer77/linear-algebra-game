@@ -1793,6 +1793,16 @@ The game is built so that losing teaches you as much as winning.
 - **✨ Sweeps all told.** From the second, the sweep line says how many clean sweeps all told.
 - **✨ Sweeps in a row.** The sweep line says how many in a row, and when the run is your longest.
 - **🎆 Sweeps in the ledger.** The old year's ledger counts the clean sweeps and the best run.
+- **🧐 Checks, kept.** Every squire's answer checked is kept on the save, with the checks called rightly and the longest run of them.
+- **🧐 A tenth called rightly pays.** Every tenth check called rightly pays 🪙 5.
+- **🧐 Checked all told.** From the second, the reveal says how many checked rightly of all told, and a new longest run.
+- **🧐 The drill remembers.** From five checks, the drill's button says how often you call it rightly.
+- **🎆 Checks in the ledger.** The old year's ledger counts the squires' answers checked rightly.
+- **💥 Overkills, kept.** Every overkill that pays is kept on the save, with the gold it paid and the biggest ever.
+- **💥 A tenth overkill pays.** Every tenth overkill pays 🪙 10 more.
+- **💥 Overkills all told.** From the second, the overkill line says how many overkills all told.
+- **💥 Your biggest yet.** An overkill past more health than any before says it is your biggest yet.
+- **🎆 Overkills in the ledger.** The old year's ledger counts the overkills and the biggest.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

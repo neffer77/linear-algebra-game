@@ -1,63 +1,63 @@
 {
- "change": "Batch GF: sweeps, kept",
+ "change": "Batch GH: overkills, kept",
  "mutations": [
   {
-   "name": "sweep not kept",
-   "find": "const w=g.sweeps=g.sweeps||{n:0, run:0, best:0};",
-   "replace": "const w={n:0, run:0, best:0};",
+   "name": "overkill not kept",
+   "find": "const o=g.overkills=g.overkills||{n:0, gold:0, big:0};",
+   "replace": "const o={n:0, gold:0, big:0};",
    "run": "verify"
   },
   {
-   "name": "sweeps counted once",
-   "find": "w.n=(w.n||0)+1; w.run=",
-   "replace": "w.n=1; w.run=",
+   "name": "overkills counted once",
+   "find": "o.n=(o.n||0)+1; o.gold=",
+   "replace": "o.n=1; o.gold=",
    "run": "verify"
   },
   {
-   "name": "run never ends",
-   "find": "if(!on){ w.run=0; return null; }",
-   "replace": "if(!on){ return null; }",
+   "name": "gold not summed",
+   "find": "o.gold=(o.gold||0)+n;",
+   "replace": "o.gold=n;",
    "run": "verify"
   },
   {
-   "name": "run never grows",
-   "find": "w.run=(w.run||0)+1;",
-   "replace": "w.run=1;",
-   "run": "verify"
-  },
-  {
-   "name": "best never kept",
-   "find": "if(w.run>(w.best||0)) w.best=w.run;",
+   "name": "biggest never kept",
+   "find": "if(over>(o.big||0)) o.big=over;",
    "replace": "",
    "run": "verify"
   },
   {
-   "name": "fifth every time",
-   "find": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=this.FIFTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "tenth every time",
+   "find": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=this.TENTH_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
-   "name": "fifth unpaid",
-   "find": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=w.n%this.FIFTH===0 ? this.FIFTH_PAY : 0;",
+   "name": "tenth unpaid",
+   "find": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=o.n%this.TENTH===0 ? this.TENTH_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "victory keeps no sweep",
-   "find": "    Sweep.keep(this, sweep);   // clean sweeps, kept all told and in a row\n",
-   "replace": "",
+   "name": "victory keeps none",
+   "find": "    g.gold+=oGold; Overkill.keep(over, oGold);   // overkills, kept all told\n",
+   "replace": "    g.gold+=oGold;\n",
    "run": "verify"
   },
   {
    "name": "count unsaid",
-   "find": "richer odds.${this.more(this.last)}</div>",
-   "replace": "richer odds.</div>",
+   "find": "+${n} gold.${this.more(n>0 ? this.last : null)}</div>",
+   "replace": "+${n} gold.</div>",
    "run": "verify"
   },
   {
-   "name": "ledger no sweeps",
-   "find": "if(g.sweeps && g.sweeps.n) bits.push(",
+   "name": "old overkill carried",
+   "find": "const g=typeof Game!=='undefined' && Game.s; this.last=null;\n    if(!this.kept || !g || !(n>0)) return null;\n    const o=",
+   "replace": "const g=typeof Game!=='undefined' && Game.s;\n    if(!this.kept || !g || !(n>0)) return null;\n    const o=",
+   "run": "verify"
+  },
+  {
+   "name": "ledger no overkills",
+   "find": "if(g.overkills && g.overkills.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }
