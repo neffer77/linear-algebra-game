@@ -1738,6 +1738,11 @@ The game is built so that losing teaches you as much as winning.
 - **🔮 The weak kind, more.** A kind of hunch right under half the time is asked half the time, since it is the habit most worth building.
 - **💡 A rule of thumb.** A hunch that was off gives the rule of thumb for its kind, such as counting the minus signs for the sign.
 - **🎆 Hunches in the ledger.** The old year's ledger counts the hunches right by kind.
+- **📚 The scholar, kept.** Each scholar's challenge won is kept on the save by the topic it asked on.
+- **📚 Before and after.** The victory card says how the topic stood before the scholar's challenge and after it.
+- **📚 The third scholar.** The third scholar beaten on one topic pays 🪙 15 more.
+- **📚 Beaten on it.** The challenge's button says how often a scholar has been beaten on its topic.
+- **🎆 Scholars in the ledger.** The old year's ledger counts the scholars beaten.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.

@@ -17397,6 +17397,7 @@ const Ledger = {
     { const sn=Object.keys(g.wsStamps||{}).length; if(sn) bits.push(\`🛠️ \${sn} \${sn===1 ? 'workshop' : 'workshops'} stamped\`); }
     if(g.oaths && g.oaths.kept) bits.push(\`🗡️ \${g.oaths.kept} of \${g.oaths.sworn} \${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept\${(g.oaths.best||0)>1 ? \`, best \${g.oaths.best} in a row\` : ''}\`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(\`🔮 hunches \${hk.map(k=>\`\${k} \${hb[k].r}/\${hb[k].n}\`).join(', ')}\`); }
+    { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(\`📚 \${sb} \${sb===1 ? 'scholar' : 'scholars'} beaten\`); }
     if(g.mended) bits.push(\`📓 \${g.mended} \${g.mended===1 ? 'miss' : 'misses'} mended\`);
     if(g.restBack) bits.push(\`💤 \${g.restBack} rested \${g.restBack===1 ? 'topic' : 'topics'} brought back\`);
     if(g.trophyN) bits.push(\`🏆 \${g.trophyN} \${g.trophyN===1 ? 'trophy' : 'trophies'} on the wall\`);
@@ -20468,8 +20469,26 @@ const Scholar = {
     const k=Elite.weak(B.realm.pool), r=Game.s.topicStats[k];
     return k && TOPIC_LABEL[k] && r && r.seen && Mastery.label(Mastery.eff(k))!=='solid' ? k : null;
   },
-  go(ri, fi){ Elite.force='scholarly'; Battle.begin(ri, fi); },
-  button(B){ const k=this.topic(B); return k ? \`<button class="btn" id="scholarGo" data-k="\${k}" onclick="Scholar.go(\${B.ri},\${B.fi})">📚 Face a scholar: every riddle on \${TOPIC_LABEL[k]}</button>\` : ''; }
+  /* The scholar, kept. Each scholar beaten is kept on the save by the
+     topic it asked on; the victory card says how the topic stood before the
+     challenge and after it, and the third scholar beaten on one topic pays
+     🪙 15 more. The challenge's button says how often a scholar has been
+     beaten on its topic, and the old year's ledger counts them. */
+  kept:true, THIRD:3, THIRD_PAY:15, from:null,
+  go(ri, fi){ const R0=typeof REALMS!=='undefined' && REALMS[ri], k=R0 ? this.topic({mode:'campaign', realm:R0, ri, fi}) : null; this.from=k ? {k, eff:Mastery.eff(k)} : null; Elite.force='scholarly'; Battle.begin(ri, fi); },
+  won(B){
+    const g=typeof Game!=='undefined' && Game.s, f=this.from; this.from=null;
+    if(!this.kept || !g || !B || B.mode!=='campaign' || !B.foe || B.foe.elite!=='scholarly' || !f) return null;
+    const by=g.scholarBy=g.scholarBy||{}, n=by[f.k]=(by[f.k]||0)+1;
+    const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold+=pay;
+    return {k:f.k, n, pay, was:f.eff, now:Mastery.eff(f.k)};
+  },
+  line(r){
+    if(!r) return '';
+    const pc=x=>Math.round(100*x)+'%', nm=TOPIC_LABEL[r.k]||r.k;
+    return \`<div class="small" id="scholarWon" style="margin-top:4px;color:#a9c8ff">📚 The scholar is beaten: \${nm} stood at \${pc(r.was)} before the challenge and \${pc(r.now)} after it\${r.n>1 ? \` · \${r.n} scholars beaten on it\` : ''}\${r.pay ? \`, 🪙 \${r.pay} more\` : ''}.</div>\`;
+  },
+  button(B){ const k=this.topic(B); if(!k) return ''; const n=this.kept && Game.s && (Game.s.scholarBy||{})[k]; return \`<button class="btn" id="scholarGo" data-k="\${k}" onclick="Scholar.go(\${B.ri},\${B.fi})">📚 Face a scholar: every riddle on \${TOPIC_LABEL[k]}\${n ? \` · beaten \${n===1 ? 'once' : \`\${n} times\`} on it\` : ''}</button>\`; }
 };
 
 /* An oath. Before the first answer of a campaign fight the knight may swear
@@ -22829,6 +22848,7 @@ const Battle = {
     // a gauntlet run steps on to its next foe, or pays its purse at the last
     const gnt=Gauntlet.won(this);
     if(gnt && gnt.gold && counted) Sitting.gold+=gnt.gold;
+    const scho=Scholar.won(this);   // a scholar beaten, kept by its topic
     // boss unlocks the next realm
     let unlocked=null;
     if(this.foe.boss && first && this.ri+1<REALMS.length) unlocked=REALMS[this.ri+1].nm;
@@ -22926,6 +22946,7 @@ const Battle = {
           \${Fair.line(this)}
           \${Honours.line(hon)}
           \${typeof Kit!=='undefined' ? Kit.line(this) : ''}
+          \${Scholar.line(scho)}
           \${this.foe.elite?\`<div id="eliteWon" style="color:var(--gold);font-weight:800;margin-top:6px">⭐ An elite felled: the full reward and a sure chest.</div>\`:''}
           </div>
           \${Folio.line(folio)}
