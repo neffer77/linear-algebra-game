@@ -17379,6 +17379,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.revenges && g.revenges.n) bits.push(`⚔️ ${g.revenges.n} ${g.revenges.n===1 ? 'revenge' : 'revenges'}, 🪙 ${g.revenges.gold} won back`);
     if(g.heroicN) bits.push(`⚔️ ${g.heroicN} heroic ${g.heroicN===1 ? 'victory' : 'victories'}`);
     if(g.comebacks && g.comebacks.n) bits.push(`💪 ${g.comebacks.n} ${g.comebacks.n===1 ? 'comeback' : 'comebacks'}, the closest from ${g.comebacks.low} health`);
     if(g.mended) bits.push(`📓 ${g.mended} ${g.mended===1 ? 'miss' : 'misses'} mended`);
@@ -20948,9 +20949,28 @@ const Revenge = {
      stake. The line under the scene now does, exactly when a win would claim
      it: a campaign fight still running against the foe that holds the gold. */
   fight(B){ const n = B && B.mode==='campaign' && !B.over ? this.of(B.ri+':'+B.fi) : 0; return n>0 ? `  ·  ⚔️ 🪙 ${n} back on a win` : ''; },
-  fell(nm, n){ return n>0 ? `<div id="revengeOwed" style="color:#ff8a80;font-weight:800;margin-top:10px">⚔️ ${nm} holds your ${n} gold. Beat it and you win it back.</div>` : ''; },
+  fell(nm, n){ return n>0 ? `<div id="revengeOwed" style="color:#ff8a80;font-weight:800;margin-top:10px">⚔️ ${nm} holds your ${n} gold. Beat it and you win it back.${this.before()}</div>` : ''; },
   tag(n){ return n>0 ? `<span class="tag" id="revengeTag" style="color:#ff8a80;border-color:#a33">⚔️ holds 🪙 ${n}</span>` : ''; },
-  line(nm, n){ return n>0 ? `<div id="revengeWon" style="color:#ff8a80;font-weight:800;margin-top:6px">⚔️ Revenge on ${nm}: the ${n} gold lost in the retreat is won back.</div>` : ''; }
+  line(nm, n){ return n>0 ? `<div id="revengeWon" style="color:#ff8a80;font-weight:800;margin-top:6px">⚔️ Revenge on ${nm}: the ${n} gold lost in the retreat is won back.${this.more(this.last)}</div>` : ''; },
+  /* Revenges, kept. Each revenge, the gold lost in a retreat won back, is
+     kept on the save with all the gold won back; every third pays 🪙 10
+     more. The revenge line says how many all told, the fall card that leaves
+     gold with a foe says how often the knight has won it back before, and
+     the old year's ledger counts them. */
+  kept:true, THIRD:3, THIRD_PAY:10, last:null,
+  keep(n){
+    const g=typeof Game!=='undefined' && Game.s; this.last=null;
+    if(!this.kept || !g || !(n>0)) return null;
+    const v=g.revenges=g.revenges||{n:0, gold:0};
+    v.n=(v.n||0)+1; v.gold=(v.gold||0)+n;
+    const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return this.last={n:v.n, gold:v.gold, pay};
+  },
+  more(r){ return r ? `${r.n>1 ? ` ${r.n} revenges all told, 🪙 ${r.gold} won back.` : ''}${r.pay ? ` A third revenge: 🪙 ${r.pay} more.` : ''}` : ''; },
+  before(){
+    const g=typeof Game!=='undefined' && Game.s, n=this.kept && g && g.revenges && g.revenges.n;
+    return n ? ` You have won your gold back ${n===1 ? 'once' : `${n} times`} before.` : '';
+  }
 };
 
 /* The satchel. Every right answer in a campaign fight drops a spoil in the
@@ -22804,7 +22824,7 @@ const Battle = {
     const over=this.mode==='campaign' ? this.overkill||0 : 0, oGold=Overkill.gold(over, this.emax, this.foe.gold);
     g.gold+=oGold;
     const rGold=this.mode==='campaign' ? Revenge.claim(key) : 0;
-    g.gold+=rGold;
+    g.gold+=rGold; Revenge.keep(rGold);   // revenges, kept all told
     // a boon chosen at the last level-up is spent on this win
     const boon=Boon.take(this), bGold=Boon.gold(boon, gold);
     g.gold+=bGold;

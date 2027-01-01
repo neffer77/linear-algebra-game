@@ -1,63 +1,63 @@
 {
- "change": "Batch FX: heroic victories, kept",
+ "change": "Batch FY: revenges, kept",
  "mutations": [
   {
-   "name": "heroic not kept",
-   "find": "by=g.heroicBy=g.heroicBy||{}, n=by[key]=(by[key]||0)+1;",
-   "replace": "by={}, n=by[key]=(by[key]||0)+1;",
+   "name": "revenge not kept",
+   "find": "const v=g.revenges=g.revenges||{n:0, gold:0};",
+   "replace": "const v={n:0, gold:0};",
    "run": "verify"
   },
   {
-   "name": "heroic all not counted",
-   "find": "    g.heroicN=(g.heroicN||0)+1;\n",
-   "replace": "",
+   "name": "revenge counted once",
+   "find": "v.n=(v.n||0)+1; v.gold=",
+   "replace": "v.n=1; v.gold=",
    "run": "verify"
   },
   {
-   "name": "mastered every time",
-   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "name": "gold back not summed",
+   "find": "v.gold=(v.gold||0)+n;",
+   "replace": "v.gold=n;",
+   "run": "verify"
+  },
+  {
+   "name": "third every time",
+   "find": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
    "replace": "const pay=this.THIRD_PAY; if(pay) g.gold=(g.gold||0)+pay;",
    "run": "verify"
   },
   {
-   "name": "mastered unpaid",
-   "find": "const pay=n===this.THIRD ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
-   "replace": "const pay=n===this.THIRD ? this.THIRD_PAY : 0;",
+   "name": "third unpaid",
+   "find": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;",
+   "replace": "const pay=v.n%this.THIRD===0 ? this.THIRD_PAY : 0;",
    "run": "verify"
   },
   {
-   "name": "heroic plain kept",
-   "find": "    if(!this.kept || !g || !this.on(B)) return null;\n    const key=B.ri+':'+B.fi, by",
-   "replace": "    if(!this.kept || !g) return null;\n    const key=B.ri+':'+B.fi, by",
-   "run": "verify"
-  },
-  {
-   "name": "heroic count unsaid",
-   "find": "${this.more(B.heroicKept)}</div>",
+   "name": "revenge count unsaid",
+   "find": "${this.more(this.last)}</div>",
    "replace": "</div>",
    "run": "verify"
   },
   {
-   "name": "button forgets",
-   "find": "double gold${n ? ` · won heroically",
-   "replace": "double gold${false ? ` · won heroically",
+   "name": "fall forgets",
+   "find": "win it back.${this.before()}</div>",
+   "replace": "win it back.</div>",
    "run": "verify"
   },
   {
-   "name": "victory keeps no heroic",
-   "find": "    Heroic.won(this);   // a heroic victory, kept by its foe\n",
-   "replace": "",
+   "name": "old revenge carried",
+   "find": "const g=typeof Game!=='undefined' && Game.s; this.last=null;\n    if(!this.kept || !g || !(n>0)) return null;\n    const v=",
+   "replace": "const g=typeof Game!=='undefined' && Game.s;\n    if(!this.kept || !g || !(n>0)) return null;\n    const v=",
    "run": "verify"
   },
   {
-   "name": "old heroic carried",
-   "find": "    this.heroicKept=null;   // nor a heroic victory kept\n",
-   "replace": "",
+   "name": "victory keeps no revenge",
+   "find": "    g.gold+=rGold; Revenge.keep(rGold);",
+   "replace": "    g.gold+=rGold;",
    "run": "verify"
   },
   {
-   "name": "ledger no heroic",
-   "find": "if(g.heroicN) bits.push(",
+   "name": "ledger no revenges",
+   "find": "if(g.revenges && g.revenges.n) bits.push(",
    "replace": "if(false) bits.push(",
    "run": "verify"
   }

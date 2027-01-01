@@ -13664,6 +13664,35 @@ const heroicKeptNotes = (() => {
   return checks;
 })();
 
+const revengeKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Revenge = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const V = new Function('Game', src + ';return Revenge;')(G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('revenge kept', key, msg); };
+  const g = G.s;
+  want(V.keep(0) === null && g.revenges === undefined && V.last === null, 'nothing won back', JSON.stringify(g));
+  want(V.fell('Imp', 12).endsWith('Beat it and you win it back.</div>'), 'first fall', V.fell('Imp', 12));
+  let r = V.keep(12);
+  want(r && r.n === 1 && r.gold === 12 && !r.pay && JSON.stringify(g.revenges) === '{"n":1,"gold":12}', 'kept', JSON.stringify([r, g.revenges]));
+  want(V.line('Imp', 12) === '<div id="revengeWon" style="color:#ff8a80;font-weight:800;margin-top:6px">⚔️ Revenge on Imp: the 12 gold lost in the retreat is won back.</div>', 'first said plain', V.line('Imp', 12));
+  want(V.fell('Imp', 5).includes('win it back. You have won your gold back once before.</div>'), 'before once', V.fell('Imp', 5));
+  r = V.keep(8) || {};
+  want(r.n === 2 && V.line('Imp', 8).includes('won back. 2 revenges all told, 🪙 20 won back.</div>') && V.fell('Imp', 5).includes('won your gold back 2 times before.'), 'counted', V.line('Imp', 8));
+  const g0 = g.gold; r = V.keep(10) || {};
+  want(r.n === 3 && r.pay === 10 && g.gold - g0 === 10 && V.line('Imp', 10).includes(' 3 revenges all told, 🪙 30 won back. A third revenge: 🪙 10 more.'), 'third', V.line('Imp', 10));
+  r = V.keep(10) || {}; want(r.n === 4 && !r.pay, 'third only', JSON.stringify(r));
+  V.keep(0); want(V.last === null && V.line('Imp', 0) === '', 'reset', 'an old revenge was carried to a win with none');
+  V.kept = false; const keep = JSON.stringify(g.revenges);
+  want(V.keep(10) === null && JSON.stringify(g.revenges) === keep && V.fell('Imp', 5).endsWith('win it back.</div>'), 'off', JSON.stringify(g.revenges)); V.kept = true;
+  G.s = null; want(V.keep(10) === null && V.fell('Imp', 5).endsWith('win it back.</div>'), 'no knight', 'kept with no knight');
+  want(html.includes("    g.gold+=rGold; Revenge.keep(rGold);   // revenges, kept all told\n"), 'wired', 'the victory does not keep the revenge');
+  want(html.includes("if(g.revenges && g.revenges.n) bits.push(`⚔️ ${g.revenges.n} ${g.revenges.n===1 ? 'revenge' : 'revenges'}, 🪙 ${g.revenges.gold} won back`);"), 'ledger', 'the ledger does not count the revenges');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.revkept && typeof Revenge !== 'undefined') Revenge.kept = false;"), 'play tests', 'the play tests keep revenges as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54260,6 +54289,7 @@ console.log(`  hunches by kind: ${hunchByNotes} checks on hunches kept by kind`)
 console.log(`  scholar kept: ${scholarKeptNotes} checks on the scholars beaten by topic`);
 console.log(`  comeback kept: ${comebackKeptNotes} checks on the comebacks kept all told`);
 console.log(`  heroic kept: ${heroicKeptNotes} checks on the heroic victories kept by foe`);
+console.log(`  revenge kept: ${revengeKeptNotes} checks on the revenges kept all told`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

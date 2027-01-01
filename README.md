@@ -1753,6 +1753,11 @@ The game is built so that losing teaches you as much as winning.
 - **⚔️ Heroic victories counted.** The heroic victory line says how many over that foe and all told.
 - **⚔️ The rematch remembers.** The heroic rematch button says how often the foe has been won heroically.
 - **🎆 Heroic victories in the ledger.** The old year's ledger counts the heroic victories.
+- **⚔️ Revenges, kept.** Every revenge, the gold lost in a retreat won back, is kept on the save with all the gold won back.
+- **⚔️ A third revenge pays more.** Every third revenge pays 🪙 10 more.
+- **⚔️ Revenges all told.** From the second, the revenge line says how many revenges and how much gold won back all told.
+- **⚔️ Won back before.** The fall card that leaves gold with a foe says how often you have won your gold back before.
+- **🎆 Revenges in the ledger.** The old year's ledger counts the revenges and the gold won back.
 - **🗓️ Daily Caller.** A new title: play today's five on 7 days in a row.
 - **📌 Pinpoint.** A new title: pin 10 higher-or-lower riddles.
 - **🗓️ A run of days paid.** Today's five on 3 days in a row pays 🪙 10, and on 7 🪙 25.
