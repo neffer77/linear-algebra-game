@@ -13782,6 +13782,35 @@ const rekindleKeptNotes = (() => {
   return checks;
 })();
 
+const coupKeptNotes = (() => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const a = html.indexOf('const Coup = {'), src = html.slice(a, html.indexOf('\n};\n', a) + 3);
+  const G = { s: { gold: 0 } };
+  const C = new Function('Anim', 'H', 'Game', src + ';return Coup;')({ float() {} }, 640, G);
+  let checks = 0;
+  const want = (ok, key, msg) => { checks++; if (!ok) fail('coup kept', key, msg); };
+  const g = G.s, fight = boss => ({ coup: true, ehp: 5, lastCoup: false, foe: { boss } });
+  let P = { coup: false, ehp: 5 }; C.through(P, 3);
+  want(g.coups === undefined && C.line(P) === '', 'plain blow', JSON.stringify(g));
+  let B = fight(false); C.through(B, 3);
+  want(JSON.stringify(g.coups) === '{"n":1,"boss":0}' && C.line(B) === '<div class="small" id="coupWon" style="margin-top:4px;color:#ffb3c1">💀 Finished with a coup de grâce.</div>', 'kept', C.line(B));
+  B = fight(true); C.through(B, 3);
+  want(C.line(B).includes('💀 Finished with a coup de grâce: 2 all told, and a boss at that.</div>'), 'boss', C.line(B));
+  B = fight(true); C.through(B, 3);
+  want(C.line(B).includes(': 3 all told, 2 of them bosses.</div>') && (g.coups || {}).boss === 2, 'bosses', C.line(B));
+  B = fight(false); C.through(B, 3); want(C.line(B).includes(': 4 all told.</div>'), 'plain again', C.line(B));
+  for (let i = 0; i < 5; i++) C.through(fight(false), 3);
+  const g0 = g.gold; B = fight(false); C.through(B, 3);
+  want((g.coups || {}).n === 10 && g.gold - g0 === 15 && C.line(B).includes(' A tenth coup: 🪙 15.'), 'tenth', C.line(B));
+  B = fight(false); C.through(B, 3); want(!C.line(B).includes('tenth') && g.gold - g0 === 15, 'tenth only', C.line(B));
+  C.kept = false; B = fight(false); C.through(B, 3); want((g.coups || {}).n === 11 && C.line(B) === '', 'off', JSON.stringify(g.coups)); C.kept = true;
+  G.s = null; B = fight(false); C.through(B, 3); want(!B.coupKept, 'no knight', 'kept with no knight');
+  want(html.includes("    this.coupKept=null;   // nor a coup kept\n") && html.includes("          ${Heroic.line(this)}${Coup.line(this)}\n"), 'wired', 'a fight starts with an old coup, or the card does not say it');
+  want(html.includes("if(g.coups && g.coups.n) bits.push(`💀 ${g.coups.n} ${g.coups.n===1 ? 'coup' : 'coups'} de grâce${g.coups.boss ? `, ${g.coups.boss} on ${g.coups.boss===1 ? 'a boss' : 'bosses'}` : ''}`);"), 'ledger', 'the ledger does not count the coups');
+  want(fs.readFileSync(path.join(__dirname, 'play', 'harness.js'), 'utf8').includes("if (!opts.coupkept && typeof Coup !== 'undefined') Coup.kept = false;"), 'play tests', 'the play tests keep coups as they were');
+  return checks;
+})();
+
 /* Sir Corvin waits on the road. The victory card offers the duel first among
    the meetings on the road and nowhere else, so however many meet the knight
    there, his offer is never folded away. */
@@ -54382,6 +54411,7 @@ console.log(`  revenge kept: ${revengeKeptNotes} checks on the revenges kept all
 console.log(`  example landed: ${exampleLandedNotes} checks on the worked examples that landed`);
 console.log(`  riposte kept: ${riposteKeptNotes} checks on the ripostes kept all told`);
 console.log(`  rekindle kept: ${rekindleKeptNotes} checks on the fading topics brought back, kept by topic`);
+console.log(`  coup kept: ${coupKeptNotes} checks on the coups de grâce kept all told`);
 console.log(`  the rest reckoned         ${pad(campOddsNotes.toLocaleString(), 10)}  (the campfire says how many of the next foe's blows fell you now and after the rest)`);
 console.log(`  the duel reckoned         ${pad(rivalReckonNotes.toLocaleString(), 10)}  (Sir Corvin's challenge says the odds of the duel as you stand, and his purse)`);
 console.log(`  workshops for the road    ${pad(wsRoadNotes.toLocaleString(), 10)}  (under the Tome's index, the workshops that teach what the next foe asks, weakest first)`);

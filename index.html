@@ -17397,6 +17397,7 @@ const Ledger = {
     if(g.oaths && g.oaths.kept) bits.push(`🗡️ ${g.oaths.kept} of ${g.oaths.sworn} ${g.oaths.sworn===1 ? 'oath' : 'oaths'} kept${(g.oaths.best||0)>1 ? `, best ${g.oaths.best} in a row` : ''}`);
     { const hb=g.hunchBy||{}, hk=Object.keys(hb).filter(k=>hb[k].n); if(hk.length) bits.push(`🔮 hunches ${hk.map(k=>`${k} ${hb[k].r}/${hb[k].n}`).join(', ')}`); }
     { const sb=Object.values(g.scholarBy||{}).reduce((a,n)=>a+n, 0); if(sb) bits.push(`📚 ${sb} ${sb===1 ? 'scholar' : 'scholars'} beaten`); }
+    if(g.coups && g.coups.n) bits.push(`💀 ${g.coups.n} ${g.coups.n===1 ? 'coup' : 'coups'} de grâce${g.coups.boss ? `, ${g.coups.boss} on ${g.coups.boss===1 ? 'a boss' : 'bosses'}` : ''}`);
     if(g.rekN) bits.push(`⟳ ${g.rekN} fading ${g.rekN===1 ? 'topic' : 'topics'} brought back`);
     if(g.ripostes && g.ripostes.n) bits.push(`🤺 ${g.ripostes.n} ${g.ripostes.n===1 ? 'riposte' : 'ripostes'}${(g.ripostes.best||0)>1 ? `, ${g.ripostes.best} in one fight` : ''}`);
     if(g.egLandedN) bits.push(`💡 ${g.egLandedN} worked ${g.egLandedN===1 ? 'example' : 'examples'} landed`);
@@ -18132,7 +18133,25 @@ const Coup = {
     if(!B.coup) return hit;
     B.lastCoup=true;
     Anim.float(610, H-410, 'COUP DE GRÂCE', '#ffb3c1', true);
+    this.keep(B);
     return Math.max(hit, B.ehp);
+  },
+  /* Coups, kept. Every coup de grâce is kept on the save, with the bosses
+     finished that way; every tenth pays 🪙 15. The victory card says the
+     fight was finished with a coup de grâce and how many all told, and the
+     old year's ledger counts them. */
+  kept:true, TENTH:10, TENTH_PAY:15,
+  keep(B){
+    const g=typeof Game!=='undefined' && Game.s;
+    if(!this.kept || !g || !B) return null;
+    const c=g.coups=g.coups||{n:0, boss:0}, boss=!!(B.foe && B.foe.boss);
+    c.n=(c.n||0)+1; if(boss) c.boss=(c.boss||0)+1;
+    const pay=c.n%this.TENTH===0 ? this.TENTH_PAY : 0; if(pay) g.gold=(g.gold||0)+pay;
+    return B.coupKept={n:c.n, boss, bosses:c.boss||0, pay};
+  },
+  line(B){
+    const r=B && B.coupKept; if(!this.kept || !r) return '';
+    return `<div class="small" id="coupWon" style="margin-top:4px;color:#ffb3c1">💀 Finished with a coup de grâce${r.n>1 ? `: ${r.n} all told` : ''}${r.boss && r.bosses>1 ? `, ${r.bosses} of them bosses` : r.boss ? ', and a boss at that' : ''}.${r.pay ? ` A tenth coup: 🪙 ${r.pay}.` : ''}</div>`;
   }
 };
 
@@ -21535,6 +21554,7 @@ const Battle = {
     this.parry=false; this.parryTold=false; this.parried=false;   // a parry lasts the fight
     this.corvin=Rival.rides(this); this.corvinTook=false;   // a rival beaten here rides into its boss fights
     this.coup=false; this.lastCoup=false;          // nor is any foe on its last legs yet
+    this.coupKept=null;   // nor a coup kept
     this.ripN=0;   // nor any riposte landed this fight
     this.winded=false; this.windNow=false; this.standing=false; this.lastStand=false;   // a second wind is a fight's
     this.overkill=0; this.low=false; this.lowHp=null;   // nor any comeback
@@ -23046,7 +23066,7 @@ const Battle = {
           ${Reach.line(this)}
           ${Oath.line(vGold)}${Oath.recLine(vRec)}
           ${Greedy.line(this)}
-          ${Heroic.line(this)}
+          ${Heroic.line(this)}${Coup.line(this)}
           ${Rival.line(rival)}${Rival.saluteLine(rival)}
           ${Treasure.line(tr)}
           ${Gauntlet.line(gnt)}
